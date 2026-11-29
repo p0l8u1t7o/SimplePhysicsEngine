@@ -2,6 +2,47 @@
   "ok": true,
   "visualSamples": 24,
   "processSamples": 4166,
+  "field": {
+    "electricCircuits": 35,
+    "powerCircuits": 5,
+    "airTubes": 4,
+    "pressureGauges": 7,
+    "gasSprings": {
+      "A": {
+        "angles": 96,
+        "minLength": 248.114892741246,
+        "maxLength": 268.2712148237091,
+        "minObstacleGap": 9.647669019511476,
+        "minRingGap": 18.974663978536682,
+        "minLidGap": 46.26810783533088
+      },
+      "B": {
+        "angles": 96,
+        "minLength": 248.114892741246,
+        "maxLength": 268.2712148237091,
+        "minObstacleGap": 9.647669019511476,
+        "minRingGap": 18.974663978536682,
+        "minLidGap": 46.26810783533088
+      }
+    },
+    "alternateCableSweep": [
+      {
+        "scenario": "B lid maintenance sweep",
+        "samples": 96,
+        "routes": 106,
+        "supports": 381,
+        "carriers": 0,
+        "feedthroughs": {
+          "plates": 1,
+          "glands": 4,
+          "holeRays": 24,
+          "wireCrossings": 12,
+          "mountChecks": 4,
+          "failures": []
+        }
+      }
+    ]
+  },
   "processHash": "d4d90c5a69461e100f9d27c6a183ed1601a50fb7b027f872592e936c8a5cd473",
   "baselineCompared": false,
   "shells": 2,

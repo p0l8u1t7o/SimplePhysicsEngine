@@ -40,7 +40,7 @@ export const SCHEDULE = [
   ] },
 ];
 
-export function createElectrical(scene) {
+export function createElectrical(scene, skid) {
   const top = new THREE.Group(); top.name = 'control box'; scene.add(top);
   const g = new THREE.Group(); g.name = 'control box frame'; g.position.set(CTRL.x + 16 + CTRL.d / 2, CTRL.y, CTRL.z); g.rotation.y = Math.PI / 2; top.add(g);
   const { w, h, d } = CTRL;
@@ -74,7 +74,7 @@ export function createElectrical(scene) {
   // ---- 外露線路：控制箱頂 → 機架東側板上緣的穿板接頭 → 機架內接線盒（感測器、閥件）；另一條沿屋頂線槽到發電機櫃（RS-485、遙控起停）
   const wroot = new THREE.Group(); wroot.name = 'control box wiring'; top.add(wroot);
   const cx = CTRL.x + 16 + CTRL.d / 2, roofY = CTRL.y + h / 2;
-  const jb = block(wroot, [60, 220, 160], [SKID.x1 - 34, 1720, 0], M.panelDark); jb.name = 'JB-1 junction box (inside skid)';
+  const jb = block(skid.group, [60, 220, 160], [SKID.x1 - 34, 1720, 0], M.panelDark); jb.name = 'JB-1 junction box (inside skid)';
   for (const [i, zz] of [[0, 420], [1, 300]]) {
     cable(wroot, `控制箱 → JB-1 訊號 ${i + 1}`, [[cx - 40, roofY + 40, zz], [cx - 40, 1980 + i * 24, zz], [SKID.x1 + 6, 1980 + i * 24, zz], [SKID.x1 + 6, 1760 + i * 30, zz], [SKID.x1 + 6, 1760 + i * 30, 40 - i * 40], [SKID.x1 - 6, 1760 + i * 30, 40 - i * 40]], { radius: 6, color: CABLE.power, clips: 3 });
   }

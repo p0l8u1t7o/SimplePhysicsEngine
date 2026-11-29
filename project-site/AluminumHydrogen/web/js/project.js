@@ -14,6 +14,8 @@ import { createPlant } from './plant.js';
 import { createPowerRack } from './power.js';
 import { createIbc, createCartDolly, createOperator } from './outside.js';
 import { createElectrical } from './electrical.js';
+import { createFieldWiring } from './field-wiring.js';
+import { solidMeshes } from '@core/electrical/cable-routing.js';
 import { REF } from './refs.js';
 import { tagPart as tagPartCore } from '@core/models/parts.js';
 
@@ -30,7 +32,8 @@ export function createProject({ scene }) {
   const ibc = createIbc(scene);
   const dolly = createCartDolly(scene);
   const op = createOperator(scene);
-  const elec = createElectrical(scene);
+  const elec = createElectrical(scene, skid);
+  const fieldWiring = createFieldWiring(skid, R, plant);
   // 燃料匣：A 槽原匣、A 槽新匣（在台車上）、B 槽匣
   const carts = { cA0: createCartridge('cartridge A-1'), cA1: createCartridge('cartridge A-2 (new)'), cB0: createCartridge('cartridge B-1') };
   const cartGroup = new THREE.Group(); cartGroup.name = 'cartridges'; scene.add(cartGroup);
@@ -304,13 +307,24 @@ export function createProject({ scene }) {
 
   const stationStart = tl.stationStart;
   return {
-    total, timeline: tl, apply, stationStart, R, plant, rack, skid, elec, op, carts,
+    total, timeline: tl, apply, stationStart, R, plant, rack, skid, elec, op, carts, fieldWiring,
     T0, t: { T0, t2, t3, t4, t5, t6, tEnd: total },
     layoutChecks: () => layoutChecks(),
     verify: {
       dt: 1,
+      cables: {
+        interval: .5, minRoutes: 106,
+        obstacles: () => [
+          ...Object.values(R).flatMap(r => [r.hinge, r.ring, r.ram.root, r.gasSpring].flatMap(solidMeshes)),
+          ...Object.values(skid.doors).flatMap(d => solidMeshes(d.root)),
+          ...Object.values(carts).flatMap(c => solidMeshes(c.root)),
+          plant.tank.shell,
+          ...plant.tank.root.children.filter(m => m.isMesh && m.geometry.type === 'CylinderGeometry' && m !== plant.tank.shell && m !== plant.tank.liquid && m !== plant.tank.sight),
+        ],
+      },
       skip: o => o.userData.operatorProxy === true || o.userData.fx === true,
       allow: [
+        { why: '氣彈簧桿端球眼與同槽蓋臂銷接合（只限兩個端部零件）', test: (a, b) => ['A', 'B'].some(k => [a.name, b.name].includes(`${k} gas spring rod eye`) && [a.name, b.name].includes(`${k} gas spring lid pin`)) },
         { why: '燃料匣坐在槽內支撐環上、放在台車格內（框底與支撐環／格板接觸）', test: (a, b, ctx) => [a, b].some(m => ctx.moduleOf(m) === 'cartridges') && [a, b].some(m => /cartridge support ring|crate base/.test(m.name)) },
         { why: '鎖環氣缸的活塞桿端以 U 形夾銷接在鎖環耳片上', test: (a, b) => [a, b].some(m => /clevis pin|ring cylinder tab/.test(m.name)) && [a, b].some(m => /cylinder piston|cylinder barrel/.test(m.name)) },
       ],

@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createProject } from '../web/js/project.js';
+import { verifyField } from './verify-field.mjs';
 
 const scene = new THREE.Scene(), project = createProject({ scene });
 const times = [0, 7, 20, 32, 62, 70, 75, 75.00001, 88, 112, 128, 132, 135, 148, 156, 162, 166, 170, 175, 180, 186, 190, 200, project.total];
@@ -66,7 +67,8 @@ scene.traverse(o => {
     assert.ok(o.geometry.parameters.path.curves?.length > 0, `${o.name} 必須保留逐段碰撞路徑`);
   }
 });
-const report = { ok: true, visualSamples: times.length, processSamples: Math.ceil(project.total * 20) + 1,
+const field = verifyField(project, scene);
+const report = { ok: true, visualSamples: times.length, processSamples: Math.ceil(project.total * 20) + 1, field,
   processHash, baselineCompared: !!baseline, shells: shells.length, pipeRings, total: project.total,
   scope: 'Node 可見矩陣、材質、粒子與製程回歸；不代表瀏覽器畫面、FPS 或實機驗收' };
 writeFileSync(new URL('../review/detail-checks.json', import.meta.url), JSON.stringify(report, null, 2));

@@ -10,5 +10,6 @@ export const REF = {
   waterTank: 'P-00306',         // 純水槽 60 L
   lockCylinder: 'P-00287',      // 卡榫環鎖定氣缸
   lockSwitch: 'P-00288',        // 槽蓋（鎖環）微動開關
+  gasSpring: 'P-00322',         // 槽蓋氣彈簧（翻蓋輔助）
   dolly: 'P-00308',             // 燃料匣台車
 };

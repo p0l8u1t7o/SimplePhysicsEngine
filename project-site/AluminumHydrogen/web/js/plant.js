@@ -26,6 +26,10 @@ export function createPlant(skid, R, refs = {}) {
 
   // ================================================================ 緩衝桶 BT-1、BT-2（SUS316 50 L、ID 309.5 × IH 630）
   const gauges = {};
+  for (const k of ['A', 'B']) {
+    const at = R[k].nozzles.pt;
+    gauges[k] = digitalGauge(g, [at[0], at[1] + 40, at[2]], 0, { name: `PG ${k}`, tag: k });
+  }
   const buffers = BUF.map(b => {
     const bg = new THREE.Group(); bg.name = b.id; bg.position.set(b.x, 0, b.z); g.add(bg);
     const r = BUFV.r;
@@ -52,6 +56,7 @@ export function createPlant(skid, R, refs = {}) {
   });
 
   // ================================================================ 氣液分離器（鋁、1"、耐 6 kg）＋自動排水閥、立柱與抱箍
+  let separatorDrain;
   {
     const sg = new THREE.Group(); sg.name = 'gas-liquid separator'; sg.position.set(SEP.x, 0, SEP.z); g.add(sg);
     cylinder(sg, SEP.r, SEP.y1 - SEP.y0 - 60, [0, (SEP.y0 + SEP.y1) / 2, 0], M.alu, 'y', 28).name = 'separator body';
@@ -62,7 +67,7 @@ export function createPlant(skid, R, refs = {}) {
     cylinder(sg, 10, 16, [0, 1378, SEP.r + 4], M.ss, 'z', 12).name = 'separator inlet';
     // 液位視窗與排水
     block(sg, [20, 120, 8], [0, SEP.y0 + 110, SEP.r + 2], M.ptfe);
-    solenoidValve2(sg, [0, SEP.y0 - 52, 0], [0, -1, 0], { up: [0, 0, 1], name: 'separator auto drain' });
+    separatorDrain = solenoidValve2(sg, [0, SEP.y0 - 52, 0], [0, -1, 0], { up: [0, 0, 1], name: 'separator auto drain' });
     // 立柱（西側）與抱箍
     block(sg, [40, SEP.y1 + 10 - 253, 40], [-80, (253 + SEP.y1 + 10) / 2, 0], M.paint).name = 'separator stand';
     block(sg, [90, 10, 90], [-80, 258, 0], M.paint);
@@ -197,5 +202,5 @@ export function createPlant(skid, R, refs = {}) {
     }
     label(g, ['廠務冷卻水', '供／回'], 120, 50, [s * 551, 470, 230], s > 0 ? Math.PI / 2 : -Math.PI / 2, { font: 34 });
   }
-  return { lines, valves, gauges, prop, tank, vac, pump, rotor, mfcScr, buffers, fcIn };
+  return { lines, valves, gauges, prop, tank, vac, pump, peri, rotor, mfcG, mfcScr, buffers, fcIn, separatorDrain };
 }

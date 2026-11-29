@@ -10,6 +10,7 @@ import { createProject, STATIONS } from './project.js';
 import { RX, VESSEL as VS, SKID, RACK, IBC, BUF, SEP, VAC, DRAIN, WATER, PERI, MFC, CTRL, CARTDOLLY, PROC } from './layout.js';
 import { M } from './parts.js';
 import { FLOW } from './plant.js';
+import { optimizeScene } from './optimize.js';
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -26,6 +27,11 @@ const stage = createStage({
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene });
 const { timeline, stationStart, op } = project;
+// 網頁端合併固定件、小零件不投影（?merge=0 關閉；檢查用的 project.js 場景不受影響）
+if (qp.get('merge') !== '0') {
+  const r = optimizeScene(scene, project, { exclude: [...project.skid.panels, ...Object.values(project.skid.doors).map(d => d.root), project.elec.group] });
+  console.info('[optimize]', r);
+}
 
 // ---------------------------------------------------------------- 槽內相機（運轉中的那一槽，從液面上方往下看燃料匣與氣泡；示意視角）
 const tankCam = new THREE.PerspectiveCamera(58, 1.5, 10, 4000);
@@ -53,10 +59,15 @@ const VIEWS = {
   top: [[-200, 7200, 300], [-200, 0, 0]],
   electrical: [[2000, 1650, 0], [700, 1560, 0]],
 };
+// 控制箱背板元件與箱內配線只有在「控制箱內部」視角（拆門）才看得到；平常不畫，省 draw call
+const panelInternals = [project.elec.panel.group];
+project.elec.group.traverse(o => { if (o.userData.panelFeed) panelInternals.push(o); });
+function setPanelInternals(on) { for (const o of panelInternals) o.visible = on; }
 function setView(name, instant = false) {
   const v = typeof VIEWS[name] === 'function' ? VIEWS[name]() : VIEWS[name]; if (!v) return;
   workspace.stopFollowing();
   setElectricalCutaway(scene, name === 'electrical');
+  setPanelInternals(name === 'electrical');
   if (!shellTouched) { shell = !['reactorA', 'rear', 'top'].includes(name); applyDisplay(); }
   stage.goTo(v[0], v[1], instant);
   document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));

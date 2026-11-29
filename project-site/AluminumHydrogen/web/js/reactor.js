@@ -3,6 +3,8 @@
 // 本地座標：u＝往外側（A 往西、B 往東）、w＝往正面（+Z）；角度 θ 由外側往正面量（度）。
 import * as THREE from 'three';
 import { pivotCylinder, doorSwitch } from '@core/models/motion.js';
+import { tagPart } from '@core/models/parts.js';
+import { REF } from './refs.js';
 import { VESSEL as VS, CART } from './layout.js';
 import { M, V, D2R, block, cylinder, flowDots, thermocouple, label, batchNamedStatic } from './parts.js';
 
@@ -85,7 +87,7 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
   // 熱電偶（正面，穿過水冷套）
   const tw = polar(90, VS.jacketR + 6, 1150);
   cylinder(g, 9, VS.jacketR + 6 - VS.rOut + 4, [0, 1150, (VS.rOut - 4 + VS.jacketR + 6) / 2], M.ss, 'z', 12).name = `${key} thermowell`;
-  thermocouple(g, tw, [0, 0, 1], { name: `${key} TE` });
+  const te = thermocouple(g, tw, [0, 0, 1], { name: `${key} TE` });
   // PTFE 液位管（θ45）＋上下取壓口＋光學液位開關兩顆
   const sp = polar(45, VS.sightR, 0);
   for (const y of [700, 1360]) {
@@ -151,6 +153,23 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
   }
   cylinder(g, 5, 120, [0, VS.hingeY, VS.hingeW], M.chrome, 'x', 10).name = `${key} hinge pin`;
 
+  // 氣彈簧放在鉸鏈外側；固定點在水冷套後側，避開鎖環半徑與燃料匣抽換路徑。
+  // 自製幾何只標元件編號，不增加 core 模型實例。尺寸為配置示意。
+  const gasSpring = tagPart(new THREE.Group(), REF.gasSpring);
+  gasSpring.name = `${key} lid gas spring`; gasSpring.userData.cableHost = false; g.add(gasSpring);
+  const fixedPin = V(side * 172, 1280, -185), lidPin = V(side * 172, 1524, -230);
+  block(gasSpring, [56, 18, 56], [side * 150, 1280, -167], M.ssDark).name = `${key} gas spring shell bracket`;
+  cylinder(gasSpring, 5, 40, [side * 160, 1280, -185], M.chrome, 'x', 12).name = `${key} gas spring fixed pin`;
+  // 球眼在臂板外側，橫銷穿過臂板後才接球眼，避免把桿端埋進臂板。
+  block(lid, [132, 12, 18], [side * 76, 1524, -230], M.ssDark).name = `${key} gas spring lid arm`;
+  cylinder(lid, 5, 40, [side * 160, 1524, -230], M.chrome, 'x', 12).name = `${key} gas spring lid pin`;
+  const gasAxis = new THREE.Group(); gasAxis.position.copy(fixedPin); gasSpring.add(gasAxis);
+  const gasBody = cylinder(gasAxis, 9, 150, [0, 85, 0], M.black, 'y', 18); gasBody.name = `${key} gas spring body`;
+  cylinder(gasAxis, 6, 10, [0, 5, 0], M.chrome, 'y', 12).name = `${key} gas spring base eye`;
+  const gasRod = cylinder(gasAxis, 4, 1, [0, 0, 0], M.chrome, 'y', 12); gasRod.name = `${key} gas spring rod`;
+  const gasEnd = cylinder(gasAxis, 6, 10, [0, 0, 0], M.chrome, 'y', 12); gasEnd.name = `${key} gas spring rod eye`;
+  const gasTarget = V(), gasDirection = V(), gasUp = V(0, 1, 0), gasHingeAxis = V(1, 0, 0);
+
   // ---- 槽內：水（錐段＋直段）、氣泡、液面
   const water = M.water.clone(), cone = new THREE.Mesh(new THREE.CylinderGeometry(VS.rIn - 3, 2, VS.shell0 - VS.coneTip, 40), water);
   cone.geometry.translate(0, (VS.shell0 - VS.coneTip) / 2, 0); cone.position.y = VS.coneTip; cone.userData.fx = true; cone.renderOrder = 1; g.add(cone);
@@ -183,6 +202,12 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
     const tab = tabLocal.clone(); tab.x *= side; tab.applyAxisAngle(V(0, 1, 0), ring.rotation.y);
     ram.aim(tab.sub(V(...tr)));
     hinge.rotation.x = -s.lid * VS.lidOpen * D2R;
+    gasTarget.copy(lidPin).sub(hinge.position).applyAxisAngle(gasHingeAxis, hinge.rotation.x).add(hinge.position);
+    gasDirection.copy(gasTarget).sub(fixedPin);
+    const gasLength = gasDirection.length();
+    gasAxis.quaternion.setFromUnitVectors(gasUp, gasDirection.normalize());
+    gasRod.scale.y = gasLength - 165; gasRod.position.y = (155 + gasLength - 10) / 2;
+    gasEnd.position.y = gasLength - 5;
     heatMat.emissiveIntensity = s.heat * (.55 + .25 * Math.sin(t * 6));
     // 水位
     const lv = s.level, fc = Math.max(0, Math.min(1, (lv - VS.coneTip) / (VS.shell0 - VS.coneTip)));
@@ -207,5 +232,5 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
     swirl.set(t, s.win || s.drain, { speed: s.drain ? 420 : 300, color: s.drain && s.slurry > .3 ? 0xe0ddd2 : 0x6fd0ff });
     jflow.set(t, s.coolFlow > .03, { speed: 120 + 300 * s.coolFlow });
   }
-  return { group: g, key, lockSw, side, nozzles: N, ring, hinge, lid, ram, set, cartAt: world([0, CART.bottom + .5, 0]), lockSwitchAt: world(P(270, 1378, 0)), lidHandleAt: () => lid.localToWorld(V(0, VS.lid1 + 44, 150)) };
+  return { group: g, key, lockSw, side, nozzles: N, ring, hinge, lid, ram, gasSpring, gasAxis, gasRod, te, heaterBox: hb, set, cartAt: world([0, CART.bottom + .5, 0]), lockSwitchAt: world(P(270, 1378, 0)), lidHandleAt: () => lid.localToWorld(V(0, VS.lid1 + 44, 150)) };
 }

@@ -37,8 +37,11 @@ node ../../core/tools/check.mjs "AluminumHydrogen" --quick  # 部署前快速檢
 | `web/js/plant.js` | 緩衝桶、氣液分離器、真空泵、出水泵、純水槽、蠕動泵、MFC、排氣管與全部配管（含流動光點） |
 | `web/js/power.js` | 發電機櫃：燃料電池模組、IT8010 電子負載、48 V 啟動電池、匯流排、散熱水箱、冷卻軟管與動力電纜 |
 | `web/js/skid.js`／`outside.js`／`electrical.js` | 機架與門、狀態燈、開蓋許可按鈕；廢液桶、燃料匣台車、作業員；控制箱（第二段電控、外露線路） |
+| `web/js/field-wiring.js` | JB-1 到各閥件、感測器、泵的現場配線與線槽（第二段） |
+| `web/js/optimize.js` | 網頁端效能：合併固定件、小零件不投影（不影響檢查） |
 | `web/js/parts.js`／`refs.js` | 站內暫代的閥件、儀表、配管工具與材質；元件編號對照 |
 | `web/js/main.js` | 舞台（`look`／`extent`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
+| `tools/verify-details.mjs`／`verify-field.mjs` | 完整檢查：倒序與跳播的可見狀態、粒子、配線完整性與開蓋全角度 |
 | `tools/verify.mjs` | 製程規則：併入壓差、有壓不可開、燃料電池入口壓力、溫度 60 ± 2 °C、交棒壓力波動、供電不中斷、換匣後除氧 |
 | `AGENTS.md`／`CLAUDE.md` | 本站規則：範圍、規格摘要、已拍板事項（`CLAUDE.md` 以 `@AGENTS.md` 引用） |
 | `.claude/settings.json` | 寫檔關卡：從本資料夾啟動的 Claude Code 只能改本站 |
