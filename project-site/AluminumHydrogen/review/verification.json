@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "total": 208.2,
+  "handoffPressureWavePct": 2.37,
+  "fcMinKwAfterTakeover": 4,
+  "notes": [
+    "A 槽併入 t=32.00 s 壓差 0.13 bar",
+    "B 槽併入 t=112.05 s 壓差 0.00 bar",
+    "換匣作業 43.7 s（作業員到位到按復歸）"
+  ],
+  "failures": []
+}

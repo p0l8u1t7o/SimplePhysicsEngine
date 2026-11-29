@@ -129,9 +129,23 @@
 - 暫代：`project-site/ChemicalTankWashing/web/js/filling.js` 的 `person()`（工作服、安全帽，兩臂各一個可轉的群組）；擦拭人員放在場景頂層的 `people` 群組，全場檢查會對所有設備檢查
 - 期望介面：`core/models/` 的 `operator.create({ color, helmet })`，`set({ walk, armL, armR })` 或 `pose('stand'|'wipe'|'press')`；身高、肩寬可參數化
 - 影響：需要表現人工作業的站（擦拭、上下料、目檢）；ParkingEMS 的人物、RecycleSorter 的作業員
+- 補充（AluminumHydrogen，2026-11-29）：`web/js/outside.js` 的 `createOperator` 有走路擺腿（依累計步行距離算相位）、以髖部為樞軸彎腰、兩手兩節 IK 伸到世界座標目標；可一併參考
 
 ### 桶裝填裝頭（灌裝槍＋鎖蓋頭換位）
 - 提出：ChemicalTankWashing（2026-10-31）
 - 暫代：`project-site/ChemicalTankWashing/web/js/filling.js` 的填裝頭（每位一組：換位橫樑、台車、灌裝槍升降、2"／3/4" 伺服鎖付頭，鎖付頭用 core 的 `nutrunner`）
 - 期望介面：`core/models/equipment-process.js` 的 `drumFillHead.create({ shift, bungR })`，`set({ e, sx, cy, spin })`（灌裝槍插入量、換位、鎖蓋頭下降、套筒轉數）
 - 影響：其他桶裝、IBC 填裝的站
+
+### 製程配管元件：2 通電磁閥、卡套球閥、安全閥、比例閥、數位壓力計、熱電偶頭、MFC、配管流動光點
+- 提出：AluminumHydrogen（2026-11-29）
+- 現象：core 的 `solenoid-valve` 是氣動閥島用的小方塊、`valve` 是箱形示意，沒有製程管路用的閥件與儀表；`shapes.js` 的 `pipe` 只能直角折線、流動是貼圖
+- 暫代：`project-site/AluminumHydrogen/web/js/parts.js`（`solenoidValve2`（線圈＋DIN 接頭＋LED）、`ballValve`（把手開關）、`reliefValve`、`propValve`（致動器＋開度指示）、`thermocouple`、`digitalGauge`（liveScreen 數值）、`pipeRun`（圓角折線 TubeGeometry）、`flowDots`（沿路徑移動的發光短段，InstancedMesh、位置只由時間決定））；MFC 在 `plant.js`
+- 期望介面：`processValve.create({ type: 'solenoid'|'ball'|'relief'|'proportional', size })` ＋ `set(open)`；`digitalGauge.create({ unit })` ＋ `set(value)`；`pipeRun(parent, points, { r, bend })` ＋ `flowDots(path, { color })` ＋ `set(t, on, { speed })`
+- 影響：之後有化學、氣體、水處理管路的站（ChemicalTankWashing 也有類似配管）
+
+### 壓力容器（快開蓋、水冷套、錐底）、IBC 1000 L 桶、蠕動泵、19 吋機櫃與機架式設備
+- 提出：AluminumHydrogen（2026-11-29）
+- 暫代：`web/js/reactor.js`（卡榫式快開蓋：鎖環 8 爪＋耳軸氣缸、往後翻的槽蓋、水冷套與加熱包、PTFE 液位管與光學液位開關、透視槽體與水位／氣泡）、`web/js/outside.js`（`createIbc`：棧板、框籠、HDPE 內桶、液位）、`web/js/plant.js`（蠕動泵：轉子依時間累計轉角）、`web/js/power.js`（19 吋機櫃、燃料電池模組 AGS-5000、IT8010 電子負載、機架式電池與匯流排、雙風扇散熱水箱）
+- 期望介面：`pressureVessel.create({ id, height, bottom: 'cone60'|'dish', jacket, closure: 'bayonet'|'bolted', nozzles })` ＋ `set({ level, lid, ring })`；`ibcTote.create()` ＋ `set({ level })`；`peristalticPump.create()` ＋ `set({ rot })`；`rack19.create({ units })`
+- 影響：之後的製程設備、能源（燃料電池、儲能）類展示

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>鋁基產氫燃料電池發電系統 — 3D 設備模擬</title>
+<link rel="stylesheet" href="css/style.css">
+<!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
+<script type="importmap">
+{ "imports": {
+    "three": "../core/vendor/three.module.js",
+    "three/addons/": "../core/vendor/addons/",
+    "@core/": "../core/"
+} }
+</script>
+</head>
+<body>
+<!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，style.css 只寫桌面版面 -->
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">鋁基產氫燃料電池發電系統</div>
+      <div class="sub">雙槽鋁水反應連續產氫，經緩衝罐與氣液分離供 5 kW 燃料電池發電</div>
+    </div>
+    <nav id="stations" aria-label="站別"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="front">正面</button>
+      <button data-view="reactorA">A 槽換匣</button>
+      <button data-view="rear">緩衝與泵</button>
+      <button data-view="power">發電機櫃</button>
+      <button data-view="control">控制箱</button>
+      <button data-view="electrical">控制箱內部</button>
+      <button data-view="top">俯視</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section class="card">
+      <h3>目前動作 <span class="hint" id="stationName"></span></h3>
+      <div id="action" class="action">待命</div>
+      <div id="substep" class="substep"></div>
+    </section>
+    <section class="card">
+      <h3>製程時鐘 <span class="hint" id="clockRate"></span></h3>
+      <div id="clockProc" class="proc-clock">T−0:02</div>
+      <div id="vals" class="vals"></div>
+    </section>
+    <section class="card">
+      <h3>簡化 P&amp;ID <span class="hint">流動中的管線亮起</span></h3>
+      <svg id="pid" viewBox="0 0 300 150" aria-label="簡化管線圖">
+        <g class="lines">
+          <path data-f="A" d="M34 42 H70 V70 H88"/><path data-f="B" d="M34 98 H70 V70 H88"/>
+          <path data-f="fc" d="M88 70 H118"/><path data-f="fc" d="M146 70 H164"/><path data-f="fc" d="M190 70 H212"/><path data-f="fc" d="M234 70 H246"/>
+          <path data-f="pw" class="pw" d="M268 70 H286 V112"/>
+          <path data-f="vac" class="vac" d="M20 20 V10 H112"/><path data-f="vent" class="vent" d="M48 20 V4 H150"/>
+          <path data-f="water" class="water" d="M12 136 H24 V114"/><path data-f="drain" class="drain" d="M30 118 V140 H130"/>
+        </g>
+        <g class="nodes">
+          <rect data-lamp="A" x="8" y="22" width="26" height="40" rx="5"/><text x="21" y="47">A</text>
+          <rect data-lamp="B" x="8" y="78" width="26" height="40" rx="5"/><text x="21" y="103">B</text>
+          <rect x="118" y="58" width="28" height="24" rx="12"/><text x="132" y="74">分離</text>
+          <rect x="164" y="56" width="26" height="28" rx="6"/><text x="177" y="74">緩衝</text>
+          <rect x="212" y="60" width="22" height="20" rx="3"/><text x="223" y="74">MFC</text>
+          <rect x="246" y="56" width="22" height="28" rx="3"/><text x="257" y="74">FC</text>
+          <rect x="270" y="112" width="28" height="22" rx="3"/><text x="284" y="127">負載</text>
+          <rect x="112" y="2" width="30" height="16" rx="3"/><text x="127" y="14">真空泵</text>
+          <rect x="150" y="0" width="34" height="14" rx="3"/><text x="167" y="11">排氣</text>
+          <rect x="130" y="130" width="42" height="18" rx="3"/><text x="151" y="143">廢液桶</text>
+          <rect x="0" y="136" width="20" height="12" rx="2"/><text x="10" y="146">水</text>
+        </g>
+      </svg>
+      <div id="legend" class="legend"></div>
+    </section>
+    <section class="card">
+      <h3>趨勢 <span class="hint"><i class="k1"></i>緩衝 barg <i class="k2"></i>FC kW <i class="k3"></i>UPS kW</span></h3>
+      <canvas id="trend" width="560" height="150"></canvas>
+    </section>
+    <section class="card">
+      <h3>顯示 <span class="hint">透視與外殼</span></h3>
+      <div class="toggles"><button id="xrayBtn">槽體透視</button><button id="shellBtn">側板與門</button></div>
+    </section>
+    <section class="card">
+      <h3>空間與製程檢核 <span class="hint" id="checkCount"></span></h3>
+      <ul id="checks" class="checks"></ul>
+    </section>
+  </aside>
+
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

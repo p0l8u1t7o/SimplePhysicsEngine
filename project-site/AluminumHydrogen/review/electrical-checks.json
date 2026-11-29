@@ -1,0 +1,336 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "applicable": true,
+  "devices": 21,
+  "connections": 21,
+  "enclosures": 1,
+  "feedthroughs": {
+    "plates": 1,
+    "glands": 4,
+    "holeRays": 24,
+    "wireCrossings": 12,
+    "mountChecks": 4,
+    "failures": []
+  },
+  "failures": [],
+  "components": [
+    {
+      "id": "QS1",
+      "kind": "isolator",
+      "title": "總電源隔離開關",
+      "size": [
+        36,
+        75,
+        65
+      ],
+      "role": "power",
+      "description": "220 V 單相進線；檢修時隔離（額定待確認）。",
+      "source": null,
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "QF1",
+      "kind": "breaker",
+      "title": "控制支路",
+      "size": [
+        36,
+        75,
+        65
+      ],
+      "role": "power",
+      "description": "",
+      "source": "QS1",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "QF2",
+      "kind": "breaker",
+      "title": "加熱包支路 A／B",
+      "size": [
+        54,
+        75,
+        65
+      ],
+      "role": "power",
+      "description": "",
+      "source": "QS1",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "QF3",
+      "kind": "breaker",
+      "title": "泵浦支路（出水泵、真空泵、蠕動泵）",
+      "size": [
+        54,
+        75,
+        65
+      ],
+      "role": "power",
+      "description": "",
+      "source": "QS1",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "PS1",
+      "kind": "psu",
+      "title": "24 VDC 電源",
+      "size": [
+        50,
+        95,
+        100
+      ],
+      "role": "power",
+      "description": "PLC、I/O、電磁閥、感測器。",
+      "source": "QF1",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "UB1",
+      "kind": "psu",
+      "title": "DC UPS 模組",
+      "size": [
+        50,
+        95,
+        100
+      ],
+      "role": "power",
+      "description": "市電中斷時無縫切到黑啟動電池。",
+      "source": "PS1",
+      "category": "dc",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "BT1",
+      "kind": "psu",
+      "title": "黑啟動電池 24 V／10 Ah LFP",
+      "size": [
+        150,
+        95,
+        100
+      ],
+      "role": "power",
+      "description": "簡報：市電完全中斷時，控制系統仍能獨立啟動產氫程序。",
+      "source": "UB1",
+      "category": "dc",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "SR1",
+      "kind": "safety",
+      "title": "安全繼電器",
+      "size": [
+        45,
+        90,
+        95
+      ],
+      "role": "safety",
+      "description": "槽蓋鎖環開關、急停；PLC 故障時也能切斷加熱、注水與鎖環氣缸（有壓不可開）。",
+      "source": "UB1",
+      "category": "dc",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "PLC1",
+      "kind": "plc",
+      "title": "設備 PLC",
+      "size": [
+        80,
+        90,
+        85
+      ],
+      "role": "control",
+      "description": "啟停程序、雙槽交替、溫度 PID、壓力監控、安全連鎖。",
+      "source": "UB1",
+      "category": "dc",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "DI1",
+      "kind": "io",
+      "title": "數位 I/O（液位開關、鎖環開關、按鈕）",
+      "size": [
+        50,
+        80,
+        65
+      ],
+      "role": "io",
+      "description": "",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "DO1",
+      "kind": "io",
+      "title": "數位輸出（電磁閥 ×10、泵、加熱）",
+      "size": [
+        50,
+        80,
+        65
+      ],
+      "role": "io",
+      "description": "",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "AI1",
+      "kind": "io",
+      "title": "類比輸入（壓力 ×7、熱電偶 ×2）",
+      "size": [
+        50,
+        80,
+        65
+      ],
+      "role": "io",
+      "description": "",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "AO1",
+      "kind": "io",
+      "title": "類比輸出（比例閥 ×2、MFC 4～20 mA）",
+      "size": [
+        50,
+        80,
+        65
+      ],
+      "role": "io",
+      "description": "",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "GW1",
+      "kind": "gateway",
+      "title": "RS-485 MODBUS RTU 閘道",
+      "size": [
+        45,
+        70,
+        60
+      ],
+      "role": "network",
+      "description": "讀寫燃料電池狀態、功率設定與故障碼；遙控起停乾接點。",
+      "source": "PLC1",
+      "category": "network",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "SW1",
+      "kind": "switch",
+      "title": "乙太網路交換器",
+      "size": [
+        40,
+        80,
+        70
+      ],
+      "role": "network",
+      "description": "PLC、HMI、電子負載（LAN）。",
+      "source": "PS1",
+      "category": "dc",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "SSR1",
+      "kind": "contactor",
+      "title": "加熱包 A SSR",
+      "size": [
+        45,
+        80,
+        90
+      ],
+      "role": "io",
+      "description": "",
+      "source": "QF2",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "SSR2",
+      "kind": "contactor",
+      "title": "加熱包 B SSR",
+      "size": [
+        45,
+        80,
+        90
+      ],
+      "role": "io",
+      "description": "",
+      "source": "QF2",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "KM1",
+      "kind": "contactor",
+      "title": "出水泵接觸器",
+      "size": [
+        45,
+        80,
+        90
+      ],
+      "role": "io",
+      "description": "",
+      "source": "QF3",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "KM2",
+      "kind": "contactor",
+      "title": "真空泵接觸器",
+      "size": [
+        45,
+        80,
+        90
+      ],
+      "role": "io",
+      "description": "",
+      "source": "QF3",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "MD1",
+      "kind": "drive",
+      "title": "蠕動泵驅動器",
+      "size": [
+        45,
+        100,
+        100
+      ],
+      "role": "motion",
+      "description": "",
+      "source": "QF3",
+      "category": "ac",
+      "model": "配置估算，型號待選"
+    },
+    {
+      "id": "KA1",
+      "kind": "contactor",
+      "title": "電磁閥繼電器組",
+      "size": [
+        90,
+        80,
+        70
+      ],
+      "role": "io",
+      "description": "",
+      "source": "DO1",
+      "category": "signal",
+      "model": "配置估算，型號待選"
+    }
+  ],
+  "cables": null
+}

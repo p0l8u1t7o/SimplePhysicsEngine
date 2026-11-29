@@ -1,0 +1,16 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "applicable": true,
+  "strict": true,
+  "source": "studio（@AluminumHydrogen）",
+  "sceneModels": 16,
+  "bomLines": 55,
+  "matched": 16,
+  "sceneOnly": [],
+  "bomOnly": [],
+  "warnings": [
+    "還沒有評估簡報：3D 完成、截圖拍好後執行 node studio/vs3d.mjs assess \"<站>\" --repo deck（輸出到 docs/assessment/）"
+  ]
+}

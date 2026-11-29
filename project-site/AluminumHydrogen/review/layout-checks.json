@@ -1,0 +1,51 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "count": 7,
+  "failures": [],
+  "rows": [
+    {
+      "group": "空間",
+      "name": "槽蓋翻開最高點低於頂框",
+      "ok": true,
+      "value": "1930 < 2050 mm"
+    },
+    {
+      "group": "空間",
+      "name": "燃料匣提出時低於頂框",
+      "ok": true,
+      "value": "1886 mm"
+    },
+    {
+      "group": "空間",
+      "name": "燃料匣對角半徑 < 槽內半徑",
+      "ok": true,
+      "value": "149 < 155 mm"
+    },
+    {
+      "group": "空間",
+      "name": "兩槽水冷套間隙",
+      "ok": true,
+      "value": "134 mm"
+    },
+    {
+      "group": "製程",
+      "name": "燃料電池入口壓力在 4～7 barg",
+      "ok": true,
+      "value": "4.6～5.4 barg"
+    },
+    {
+      "group": "製程",
+      "name": "緩衝壓力低於槽體額定 6 kg/cm²",
+      "ok": true,
+      "value": "5.4 barg"
+    },
+    {
+      "group": "製程",
+      "name": "一匣供氣時間（4 kW）",
+      "ok": true,
+      "value": "30 min"
+    }
+  ]
+}
