@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "visualSamples": 24,
+  "processSamples": 4166,
+  "processHash": "d4d90c5a69461e100f9d27c6a183ed1601a50fb7b027f872592e936c8a5cd473",
+  "baselineCompared": false,
+  "shells": 2,
+  "pipeRings": 556,
+  "total": 208.20000000000005,
+  "scope": "Node 可見矩陣、材質、粒子與製程回歸；不代表瀏覽器畫面、FPS 或實機驗收"
+}

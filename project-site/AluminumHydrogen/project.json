@@ -8,7 +8,9 @@
     "quick": [
       "tools/verify.mjs"
     ],
-    "full": []
+    "full": [
+      "tools/verify-details.mjs"
+    ]
   },
   "shots": {
     "views": [

@@ -24,9 +24,9 @@
       "labels": {
         "ok": true,
         "info": {
-          "visible": 15,
+          "visible": 9,
           "outside": 0,
-          "overlaps": 4
+          "overlaps": 0
         }
       },
       "load": {

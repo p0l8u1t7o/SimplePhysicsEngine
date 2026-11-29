@@ -25,7 +25,7 @@ export function createCartridge(name) {
   const fresh = new THREE.Color(0xb9c3cb), spent = new THREE.Color(0xe6e3d8);
   let last = -1;
   function setFuel(f) {
-    f = Math.max(0, Math.min(1, f)); if (Math.abs(f - last) < 1e-4) return; last = f;
+    f = Math.max(0, Math.min(1, f)); if (f === last) return; last = f;
     const k = .22 + .78 * f;
     for (const p of plates) { p.scale.z = k; p.scale.y = .9 + .1 * f; p.position.y = y0 + H * (.9 + .1 * f) / 2; }
     mat.color.copy(spent).lerp(fresh, Math.pow(f, .7)); mat.roughness = .3 + .55 * (1 - f); mat.metalness = .75 * f;

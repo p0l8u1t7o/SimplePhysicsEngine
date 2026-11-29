@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { pivotCylinder, doorSwitch } from '@core/models/motion.js';
 import { VESSEL as VS, CART } from './layout.js';
-import { M, V, D2R, block, cylinder, flowDots, thermocouple, label } from './parts.js';
+import { M, V, D2R, block, cylinder, flowDots, thermocouple, label, batchNamedStatic } from './parts.js';
 
 // 迴轉體：輪廓自動封閉（首尾相接），讓檢查的射線奇偶判定把它當成實心壁，而不是開口曲面
 const lathe = (pts, mat, seg = 40) => {
@@ -23,7 +23,8 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
   const world = p => [p[0] + x, p[1], p[2] + z];
 
   // ---- 槽體（透視）、水冷套、加熱包
-  const shell = lathe([[VS.rIn, VS.shell1], [VS.rIn, VS.shell0], [9, VS.coneTip + 9], [9, VS.coneTip], [14, VS.coneTip], [VS.rOut, VS.shell0], [VS.rOut, VS.shell1]], M.skin, 48);   // 壁厚 5 mm 的實心殼 shell.name = `${key} vessel shell`; g.add(shell);
+  const shell = lathe([[VS.rIn, VS.shell1], [VS.rIn, VS.shell0], [9, VS.coneTip + 9], [9, VS.coneTip], [14, VS.coneTip], [VS.rOut, VS.shell0], [VS.rOut, VS.shell1]], M.skin, 48);   // 壁厚 5 mm 的實心殼
+  shell.name = `${key} vessel shell`; g.add(shell);
   shell.renderOrder = 2;
   const jacket = lathe([[VS.rOut, VS.jacket0], [VS.jacketR, VS.jacket0 + 6], [VS.jacketR, VS.jacket1 - 6], [VS.rOut, VS.jacket1]], M.jacketSkin, 48);
   jacket.name = `${key} cooling jacket`; jacket.renderOrder = 2; g.add(jacket);
@@ -32,6 +33,16 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
   const hb = new THREE.Group(); hb.position.set(...polar(125, VS.jacketR + 26, 830)); hb.rotation.y = -Math.atan2(...[dirOf(125)[2], dirOf(125)[0]]); g.add(hb);
   block(hb, [40, 70, 60], [0, 0, 0], M.panelDark).name = `${key} heater terminal box`;
   block(hb, [6, 52, 42], [-22, 0, 0], M.black);
+  // 薄焊道與夾帶；避開法蘭與鎖環的活動空間，不以螺栓取代卡榫式槽蓋。
+  for (const y of [VS.shell0 + 25, VS.jacket1 + 35]) {
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(VS.rOut + .8, 1.2, 6, 48), M.ssDark);
+    seam.rotation.x = Math.PI / 2; seam.position.y = y; seam.name = `${key} shell weld seam`; g.add(seam);
+  }
+  for (const y of [774, 886]) {
+    const band = lathe([[VS.jacketR + 5, y - 5], [VS.jacketR + 7, y - 5], [VS.jacketR + 7, y + 5], [VS.jacketR + 5, y + 5]], M.ssDark, 48);
+    band.name = `${key} heater retaining band`; g.add(band);
+  }
+  label(g, [`槽 ${key} · SUS316`, '60 L · 水冷套'], 130, 44, [0, 1280, VS.jacketR + 1.5], 0, { font: 36 });
   // 錐底出口短管與排液閥座
   cylinder(g, 13.4, 30, [0, VS.coneTip - 12, 0], M.ss, 'y', 16).name = `${key} bottom outlet`;
   // 支撐環（燃料匣坐在上面）
@@ -161,8 +172,11 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
 
   const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3();
   const waterCol = new THREE.Color(0x5fb5ee), slurryCol = new THREE.Color(0xc8cdcf);
+  // 氣泡種子僅建立時計算；每格只更新正在顯示的粒子。
+  const seeds = Array.from({ length: NB }, (_, i) => [hash(i, 1), .35 + .5 * hash(i, 2), (hash(i, 3) - .5) * 190, (hash(i, 4) - .5) * 170, hash(i, 5)]);
+  batchNamedStatic(ring, [`${key} ring lug`]);
+  batchNamedStatic(lid, [`${key} lid lug`]);
   // ---- 狀態：s = { level, rate, ring 0 鎖～1 開, lid 0～1, heat, slurry, coolFlow, win, drain }
-  let lastBub = -1;
   function set(s, t) {
     // 鎖環：外側耳片往正面轉 22.5°（A、B 鏡像）
     ring.rotation.y = side > 0 ? -s.ring * 22.5 * D2R : s.ring * 22.5 * D2R;
@@ -181,15 +195,16 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
     switches[1].material.emissiveIntensity = lv >= VS.levelHi ? 2 : 0;
     // 氣泡：每顆的起點、速度由雜湊決定，高度 = 相位 × 液深；數量隨反應速率
     const n = Math.round(NB * Math.min(1, s.rate)), top = lv - 6;
-    for (let i = 0; i < NB; i++) {
-      if (i >= n || top < CART.bottom + 40) { tmpM.makeScale(0, 0, 0); bub.setMatrixAt(i, tmpM); continue; }
-      const ph = (hash(i, 1) + t * (.35 + .5 * hash(i, 2))) % 1, y0 = CART.bottom + 10;
-      const px = (hash(i, 3) - .5) * 190, pz = (hash(i, 4) - .5) * 170 + Math.sin(t * 3 + i) * 4;
-      const rr = 2.2 + 3.5 * hash(i, 5) * (.6 + ph * .6);
+    bub.count = top < CART.bottom + 40 ? 0 : n;
+    bub.visible = bub.count > 0;
+    for (let i = 0; i < bub.count; i++) {
+      const seed = seeds[i], ph = (seed[0] + t * seed[1]) % 1, y0 = CART.bottom + 10;
+      const px = seed[2], pz = seed[3] + Math.sin(t * 3 + i) * 4;
+      const rr = 2.2 + 3.5 * seed[4] * (.6 + ph * .6);
       tmpP.set(px, y0 + ph * (top - y0), pz); tmpS.set(rr, rr, rr); tmpM.compose(tmpP, tmpQ, tmpS); bub.setMatrixAt(i, tmpM);
     }
     bub.instanceMatrix.needsUpdate = true;
-    swirl.set(t, s.win || s.drain, { speed: s.drain ? 420 : 300 });
+    swirl.set(t, s.win || s.drain, { speed: s.drain ? 420 : 300, color: s.drain && s.slurry > .3 ? 0xe0ddd2 : 0x6fd0ff });
     jflow.set(t, s.coolFlow > .03, { speed: 120 + 300 * s.coolFlow });
   }
   return { group: g, key, lockSw, side, nozzles: N, ring, hinge, lid, ram, set, cartAt: world([0, CART.bottom + .5, 0]), lockSwitchAt: world(P(270, 1378, 0)), lidHandleAt: () => lid.localToWorld(V(0, VS.lid1 + 44, 150)) };

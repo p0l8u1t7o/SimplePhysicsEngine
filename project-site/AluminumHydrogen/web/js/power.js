@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { liveScreen } from '@core/models/equipment.js';
 import { RACK as K, FC } from './layout.js';
-import { M, V, block, cylinder, pipeRun, flowDots, label } from './parts.js';
+import { M, V, block, cylinder, rod, pipeRun, flowDots, label, batchNamedStatic } from './parts.js';
 import { FLOW } from './plant.js';
 
 const U = 44.45;
@@ -55,6 +55,11 @@ export function createPowerRack(scene) {
   cylinder(fcG, 11, 30, [110, 280, rz - 15], M.blue, 'z', 12).name = 'FC coolant return';
   cylinder(fcG, 11, 30, [110, 200, rz - 15], M.red, 'z', 12).name = 'FC coolant outlet';
   cylinder(fcG, 17, 34, [60, 60, rz - 17], M.panelDark, 'z', 16).name = 'FC exhaust/water drain 1in';
+  for (const [text, px, py, width] of [
+    ['48 V +', -150, 165, 58], ['48 V −', -85, 165, 58],
+    ['H₂ IN 1/4"', 155, 510, 116], ['冷卻水回流', 112, 318, 100],
+    ['冷卻水出口', 112, 238, 100], ['排水 1"', 72, 26, 96],
+  ]) label(fcG, [text], width, 22, [px, py, rz - .8], Math.PI, { bg: '#e6e7e2', fg: '#213444', font: 36 });
   block(fcG, [110, 150, 70], [-40, 470, rz - 35], new THREE.MeshStandardMaterial({ color: 0xdfeff5, transparent: true, opacity: .6, depthWrite: false })).name = 'FC coolant reservoir';
   cylinder(fcG, 26, 120, [40, 330, rz - 30], new THREE.MeshStandardMaterial({ color: 0xe6c86a, transparent: true, opacity: .7, depthWrite: false }), 'y', 18).name = 'FC DI resin cartridge';
 
@@ -84,15 +89,29 @@ export function createPowerRack(scene) {
 
   // ---- 櫃頂散熱水箱（雙風扇）
   const rad = new THREE.Group(); rad.name = 'FC radiator'; rad.position.set(0, H, -60); g.add(rad);
-  block(rad, [520, 320, 640], [0, 160, 0], M.panelDark).name = 'radiator housing';
-  for (let i = 0; i < 18; i++) block(rad, [500, 300, 1.5], [0, 160, -300 + i * 35], M.alu).name = 'radiator fin';
+  // 開放式散熱芯：端水室、底座與上框支承鰭片，避免實心箱體把鰭片整片遮住。
+  block(rad, [520, 16, 640], [0, 8, 0], M.panelDark).name = 'radiator base';
+  for (const z of [-310, 310]) block(rad, [520, 300, 20], [0, 166, z], M.panelDark).name = 'radiator header tank';
+  for (const x of [-254, 254]) block(rad, [12, 16, 600], [x, 308, 0], M.panelDark).name = 'radiator top frame';
+  for (let i = 0; i < 36; i++) block(rad, [496, 280, 1.5], [0, 160, -280 + i * 16], M.alu).name = 'radiator fin';
   const fans = [-150, 150].map(zz => {
-    cylinder(rad, 120, 16, [0, 328, zz], M.black, 'y', 32).name = 'radiator fan shroud';
+    const shroud = new THREE.Mesh(new THREE.TorusGeometry(116, 8, 8, 32), M.black);
+    shroud.rotation.x = Math.PI / 2; shroud.position.set(0, 328, zz); shroud.name = 'radiator fan shroud'; rad.add(shroud);
+    for (const radius of [40, 76, 112]) {
+      const guard = new THREE.Mesh(new THREE.TorusGeometry(radius, 2, 6, 32), M.ssDark);
+      guard.rotation.x = Math.PI / 2; guard.position.set(0, 356, zz); guard.name = 'radiator fan guard'; rad.add(guard);
+    }
+    for (const dx of [-1, 1]) {
+      rod(rad, [-dx * 80, 356, zz - 80], [dx * 80, 356, zz + 80], 2, M.ssDark, 8).name = 'radiator guard brace';
+      for (const dz of [-1, 1]) cylinder(rad, 3, 26, [dx * 80, 341, zz + dz * 80], M.ssDark, 'y', 8).name = 'radiator guard standoff';
+    }
     const f = new THREE.Group(); f.position.set(0, 338, zz); rad.add(f);
     for (let k = 0; k < 5; k++) { const b = block(f, [95, 3, 34], [55, 0, 0], M.panelDark); b.rotation.x = .35; const p = new THREE.Group(); p.rotation.y = k * Math.PI * 2 / 5; p.add(b); f.add(p); }
     cylinder(f, 22, 10, [0, 0, 0], M.ssDark, 'y', 16);
     return f;
   });
+  batchNamedStatic(rad, ['radiator fin', 'radiator fan guard', 'radiator guard brace', 'radiator guard standoff']);
+  batchNamedStatic(g, ['19in mounting rail', 'rack post', 'fuel cell support rail']);
   // ---- 冷卻水軟管（模組後面 ↔ 散熱水箱）與尾氣排水管
   const wp = (p) => [K.x + p[0], p[1], K.z + p[2]];
   const fcz = z1 - 40 - fd / 2, fcy = K.base + 180, rearZ = fcz - fd / 2;
@@ -125,8 +144,8 @@ export function createPowerRack(scene) {
     hmi.draw(`${s.state}|${s.kw.toFixed(2)}|${s.code}`, (x, W, Hh) => {
       x.fillStyle = '#0d1b26'; x.fillRect(0, 0, W, Hh);
       x.fillStyle = '#5fd0ff'; x.font = 'bold 30px Arial'; x.fillText('hiPOWER  5 kW', 16, 38);
-      x.fillStyle = s.state === 'run' ? '#3dff9a' : s.state === 'start' ? '#ffd34d' : '#8a98a6'; x.font = 'bold 26px Arial';
-      x.fillText({ off: 'IDLE', start: 'STARTING · PURGE', run: 'RUN · OUTPUT' }[s.state], 250, 38);
+      x.fillStyle = s.state === 'run' ? '#3dff9a' : s.state === 'start' ? '#ffd34d' : '#8a98a6'; x.font = 'bold 20px Arial';
+      x.fillText({ off: 'IDLE', start: 'STARTING · PURGE', run: 'RUN · OUTPUT' }[s.state], 16, 67);
       x.fillStyle = '#ffffff'; x.font = 'bold 64px Consolas,monospace'; x.fillText(`${s.kw.toFixed(2)} kW`, 16, 118);
       x.font = '28px Consolas,monospace'; x.fillStyle = '#b9d7ea';
       x.fillText(`${s.kw > .01 ? FC.vNom.toFixed(1) : '0.0'} V   ${amps.toFixed(1)} A`, 16, 170);

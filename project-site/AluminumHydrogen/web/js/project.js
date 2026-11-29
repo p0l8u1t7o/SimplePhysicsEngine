@@ -4,7 +4,7 @@
 //   → B 槽預啟動（注水、自我加壓到與緩衝桶壓力匹配）→ 併聯交棒 → A 槽退場（洩壓、排渣到廢液桶、清洗）→ 人員換燃料匣 → A 槽抽真空除氧、待命。
 // 所有狀態只由時間 t 決定（core 時間軸 createTimeline）；製程數值是示意值，依據寫在 layout.js 的 PROC。
 import * as THREE from 'three';
-import { createTimeline } from '@core/anim/track.js';
+import { createTimeline, smooth } from '@core/anim/track.js';
 import { floor } from '@core/geom/environment.js';
 import { SKID, RX, VESSEL as VS, CART, PROC, OP, FC, NL_PER_CART, BUF, SEP, CARTDOLLY, CTRL, IBC } from './layout.js';
 import { createSkid } from './skid.js';
@@ -222,6 +222,7 @@ export function createProject({ scene }) {
 
   // ================================================================ 套用時間 t
   const tFcStart = T0 + 2;
+  const gestures = opT.steps.filter(s => s.initial.hand !== s.end.hand || s.initial.hold !== s.end.hold);
   let hmiKey = '';
   const hand = new THREE.Vector3();
   function apply(t) {
@@ -281,13 +282,20 @@ export function createProject({ scene }) {
     else if (mode === 'standby') elec.tower.set('yellow');
     else elec.tower.setLamps({ green: true, yellow: st.A.lamp === 'redBlink' || st.op.hold !== '' || st.doors.uA > .01 });
     // ---- 作業員：手伸到目標
-    const o = st.op, hands = [null, null];
-    if (o.hand === 'door') hands[1] = skid.doorHandleAt('upperA').toArray();
-    else if (o.hand === 'btn') hands[1] = skid.permitAt().toArray();
-    else if (o.hand === 'reset') hands[1] = elec.resetAt().toArray();
-    else if (o.hand === 'lid') { R.A.lid.updateMatrixWorld(true); const hp = R.A.lidHandleAt(); hands[0] = [hp.x - 45, hp.y, hp.z]; hands[1] = [hp.x + 45, hp.y, hp.z]; }
-    else if (o.hand === 'cart' && o.hold) { const p = st[o.hold], hy = p.y + carts[o.hold].handleY; hands[0] = [p.x - 45, hy, p.z]; hands[1] = [p.x + 45, hy, p.z]; }
-    op.set({ x: o.x, z: o.z, yaw: o.yaw, walk: o.walk, moving: o.moving > .5, bend: o.bend, hands });
+    const o = st.op;
+    const handTargets = pose => {
+      const hands = [null, null];
+      if (pose.hand === 'door') hands[1] = skid.doorHandleAt('upperA').toArray();
+      else if (pose.hand === 'btn') hands[1] = skid.permitAt().toArray();
+      else if (pose.hand === 'reset') hands[1] = elec.resetAt().toArray();
+      else if (pose.hand === 'lid') { R.A.lid.updateWorldMatrix(true, false); const hp = R.A.lidHandleAt(); hands[0] = [hp.x - 45, hp.y, hp.z]; hands[1] = [hp.x + 45, hp.y, hp.z]; }
+      else if (pose.hand === 'cart' && pose.hold) { const p = st[pose.hold], hy = p.y + carts[pose.hold].handleY; hands[0] = [p.x - 45, hy, p.z]; hands[1] = [p.x + 45, hy, p.z]; }
+      return hands;
+    };
+    // 只平滑姿勢，排程、匣體路徑與接觸目標保留原值；倒播由時間重新計算。
+    const gesture = gestures.findLast(s => s.start <= t), blend = gesture ? smooth(Math.min(1, Math.max(0, (t - gesture.start) / .25))) : 1;
+    op.set({ x: o.x, z: o.z, yaw: o.yaw, walk: o.walk, moving: o.moving > .5, bend: o.bend,
+      hands: handTargets(o), previousHands: blend < 1 ? handTargets(gesture.initial) : null, gripBlend: blend });
     // ---- HMI（瀏覽器才畫；數值改變才重畫）
     const key = [mode, st.grid.mains, ...['A', 'B'].flatMap(k => [val[k].P.toFixed(2), val[k].T.toFixed(1), Math.round(val[k].fuel * 100), st[k].lamp]), val.buf.P2.toFixed(2), st.fc.kw.toFixed(2), Math.floor(Math.max(0, s))].join('|');
     if (key !== hmiKey && elec.hmi.draw) { hmiKey = key; elec.hmi.draw((x, W, H) => drawHmi(x, W, H, { st, val, s })); }

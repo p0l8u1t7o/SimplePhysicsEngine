@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { dolly } from '@core/models/transport-handling.js';
 import { IBC, CARTDOLLY } from './layout.js';
-import { M, V, block, cylinder, rod, label } from './parts.js';
+import { M, V, block, cylinder, rod, label, batchNamedStatic } from './parts.js';
 
 // ---------------------------------------------------------------- 1000 L 廢液桶（棧板底座＋鍍鋅框籠＋HDPE 內桶，含液位）
 export function createIbc(scene) {
@@ -24,6 +24,7 @@ export function createIbc(scene) {
   cylinder(g, 38, 60, [0, 220, d / 2 - 10], M.ssDark, 'z', 16).name = 'IBC outlet valve';
   block(g, [120, 26, 20], [0, 260, d / 2 + 22], M.orange);
   label(g, ['廢液桶 1000 L', 'Al(OH)₃ 泥漿'], 300, 100, [0, 760, d / 2 + 2], 0, { bg: '#f2f2ea', fg: '#3a2e1c', font: 40 });
+  batchNamedStatic(g, ['IBC cage tube', 'IBC cage rail']);
   return { group: g, set(level) { liq.scale.y = Math.max(1, level * (bh - 20)); } };
 }
 
@@ -59,10 +60,15 @@ export function createOperator(scene) {
   block(up, [352, 300, 222], [0, 370, 0], vest).name = 'hi-vis vest';
   for (const y of [290, 420]) block(up, [356, 22, 226], [0, y, 0], refl);
   cylinder(up, 46, 80, [0, 580, 0], skin, 'y', 12);
+  const gaze = new THREE.Group(); gaze.name = 'operator head turn'; gaze.position.y = 700; up.add(gaze);
   const head = new THREE.Mesh(new THREE.SphereGeometry(100, 18, 14), skin); head.position.y = 700; head.scale.set(.95, 1.15, 1); up.add(head);
   const hat = new THREE.Mesh(new THREE.SphereGeometry(112, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmet); hat.position.y = 740; up.add(hat);
   cylinder(up, 132, 8, [0, 740, 20], helmet, 'y', 24);
   block(up, [150, 34, 20], [0, 712, 98], new THREE.MeshStandardMaterial({ color: 0x223344, roughness: .1, metalness: .4, transparent: true, opacity: .8 })).name = 'safety glasses';
+  // 頭、帽與護目鏡一起轉動，頸部留在上身；維持原本的局部位置。
+  for (const mesh of [...up.children].filter(m => m.isMesh && m.position.y >= 700)) {
+    mesh.position.y -= 700; gaze.add(mesh);
+  }
   const limb = (r, m) => { const x = new THREE.Mesh(new THREE.CylinderGeometry(r, r * .88, 1, 12), m); root.add(x); return x; };
   const seg = (mesh, a, b) => { const d = b.clone().sub(a); mesh.position.copy(a).add(b).multiplyScalar(.5); mesh.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize()); mesh.scale.y = Math.max(1, d.length()); };
   const legs = [-1, 1].map(s => ({ s, thigh: limb(62, suit), shin: limb(52, suit), foot: block(root, [110, 80, 270], [0, 0, 0], boot) }));
@@ -92,11 +98,25 @@ export function createOperator(scene) {
     });
     arms.forEach((a, i) => {
       const S = up.localToWorld(V(a.s * 205, 510, 0)), tgt = s.hands?.[i];
-      let E, H;
-      if (tgt) [E, H] = ik(S, V(...tgt), toWorld(0, 0, yaw, a.s * 300, -500, -80), L1, L2);
-      else { const sw = Math.sin(ph + (i ? 0 : Math.PI)) * .35 * moving; E = S.clone().add(toWorld(0, 0, yaw, a.s * 20, -L1 * Math.cos(sw), L1 * Math.sin(sw)).setY(-L1 * Math.cos(sw))); H = E.clone().add(toWorld(0, 0, yaw, a.s * 10, -L2, L2 * .15 + 40 * sw).setY(-L2)); }
+      const sw = Math.sin(ph + (i ? 0 : Math.PI)) * .35 * moving;
+      let E = S.clone().add(toWorld(0, 0, yaw, a.s * 20, -L1 * Math.cos(sw), L1 * Math.sin(sw)).setY(-L1 * Math.cos(sw)));
+      let H = E.clone().add(toWorld(0, 0, yaw, a.s * 10, -L2, L2 * .15 + 40 * sw).setY(-L2));
+      const before = s.previousHands?.[i];
+      if (tgt || before) {
+        const target = tgt ? V(...tgt) : H.clone();
+        if (s.previousHands) target.lerp(before ? V(...before) : H, 1 - s.gripBlend);
+        [E, H] = ik(S, target, toWorld(0, 0, yaw, a.s * 300, -500, -80), L1, L2);
+      }
       seg(a.upper, S, E); seg(a.lower, E, H); a.hand.position.copy(H);
+      a.hand.scale.set(1, .65, .85); a.hand.rotation.y = yaw;
     });
+    const aimed = s.hands?.find(Boolean) || s.previousHands?.find(Boolean);
+    const weight = s.previousHands ? (s.hands?.some(Boolean) ? s.gripBlend : 1 - s.gripBlend) : 1;
+    if (aimed) {
+      const local = up.worldToLocal(V(...aimed));
+      gaze.rotation.set(THREE.MathUtils.clamp(Math.atan2(700 - local.y, Math.hypot(local.x, local.z)), -.35, .35) * weight,
+        THREE.MathUtils.clamp(Math.atan2(local.x, Math.max(1, local.z)), -.45, .45) * weight, 0);
+    } else gaze.rotation.set(0, 0, 0);
   }
   return { root, set };
 }

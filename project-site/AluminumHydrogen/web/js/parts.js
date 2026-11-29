@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { block, cylinder, rod } from '@core/geom/shapes.js';
 import { MAT, std, finished } from '@core/geom/materials.js';
 import { liveScreen } from '@core/models/equipment.js';
+import { mergeGeometries } from '@core/vendor/addons/utils/BufferGeometryUtils.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const D2R = Math.PI / 180;
@@ -59,7 +60,24 @@ export function roundedPath(pts, R) {
 // 管線：一條 TubeGeometry（SUS316 管或軟管），name 給檢查報告
 export function pipeRun(parent, pts, { r = 6.35, mat = M.tube, bend, name = 'pipe', radial = 10 } = {}) {
   const path = roundedPath(pts, bend ?? Math.max(r * 3.2, 20)), L = path.getLength();
-  const mesh = shade(new THREE.Mesh(new THREE.TubeGeometry(path, Math.max(8, Math.ceil(L / 14)), r, radial, false), mat));
+  // 直段只需兩個端面；彎頭保留八段，不再依整條管長均勻切成大量短環。
+  // 流動粒子仍取原始弧長路徑，因此流速、管端與製程狀態不變。
+  const sections = [], samples = [];
+  let segments = 0;
+  for (const curve of path.curves) {
+    const count = curve.isLineCurve3 ? 1 : 8;
+    sections.push({ curve, first: segments, count }); segments += count;
+    for (let i = 0; i < count; i++) samples.push(sections.at(-1));
+  }
+  class PipeSampling extends THREE.Curve {
+    at(u) { const v = Math.min(segments, Math.max(0, u * segments)), section = samples[Math.min(segments - 1, Math.floor(v))]; return [section.curve, (v - section.first) / section.count]; }
+    getPoint(u, target) { return this.getPointAt(u, target); }
+    getPointAt(u, target) { const [curve, t] = this.at(u); return curve.getPoint(t, target); }
+    getTangentAt(u, target) { const [curve, t] = this.at(u); return curve.getTangent(t, target); }
+  }
+  const mesh = shade(new THREE.Mesh(new THREE.TubeGeometry(new PipeSampling(), segments, r, radial, false), mat));
+  // 檢查器沿原始逐段中心線建立 OBB；保留完整路徑，避免以少量整管取樣漏掉彎頭。
+  mesh.geometry.parameters.path = path;
   mesh.name = name; parent.add(mesh);
   return { mesh, path, length: L, r };
 }
@@ -68,19 +86,20 @@ export function pipeRun(parent, pts, { r = 6.35, mat = M.tube, bend, name = 'pip
 const UP = V(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1), _p = new THREE.Vector3(), _t = new THREE.Vector3();
 export function flowDots(parent, path, { color, r = 7, spacing = 70, dash = 26, name = 'flow' } = {}) {
   const L = path.getLength(), n = Math.max(2, Math.floor(L / spacing));
-  const geo = new THREE.CapsuleGeometry(r, dash, 3, 8);
+  const geo = new THREE.CapsuleGeometry(r, dash, 2, 6);
   const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .92, depthWrite: false, toneMapped: false });
   const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.userData.fx = true; im.frustumCulled = false; im.renderOrder = 3;
   parent.add(im);
   // 弧長查表（取樣 2 mm 一點以內）
   const N = Math.max(32, Math.ceil(L / 8)), pos = [], tan = [];
   for (let i = 0; i <= N; i++) { const u = i / N; pos.push(path.getPointAt(u)); tan.push(path.getTangentAt(u)); }
-  let lastKey = '';
+  let lastOffset = NaN, lastDir = 0;
   function set(t, on, { speed = 260, dir = 1, color: c } = {}) {
-    im.visible = !!on; if (!on) { lastKey = ''; return; }
-    if (c !== undefined) mat.color.setHex(c);
-    const off = (((t * speed) % spacing) + spacing) % spacing, key = off.toFixed(2) + dir;
-    if (key === lastKey) return; lastKey = key;
+    im.visible = !!on;
+    mat.color.setHex(c ?? color);
+    if (!on) { lastOffset = NaN; return; }
+    const off = (((t * speed) % spacing) + spacing) % spacing;
+    if (off === lastOffset && dir === lastDir) return; lastOffset = off; lastDir = dir;
     for (let i = 0; i < n; i++) {
       let s = i * spacing + off; s = dir > 0 ? s : L - s;
       const u = Math.min(1, Math.max(0, s / L)) * N, k = Math.min(N - 1, Math.floor(u)), f = u - k;
@@ -197,3 +216,26 @@ export function label(parent, lines, w, h, pos, rotY = 0, { bg = '#f0f2f3', fg =
   m.position.set(...pos); m.rotation.y = rotY; m.name = 'label'; m.userData.fx = true; parent.add(m); return m;
 }
 export { block, cylinder, rod };
+
+// 僅由呼叫端明確指定「相對群組固定」且同名的實體；保留名稱與一般 Mesh，讓干涉檢查仍能看見。
+export function batchNamedStatic(root, names) {
+  root.updateMatrixWorld(true);
+  const inverse = root.matrixWorld.clone().invert(), buckets = new Map();
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || !names.includes(o.name) || Array.isArray(o.material) || o.material.transparent) return;
+    const key = `${o.name}|${o.material.uuid}|${o.castShadow}|${o.receiveShadow}`;
+    if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(o);
+  });
+  for (const meshes of buckets.values()) {
+    if (meshes.length < 2) continue;
+    const geometries = meshes.map(m => m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, m.matrixWorld)));
+    const geometry = mergeGeometries(geometries, false);
+    geometries.forEach(g => g.dispose());
+    if (!geometry) throw new Error('Static geometry attributes differ');
+    const source = meshes[0], mesh = new THREE.Mesh(geometry, source.material);
+    mesh.name = source.name; mesh.castShadow = source.castShadow; mesh.receiveShadow = source.receiveShadow;
+    Object.assign(mesh.userData, source.userData, { batchedParts: meshes.length });
+    for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); }
+    root.add(mesh);
+  }
+}

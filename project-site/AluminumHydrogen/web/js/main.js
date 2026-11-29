@@ -20,6 +20,7 @@ const canvas = $('c');
 const stage = createStage({
   canvas, look: 'cell', extent: { center: [-300, 1000, -100], radius: 3600 },
   camera: { near: 5, far: 40000 },
+  declutter: true,
   controls: { minDistance: 150, maxDistance: 16000 },
 });
 const { renderer, scene, camera, controls } = stage;
@@ -45,7 +46,7 @@ const workspace = createViewerWorkspace({
 const VIEWS = {
   iso: [[3300, 3300, 4700], [-300, 950, 0]],
   front: [[300, 1700, 4200], [0, 1150, 300]],
-  reactorA: [[-1150, 2150, 1750], [-262, 1300, 450]],
+  reactorA: [[-1750, 2750, 1350], [-262, 1350, 420]],
   rear: [[-2300, 2600, -2600], [-80, 900, -420]],
   power: [[-3100, 1900, 2700], [-1300, 900, 0]],
   control: [[2200, 2350, 1650], [680, 1450, -60]],
@@ -56,7 +57,7 @@ function setView(name, instant = false) {
   const v = typeof VIEWS[name] === 'function' ? VIEWS[name]() : VIEWS[name]; if (!v) return;
   workspace.stopFollowing();
   setElectricalCutaway(scene, name === 'electrical');
-  if (!shellTouched) { shell = !['rear', 'top'].includes(name); applyDisplay(); }
+  if (!shellTouched) { shell = !['reactorA', 'rear', 'top'].includes(name); applyDisplay(); }
   stage.goTo(v[0], v[1], instant);
   document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
@@ -195,12 +196,23 @@ exposeSim({ seekTo: player.seekTo, setView, views: Object.keys(VIEWS).filter(v =
 // ---------------------------------------------------------------- 錄影（?movie）
 if (qp.has('movie')) {
   const { installMovie } = await import('@core/movie/movie.js');
+  let movieTime = 0;
+  const movieOffsets = [[3300, 2300, 3600], [-1400, 1050, 2300], [-1100, 850, 1800], [1250, 900, 1800], [-1400, 1100, 2200], [-1400, 750, -1700], [-1250, 1100, 1900], [-1300, 1200, -1900]];
   installMovie({
     project: decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1)),
     title: document.querySelector('.brand .title')?.textContent || document.title,
-    scene, renderer, camera, controls, render, setView, total: project.total, steps: timeline.events,
-    sample: t => { const st = project.apply(t); updatePanels(t, st); },
-    focus: () => { const T = player.T, s = timeline.sample(T); return s.op.hand !== 'none' || s.op.moving ? opPos() : V3(-150, 1200, 200); },
+    scene, renderer, camera, controls, render, setView, total: project.total,
+    steps: timeline.events.map(e => ({ ...e, offset: movieOffsets[e.station] || movieOffsets[0] })),
+    sample: t => { movieTime = t; const st = project.apply(t); updatePanels(t, st); },
+    // 錄影取樣不推進 player.T；焦點必須讀當次 sample 的時間。
+    focus: () => {
+      const s = timeline.sample(movieTime);
+      if (s.op.hold) { const c = s[s.op.hold]; return V3(c.x, c.y + 180, c.z); }
+      if (s.op.hand !== 'none' || s.op.moving) return V3(s.op.x, 1300, s.op.z);
+      if (movieTime < 7) return V3(RACK.x, 950, RACK.z);
+      if (movieTime >= project.t.t3 && movieTime < project.t.t4) return V3(RX.B.x, 1100, RX.B.z);
+      return V3(-150, 1200, 200);
+    },
     offset: [-1300, 1100, 2000],
   });
 }
