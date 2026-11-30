@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 1113,
+      "meshes": 1148,
       "moving": 178,
       "joints": 23,
       "samples": 403,
@@ -42,7 +42,7 @@
         "ng": true
       },
       "ok": true,
-      "meshes": 1115,
+      "meshes": 1150,
       "moving": 180,
       "joints": 24,
       "samples": 398,

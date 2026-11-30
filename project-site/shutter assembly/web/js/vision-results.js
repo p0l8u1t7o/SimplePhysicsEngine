@@ -24,7 +24,7 @@ export function shutterMarks(st, s, { cam, exposure }) {
     const bladeKind = held === 'L2x' ? 'large' : BLADES.find(b => b.id === held).kind;
     const contour = bladeOutline(bladeKind).map(p => obj.localToWorld(new THREE.Vector3(p.x, y, p.z)));
     contour.push(contour[0]);
-    marks.push({ points: holeBox(obj, h.pivot.x, h.pivot.z, y), status, label: !exposure ? '樞軸孔 待取像' : held === 'L2x' ? '疊片：厚度／輪廓異常 NG' : `樞軸孔 Δx ${fmt(off.x)} Δz ${fmt(off.z)}` });
+    marks.push({ points: holeBox(obj, h.pivot.x, h.pivot.z, y), status, label: !exposure ? '樞軸孔 待取像' : held === 'L2x' ? '疊片：測厚 0.12 mm NG' : `樞軸孔 Δx ${fmt(off.x)} Δz ${fmt(off.z)}` });
     marks.push({ points: holeBox(obj, h.slot.x, h.slot.z, y, 0.9), status, label: exposure && held !== 'L2x' ? `長孔 θ ${fmt(off.a)}°` : '', contour });
     return marks;
   }

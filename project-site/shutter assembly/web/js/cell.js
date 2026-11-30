@@ -12,6 +12,7 @@ import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { visionCamera } from '@core/models/vision.js';
 import { airCylinder, drawerSlide, doorSwitch } from '@core/models/motion.js';
 import { ionizer } from '@core/models/equipment.js';
+import { tagPart } from '@core/models/parts.js';
 import { PART, createBase, createBlade, createCover, createAssembly } from './product.js';
 
 export const LAYOUT = {
@@ -21,6 +22,8 @@ export const LAYOUT = {
   upCam: { x: 0, z: -20, focus: 985 },                // 上視相機焦平面＝移動高度，吸嘴帶料經過即可取像
   travel: 985,                                        // 使用中工具尖端的移動高度
   ngBin: { x: 110, z: -10, top: 935 },
+  thkSensor: { x: 0, z: -72, tilt: 0.56 },          // 料厚感測器：上視相機 −z 側，朝 +z 斜上約 32° 對準吸嘴上的葉片
+  ionBar: { x: 600, z: -205, len: 200, y: 52 },       // 取料區離子風棒：抽屜外側、對準葉片盤（抽屜 A 在 −x）；y 為風棒中心離台面高度
   drawerX: 400, drawer: { w: 330, z0: -485, z1: 315 },
   encl: { x: 720, z0: -780, z1: 340, h: 1900 },
 };
@@ -151,6 +154,30 @@ export function createCell(scene, { k = 9, ng = false } = {}) {
   // 離子風嘴：對準相機上方的吸嘴，消除葉片靜電（core 共用模型，預設值就是本站的尺寸；root 名稱 ionizer）
   const ion = ionizer.create(); ion.root.position.set(U.x - 75, top, U.z); g.add(ion.root);
   ko(ion.body, '離子風嘴'); ko(ion.nozzle, '離子風嘴噴頭');
+  // 料厚位移感測器（P-00281，雷射位移計）：上視相機 −z 側，斜向（約 32°）量吸嘴上葉片的下表面，
+  // 單片 0.06、雙片 0.12 mm；補上視 2D 剪影抓不到的「完全重疊」雙片。core 沒有點位移感測器模型，站內暫代（已登記 core/REQUESTS.md）
+  const TS = LAYOUT.thkSensor, thk = new THREE.Group(); thk.name = 'thickness-sensor'; thk.position.set(TS.x, top, TS.z); g.add(thk);
+  tagPart(thk, 'P-00281');
+  ko(block(thk, [30, 6, 26], [0, 3, 0], matAlu), '測厚感測器座');
+  const head = new THREE.Group(); head.position.set(0, 6, 0); head.rotation.x = TS.tilt; thk.add(head);
+  ko(block(head, [24, 30, 20], [0, 15, 0], MAT.cabinet), '測厚感測器');
+  cylinder(head, 3.2, 0.6, [0, 31.4, 4], new THREE.MeshStandardMaterial({ color: 0x5a1010, emissive: 0xff2a2a, emissiveIntensity: 0.35, roughness: 0.3 }), 'y', 16);
+  cylinder(head, 2.6, 0.6, [0, 31.4, -4], MAT.black, 'y', 16);
+  decal(head, 18, 6, [0, 16, 10.8], [0, 0, 0], 'THK', { color: '#2c5f86', center: true });
+
+  // ---- 取料區離子風棒（P-00323，新元件待報價）：兩個抽屜的葉片盤外側各一支，取料前中和靜電 ----
+  // 裝在台面上、抽屜外側（不隨抽屜拉出），噴口朝抽屜內側水平吹過葉片盤；core 沒有離子風棒模型，站內暫代（已登記 core/REQUESTS.md）
+  for (const [name, s] of [['A', 1], ['B', -1]]) {
+    const I = LAYOUT.ionBar, bar = new THREE.Group(); bar.name = 'ion-bar-' + name; bar.position.set(-s * I.x, top, I.z); g.add(bar);
+    tagPart(bar, 'P-00323');
+    for (const z of [-I.len / 2 + 20, I.len / 2 - 20]) {
+      ko(block(bar, [24, 4, 24], [0, 2, z], matAlu), `離子風棒立柱座 ${name}`);
+      ko(block(bar, [10, I.y - 14, 10], [0, 4 + (I.y - 14) / 2, z], matFrame), `離子風棒立柱 ${name}`);
+    }
+    ko(block(bar, [16, 22, I.len], [0, I.y, 0], MAT.cabinet), `離子風棒 ${name}`);
+    for (let i = 0; i < 9; i++) cylinder(bar, 1.2, 3, [s * 9, I.y, -I.len / 2 + 20 + i * (I.len - 40) / 8], MAT.black, 'x', 8);
+    decal(bar, 60, 9, [0, I.y + 11.8, 0], [-Math.PI / 2, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2], 'ION BAR', { color: '#2c5f86', center: true });
+  }
 
   // ---- NG 盒 ----
   const B = LAYOUT.ngBin, bin = new THREE.Group(); bin.name = 'ng-bin'; bin.position.set(B.x, top, B.z); g.add(bin);

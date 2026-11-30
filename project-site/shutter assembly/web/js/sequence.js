@@ -94,7 +94,8 @@ export function createSequence({ robot, apply, ng = false }) {
   function upShot(st, id, label, yaw, text, done) {
     add(st, .3, `移至上視相機`, `PTP；帶${label}經過相機上方，J4 先轉到放料角度`, { view: 'up' }, P(id === 'cover' ? 'T2' : 'T1', v(U.x, U.focus, U.z), yaw));
     add(st, .05, `上視取像 · ${label}`, '遠心鏡頭＋同軸光頻閃；停留取像', { flashUp: 1, shot: 'up:' + id }, null, { exposure: 'up' });
-    add(st, .05, `對位計算 · ${label}`, text, { flashUp: 0 }, null, { done });
+    // 頻閃結束後同一停留點以雷射位移計量料厚（上視 2D 剪影抓不到完全重疊的雙片）；上蓋不量
+    add(st, .05, id === 'cover' ? `對位計算 · ${label}` : `測厚＋對位計算 · ${label}`, text, { flashUp: 0 }, null, { done });
   }
 
   // ---- S0 本體上料 ----
@@ -116,7 +117,7 @@ export function createSequence({ robot, apply, ng = false }) {
     // 吸嘴對準格中心；料在格內的偏移 off 要到上視相機才量得
     pick(st, 'T1', `${b.name.slice(0, 3)}盤 #${idx + 1}`, v(p.x, p.y + (id === 'L2x' ? PART.blade.t : 0), p.z), 0, id, '真空吸取', { t1: 1, t2: 0, t3: 0 });
     if (id === 'L2x') {
-      upShot(st, id, b.name, seat.yaw, '偵測到兩片黏疊（厚度與輪廓異常）→ 判定 NG', 'judgeNG');
+      upShot(st, id, b.name, seat.yaw, '雷射測厚 0.12 mm（兩片黏疊；剪影可能與單片相同）→ 判定 NG', 'judgeNG');
       add(st, .3, '移至 NG 盒', 'PTP；疊片不組裝', { view: 'down' }, P('T1', v(B.x, B.top + 25, B.z), seat.yaw));
       add(st, .08, '吹落 NG 料', '破真空＋吹氣', { loc: { L2x: 'fall' }, vac: 0 }, null);
       const dropHeight=B.top+25-(LAYOUT.table+2+PART.blade.t*2);
@@ -124,7 +125,7 @@ export function createSequence({ robot, apply, ng = false }) {
       add(st, Math.sqrt(2*dropHeight/9810), 'NG 料落入盒內', '自由落下完成後再離開，避免零件瞬間移到盒底', {drop:1,loc:{L2x:'bin'}}, null, {done:'reject', easeKeys: { drop: linear }});
       return;
     }
-    upShot(st, id, b.name, seat.yaw, `樞軸孔 Δx ${fmt(onTool.x)}、Δz ${fmt(onTool.z)} mm、θ ${fmt(onTool.a)}° → 補正放料位置`, 'shot' + id);
+    upShot(st, id, b.name, seat.yaw, `料厚 0.06 mm（單片）；樞軸孔 Δx ${fmt(onTool.x)}、Δz ${fmt(onTool.z)} mm、θ ${fmt(onTool.a)}° → 補正放料位置`, 'shot' + id);
     const t = tcpFor(seat.p, seat.yaw, off);
     place(st, 'T1', `治具 · ${b.name}`, t.p, t.yaw, id, '放開葉片', 'base', { view: 'down' });
     steps[steps.length - 1].done = 'place' + id;

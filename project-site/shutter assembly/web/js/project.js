@@ -6,7 +6,7 @@ import { stepTimes } from '@core/anim/sampling.js';
 import { solidMeshes as meshList } from '@core/electrical/cable-routing.js';
 
 // 機台內再分工位：不同工位的固定件互相穿插也算架設相撞（其餘機台、線材、電盤為 misc）
-const STATIONS = new Set(['nest', 'up-camera', 'ionizer', 'ng-bin', 'drawer-A', 'drawer-B', 'occluders']);
+const STATIONS = new Set(['nest', 'up-camera', 'ionizer', 'thickness-sensor', 'ion-bar-A', 'ion-bar-B', 'ng-bin', 'drawer-A', 'drawer-B', 'occluders']);
 
 // 配線取樣：間隔與實際開孔台面的網格名稱（cell.js 的 portPlate）
 const CABLE_INTERVAL = .1;

@@ -16,6 +16,12 @@
 
 ## 待處理
 
+### 點雷射位移感測器（可斜裝）與離子風棒的共用模型
+- 提出：shutter assembly（2026-11-30）
+- 暫代：`project-site/shutter assembly/web/js/cell.js` 的 `createCell`：`thickness-sensor`（座＋斜裝感測頭 24 × 30 × 20、投光／受光窗）、`ion-bar-A`／`ion-bar-B`（立柱＋16 × 22 × 200 風棒、一排噴針）
+- 期望介面：`displacementSensor.create({ size, tilt, window })`（`@core/models/sensors.js`，原點在安裝面、量測方向可設）；`ionizerBar.create({ length, posts, emitters })`（`@core/models/equipment.js`，與現有 `ionizer` 同類）
+- 影響：DRAM-Inspection（P-00281 雷射位移計 ×4）、WorkpieceMeasurement 的測厚、其他薄片或靜電敏感料件的取放站
+
 ### HSR065 花鍵軸限位環與馬達蓋頂面在下降量約 106 mm 時同高
 - 提出：DRAM-Inspection（2026-11-26）
 - 現象：`core/models/robots/denso-hsr065.js` 的限位環頂面在 `270.8 − d3`、J3／J4 馬達蓋頂面在 164.5（相對 J2 群組），d3 ≈ 106.3 mm 時兩個面重合；重合面檢查剛好取樣到下降中的那一刻就會報閃爍
