@@ -1,0 +1,868 @@
+{
+ "note": "幾何光學近似（射線渲染＋鏡面瓣），打樣時用實品校正",
+ "material": {
+  "kd": 0.45,
+  "ks": 0.45,
+  "lobe": 8
+ },
+ "strobeUs": 30,
+ "scratchWidth": 0.15,
+ "limit": {
+  "外側": 0.8,
+  "杯內": 1.5,
+  "孔內": 1.5
+ },
+ "glOk": 25,
+ "glWarn": 12,
+ "segments": [
+  {
+   "seg": "P3-1",
+   "rig": "B3-1",
+   "sensor": "24MP",
+   "f": 25,
+   "wd": 223.01,
+   "fov": [
+    115.63,
+    100
+   ],
+   "mmpx": 0.0217,
+   "N": 10.6,
+   "bDesign": 0.12,
+   "dof": 22.82,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 69.12,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 22.693,
+     "unit": "mm",
+     "status": "info"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 491.028,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.1,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P3-2",
+   "rig": "B3-2",
+   "sensor": "12MP",
+   "f": 25,
+   "wd": 169.93,
+   "fov": [
+    81.92,
+    60
+   ],
+   "mmpx": 0.02,
+   "N": 22.7,
+   "bDesign": 0.195,
+   "dof": 60.21,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 75,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 60.175,
+     "unit": "mm",
+     "status": "ok"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.551,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 368.64,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.4,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P3-3",
+   "rig": "B3-2",
+   "sensor": "12MP",
+   "f": 25,
+   "wd": 169.93,
+   "fov": [
+    81.92,
+    60
+   ],
+   "mmpx": 0.02,
+   "N": 9.8,
+   "bDesign": 0.085,
+   "dof": 11.37,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 75,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 11.324,
+     "unit": "mm",
+     "status": "ok"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.165,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 368.64,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.4,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P3-4",
+   "rig": "B3-2",
+   "sensor": "12MP",
+   "f": 25,
+   "wd": 169.93,
+   "fov": [
+    81.92,
+    60
+   ],
+   "mmpx": 0.02,
+   "N": 22.1,
+   "bDesign": 0.19,
+   "dof": 57.08,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 40,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 57.082,
+     "unit": "mm",
+     "status": "ok"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.379,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 368.64,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 1.2,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P4-1",
+   "rig": "B4-1",
+   "sensor": "24MP",
+   "f": 16,
+   "wd": 174.4,
+   "fov": [
+    144.53,
+    125
+   ],
+   "mmpx": 0.027129999999999998,
+   "N": 4.6,
+   "bDesign": 0.063,
+   "dof": 6.25,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 29.491,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 6.318,
+     "unit": "mm",
+     "status": "info"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.292,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 491.028,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.85,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P4-2",
+   "rig": "B4-2",
+   "sensor": "12MP",
+   "f": 25,
+   "wd": 169.93,
+   "fov": [
+    81.92,
+    60
+   ],
+   "mmpx": 0.02,
+   "N": 14.5,
+   "bDesign": 0.125,
+   "dof": 24.71,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 40,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 24.639,
+     "unit": "mm",
+     "status": "ok"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.471,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 368.64,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.4,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  },
+  {
+   "seg": "P4-3",
+   "rig": "B4-2",
+   "sensor": "12MP",
+   "f": 25,
+   "wd": 169.93,
+   "fov": [
+    81.92,
+    60
+   ],
+   "mmpx": 0.02,
+   "N": 8.6,
+   "bDesign": 0.074,
+   "dof": 8.68,
+   "l1": [
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 75,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 8.651,
+     "unit": "mm",
+     "status": "ok"
+    },
+    {
+     "key": "blur",
+     "label": "運動模糊",
+     "value": 0.13,
+     "unit": "px",
+     "status": "ok"
+    },
+    {
+     "key": "bandwidth",
+     "label": "滿幀率需要的頻寬",
+     "value": 368.64,
+     "unit": "MB/s",
+     "status": "ok"
+    },
+    {
+     "key": "acquire",
+     "label": "每個節拍的取像時間",
+     "value": 0.4,
+     "unit": "s",
+     "status": "ok"
+    }
+   ]
+  }
+ ],
+ "faces": [
+  {
+   "seg": "P4-1",
+   "rig": "B4-1",
+   "face": 1,
+   "name": "法蘭側凸轂端面",
+   "zone": "外側",
+   "limit": 0.8,
+   "defects": {
+    "砂孔": {
+     "dGL": 86,
+     "bgGL": 203,
+     "cnr": 33.54,
+     "px": 29.82,
+     "polarity": "暗",
+     "blurPx": 2.35,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 34,
+     "bgGL": 203,
+     "cnr": 13.28,
+     "px": 5.59,
+     "polarity": "暗",
+     "blurPx": 2.35,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0.09,
+   "mmpx": [
+    0.0269,
+    0.0269
+   ],
+   "depth": 0,
+   "dof": 6.25,
+   "glare": "暗場",
+   "groove": "刀紋亮帶",
+   "coverage": 100,
+   "risk": [
+    "刀紋亮帶"
+   ],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P4-3",
+   "rig": "B4-2",
+   "face": 2,
+   "name": "Ø22 軸孔內壁",
+   "zone": "孔內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 94,
+     "bgGL": 197,
+     "cnr": 21.62,
+     "px": 74.73,
+     "polarity": "暗",
+     "blurPx": 3.69,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 35,
+     "bgGL": 197,
+     "cnr": 8.35,
+     "px": 7.47,
+     "polarity": "暗",
+     "blurPx": 3.69,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0.13,
+   "mmpx": [
+    0.0309,
+    0.0573
+   ],
+   "depth": 5.14,
+   "dof": 8.68,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "ok"
+  },
+  {
+   "seg": "P4-2",
+   "rig": "B4-2",
+   "face": 3,
+   "name": "Ø80 止口外圓柱",
+   "zone": "外側",
+   "limit": 0.8,
+   "defects": {
+    "砂孔": {
+     "dGL": 71,
+     "bgGL": 215,
+     "cnr": 27.74,
+     "px": 40.06,
+     "polarity": "暗",
+     "blurPx": 6.26,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 20,
+     "bgGL": 215,
+     "cnr": 7.68,
+     "px": 7.51,
+     "polarity": "暗",
+     "blurPx": 6.26,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.47,
+   "mmpx": [
+    0.023,
+    0.0551
+   ],
+   "depth": 14.62,
+   "dof": 24.71,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P4-1",
+   "rig": "B4-1",
+   "face": 4,
+   "name": "法蘭面（含 3 耳）",
+   "zone": "外側",
+   "limit": 0.8,
+   "defects": {
+    "砂孔": {
+     "dGL": 26,
+     "bgGL": 55,
+     "cnr": 7.57,
+     "px": 29.19,
+     "polarity": "暗",
+     "blurPx": 2.3,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 14,
+     "bgGL": 55,
+     "cnr": 4,
+     "px": 5.47,
+     "polarity": "暗",
+     "blurPx": 2.3,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.29,
+   "mmpx": [
+    0.0282,
+    0.0289
+   ],
+   "depth": 0,
+   "dof": 6.25,
+   "glare": "局部反光",
+   "groove": "刀紋亮帶",
+   "coverage": 100,
+   "risk": [
+    "局部反光",
+    "刀紋亮帶"
+   ],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P3-4",
+   "rig": "B3-2",
+   "face": 5,
+   "name": "杯口凸緣外側（3 段弧）",
+   "zone": "外側",
+   "limit": 0.8,
+   "defects": {
+    "砂孔": {
+     "dGL": 54,
+     "bgGL": 208,
+     "cnr": 21.27,
+     "px": 39.29,
+     "polarity": "暗",
+     "blurPx": 9.33,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 15,
+     "bgGL": 208,
+     "cnr": 5.98,
+     "px": 7.37,
+     "polarity": "暗",
+     "blurPx": 9.33,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.34,
+   "mmpx": [
+    0.028,
+    0.0637
+   ],
+   "depth": 13.43,
+   "dof": 57.08,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P3-4",
+   "rig": "B3-2",
+   "face": 6,
+   "name": "開口端面（含 3 耳）",
+   "zone": "外側",
+   "limit": 0.8,
+   "defects": {
+    "砂孔": {
+     "dGL": 54,
+     "bgGL": 206,
+     "cnr": 20.98,
+     "px": 39.3,
+     "polarity": "暗",
+     "blurPx": 9.33,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 15,
+     "bgGL": 206,
+     "cnr": 5.76,
+     "px": 7.37,
+     "polarity": "暗",
+     "blurPx": 9.33,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.37,
+   "mmpx": [
+    0.0269,
+    0.0403
+   ],
+   "depth": 33.78,
+   "dof": 57.08,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P3-1",
+   "rig": "B3-1",
+   "face": 7,
+   "name": "Ø93 內壁根部窄台階",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 75,
+     "bgGL": 134,
+     "cnr": 8.29,
+     "px": 71.2,
+     "polarity": "暗",
+     "blurPx": 5.7,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 28,
+     "bgGL": 134,
+     "cnr": 3.28,
+     "px": 7.12,
+     "polarity": "暗",
+     "blurPx": 5.7,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0,
+   "mmpx": [
+    0.0215,
+    0.0215
+   ],
+   "depth": 0,
+   "dof": 22.82,
+   "glare": "暗場",
+   "groove": "刀紋整面亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "ok"
+  },
+  {
+   "seg": "P3-2",
+   "rig": "B3-2",
+   "face": 8,
+   "name": "杯內壁下段 Ø93.0",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 58,
+     "bgGL": 156,
+     "cnr": 14.95,
+     "px": 73.67,
+     "polarity": "暗",
+     "blurPx": 9.58,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 13,
+     "bgGL": 156,
+     "cnr": 3.47,
+     "px": 7.37,
+     "polarity": "暗",
+     "blurPx": 9.58,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.54,
+   "mmpx": [
+    0.0271,
+    0.0357
+   ],
+   "depth": 21.52,
+   "dof": 60.21,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P3-2",
+   "rig": "B3-2",
+   "face": 9,
+   "name": "杯內壁上段 Ø93.6（含凸緣內側）",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 58,
+     "bgGL": 164,
+     "cnr": 15.61,
+     "px": 77.95,
+     "polarity": "暗",
+     "blurPx": 10.13,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 13,
+     "bgGL": 164,
+     "cnr": 3.37,
+     "px": 7.79,
+     "polarity": "暗",
+     "blurPx": 10.13,
+     "verdict": "warn"
+    }
+   },
+   "motionBlurPx": 0.57,
+   "mmpx": [
+    0.0217,
+    0.0276
+   ],
+   "depth": 19.68,
+   "dof": 60.21,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "warn"
+  },
+  {
+   "seg": "P3-1",
+   "rig": "B3-1",
+   "face": 10,
+   "name": "杯底凸台端面",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 99,
+     "bgGL": 182,
+     "cnr": 16.16,
+     "px": 69.59,
+     "polarity": "暗",
+     "blurPx": 5.57,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 35,
+     "bgGL": 182,
+     "cnr": 6.15,
+     "px": 6.96,
+     "polarity": "暗",
+     "blurPx": 5.57,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0,
+   "mmpx": [
+    0.0216,
+    0.0216
+   ],
+   "depth": 0,
+   "dof": 22.82,
+   "glare": "均勻亮場",
+   "groove": "刀紋整面亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "ok"
+  },
+  {
+   "seg": "P3-3",
+   "rig": "B3-2",
+   "face": 11,
+   "name": "Ø28 凸台孔壁",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 80,
+     "bgGL": 173,
+     "cnr": 31.41,
+     "px": 75.47,
+     "polarity": "暗",
+     "blurPx": 4.28,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 30,
+     "bgGL": 173,
+     "cnr": 11.79,
+     "px": 7.55,
+     "polarity": "暗",
+     "blurPx": 4.28,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0.17,
+   "mmpx": [
+    0.0308,
+    0.0561
+   ],
+   "depth": 6.73,
+   "dof": 11.37,
+   "glare": "暗場",
+   "groove": "刀紋不亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "ok"
+  },
+  {
+   "seg": "P3-1",
+   "rig": "B3-1",
+   "face": 12,
+   "name": "Ø28 孔底台階環",
+   "zone": "杯內",
+   "limit": 1.5,
+   "defects": {
+    "砂孔": {
+     "dGL": 108,
+     "bgGL": 158,
+     "cnr": 11.06,
+     "px": 67.02,
+     "polarity": "暗",
+     "blurPx": 5.36,
+     "verdict": "ok"
+    },
+    "刮傷": {
+     "dGL": 42,
+     "bgGL": 158,
+     "cnr": 4.15,
+     "px": 6.7,
+     "polarity": "暗",
+     "blurPx": 5.36,
+     "verdict": "ok"
+    }
+   },
+   "motionBlurPx": 0,
+   "mmpx": [
+    0.0224,
+    0.0224
+   ],
+   "depth": 0,
+   "dof": 22.82,
+   "glare": "均勻亮場",
+   "groove": "刀紋整面亮",
+   "coverage": 100,
+   "risk": [],
+   "verdict": "ok"
+  }
+ ],
+ "summary": {
+  "ok": 5,
+  "warn": 7,
+  "fail": 0
+ }
+}

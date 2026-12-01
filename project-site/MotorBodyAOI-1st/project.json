@@ -1,14 +1,17 @@
 {
   "title": "馬達本體 AOI（舊機擴充）",
-  "summary": "舊機（雙手臂＋分度台＋翻轉站）端蓋檢測機擴充本體 12 面檢測：站 3、站 4 台面支撐架加裝 4 台相機（不挖台面），手臂換 7 個姿態持件飛拍、每張切換亮度，批次換線（換爪），本體 CT 11.6 s",
+  "summary": "舊機（雙手臂＋分度台＋翻轉站）端蓋檢測機擴充本體 12 面檢測：站 3、站 4 台面支撐架加裝 4 台相機（不挖台面），手臂換 7 個姿態持件飛拍、每張切換亮度，批次換線（換爪），本體 CT 13.6 s（關節速度 ≤ 型錄 70%）",
   "order": 50,
   "coreVersion": "1.22.0",
   "strict": true,
   "checks": {
     "quick": [
-      "tools/verify.mjs"
+      "tools/verify.mjs",
+      "tools/motion-check.mjs"
     ],
-    "full": []
+    "full": [
+      "tools/optics-sim.mjs"
+    ]
   },
   "variants": [
     {

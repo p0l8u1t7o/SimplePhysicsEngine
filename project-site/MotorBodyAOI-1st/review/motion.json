@@ -1,0 +1,214 @@
+{
+  "ok": true,
+  "speed": {
+    "R1": {
+      "j1": {
+        "peak": 249,
+        "limit": 356,
+        "ratio": 0.7,
+        "accel": 1397,
+        "at": 20,
+        "action": "R1 工件轉到 P3-1 姿態（站 3 軸向）"
+      },
+      "j2": {
+        "peak": 200,
+        "limit": 303,
+        "ratio": 0.66,
+        "accel": 7419,
+        "at": 48.4,
+        "action": "R1 工件轉到 P3-2 姿態（站 3 斜視）"
+      },
+      "j3": {
+        "peak": 226,
+        "limit": 379,
+        "ratio": 0.6,
+        "accel": 6445,
+        "at": 48.4,
+        "action": "R1 工件轉到 P3-2 姿態（站 3 斜視）"
+      },
+      "j4": {
+        "peak": 142,
+        "limit": 475,
+        "ratio": 0.3,
+        "accel": 838,
+        "at": 48.4,
+        "action": "R1 工件轉到 P3-2 姿態（站 3 斜視）"
+      },
+      "j5": {
+        "peak": 241,
+        "limit": 475,
+        "ratio": 0.51,
+        "accel": 7126,
+        "at": 3.9,
+        "action": "R1 取爪上升"
+      },
+      "j6": {
+        "peak": 532,
+        "limit": 760,
+        "ratio": 0.7,
+        "accel": 3840,
+        "at": 20,
+        "action": "R1 工件轉到 P3-1 姿態（站 3 軸向）"
+      }
+    },
+    "R2": {
+      "j1": {
+        "peak": 248,
+        "limit": 356,
+        "ratio": 0.7,
+        "accel": 1408,
+        "at": 33.6,
+        "action": "Robot-2 經右側到站 4"
+      },
+      "j2": {
+        "peak": 193,
+        "limit": 303,
+        "ratio": 0.64,
+        "accel": 7419,
+        "at": 33,
+        "action": "Robot-2 收回基座前方"
+      },
+      "j3": {
+        "peak": 207,
+        "limit": 379,
+        "ratio": 0.55,
+        "accel": 6445,
+        "at": 33,
+        "action": "Robot-2 收回基座前方"
+      },
+      "j4": {
+        "peak": 151,
+        "limit": 475,
+        "ratio": 0.32,
+        "accel": 967,
+        "at": 82.4,
+        "action": "Robot-2 移到 Pass 皮帶（途中取判定結果）"
+      },
+      "j5": {
+        "peak": 241,
+        "limit": 475,
+        "ratio": 0.51,
+        "accel": 7126,
+        "at": 3.9,
+        "action": "R2 取爪上升"
+      },
+      "j6": {
+        "peak": 530,
+        "limit": 760,
+        "ratio": 0.7,
+        "accel": 3840,
+        "at": 71.7,
+        "action": "Robot-2 到分度台 R 工位上方"
+      }
+    }
+  },
+  "wrist": {
+    "R1": {
+      "minJ5": 69.1,
+      "action": "R1 送進對焦位"
+    },
+    "R2": {
+      "minJ5": 100.5,
+      "action": "R2 送進對焦位"
+    }
+  },
+  "poses": [
+    {
+      "seg": "P3-1",
+      "robot": "R1",
+      "gap": 13.5,
+      "with": "coaxial-B3-1 ← body-optics",
+      "part": "part-1",
+      "at": 7.4,
+      "self": 38.5,
+      "reach": 0.755
+    },
+    {
+      "seg": "P3-2",
+      "robot": "R1",
+      "gap": 20.1,
+      "with": "bar-light lens ← bar-B3-2-0",
+      "part": "part-1",
+      "at": 8.6,
+      "self": 7.5,
+      "reach": 0.338
+    },
+    {
+      "seg": "P3-3",
+      "robot": "R1",
+      "gap": 29,
+      "with": "bar-light lens ← bar-B3-2-0",
+      "part": "part-1",
+      "at": 10.9,
+      "self": 45.4,
+      "reach": 0.472
+    },
+    {
+      "seg": "P3-4",
+      "robot": "R1",
+      "gap": 76.6,
+      "with": "bar-light lens ← bar-B3-2-1",
+      "part": "part-1",
+      "at": 14.1,
+      "self": 68.3,
+      "reach": 0.529
+    },
+    {
+      "seg": "P4-1",
+      "robot": "R2",
+      "gap": 25.5,
+      "with": "ps-ring-B4-1 ← body-optics",
+      "part": "part-1",
+      "at": 36.5,
+      "self": 32.3,
+      "reach": 0.717
+    },
+    {
+      "seg": "P4-2",
+      "robot": "R2",
+      "gap": 28.5,
+      "with": "ps-segment-0 ← ps-ring-B4-1",
+      "part": "J2 ← R2-arm",
+      "at": 37.7,
+      "self": 20,
+      "reach": 0.494
+    },
+    {
+      "seg": "P4-3",
+      "robot": "R2",
+      "gap": 39.1,
+      "with": "ps-segment-0 ← ps-ring-B4-1",
+      "part": "part-1",
+      "at": 41,
+      "self": 20,
+      "reach": 0.523
+    }
+  ],
+  "other": {
+    "R1": {
+      "gap": 3.8,
+      "part": "R1-body-tool",
+      "with": "flip-rotor ← flip-lift",
+      "at": 17.1,
+      "range": [
+        7.7,
+        19.8
+      ]
+    },
+    "R2": {
+      "gap": 20,
+      "part": "R2-body-tool",
+      "with": "flip-rotor ← flip-lift",
+      "at": 45.6,
+      "range": [
+        37.2,
+        47.4
+      ]
+    }
+  },
+  "failures": [],
+  "warnings": [
+    "P3-2 工具／工件與自己手臂的最小間隙 7.5 mm",
+    "R1 其他移動最小間隙 3.8 mm（R1-body-tool ↔ flip-rotor ← flip-lift，t=17.1 s Robot-1 移到分度台 L 工位上方）"
+  ]
+}

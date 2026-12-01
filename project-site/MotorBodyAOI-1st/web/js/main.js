@@ -41,9 +41,9 @@ const workspace = createViewerWorkspace({
 const VIEWS = {
   iso: [[-2300, 2500, 3100], [0, 900, 0]],
   input: [[-1250, 1800, 1750], [-950, 950, 300]],
-  st3: [[-560, 1760, 620], [-640, 1000, -380]],
+  st3: [[-1500, 1700, 250], [-560, 1100, -400]],
   index: [[380, 1790, 1100], [INDEX.c[0], 950, INDEX.c[1] - 120]],
-  st4: [[560, 1760, 620], [500, 1000, -380]],
+  st4: [[1500, 1700, 250], [520, 1100, -400]],
   out: [[1900, 1600, 1300], [1000, 950, 200]],
   top: [[0, 4600, 10], [0, 0, 0]],
   // 取像對照的配圖（簡報用）：從上方斜看台面支撐架上的相機（兩台相機不重疊）
@@ -106,17 +106,19 @@ const poseRows = [...document.querySelectorAll('#poses tr')];
 $('newLights').innerHTML = NEW_LIGHTS.map(l => `<tr><td>${l.name}</td><td>${l.qty}</td><td>${l.use}</td></tr>`).join('');
 const camRows = [...document.querySelectorAll('#newCams tr')];
 let shown = '';
+// 兩站各一條拍攝軌（可能同時拍）
+const shotSegs = T => { const s = timeline.sample(T); return [s.shot3.seg, s.shot4.seg].filter(Boolean); };
 function updatePanels(T) {
   const act = timeline.activity(T).filter(s => s.action), last = events.filter(e => e.start <= T + 1e-6).at(-1), station = last?.station ?? 0;
-  const seg = timeline.sample(T).shot.seg;
+  const segs = shotSegs(T), seg = segs.join(',');
   const key = act.map(s => s.action).join('、') + '|' + station + '|' + seg + '|' + (T >= project.total - 1e-6);
   if (key === shown) return; shown = key;
   ui.action.textContent = act.length ? [...new Set(act.map(s => s.action))].join('、') : T >= project.total - 1e-6 ? '完成' : '待命';
   ui.substep.textContent = act.map(s => s.sub).filter(Boolean).join('、');
   ui.stationName.textContent = `S${station + 1} ${STATIONS[station]}`;
   ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || T >= project.total - 1e-6); });
-  for (const r of camRows) r.classList.toggle('on', !!seg && !!NEW_CAMERAS.find(c => c.id === r.dataset.cam)?.segs.includes(seg));
-  for (const r of poseRows) r.classList.toggle('on', r.dataset.seg === seg);
+  for (const r of camRows) r.classList.toggle('on', segs.some(x => NEW_CAMERAS.find(c => c.id === r.dataset.cam)?.segs.includes(x)));
+  for (const r of poseRows) r.classList.toggle('on', segs.includes(r.dataset.seg));
 }
 
 // ---------------------------------------------------------------- 播放列
@@ -131,7 +133,7 @@ const player = createPlayer({
 let lastCam = NEW_CAMERAS[0].id;
 const coverCam = new THREE.PerspectiveCamera(30, 1.3, 20, 6000);
 function render() {
-  const seg = timeline.sample(player.T).shot.seg;
+  const segs = shotSegs(player.T), seg = segs.find(x => NEW_CAMERAS.some(c => c.id === lastCam && c.segs.includes(x))) ?? segs[0];
   if (mode === 'body') {
     const id = NEW_CAMERAS.find(c => c.segs.includes(seg))?.id ?? lastCam; lastCam = id;
     const u = optics.units[id], s = SEGMENTS.find(x => x.id === seg);

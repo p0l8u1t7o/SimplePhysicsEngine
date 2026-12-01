@@ -1,0 +1,659 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "rows": [
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "負載來源",
+          "ok": true,
+          "warn": false,
+          "value": "4.213 kg",
+          "note": "由 3D 模型體積 × 密度估算（金屬當鋁 2700、其他當塑膠 1200 kg/m³；userData.mass／density 可覆寫）；質心 [0.1, 0, 108.1] mm（法蘭座標）"
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J1 峰值扭矩",
+          "ok": true,
+          "value": 88.64,
+          "note": "44% of 200 N·m（上限為估計值）@ t=45.24 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J2 峰值扭矩",
+          "ok": true,
+          "value": 163.95,
+          "note": "59% of 280 N·m（上限為估計值）@ t=3.32 s；靜止保持最大 78.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J3 峰值扭矩",
+          "ok": true,
+          "value": 64.4,
+          "note": "46% of 140 N·m（上限為估計值）@ t=3.80 s；靜止保持最大 33.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 峰值扭矩",
+          "ok": true,
+          "value": 10.94,
+          "note": "27% of 40 N·m（上限為估計值）@ t=45.24 s；靜止保持最大 5.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 峰值扭矩",
+          "ok": true,
+          "value": 8.25,
+          "note": "21% of 40 N·m（上限為估計值）@ t=19.96 s；靜止保持最大 3.9 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 峰值扭矩",
+          "ok": true,
+          "value": 1.39,
+          "note": "6% of 24 N·m（上限為估計值）@ t=24.44 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "負載質量",
+          "ok": true,
+          "value": 4.213,
+          "note": "型錄最大可搬重量 7 kg",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 負載力矩",
+          "ok": true,
+          "value": 7.77,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 負載慣量",
+          "ok": true,
+          "value": 0.1497,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 負載力矩",
+          "ok": true,
+          "value": 7.77,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 負載慣量",
+          "ok": true,
+          "value": 0.1497,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 負載力矩",
+          "ok": true,
+          "value": 0,
+          "note": "容許 9.4 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 負載慣量",
+          "ok": true,
+          "value": 0.0007,
+          "note": "容許 0.15 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "關節軌跡連續",
+          "ok": true,
+          "value": 0,
+          "note": "取樣 4294 點",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "負載來源",
+          "ok": true,
+          "warn": false,
+          "value": "4.213 kg",
+          "note": "由 3D 模型體積 × 密度估算（金屬當鋁 2700、其他當塑膠 1200 kg/m³；userData.mass／density 可覆寫）；質心 [0.1, 0, 110] mm（法蘭座標）"
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J1 峰值扭矩",
+          "ok": true,
+          "value": 76.16,
+          "note": "38% of 200 N·m（上限為估計值）@ t=58.14 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J2 峰值扭矩",
+          "ok": true,
+          "value": 163.96,
+          "note": "59% of 280 N·m（上限為估計值）@ t=3.32 s；靜止保持最大 75.8 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J3 峰值扭矩",
+          "ok": true,
+          "value": 66.55,
+          "note": "48% of 140 N·m（上限為估計值）@ t=45.60 s；靜止保持最大 29.6 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 峰值扭矩",
+          "ok": true,
+          "value": 9.69,
+          "note": "24% of 40 N·m（上限為估計值）@ t=58.14 s；靜止保持最大 5.6 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 峰值扭矩",
+          "ok": true,
+          "value": 8.84,
+          "note": "22% of 40 N·m（上限為估計值）@ t=44.62 s；靜止保持最大 4.1 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 峰值扭矩",
+          "ok": true,
+          "value": 1.39,
+          "note": "6% of 24 N·m（上限為估計值）@ t=55.04 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "負載質量",
+          "ok": true,
+          "value": 4.213,
+          "note": "型錄最大可搬重量 7 kg",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 負載力矩",
+          "ok": true,
+          "value": 7.85,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 負載慣量",
+          "ok": true,
+          "value": 0.1528,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 負載力矩",
+          "ok": true,
+          "value": 7.85,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 負載慣量",
+          "ok": true,
+          "value": 0.1528,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 負載力矩",
+          "ok": true,
+          "value": 0,
+          "note": "容許 9.4 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 負載慣量",
+          "ok": true,
+          "value": 0.0007,
+          "note": "容許 0.15 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "關節軌跡連續",
+          "ok": true,
+          "value": 0,
+          "note": "取樣 4294 點",
+          "warn": false
+        }
+      ],
+      "arms": [
+        {
+          "name": "Robot-1（VS-068）",
+          "samples": 4294,
+          "hash": "fa3274dc",
+          "peak": {
+            "j1": {
+              "tau": 88.64,
+              "t": 45.24,
+              "ratio": 0.443
+            },
+            "j2": {
+              "tau": 163.95,
+              "t": 3.32,
+              "ratio": 0.586
+            },
+            "j3": {
+              "tau": 64.4,
+              "t": 3.8,
+              "ratio": 0.46
+            },
+            "j4": {
+              "tau": 10.94,
+              "t": 45.24,
+              "ratio": 0.274
+            },
+            "j5": {
+              "tau": 8.25,
+              "t": 19.96,
+              "ratio": 0.206
+            },
+            "j6": {
+              "tau": 1.39,
+              "t": 24.44,
+              "ratio": 0.058
+            }
+          }
+        },
+        {
+          "name": "Robot-2（VS-068）",
+          "samples": 4294,
+          "hash": "fec4b9c7",
+          "peak": {
+            "j1": {
+              "tau": 76.16,
+              "t": 58.14,
+              "ratio": 0.381
+            },
+            "j2": {
+              "tau": 163.96,
+              "t": 3.32,
+              "ratio": 0.586
+            },
+            "j3": {
+              "tau": 66.55,
+              "t": 45.6,
+              "ratio": 0.475
+            },
+            "j4": {
+              "tau": 9.69,
+              "t": 58.14,
+              "ratio": 0.242
+            },
+            "j5": {
+              "tau": 8.84,
+              "t": 44.62,
+              "ratio": 0.221
+            },
+            "j6": {
+              "tau": 1.39,
+              "t": 55.04,
+              "ratio": 0.058
+            }
+          }
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    },
+    {
+      "variant": "端蓋（既有流程）",
+      "params": {
+        "mode": "cover"
+      },
+      "ok": true,
+      "applicable": true,
+      "rows": [
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "負載來源",
+          "ok": true,
+          "warn": false,
+          "value": "4.134 kg",
+          "note": "由 3D 模型體積 × 密度估算（金屬當鋁 2700、其他當塑膠 1200 kg/m³；userData.mass／density 可覆寫）；質心 [0, 0, 119.1] mm（法蘭座標）；1 件算不出體積沒算進去"
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J1 峰值扭矩",
+          "ok": true,
+          "value": 123.61,
+          "note": "62% of 200 N·m（上限為估計值）@ t=9.62 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J2 峰值扭矩",
+          "ok": true,
+          "value": 162.95,
+          "note": "58% of 280 N·m（上限為估計值）@ t=3.32 s；靜止保持最大 77.2 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J3 峰值扭矩",
+          "ok": true,
+          "value": 65.51,
+          "note": "47% of 140 N·m（上限為估計值）@ t=29.20 s；靜止保持最大 29.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 峰值扭矩",
+          "ok": true,
+          "value": 11.71,
+          "note": "29% of 40 N·m（上限為估計值）@ t=28.32 s；靜止保持最大 6.9 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 峰值扭矩",
+          "ok": true,
+          "value": 10.83,
+          "note": "27% of 40 N·m（上限為估計值）@ t=9.94 s；靜止保持最大 8.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 峰值扭矩",
+          "ok": true,
+          "value": 0.97,
+          "note": "4% of 24 N·m（上限為估計值）@ t=9.62 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "負載質量",
+          "ok": true,
+          "value": 4.134,
+          "note": "型錄最大可搬重量 7 kg",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 負載力矩",
+          "ok": true,
+          "value": 8.07,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J4 負載慣量",
+          "ok": true,
+          "value": 0.1645,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 負載力矩",
+          "ok": true,
+          "value": 8.07,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J5 負載慣量",
+          "ok": true,
+          "value": 0.1645,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 負載力矩",
+          "ok": true,
+          "value": 0,
+          "note": "容許 9.4 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "J6 負載慣量",
+          "ok": true,
+          "value": 0.0007,
+          "note": "容許 0.15 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-1（VS-068）",
+          "name": "關節軌跡連續",
+          "ok": true,
+          "value": 0,
+          "note": "取樣 2674 點",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "負載來源",
+          "ok": true,
+          "warn": false,
+          "value": "4.134 kg",
+          "note": "由 3D 模型體積 × 密度估算（金屬當鋁 2700、其他當塑膠 1200 kg/m³；userData.mass／density 可覆寫）；質心 [0, 0, 119.1] mm（法蘭座標）；1 件算不出體積沒算進去"
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J1 峰值扭矩",
+          "ok": true,
+          "value": 87.74,
+          "note": "44% of 200 N·m（上限為估計值）@ t=42.72 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J2 峰值扭矩",
+          "ok": true,
+          "value": 162.95,
+          "note": "58% of 280 N·m（上限為估計值）@ t=3.32 s；靜止保持最大 74.3 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J3 峰值扭矩",
+          "ok": true,
+          "value": 65.5,
+          "note": "47% of 140 N·m（上限為估計值）@ t=43.56 s；靜止保持最大 29.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 峰值扭矩",
+          "ok": true,
+          "value": 10.92,
+          "note": "27% of 40 N·m（上限為估計值）@ t=42.72 s；靜止保持最大 7.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 峰值扭矩",
+          "ok": true,
+          "value": 11.15,
+          "note": "28% of 40 N·m（上限為估計值）@ t=49.66 s；靜止保持最大 8.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 峰值扭矩",
+          "ok": true,
+          "value": 0.88,
+          "note": "4% of 24 N·m（上限為估計值）@ t=42.72 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "負載質量",
+          "ok": true,
+          "value": 4.134,
+          "note": "型錄最大可搬重量 7 kg",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 負載力矩",
+          "ok": true,
+          "value": 8.07,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J4 負載慣量",
+          "ok": true,
+          "value": 0.1645,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 負載力矩",
+          "ok": true,
+          "value": 8.07,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J5 負載慣量",
+          "ok": true,
+          "value": 0.1645,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 負載力矩",
+          "ok": true,
+          "value": 0,
+          "note": "容許 9.4 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "J6 負載慣量",
+          "ok": true,
+          "value": 0.0007,
+          "note": "容許 0.15 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "Robot-2（VS-068）",
+          "name": "關節軌跡連續",
+          "ok": true,
+          "value": 0,
+          "note": "取樣 2674 點",
+          "warn": false
+        }
+      ],
+      "arms": [
+        {
+          "name": "Robot-1（VS-068）",
+          "samples": 2674,
+          "hash": "8eb21cd2",
+          "peak": {
+            "j1": {
+              "tau": 123.61,
+              "t": 9.62,
+              "ratio": 0.618
+            },
+            "j2": {
+              "tau": 162.95,
+              "t": 3.32,
+              "ratio": 0.582
+            },
+            "j3": {
+              "tau": 65.51,
+              "t": 29.2,
+              "ratio": 0.468
+            },
+            "j4": {
+              "tau": 11.71,
+              "t": 28.32,
+              "ratio": 0.293
+            },
+            "j5": {
+              "tau": 10.83,
+              "t": 9.94,
+              "ratio": 0.271
+            },
+            "j6": {
+              "tau": 0.97,
+              "t": 9.62,
+              "ratio": 0.04
+            }
+          }
+        },
+        {
+          "name": "Robot-2（VS-068）",
+          "samples": 2674,
+          "hash": "e4221f6f",
+          "peak": {
+            "j1": {
+              "tau": 87.74,
+              "t": 42.72,
+              "ratio": 0.439
+            },
+            "j2": {
+              "tau": 162.95,
+              "t": 3.32,
+              "ratio": 0.582
+            },
+            "j3": {
+              "tau": 65.5,
+              "t": 43.56,
+              "ratio": 0.468
+            },
+            "j4": {
+              "tau": 10.92,
+              "t": 42.72,
+              "ratio": 0.273
+            },
+            "j5": {
+              "tau": 11.15,
+              "t": 49.66,
+              "ratio": 0.279
+            },
+            "j6": {
+              "tau": 0.88,
+              "t": 42.72,
+              "ratio": 0.037
+            }
+          }
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    }
+  ]
+}

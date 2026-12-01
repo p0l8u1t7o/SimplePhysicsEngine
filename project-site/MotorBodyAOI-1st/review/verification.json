@@ -19,7 +19,7 @@
     {
       "seg": "P3-2",
       "face": 8,
-      "bright": 118
+      "bright": 125
     },
     {
       "seg": "P3-2",
@@ -29,17 +29,17 @@
     {
       "seg": "P3-3",
       "face": 11,
-      "bright": 165
+      "bright": 155
     },
     {
       "seg": "P3-4",
       "face": 5,
-      "bright": 293
+      "bright": 213
     },
     {
       "seg": "P3-4",
       "face": 6,
-      "bright": 104
+      "bright": 112
     },
     {
       "seg": "P4-1",
@@ -54,7 +54,7 @@
     {
       "seg": "P4-2",
       "face": 3,
-      "bright": 113
+      "bright": 122
     },
     {
       "seg": "P4-3",
@@ -64,8 +64,8 @@
   ],
   "modes": {
     "body": {
-      "ct": 11.78,
-      "total": 74.93,
+      "ct": 13.58,
+      "total": 85.86,
       "ends": [
         "pass",
         "pass",
@@ -74,8 +74,8 @@
       ]
     },
     "cover": {
-      "ct": 6.3,
-      "total": 42.9,
+      "ct": 7.76,
+      "total": 53.48,
       "ends": [
         "pass",
         "pass",

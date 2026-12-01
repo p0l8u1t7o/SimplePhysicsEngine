@@ -29,15 +29,16 @@ export const RIGS = {
 // 拍攝姿態（依序拍）：faces 負責的面；target 對焦點、toCam 從對焦點指向相機（工件座標）；frames 每圈張數（0＝不轉、只拍靜態）；
 //   statics 轉之前的靜態張數；perPos 每停連拍張數（光度立體 3 方向）；speed J6 等速（°/s）
 //   side：工件被夾的姿態（O＝站 3 從法蘭側夾、F＝站 4 從開口側夾）
-//   psi：相機繞鏡頭軸的轉角（°，手臂可達＋J6 旋轉餘裕挑出來的；固定在支架上的光源依它換到工件座標）；沒給的由 project.js 每顆自己挑
+//   psi：相機繞鏡頭軸的轉角（°；固定在支架上的光源依它換到工件座標）。2026-12-01 動作檢查：由 project.js 的整站規劃（psi 全試、
+//     移動時間最短、J5 離限位 ≥ 8° 優先、對焦位與退開點不碰固定設備）挑出後寫在這裡
 export const SEGMENTS = [
-  { id: 'P3-1', st: 3, rig: 'B3-1', side: 'O', name: '站 3 ①軸向杯底（7、10、12）', faces: [7, 10, 12], target: [0, 0, -55], toCam: [0, 0, 1], frames: 0, statics: 2, speed: 450, boost: { 7: 2.6 } },   // 面 7 在同軸光暗場：第 2 張提亮
-  { id: 'P3-2', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ②傾 50° 杯內壁（8、9）', faces: [8, 9], target: [46.6, 0, -23.5], toCam: dirAzTilt(180, 50), frames: 12, speed: 450, psi: 120 },
-  { id: 'P3-3', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ③傾 40° Ø28 孔壁（11）', faces: [11], target: [0, 14, -57.9], toCam: dirAzTilt(270, 40), frames: 12, speed: 450, psi: 105 },
-  { id: 'P3-4', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ④傾 45° 凸緣外側＋開口端面（5、6）', faces: [5, 6], target: [-53, 0, -2], toCam: dirAzTilt(180, 45), frames: 12, perPos: 3, speed: 270, psi: 105 },
-  { id: 'P4-1', st: 4, rig: 'B4-1', side: 'F', name: '站 4 ①軸向法蘭面＋凸轂端面（1、4）', faces: [1, 4], target: [0, 0, -65.3], toCam: [0, 0, -1], frames: 12, statics: 5, speed: 300, psi: 150 },
-  { id: 'P4-2', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ②傾 60° 止口（3）', faces: [3], target: [40, 0, -66], toCam: dirAzTilt(0, 120), frames: 12, speed: 450, psi: 150 },
-  { id: 'P4-3', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ③傾 40° Ø22 軸孔（2）', faces: [2], target: [0, -11, -64.5], toCam: dirAzTilt(90, 140), frames: 12, speed: 450, psi: 195 },
+  { id: 'P3-1', st: 3, rig: 'B3-1', side: 'O', name: '站 3 ①軸向杯底（7、10、12）', faces: [7, 10, 12], target: [0, 0, -55], toCam: [0, 0, 1], frames: 0, statics: 2, speed: 450, psi: 225, boost: { 7: 2.6 } },   // 面 7 在同軸光暗場：第 2 張提亮
+  { id: 'P3-2', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ②傾 50° 杯內壁（8、9）', faces: [8, 9], target: [46.6, 0, -23.5], toCam: dirAzTilt(180, 50), frames: 12, speed: 450, psi: 195 },
+  { id: 'P3-3', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ③傾 40° Ø28 孔壁（11）', faces: [11], target: [0, 14, -57.9], toCam: dirAzTilt(270, 40), frames: 12, speed: 450, psi: 225 },
+  { id: 'P3-4', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ④傾 45° 凸緣外側＋開口端面（5、6）', faces: [5, 6], target: [-53, 0, -2], toCam: dirAzTilt(180, 45), frames: 12, perPos: 3, speed: 270, psi: 210 },
+  { id: 'P4-1', st: 4, rig: 'B4-1', side: 'F', name: '站 4 ①軸向法蘭面＋凸轂端面（1、4）', faces: [1, 4], target: [0, 0, -65.3], toCam: [0, 0, -1], frames: 12, statics: 5, speed: 300, psi: 60 },
+  { id: 'P4-2', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ②傾 60° 止口（3）', faces: [3], target: [40, 0, -66], toCam: dirAzTilt(0, 120), frames: 12, speed: 450, psi: 165 },
+  { id: 'P4-3', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ③傾 40° Ø22 軸孔（2）', faces: [2], target: [0, -11, -64.5], toCam: dirAzTilt(90, 140), frames: 12, speed: 450, psi: 165 },
 ];
 
 // 相機在世界的座標軸（鏡頭朝上 +Y）：psi＝繞鏡頭軸的轉角（°）。psi 0 時影像 right＝世界 +X、up＝世界 +Z。
