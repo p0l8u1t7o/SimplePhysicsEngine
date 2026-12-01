@@ -68,7 +68,8 @@ export function buildRobot(scene, id) {
   const setDeg = p => { for (const n of J) arm.q[n] = THREE.MathUtils.clamp(p[n], ...arm.limits[n]) * D2R; arm.apply(); };
   const log = [];
   scene.updateMatrixWorld(true);
-  function solve(tcp, pos, quat, seed, label) {
+  // keep：直線送進／退開用，強烈偏好接近 seed 的解（不換分支）
+  function solve(tcp, pos, quat, seed, label, keep = false) {
     const marker = markers[tcp], L = TCP[tcp];
     const flange = pos.clone().addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(quat), -L);
     const mqi = mount.getWorldQuaternion(new THREE.Quaternion()).invert();
@@ -80,7 +81,7 @@ export function buildRobot(scene, id) {
       const a = 2 * Math.acos(Math.min(1, Math.abs(arm.tool.getWorldQuaternion(new THREE.Quaternion()).dot(quat)))) / D2R;
       const p = deg(), dist = seed ? J.slice(0, 5).reduce((m, n) => m + Math.abs(p[n] - seed[n]), 0) : 0;
       // 肘部朝上（j3 > 0）優先；j3 > 130° 是前臂往後折、從肩膀上方反手伸過去，關節插值時手臂會往上掃到頂框，避開
-      const score = e + a * 5 + dist * .004 + (p.j3 < 0 ? 5 : 0) + (p.j3 > 130 ? 40 : 0);
+      const score = e + a * 5 + dist * (keep ? .2 : .004) + (p.j3 < 0 ? 5 : 0) + (p.j3 > 130 ? 40 : 0);
       if (!best || score < best.score) best = { score, err: e, ang: a, pose: p };
     }
     if (label) log.push({ label: `${id} ${label}`, err: best.err, ang: best.ang });   // label 空白＝試算，不記錄

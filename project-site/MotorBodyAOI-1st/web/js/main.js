@@ -5,7 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, STATIONS, MODES } from './project.js';
-import { NEW_CAMERAS, NEW_LIGHTS, SEGMENTS } from './body-optics.js';
+import { NEW_CAMERAS, NEW_LIGHTS, SEGMENTS, RIGS } from './body-optics.js';
 import { INPUT, INDEX, FLIP, OUT, COVER_MODULE, DOCK, TABLE, H_PRESENT } from './layout.js';
 
 const qp = new URLSearchParams(location.search);
@@ -46,9 +46,14 @@ const VIEWS = {
   st4: [[560, 1760, 620], [500, 1000, -380]],
   out: [[1900, 1600, 1300], [1000, 950, 200]],
   top: [[0, 4600, 10], [0, 0, 0]],
+  // 取像對照的配圖（簡報用）：從上方斜看台面支撐架上的相機（兩台相機不重疊）
+  'map-st3': [[-900, 2500, 250], [-580, 1000, -400]],
+  'map-st4': [[1350, 2400, -250], [500, 1000, -400]],
 };
 function setView(name, instant = false) {
   const v = VIEWS[name]; if (!v) return;
+  const mapview = name.startsWith('map-');   // 取像對照配圖：藏起面板與相機小窗，3D 畫面占滿
+  if (document.body.classList.contains('mapview') !== mapview) { document.body.classList.toggle('mapview', mapview); dispatchEvent(new Event('resize')); }
   workspace.stopFollowing();
   stage.goTo(v[0], v[1], instant);
   document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
@@ -72,8 +77,10 @@ label('換爪區', new THREE.Vector3(DOCK.R1.x, DOCK.R1.y + 60, DOCK.R1.z[0]), 0
 label('換爪區', new THREE.Vector3(DOCK.R2.x, DOCK.R2.y + 60, DOCK.R2.z[0]), 0);
 label('既有端蓋模組', new THREE.Vector3(...COVER_MODULE.M1.cam).add(new THREE.Vector3(0, 120, 0)), 0);
 label('既有端蓋模組', new THREE.Vector3(...COVER_MODULE.M2.cam).add(new THREE.Vector3(0, 120, 0)), 0);
-label('站 3（新增 4 台）', new THREE.Vector3(-650, H_PRESENT + 260, -420), 2);
-label('站 4（新增 3 台）', new THREE.Vector3(540, H_PRESENT + 260, -420), 2);
+label('站 3（新增 2 台）', new THREE.Vector3(-570, H_PRESENT + 200, -420), 2);
+label('站 4（新增 2 台）', new THREE.Vector3(510, H_PRESENT + 200, -400), 2);
+// 本體模式：每台新增相機的編號、感光元件與負責的面（取像對照）
+if (mode !== 'cover') for (const c of NEW_CAMERAS) label(`${c.id}｜${c.sensor.replace('MP', ' MP')}｜面 ${c.faces.join('、')}`, new THREE.Vector3(RIGS[c.id].at[0], RIGS[c.id].focusY - c.wd - 40, RIGS[c.id].at[1]), 2);
 
 // ---------------------------------------------------------------- 站別按鈕
 const stationBar = $('stations');
@@ -91,7 +98,11 @@ $('cycleTime').textContent = `穩態節拍 ${project.ct.toFixed(1)} s`;
 const checks = project.layoutChecks?.() || [];
 $('checks').innerHTML = checks.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '✓' : '✗'} ${r.name}<span>${r.value ?? ''}</span></li>`).join('');
 $('checkCount').textContent = `${checks.filter(r => r.ok).length} / ${checks.length}`;
-$('newCams').innerHTML = NEW_CAMERAS.map(c => `<tr data-cam="${c.id}"><td>${c.id}</td><td>${c.sensor}</td><td>${c.lens}</td><td>${c.name}</td></tr>`).join('');
+$('newCams').innerHTML = NEW_CAMERAS.map(c => `<tr data-cam="${c.id}"><td>${c.id}</td><td>${c.sensor}</td><td>${c.lens.split('＋')[0]}</td><td>${c.faces.join('、')}（${c.segs.length} 個姿態）</td></tr>`).join('');
+// 拍攝姿態與亮度（每個姿態、每張的亮度序列；同一停的多張用「／」）
+const strobe = project.strobe ?? [];
+$('poses').innerHTML = SEGMENTS.map(s => { const q = strobe.find(x => x.seg === s.id); return `<tr data-seg="${s.id}"><td>${s.id}</td><td>${s.rig}</td><td>${s.faces.join('、')}</td><td>${q ? q.steps.map(x => `${x.bright}%`).join('／') : '—'}</td></tr>`; }).join('');
+const poseRows = [...document.querySelectorAll('#poses tr')];
 $('newLights').innerHTML = NEW_LIGHTS.map(l => `<tr><td>${l.name}</td><td>${l.qty}</td><td>${l.use}</td></tr>`).join('');
 const camRows = [...document.querySelectorAll('#newCams tr')];
 let shown = '';
@@ -104,7 +115,8 @@ function updatePanels(T) {
   ui.substep.textContent = act.map(s => s.sub).filter(Boolean).join('、');
   ui.stationName.textContent = `S${station + 1} ${STATIONS[station]}`;
   ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || T >= project.total - 1e-6); });
-  for (const r of camRows) r.classList.toggle('on', NEW_CAMERAS.find(c => c.id === r.dataset.cam)?.seg === seg);
+  for (const r of camRows) r.classList.toggle('on', !!seg && !!NEW_CAMERAS.find(c => c.id === r.dataset.cam)?.segs.includes(seg));
+  for (const r of poseRows) r.classList.toggle('on', r.dataset.seg === seg);
 }
 
 // ---------------------------------------------------------------- 播放列
@@ -121,9 +133,9 @@ const coverCam = new THREE.PerspectiveCamera(30, 1.3, 20, 6000);
 function render() {
   const seg = timeline.sample(player.T).shot.seg;
   if (mode === 'body') {
-    const id = NEW_CAMERAS.find(c => c.seg === seg)?.id ?? lastCam; lastCam = id;
-    const u = optics.units[id], s = SEGMENTS.find(x => x.id === u.seg);
-    workspace.renderCamera({ renderer, scene, camera: u.viewCam, title: `${id} ${u.cam.name}`, result: seg ? `拍攝中：${s.name}` : '待拍', marks: { time: player.T }, aspect: u.dv.fovW / u.dv.fovH });
+    const id = NEW_CAMERAS.find(c => c.segs.includes(seg))?.id ?? lastCam; lastCam = id;
+    const u = optics.units[id], s = SEGMENTS.find(x => x.id === seg);
+    workspace.renderCamera({ renderer, scene, camera: u.viewCam, title: `${id} ${RIGS[id].name}`, result: s ? `拍攝中：${s.name}` : '待拍', marks: { time: player.T }, aspect: u.dv.fovW / u.dv.fovH });
   } else {
     const M = COVER_MODULE[seg === 'M2' ? 'M2' : 'M1'];
     coverCam.position.set(...M.cam); coverCam.lookAt(...M.present);

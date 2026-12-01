@@ -74,4 +74,7 @@ select option{background:#172431}
 table.list{width:100%;border-collapse:collapse;font-size:11.5px}
 table.list th{text-align:left;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line);padding:3px 4px}
 table.list td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.list td:first-child,table.list th:first-child{white-space:nowrap}
+body.mapview #side,body.mapview #pipFrame,body.mapview #bottombar,body.mapview .viewer-tools{display:none!important}
+body.mapview #c{left:0!important;width:100%!important;height:calc(100% - var(--top))!important}
 table.list tr.on td{background:rgba(47,123,216,.18)}

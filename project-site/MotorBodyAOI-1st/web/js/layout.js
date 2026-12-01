@@ -6,14 +6,12 @@ import { BAND_CENTER } from './optics-plan.js';
 
 export const FRAME = { x: [-1200, 1200], z: [-640, 900], cabinetZ: [-900, -640], h: 1850, table: 820, plate: 20 };
 export const TABLE = FRAME.table;
-export const H_PRESENT = 1150;
-// 台面挖口（站 3、站 4 的相機井；下方相機往上看）[x0, z0, x1, z1]，井底板頂面高度 WELL_FLOOR
-export const HOLES = [[-980, -640, -60, -230], [300, -640, 920, -230]];   // 後緣直接到電控櫃壁
-export const WELL_FLOOR = 566;
-export const inHole = (x, z, m = 0) => HOLES.some(([a, b, c, d]) => x > a - m && x < c + m && z > b - m && z < d + m);          // 本體拍攝段的夾持帶中心高度
+export const H_PRESENT = 1250;                // 本體拍攝時夾持帶中心的大約高度（相機裝在台面上的支撐架，往上看）
+// 台面挖口：2026-12-01 第二版不挖台面（改機成本高），相機全部裝在台面上的支撐架；保留空陣列給舊介面
+export const HOLES = [];   // 第二版不挖台面（verify 檢查保持空）
 
 // 元件編號：新增的相機與光源用元件庫的編號；舊機既有設備在根群組標 noBom（不在本次擴充的成本內）
-export const PART = { cam5: 'P-00262', cam16: 'P-00263', bar: 'P-00270' };
+export const PART = { cam24MP: 'P-00324', cam12MP: 'P-00325', bar: 'P-00270' };   // 相機：24.5 MP、12.3 MP 全域快門（2026-12-01 第二版新元件）
 export const NO_BOM = '舊機既有設備（本次擴充不採購）';
 
 // 雙入料（X1／X2 兩條線各一個載具）＋龍門 Y1／Y2、Z1／Z2（CCD1、CCD2）＋讀碼器

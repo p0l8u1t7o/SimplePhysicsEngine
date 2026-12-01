@@ -161,3 +161,4 @@
 - 暫代：`project-site/MotorBodyAOI-1st/web/js/` 的 `body.js`、`optics-plan.js`、`coverage.js`、`raycast.js`、`specular.js`、`codec.js`、`body-mesh.js` 從 `project-site/MotorBodyAOI/web/js/` 複製（兩站改一處要同步）
 - 期望介面：通用部分（`raycast`、`coverage` 的面覆蓋與照明計算、`codec` 的網格解碼）搬進 `@core/optics/`；工件專屬的 `body`、`optics-plan` 留在站內，或放一份站間共用的工件資料夾
 - 影響：MotorBodyAOI、MotorBodyAOI-1st；其他用 STEP 射線算覆蓋率的 AOI 站
+- 2026-12-01 補充：MotorBodyAOI-1st 第二版的 `optics-plan.js` 已和 MotorBodyAOI 分岔（加了 24MP／12MP 感光元件與固定在支架上的 `rig` 光源），搬進 core 時以這版為準再合併

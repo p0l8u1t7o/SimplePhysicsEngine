@@ -12,13 +12,13 @@
           "group": "手臂",
           "name": "IK 位置誤差 ≤ 1 mm（全部路徑點）",
           "ok": true,
-          "value": "0.08 mm"
+          "value": "0.01 mm"
         },
         {
           "group": "手臂",
           "name": "IK 姿態誤差 ≤ 0.5°",
           "ok": true,
-          "value": "0.01°"
+          "value": "0.00°"
         },
         {
           "group": "手臂",
@@ -36,7 +36,7 @@
           "group": "節拍",
           "name": "穩態節拍（本體（擴充））≤ 15 s（規格）",
           "ok": true,
-          "value": "10.0 s"
+          "value": "11.8 s"
         }
       ]
     },

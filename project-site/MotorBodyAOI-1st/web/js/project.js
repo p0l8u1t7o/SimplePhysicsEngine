@@ -10,12 +10,13 @@ import { createTimeline, linear } from '@core/anim/track.js';
 import { bodyGeometry } from './body.js';
 import { decode } from './codec.js';
 import { COVER_MESH } from './endcover-mesh.js';
-import { BODY_CAMERAS, SEGMENTS, RECIPE, segmentTiming, RAMP_DEG } from './body-optics.js';
+import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming, RAMP_DEG } from './body-optics.js';
+import { brightnessPlan, strobeSequence } from './brightness.js';
 import { BAND_CENTER } from './optics-plan.js';
 import { FRAME, TABLE, INPUT, INDEX, INDEX_POS, FLIP, OUT, DOCK, COVER_MODULE, H_PRESENT, bodyPose, bandOnFlat, nestPos } from './layout.js';
 import { buildFrame, buildInput, buildIndex, buildFlip, buildDocks, buildOutfeed, buildCoverModules, buildIndicators } from './machine.js';
 import { buildRobot, downQuat, sideQuat, TCP, J } from './robots.js';
-import { buildBodyOptics, segPose } from './body-scene.js';
+import { buildBodyOptics, shotPose } from './body-scene.js';
 
 export const STATIONS = ['換線（換爪）', '雙入料＋CCD', '站 3 Robot-1 取像', '分度台＋翻轉', '站 4 Robot-2 取像', 'Pass／NG 出料'];
 export const MODES = { body: '本體（擴充）', cover: '端蓋（既有）' };
@@ -169,34 +170,83 @@ export function createProject({ scene, mode = 'body' }) {
     }
     return null;
   }
-  function shootSegment(rn, tcp, s, k, o) {
-    const T = tr[rn], cur = tcpNow(rn, tcp), yaw0 = yawOf(cur.W), at = new THREE.Vector3(...s.at);
-    // 工件 yaw 取 s.yaw 加 30° 的倍數（12 面週期）：挑 J6（含 ±360° 等價角）能往一個方向轉 420° 不碰限位的那個
-    const y0 = nearYaw(yaw0, s.yaw, 30);
-    let yaw = y0;
-    for (const d of [0, 30, -30, 60, -60, 90, -90]) {
-      const p = H(rn).near(H(rn).solve(tcp, at, downQuat(y0 + d), T.state, ''), T.state);
-      if (spinFit(rn, p.j6)) { yaw = y0 + d; break; }
+  // 本體拍攝姿態（2026-12-01 第二版）：相機固定在台面支撐架、鏡頭朝上；手臂把工件轉到「工件座標的相機」對齊實體相機的位姿（shotPose），
+  //   有旋轉的姿態再以 J6（＝工件軸）等速轉一圈飛拍。psi（繞鏡頭軸的轉角）挑手臂解得到、J6 有旋轉餘裕、關節變化最小的那個。
+  const MPT = {};                                            // TCP → 工件（夾持時的相對矩陣，站 3 O／站 4 F）
+  for (const side of ['O', 'F']) MPT[side] = new THREE.Matrix4().makeRotationFromQuaternion(downQuat(0)).invert().multiply(bodyPose(side, [0, 0, 0], 0));
+  const tcpOf = (T, side) => { const M = T.clone().multiply(MPT[side].clone().invert()); return { pos: new THREE.Vector3().setFromMatrixPosition(M), quat: new THREE.Quaternion().setFromRotationMatrix(M) }; };
+  const quatOf = W => new THREE.Quaternion().setFromRotationMatrix(W);
+  const ikErr = (rn, tcp, p, pos, quat) => {
+    const rb = H(rn); rb.setDeg(p); scene.updateMatrixWorld(true);
+    const m = rb.markers[tcp], err = m.getWorldPosition(new THREE.Vector3()).distanceTo(pos);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(rb.arm.tool.getWorldQuaternion(new THREE.Quaternion()).dot(quat)))) / D2R;
+    return { err, ang };
+  };
+  const spinFitAny = (rn, j) => { for (const d of [0, 30, -30, 60, -60, 90, -90]) { const f = spinFit(rn, j + d); if (f) return { ...f, d }; } return null; };
+  const psiLog = {};
+  const BACK = 80;                                           // 姿態之間沿世界 +Y 先退開（相機在下方）
+  function choosePose(rn, tcp, s, seed) {
+    const cands = s.psi != null ? [s.psi] : Array.from({ length: 24 }, (_, i) => i * 15), spin = segmentTiming(s).spin;
+    let best = null;
+    // 種子：目前姿態，加上 J1 轉半圈的另一側分支（有些傾斜姿態只有另一側解得到）
+    const flipW = q => ({ ...q, j4: q.j4 > 0 ? q.j4 - 180 : q.j4 + 180, j5: -q.j5, j6: q.j6 > 0 ? q.j6 - 180 : q.j6 + 180 });   // 手腕翻面的等價解
+    const j1b = { ...seed, j1: seed.j1 > 0 ? seed.j1 - 180 : seed.j1 + 180 };
+    const seeds = [seed, j1b, flipW(seed), flipW(j1b)];
+    for (const psi of cands) for (const sd of seeds) {
+      const T = shotPose(s, psi), { pos, quat } = tcpOf(T, s.side);
+      const p0 = H(rn).near(H(rn).solve(tcp, pos, quat, sd, ''), sd), e = ikErr(rn, tcp, p0, pos, quat);
+      // J6 也試 ±360° 的等價角（J6 旋轉餘裕不夠時換一圈）
+      const lim = H(rn).arm.limits.j6, j6s = [p0.j6, p0.j6 - 360, p0.j6 + 360].filter(v => v >= lim[0] && v <= lim[1]);
+      const p = { ...p0, j6: (spin && j6s.find(v => spinFitAny(rn, v))) ?? p0.j6 };
+      if (e.err > 1 || e.ang > .5 || (spin && !spinFitAny(rn, p.j6))) continue;
+      // 對焦位上方（退開點）用同一個分支解，也要解得到；靠近可達上緣的姿態退開距離縮短
+      let ab = null, back = 0;
+      for (const b of [BACK, 50, 30]) {
+        const q = up(pos, b), x = H(rn).near(H(rn).solve(tcp, q, quat, p, '', true), p), e2 = ikErr(rn, tcp, x, q, quat);
+        if (e2.err <= 1 && e2.ang <= .5 && Math.abs(x.j1 - p.j1) <= 20) { ab = x; back = b; break; }
+      }
+      if (!ab) continue;
+      // 手腕 |J4| > 90°（翻面）時收回要大幅翻腕，容易掃到翻轉站：有其他解就不用
+      const score = J.slice(0, 5).reduce((m, n) => m + Math.abs(p[n] - seed[n]), 0) + (Math.abs(p.j4) > 90 ? 1000 : 0);
+      if (!best || score < best.score) best = { psi, T, pos, quat, p, above: ab, back, score };
     }
-    const q = downQuat(yaw);
-    const tm = segmentTiming(s);
-    if (s.insert) {      // 反射鏡探頭：先到探頭正上方，再沿工件軸罩下去
-      transit(rn, tcp, cur.pos, up(at, s.insert), { from: downQuat(yaw0), to: q }, .7, { action: `${rn} 移到${s.name.split('①')[0]}探頭上方`, sub: `第 ${k + 1} 顆`, ...o }, 0);
-      vline(rn, tcp, up(at, s.insert), at, q, .3, { action: `${rn} 杯口罩住探頭`, ...o });
-    } else transit(rn, tcp, cur.pos, at, { from: downQuat(yaw0), to: q }, .7, { action: `${rn} 移到 ${s.id} 拍攝位`, sub: `第 ${k + 1} 顆`, ...o }, 40);
-    // 到位後 J6 換到有旋轉餘裕的等價角（差 360° 的話在移動最後一段多轉一圈）
-    let fit = spinFit(rn, T.state.j6);
-    // 試算與實際差 360° 以外的情況：原地再轉 30° 的倍數（12 面週期，取像等價）
-    if (!fit) for (const d of [30, -30, 60, -60, 90, -90]) { const f = spinFit(rn, T.state.j6 + d); if (f) { T.add(.15, { j6: T.state.j6 + d }, { action: `${rn} J6 對位`, ...o }); fit = f; break; } }
-    if (fit && fit.j6 !== T.state.j6) { const last = T.steps.at(-1); last.end = { ...last.end, j6: fit.j6 }; T.state = last.end; }
-    const base = T.state, sg = fit ? fit.sg : 1, pre = { ...base, j6: base.j6 - sg * RAMP_DEG }, end = { ...pre, j6: pre.j6 + sg * (360 + 2 * RAMP_DEG) };
-    T.add(.15, pre, { action: `${rn} J6 預轉`, ...o });
-    const st = T.t;
-    if (tm.tStatic) T.add(tm.tStatic, {}, { action: `靜態取像 ${tm.statics} 張`, ...o });
-    T.add(tm.total - tm.tStatic, end, { action: `飛拍 ${s.name}`, sub: `J6 ${s.speed}°/s、12 停`, ease: linear, ...o });
-    tShot.add(0, { seg: s.id }, { at: st }); tShot.add(0, { seg: '' }, { at: T.t });
-    if (s.insert) vline(rn, tcp, at, up(at, s.insert), downQuat(yawOf(tcpNow(rn, tcp).W)), .3, { action: `${rn} 沿工件軸上升離開探頭`, ...o });
+    if (!best) { const T = shotPose(s, s.psi ?? 0); best = { psi: s.psi ?? 0, T, ...tcpOf(T, s.side), p: null }; }
+    (psiLog[s.id] ??= new Set()).add(best.psi);
+    return best;
   }
+  function shootSegment(rn, tcp, s, k, o, prevRig) {
+    const T = tr[rn], cur = tcpNow(rn, tcp), P = choosePose(rn, tcp, s, T.state), tm = segmentTiming(s);
+    const qFrom = quatOf(cur.W), same = prevRig === s.rig;
+    const act = { action: `${rn} 工件轉到 ${s.id} 姿態（${RIGS[s.rig].name.split('（')[0]}）`, sub: `第 ${k + 1} 顆`, ...o };
+    if (P.p) {
+      // 用挑好的同一分支：關節空間到對焦位上方，再沿世界 −Y 送進（直線 3 點，種子取挑好的解，不換分支）
+      if (!same) { const { at, ...txt } = act; T.add(.2, solveFrom(rn, tcp, lift(cur.pos, 40), qFrom, `${act.action} 抬高`), { ...act, ease: linear }); T.add(.5, P.above, txt); }
+      else T.add(.5, P.above, act);
+      for (let i = 1; i <= 3; i++) { const q = up(P.pos, P.back * (1 - i / 3)); T.add(.2 / 3, i === 3 ? P.p : H(rn).near(H(rn).solve(tcp, q, P.quat, T.state, `${s.id} 送進`, true), T.state), { action: `${rn} 送進對焦位`, ease: linear, ...o }); }
+    } else {
+      transit(rn, tcp, cur.pos, up(P.pos, BACK), { from: qFrom, to: P.quat }, same ? .5 : .7, act, same ? 0 : 40);
+      vline(rn, tcp, up(P.pos, BACK), P.pos, P.quat, .2, { action: `${rn} 送進對焦位`, ...o });
+    }
+    const st = T.t;
+    if (tm.spin) {
+      // 到位後 J6 換到有旋轉餘裕的等價角：差 360° 的話在最後一段多轉一圈，否則原地再轉 30° 的倍數（12 面週期，取像等價）
+      let fit = spinFit(rn, T.state.j6);
+      if (!fit) for (const d of [30, -30, 60, -60, 90, -90]) { const f = spinFit(rn, T.state.j6 + d); if (f) { T.add(.15, { j6: T.state.j6 + d }, { action: `${rn} J6 對位`, ...o }); fit = f; break; } }
+      if (fit && fit.j6 !== T.state.j6) { const last = T.steps.at(-1); last.end = { ...last.end, j6: fit.j6 }; T.state = last.end; }
+      const base = T.state, sg = fit ? fit.sg : 1, pre = { ...base, j6: base.j6 - sg * RAMP_DEG }, end = { ...pre, j6: pre.j6 + sg * (360 + 2 * RAMP_DEG) };
+      if (tm.tStatic) T.add(tm.tStatic, {}, { action: `靜態取像 ${tm.statics} 張（每張換亮度）`, ...o });
+      T.add(.15, pre, { action: `${rn} J6 預轉`, ...o });
+      T.add(tm.total - tm.tStatic, end, { action: `飛拍 ${s.name}`, sub: `J6 ${s.speed}°/s、12 停${tm.perPos > 1 ? `、每停 ${tm.perPos} 張` : ''}`, ease: linear, ...o });
+    } else T.add(Math.max(tm.tStatic, .15), {}, { action: `靜態取像 ${s.name}`, sub: `${tm.statics} 張（亮場＋提亮暗場）`, ...o });
+    tShot.add(0, { seg: s.id }, { at: st }); tShot.add(0, { seg: '' }, { at: T.t });
+    if (P.p) {
+      // 退開：沿世界 +Y 直線，只從目前分支解（飛拍後 J6 已轉一圈，工具姿態取目前的）
+      const q0 = quatOf(tcpNow(rn, tcp).W);
+      for (let i = 1; i <= 3; i++) T.add(.2 / 3, { ...H(rn).near(H(rn).solve(tcp, up(P.pos, P.back * i / 3), q0, T.state, `${s.id} 退開`, true), T.state), j6: T.state.j6 }, { action: `${rn} 退開`, ease: linear, ...o });   // J6 不動（工件繞自身軸的小轉角不影響退開路徑，也不會在限位邊緣繞回）
+    } else vline(rn, tcp, P.pos, up(P.pos, BACK), quatOf(tcpNow(rn, tcp).W), .2, { action: `${rn} 退開`, ...o });
+  }
+  function shootStation(rn, tcp, segs, k, o) { let prev = null; for (const s of segs) { shootSegment(rn, tcp, s, k, o, prev); prev = s.rig; } }
+
   function shootCover(rn, M, k, o) {
     // 既有端蓋檢測模組：端蓋正對相機（正面＋左右傾 10°），示意
     const cur = tcpNow(rn, 'cover'), dirIn = new THREE.Vector3(...M.dir).negate(), P = new THREE.Vector3(...M.present);
@@ -230,14 +280,14 @@ export function createProject({ scene, mode = 'body' }) {
     // 載具回上料位
     tLane[l].add(IN.back, { x: INPUT.load }, { at: T.t, action: `X${l + 1} 回上料位`, station: 1 }); laneReady[l] = tLane[l].t;
     // 取像
-    if (kind === 'body') for (const s of SEG1) shootSegment(rn, tcp1, s, k, o); else shootCover(rn, COVER_MODULE.M1, k, o);
+    if (kind === 'body') shootStation(rn, tcp1, SEG1, k, o); else shootCover(rn, COVER_MODULE.M1, k, o);
     // 放 L 工位：等前一次轉位完成
     const nest = nestPos(NEST_L, kind, 0), place = up(nest, 0);
     const ly = kind === 'body' ? 90 : 0, cw = tcpNow(rn, tcp1), y1 = nearYaw(yawOf(cw.W), ly, 180);
     const tgt = kind === 'body' ? new THREE.Vector3(nest.x, bandOnFlat('O', nest.y), nest.z) : new THREE.Vector3(nest.x, nest.y + (CV.z1 - CV.z0) / 2, nest.z);
     const qL = downQuat(y1);
     // 先回到基座前方（往分度台方向）再過去，避免關節插值時工具掃過翻轉站立柱
-    const b0 = R.R1.mount.position, via = new THREE.Vector3(b0.x, CEIL, b0.z + 300);
+    const b0 = R.R1.mount.position, via = new THREE.Vector3(b0.x, kind === 'body' ? TABLE + 330 : CEIL, b0.z + 300);   // 本體：拍完工件在高處，收回點放低，免得手臂直立時掃到翻轉站橫樑
     move(rn, tcp1, via, downQuat(nearYaw(yawOf(cw.W), y1, 30)), .4, { action: 'Robot-1 收回基座前方', sub: `第 ${k + 1} 顆`, ...o });
     const cv = tcpNow(rn, tcp1);
     transit(rn, tcp1, cv.pos, up(tgt, 80), { from: downQuat(yawOf(cv.W)), to: qL }, .6, { action: 'Robot-1 移到分度台 L 工位上方', sub: `第 ${k + 1} 顆`, ...o }, 80);
@@ -298,7 +348,7 @@ export function createProject({ scene, mode = 'body' }) {
       for (const [i, v] of [[b0.x, b0.z + 300], [b0.x + 300, b0.z]].entries())
         move(rn, tcp2, new THREE.Vector3(v[0], CEIL, v[1]), downQuat(y0), .35, { action: i ? 'Robot-2 經右側到站 4' : 'Robot-2 收回基座前方', sub: `第 ${k + 1} 顆`, ...o });
     }
-    if (kind === 'body') for (const s of SEG2) shootSegment(rn, tcp2, s, k, o); else shootCover(rn, COVER_MODULE.M2, k, o);
+    if (kind === 'body') shootStation(rn, tcp2, SEG2, k, o); else shootCover(rn, COVER_MODULE.M2, k, o);
     const ng = k === NG_PART, lane = ng ? 'ng' : 'pass', cw = tcpNow(rn, tcp2);
     const yaw = nearYaw(yawOf(cw.W), 0, kind === 'body' ? 30 : 90), q = downQuat(yaw);
     const flatY = OUT.top;
@@ -345,7 +395,7 @@ export function createProject({ scene, mode = 'body' }) {
 
   // ---------------------------------------------------------------- apply
   const tmpM = new THREE.Matrix4();
-  const camUnits = optics.units, segCams = id => BODY_CAMERAS.filter(c => c.seg === id).map(c => c.id);
+  const camUnits = optics.units, segCams = id => SEGMENTS.filter(c => c.id === id).map(c => c.rig);
   function apply(t) {
     const st = tl.sample(t);
     for (const rn of ['R1', 'R2']) R[rn].setDeg(st[rn]);
@@ -412,19 +462,19 @@ export function createProject({ scene, mode = 'body' }) {
     { group: '節拍', name: `穩態節拍（${MODES[mode]}）≤ 15 s（規格）`, ok: ct <= 15, value: `${ct.toFixed(1)} s` },
   ];
 
-  // 允許的接觸只限：工件 ↔ 承載／夾持它的東西；站 3 ①杯口罩住反射鏡探頭；工具 ↔ 爪座叉臂
+  // 允許的接觸只限：工件 ↔ 承載／夾持它的東西；工具 ↔ 爪座叉臂
   const isPart = m => /^part-/.test(m.name);
   const anc = m => { const out = []; for (let p = m; p && p.type !== 'Scene'; p = p.parent) out.push(p.name); return out; };
-  const HOLDS = /^(R[12]-(body|cover)-tool|carrier-\d|index-plate|flip-rotor|pass-belt|ng-belt|probe)$/;
+  const HOLDS = /^(R[12]-(body|cover)-tool|carrier-\d|index-plate|flip-rotor|pass-belt|ng-belt)$/;
   const partWith = (a, b) => { const [p, o] = isPart(a) ? [a, b] : isPart(b) ? [b, a] : []; return !!p && anc(o).some(n => HOLDS.test(n)); };
   return {
     total: tl.total, timeline: tl, apply, mode, kind, parts, robots: R, optics, modules, input, flip, index, ct,
     stationStart: tl.stationStart, layoutChecks,
-    shots: RECIPE, cameras: BODY_CAMERAS, segments: SEGMENTS,
+    shots: brightnessPlan(), strobe: strobeSequence(), cameras: BODY_CAMERAS, segments: SEGMENTS, rigs: RIGS, psiLog,
     verify: {
       dt: .1,
       allow: [
-        { why: '工件被載具、分度台治具、翻轉夾指、手臂夾爪或出料皮帶承載／夾持；站 3 ①杯口罩住反射鏡探頭（量測前提）', test: partWith },
+        { why: '工件被載具、分度台治具、翻轉夾指、手臂夾爪或出料皮帶承載／夾持', test: partWith },
         { why: '換爪：工具側快換盤掛在爪座叉臂上', test: (a, b) => [a, b].some(m => anc(m).some(n => /-tool$/.test(n))) && [a, b].some(m => anc(m).some(n => /^dock-/.test(n))) },
       ],
       envelope: ['robot-R1', 'robot-R2'],

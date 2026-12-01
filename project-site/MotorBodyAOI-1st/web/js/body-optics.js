@@ -1,81 +1,88 @@
-// 本體擴充的取像設定（2026-12-01 拍板：沿用 MotorBodyAOI 手臂持件方案的取像鏈，拆到舊機兩支手臂旁的檢測站）。
-//   站 3（Robot-1）：手臂從法蘭側夾、開口朝下，拍開口側（杯內壁、杯底、Ø28 孔壁、凸緣外側＋開口端面）；
-//   翻轉站翻 180° 後，站 4（Robot-2）：手臂從開口側夾、法蘭朝下，拍法蘭側（凸轂端面＋法蘭面、止口、Ø22 軸孔）。
-// 每一筆拍攝設定在「工件座標」的位置、視線、焦距、視野和 MotorBodyAOI 的 ARM_CAMERAS 相同（覆蓋、反光、刀紋計算共用 coverage.js），
-// 只是改成兩站各自一組實體相機：同一種規格在兩站各裝一台（R4、R5 兩站都有），所以實體相機是 7 台。
-// station 決定遮擋計算用哪一種夾爪：'ST2'＝從法蘭側夾（爪柱往 −Z）；'ST1'＝從開口側夾（爪柱往 +Z）。
-import { CAMERAS, dirAzTilt } from './optics-plan.js';
+// 本體擴充的取像設定（2026-12-01 第二版，依使用者意見改）：
+//   1. 不挖台面：相機全部裝在台面上的支撐架，鏡頭朝上；拍攝高度從 1150 提高到夾持帶中心約 1250，讓出相機與光源的高度。
+//   2. 相機從 7 台減到 4 台：每站一台高解析大視野相機專拍軸向（站 3 同軸杯底、站 4 法蘭面），另一台 12 MP 由手臂換姿態拍其餘各面。
+//   3. 不用 45° 反射鏡探頭：杯內壁改成手臂把工件傾 50°，相機從杯口斜看對側內壁，J6 轉一圈拍滿。
+//   6. 各姿態、各面的照度不同（對焦面深度、入射角不同）：序列式頻閃控制器每張切換亮度（見 brightnessPlan）。
+// 每一個拍攝姿態（shot）用「工件座標」描述相機的位置與視線（同 MotorBodyAOI 的寫法，覆蓋計算共用 coverage.js）；
+// 實體相機固定在世界座標（RIGS），手臂把工件轉到「該姿態的相機剛好在 RIGS 位置」，所以同一台相機的各姿態視野、焦距、光源都相同。
+// station 決定遮擋計算用哪一種夾爪：'ST2'＝從法蘭側夾（站 3）；'ST1'＝從開口側夾（站 4）。
+import { dirAzTilt, derive } from './optics-plan.js';
 
-const base = id => CAMERAS.find(c => c.id === id);
-
-// 規格（型號示意，元件編號見 project.js 的 PART）：鏡頭與光源全部固定；光源每張可以各自設亮度（序列式頻閃控制器）
-export const SPEC = {
-  R1: { sensor: '5MP', f: 16, fovH: 110, lens: '16 mm 定焦', fps: 75 },
-  R2: { sensor: '5MP', f: 25, fovH: 98, lens: '25 mm 定焦＋同軸光', fps: 75 },
-  R3: { sensor: '1.6MP', f: 25, fovH: 52, lens: '25 mm 定焦＋45° 反射鏡探頭', fps: 120 },
-  R4: { sensor: '5MP', f: 35, fovH: 40, lens: '35 mm 定焦＋鏡頭環形光', fps: 75 },
-  R5: { sensor: '1.6MP', f: 50, fovH: 18, lens: '50 mm 定焦＋鏡頭環形光', fps: 120 },
+// 實體相機（4 台，型號示意）：at＝主點的水平位置 [x, z]（世界 mm）、focusY＝對焦點高度；鏡頭一律朝上（世界 +Y）
+//   fps：滿解析度幀率（5GigE 級）；light：固定在相機支架上的光源（工件換姿態時不動）
+export const RIGS = {
+  'B3-1': { st: 3, sensor: '24MP', f: 25, fovH: 100, lens: '25 mm 定焦（1.2″）＋同軸光', fps: 20, at: [-700, -370], focusY: 1300,
+    name: '站 3 軸向（杯底）', light: { type: '同軸光（出光口 Ø50）', kind: 'coaxial', aperture: 25, note: '面 10、12 均勻亮場；面 7 在視野外緣、落在暗場' } },
+  'B3-2': { st: 3, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋左右條形光', fps: 30, at: [-440, -440], focusY: 1230,
+    name: '站 3 斜視（杯內壁、Ø28 孔壁、凸緣外側）',
+    light: { type: '鏡頭環形光＋左右條形光（光度立體 3 方向）', kind: 'rig', ring: 40, bars: [{ f: 85, r: -110, u: 0, axis: 'up', length: 70 }, { f: 85, r: 110, u: 0, axis: 'up', length: 70 }],
+      note: '光源都固定在相機支架上；杯內壁高反光，環形光照在內凹壁上可能形成亮帶，打樣時用條形光暗場比對' } },
+  'B4-1': { st: 4, sensor: '24MP', f: 16, fovH: 125, lens: '16 mm 定焦（1.2″）', fps: 20, at: [420, -430], focusY: 1215,
+    name: '站 4 軸向（法蘭面＋凸轂端面）',
+    light: { type: '扇區切向條形光 ×2（沿刀紋，主影像）＋分區環形光 4 區（橫越刀紋）', kind: 'sectorBars', bars: [[[12, 62, -165], [64, 62, -165]], [[12, -62, -165], [64, -62, -165]]],
+      aux: { kind: 'ring', r: 115, at: -165, center: [0, 0], segments: 4 }, note: '條形光與環形光在法蘭面下方 100 mm（相機與工件之間）' } },
+  'B4-2': { st: 4, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋上方條形光', fps: 30, at: [600, -330], focusY: 1190,
+    name: '站 4 斜視（止口、Ø22 軸孔）',
+    light: { type: '鏡頭環形光＋條形光（相機後側 90 mm）', kind: 'rig', ring: 40, bars: [{ f: 85, r: 0, u: -90, axis: 'right', length: 80 }], note: '止口用條形光（避開刀紋散射），軸孔用鏡頭環形光' } },
 };
 
-// 拍攝段：手臂把工件送到 at（夾持帶中心，世界 mm）、工件軸鉛直，第 6 軸等速旋轉飛拍 12 停（每 30° 一組）
-//   side：O＝開口朝下（站 3）、F＝法蘭朝下（站 4）；yaw：第 0 張時工件 +X 的水平方向（0＝世界 +Z）
-//   speed：J6 等速（°/s）；perPos：每個位置連拍張數（光度立體 3 方向）；statics：轉之前的靜態張數；insert：沿工件軸罩住探頭的行程（mm）
+// 拍攝姿態（依序拍）：faces 負責的面；target 對焦點、toCam 從對焦點指向相機（工件座標）；frames 每圈張數（0＝不轉、只拍靜態）；
+//   statics 轉之前的靜態張數；perPos 每停連拍張數（光度立體 3 方向）；speed J6 等速（°/s）
+//   side：工件被夾的姿態（O＝站 3 從法蘭側夾、F＝站 4 從開口側夾）
+//   psi：相機繞鏡頭軸的轉角（°，手臂可達＋J6 旋轉餘裕挑出來的；固定在支架上的光源依它換到工件座標）；沒給的由 project.js 每顆自己挑
 export const SEGMENTS = [
-  { id: 'S3a', st: 3, side: 'O', name: '站 3 ①反射鏡探頭（杯內壁 8、9）', at: [-860, 1150, -300], yaw: 90, speed: 450, insert: 90 },
-  { id: 'S3b', st: 3, side: 'O', name: '站 3 ②同軸杯底＋Ø28 孔壁（7、10、12、11）', at: [-680, 1150, -340], yaw: 90, speed: 450, statics: 2 },
-  { id: 'S3c', st: 3, side: 'O', name: '站 3 ③凸緣外側＋開口端面（5、6）', at: [-450, 1150, -380], yaw: -90, speed: 300, perPos: 3 },
-  { id: 'S4a', st: 4, side: 'F', name: '站 4 ①法蘭面＋凸轂端面＋止口（1、4、3）', at: [400, 1150, -420], yaw: -90, speed: 300, statics: 5 },
-  { id: 'S4b', st: 4, side: 'F', name: '站 4 ② Ø22 軸孔（2）', at: [640, 1150, -340], yaw: 0, speed: 450 },
+  { id: 'P3-1', st: 3, rig: 'B3-1', side: 'O', name: '站 3 ①軸向杯底（7、10、12）', faces: [7, 10, 12], target: [0, 0, -55], toCam: [0, 0, 1], frames: 0, statics: 2, speed: 450, boost: { 7: 2.6 } },   // 面 7 在同軸光暗場：第 2 張提亮
+  { id: 'P3-2', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ②傾 50° 杯內壁（8、9）', faces: [8, 9], target: [46.6, 0, -23.5], toCam: dirAzTilt(180, 50), frames: 12, speed: 450, psi: 120 },
+  { id: 'P3-3', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ③傾 40° Ø28 孔壁（11）', faces: [11], target: [0, 14, -57.9], toCam: dirAzTilt(270, 40), frames: 12, speed: 450, psi: 105 },
+  { id: 'P3-4', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ④傾 45° 凸緣外側＋開口端面（5、6）', faces: [5, 6], target: [-53, 0, -2], toCam: dirAzTilt(180, 45), frames: 12, perPos: 3, speed: 270, psi: 105 },
+  { id: 'P4-1', st: 4, rig: 'B4-1', side: 'F', name: '站 4 ①軸向法蘭面＋凸轂端面（1、4）', faces: [1, 4], target: [0, 0, -65.3], toCam: [0, 0, -1], frames: 12, statics: 5, speed: 300, psi: 150 },
+  { id: 'P4-2', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ②傾 60° 止口（3）', faces: [3], target: [40, 0, -66], toCam: dirAzTilt(0, 120), frames: 12, speed: 450, psi: 150 },
+  { id: 'P4-3', st: 4, rig: 'B4-2', side: 'F', name: '站 4 ③傾 40° Ø22 軸孔（2）', faces: [2], target: [0, -11, -64.5], toCam: dirAzTilt(90, 140), frames: 12, speed: 450, psi: 195 },
 ];
 
-const cfg = (from, id, rig, seg, station, name, extra = {}) => {
-  const R = SPEC[rig];
-  return { ...base(from), id, rig, seg, station, from, name, sensor: R.sensor, f: R.f, fovH: R.fovH, lens: R.lens, ...extra };
-};
+// 相機在世界的座標軸（鏡頭朝上 +Y）：psi＝繞鏡頭軸的轉角（°）。psi 0 時影像 right＝世界 +X、up＝世界 +Z。
+//   手臂把工件轉到某個姿態時，相機在工件座標的 right／up 對應到 psi 轉過的世界方向；同一台相機各姿態的 psi 由手臂可達性挑選（project.js），寫在 SEGMENTS
+export function camBasis(psiDeg = 0) {
+  const a = psiDeg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  return { right: [c, 0, s], up: [-s, 0, c], back: [0, -1, 0] };
+}
+// 固定在支架上的條形光（psi 0 的相機座標）換到某個姿態的相機座標（psi）
+function rigLightFor(L, psi) {
+  if (L.kind !== 'rig' || !psi) return L;
+  const B = camBasis(psi), R0 = [1, 0, 0], U0 = [0, 0, 1];
+  const toPsi = (r, u) => { const v = R0.map((x, i) => r * x + u * U0[i]); return [v[0] * B.right[0] + v[2] * B.right[2], v[0] * B.up[0] + v[2] * B.up[2]]; };
+  return { ...L, bars: L.bars.map(b => { const [r, u] = toPsi(b.r, b.u), d0 = b.dir ?? (b.axis === 'right' ? [1, 0] : [0, 1]); return { ...b, r, u, dir: toPsi(...d0) }; }) };
+}
+// 影像的 up 方向（工件座標）：不和視線平行即可（相機繞視線的轉角由手臂姿態另外決定）
+const upFor = d => Math.abs(d[2]) > .9 ? [0, 1, 0] : [0, 0, d[2] >= 0 ? 1 : -1];
+// 覆蓋計算用的拍攝設定（每個姿態一筆；id 用姿態編號，rig 是實體相機）
+export const BODY_CAMERAS = SEGMENTS.map(s => {
+  const R = RIGS[s.rig];
+  return { id: s.id, rig: s.rig, seg: s.id, station: s.side === 'O' ? 'ST2' : 'ST1', name: s.name, faces: s.faces, sensor: R.sensor, f: R.f, fovH: R.fovH, lens: R.lens,
+    target: s.target, toCam: s.toCam, up: upFor(s.toCam), frames: s.frames, b: .2, planes: 1, light: rigLightFor(R.light, s.psi ?? 0), psi: s.psi ?? 0 };
+});
 
-// 新增的 7 台相機（每台一筆拍攝設定）
-export const BODY_CAMERAS = [
-  cfg('C1-4', 'B3-1', 'R3', 'S3a', 'ST2', '反射鏡探頭（杯內壁）'),
-  cfg('C2-1', 'B3-2', 'R2', 'S3b', 'ST2', '同軸仰視（杯底）'),
-  cfg('C2-4', 'B3-3', 'R5', 'S3b', 'ST2', '斜視 Ø28 孔壁'),
-  cfg('C2-2', 'B3-4', 'R4', 'S3c', 'ST2', '斜視凸緣外側＋開口端面'),
-  cfg('C1-1', 'B4-1', 'R1', 'S4a', 'ST1', '仰視法蘭側全幅'),
-  cfg('C1-3', 'B4-2', 'R4', 'S4a', 'ST1', '側視止口'),
-  cfg('C1-2', 'B4-3', 'R5', 'S4b', 'ST1', '斜視 Ø22 軸孔', { toCam: dirAzTilt(90, 140) }),
-];
-
-// 光源配方（每個拍攝位置的通道、亮度；示意值，打樣時以標準樣品校正後鎖進配方）
-//   bright：% 額定（頻閃過驅動可到 500%）；pulse：發光脈寬（µs）；per：同一位置連拍張數
-export const RECIPE = [
-  { seg: 'S3a', cam: 'B3-1', faces: [8, 9], ch: '探頭條形光（暗場）', bright: 320, pulse: 50, per: 1 },
-  { seg: 'S3b', cam: 'B3-2', faces: [10, 12], ch: '同軸光（亮場）', bright: 40, pulse: 40, per: 1, statics: true },
-  { seg: 'S3b', cam: 'B3-2', faces: [7], ch: '同軸光（暗場、提亮）', bright: 260, pulse: 40, per: 1, statics: true },
-  { seg: 'S3b', cam: 'B3-3', faces: [11], ch: '鏡頭環形光', bright: 180, pulse: 40, per: 1 },
-  { seg: 'S3c', cam: 'B3-4', faces: [5, 6], ch: '左條形光', bright: 300, pulse: 30, per: 1 },
-  { seg: 'S3c', cam: 'B3-4', faces: [5, 6], ch: '右條形光', bright: 300, pulse: 30, per: 1 },
-  { seg: 'S3c', cam: 'B3-4', faces: [5, 6], ch: '鏡頭環形光', bright: 150, pulse: 30, per: 1 },
-  { seg: 'S4a', cam: 'B4-1', faces: [1, 4], ch: '分區環形光 4 區＋亮場（橫越刀紋）', bright: 220, pulse: 60, per: 5, statics: true },
-  { seg: 'S4a', cam: 'B4-1', faces: [1, 4], ch: '扇區切向條形光（沿刀紋）', bright: 350, pulse: 60, per: 1 },
-  { seg: 'S4a', cam: 'B4-2', faces: [3], ch: '頂條形光', bright: 280, pulse: 30, per: 1 },
-  { seg: 'S4b', cam: 'B4-3', faces: [2], ch: '鏡頭環形光', bright: 120, pulse: 40, per: 1 },
-];
-
-// 飛拍時序：加速 30° → 等速 330°（12 停）→ 減速 30°；靜態張在旋轉前
+// 飛拍時序：加速 30° → 等速 330°（12 停）→ 減速 30°；靜態張在旋轉前（frames 0 只拍靜態）
 export const RAMP_DEG = 30;
 export function segmentTiming(s) {
-  const fps = Math.min(...BODY_CAMERAS.filter(c => c.seg === s.id).map(c => SPEC[c.rig].fps));
-  const statics = s.statics || 0, perPos = s.perPos || 1;
-  const tStatic = statics * (1 / fps + .01), accel = 2 * RAMP_DEG / s.speed, run = 330 / s.speed;
-  return { fps, statics, perPos, tStatic, accel, run, total: tStatic + accel * 2 + run + (perPos - 1) / fps };
+  const fps = RIGS[s.rig].fps, statics = s.statics || 0, perPos = s.perPos || 1;
+  const tStatic = statics * (1 / fps + .01);
+  if (!s.frames) return { fps, statics, perPos, tStatic, accel: 0, run: 0, total: tStatic, spin: false };
+  const accel = 2 * RAMP_DEG / s.speed, run = 330 / s.speed;
+  return { fps, statics, perPos, tStatic, accel, run, total: tStatic + accel * 2 + run + (perPos - 1) / fps, spin: true };
 }
 
-// 本次擴充新增的相機與光源清單（網頁面板、成本表與回報共用；舊機既有的 CCD1、CCD2、讀碼器、端蓋檢測模組不在內）
+// 新增清單（網頁面板、成本表與回報共用；舊機既有的 CCD1、CCD2、讀碼器、端蓋檢測模組不在內）
+export const CAMERA_PART = { '24MP': 'P-00324', '12MP': 'P-00325' };      // 全域快門 24.5／12.3 MP（新元件，待詢價）
+export const NEW_CAMERAS = Object.entries(RIGS).map(([id, R]) => {
+  const segs = SEGMENTS.filter(s => s.rig === id), dv = derive(BODY_CAMERAS.find(c => c.rig === id));
+  return { id, st: R.st, sensor: R.sensor, lens: R.lens, name: R.name, segs: segs.map(s => s.id), faces: segs.flatMap(s => s.faces),
+    mmpx: Math.round(dv.mmpx * 1e4) / 1e4, wd: Math.round(dv.wd), fov: [Math.round(dv.fovW), R.fovH], mount: `台面支撐架，主點 (${R.at[0]}, ${R.at[1]})、鏡頭朝上、對焦高 ${R.focusY}` };
+});
 export const NEW_LIGHTS = [
-  { name: '同軸光（出光口 Ø50）', qty: 1, use: 'B3-2：杯底亮場＋提亮暗場', part: 'P-00251' },
-  { name: '45° 反射鏡探頭＋探頭條形光', qty: 1, use: 'B3-1：杯內壁（自製，碰撞脫開座）', part: null },
-  { name: '直射環形光（鏡頭前，外徑 60～80）', qty: 3, use: 'B3-3、B3-4、B4-3', part: 'P-00269' },
-  { name: '條形光（長 70～80、擴散）', qty: 5, use: 'B3-4 左右 2、B4-1 扇區切向 2、B4-2 頂 1', part: 'P-00270' },
+  { name: '同軸光（出光口 Ø50）', qty: 1, use: 'B3-1：杯底亮場＋面 7 暗場', part: 'P-00251' },
+  { name: '直射環形光（鏡頭前，外徑約 80）', qty: 2, use: 'B3-2、B4-2：各姿態共用', part: 'P-00269' },
+  { name: '條形光（長 70～80、擴散）', qty: 5, use: 'B3-2 左右 2（光度立體）、B4-1 扇區切向 2、B4-2 上方 1', part: 'P-00270' },
   { name: '分區環形光（4 區低角度暗場，外徑約 260）', qty: 1, use: 'B4-1：法蘭面＋凸轂端面（橫越刀紋）', part: 'P-00273' },
-  { name: '4 通道頻閃控制器', qty: 4, use: '14 個光源通道（探頭 1、同軸 1、環形 3、條形 5、分區 4）', part: 'P-00039' },
+  { name: '序列式 4 通道頻閃控制器（每張切換亮度）', qty: 3, use: '12 個光源通道（同軸 1、環形 2、條形 5、分區 4），每個姿態、每張依 brightnessPlan 換亮度', part: 'P-00039' },
 ];
-export const NEW_CAMERAS = BODY_CAMERAS.map(c => ({ id: c.id, sensor: c.sensor, lens: c.lens, seg: c.seg, name: c.name, part: c.sensor === '5MP' ? 'P-00262' : 'P-00263' }));

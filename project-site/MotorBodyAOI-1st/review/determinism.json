@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 689,
+      "objects": 692,
       "samples": 40,
       "failures": []
     },
@@ -15,7 +15,7 @@
         "mode": "cover"
       },
       "ok": true,
-      "objects": 689,
+      "objects": 692,
       "samples": 40,
       "failures": []
     }

@@ -7,7 +7,8 @@ import { linearAxis } from '@core/models/motion.js';
 import { beltConveyor } from '@core/models/transport.js';
 import { visionCamera, codeReader } from '@core/models/vision.js';
 import { signalTower, hmi } from '@core/models/indicators.js';
-import { HOLES, WELL_FLOOR, FRAME, TABLE, INPUT, INDEX, INDEX_POS, FLIP, OUT, DOCK, COVER_MODULE, NO_BOM, nestPos } from './layout.js';
+import { FRAME, TABLE, INPUT, INDEX, INDEX_POS, FLIP, OUT, DOCK, COVER_MODULE, NO_BOM, nestPos } from './layout.js';
+import { finishExisting, detailFrame, detailInput, detailIndex, detailFlip, detailBelt, detailCover, detailIndicators } from './machine-details.js';
 
 const rad = d => d * Math.PI / 180;
 const glass = std(0x9fc7e6, .1, 0, { transparent: true, opacity: .1, depthWrite: false });
@@ -27,18 +28,9 @@ export function buildFrame(scene) {
   for (const x of [x0 + 30, x1 - 30]) for (const z of [z0 + 30, z1 - 30]) {
     block(g, [80, 60, 80], [x, 70, z], MAT.steelDark); cylinder(g, 40, 40, [x, 20, z], MAT.black, 'y', 20);              // 腳座
   }
-  // 台面（鋁板）：本體相機井兩處挖口（站 3、站 4 下方相機往上看）用四塊拼板留空
+  // 台面（鋁板，整片）：本體相機改裝在台面支撐架上，不挖台面
   const top = new THREE.Group(); top.name = 'table'; g.add(top);
-  const holes = HOLES;
-  const tz0 = z0, tz1 = z1, yT = T - P / 2;
-  // 依挖口切成條帶：z 方向 [z0, 挖口前緣]、[挖口]、[挖口後緣, z1]；中段在挖口之間補板（兩個挖口 z 範圍相同）
-  const [, hz0, , hz1] = holes[0];
-  if (hz0 - tz0 > 1) block(top, [W, P, hz0 - tz0], [cx, yT, (tz0 + hz0) / 2], MAT.alu);
-  block(top, [W, P, tz1 - hz1], [cx, yT, (tz1 + hz1) / 2], MAT.alu);
-  const mid = [[x0, holes[0][0]], [holes[0][2], holes[1][0]], [holes[1][2], x1]];
-  for (const [a, b] of mid) block(top, [b - a, P, hz1 - hz0], [(a + b) / 2, yT, (hz0 + hz1) / 2], MAT.alu);
-  // 相機井底板（下櫃內，相機立柱鎖在這裡）
-  for (const [a, b0, c, d] of holes) block(g, [c - a, 12, d - b0], [(a + c) / 2, WELL_FLOOR - 6, (b0 + d) / 2], MAT.steelDark);
+  block(top, [W, P, D], [cx, T - P / 2, cz], MAT.alu);
   // 後方電控櫃（全高、封閉）
   const [c0, c1] = FRAME.cabinetZ;
   block(g, [W, H - 100, c1 - c0], [cx, 100 + (H - 100) / 2, (c0 + c1) / 2], MAT.cabinet);
@@ -56,6 +48,7 @@ export function buildFrame(scene) {
     block(g, [4, H - T - 100, len], [x, T + (H - T - 60) / 2, z0 + len / 2], glass);
     if (x > 0) block(g, [4, H - T - 400, 640], [x, T + 300 + (H - T - 400) / 2, z1 - 340], glass);   // 左側（入料段）整面開口
   }
+  finishExisting(g); detailFrame(g);
   return g;
 }
 
@@ -95,6 +88,7 @@ export function buildInput(scene) {
   const reader = codeReader.create({ name: 'barcode-reader' });
   reader.root.position.set(I.gantryX, I.nestTop + 300, gz1 - 80); reader.root.rotation.x = rad(30); g.add(reader.root);
   block(g, [20, 20, 70], [I.gantryX, I.nestTop + 300, gz1 - 45], MAT.alu);
+  finishExisting(g); detailInput(g, lanes, ys);
   return { group: g, lanes, ys, reader };
 }
 
@@ -118,6 +112,7 @@ export function buildIndex(scene) {
       for (const [sx, sz] of [[-1, -1], [1, 1]]) cylinder(plate, 4, 12, [nx + sx * 40, INDEX.nestTop + 4, nz + sz * 40], MAT.steel, 'y', 10);
     }
   }
+  finishExisting(g); detailIndex(g, plate);
   return { group: g, plate };
 }
 
@@ -158,6 +153,7 @@ export function buildFlip(scene) {
     for (const { f, s } of fingers) f.position.z = s * d;
   }
   set({});
+  finishExisting(g); detailFlip(g, carriage, lift);
   return { group: g, carriage, lift, rotor, set, pivotZ: B.z };
 }
 
@@ -172,6 +168,8 @@ export function buildDocks(scene) {
     block(g, [60, 12, 40], [D.x + s * 110, yA, (za + zb) / 2], MAT.steelDark);
     for (const z of [za, zb]) for (const dz of [-55, 55]) block(g, [140, 12, 20], [D.x, yA, z + dz], MAT.steelDark);   // 叉臂
     block(g, [80, 40, 80], [D.x - s * 30, TABLE + 20, zb + 200], MAT.steelBlue);                               // 校正塊（示意）
+    // 爪座位於相機支架預留區，只調表面材質，不加任何外凸五金。
+    finishExisting(g);
     out[id] = g;
   }
   return out;
@@ -185,6 +183,7 @@ export function buildOutfeed(scene) {
     const b = beltConveyor.create({ length: len, width: lane.w, top: OUT.top, name, legs: { x: [len / 2 - 160], z: [0], size: [50, OUT.top - 100, 50] } });
     b.root.position.set(cx, 0, lane.z); g.add(b.root);
     block(g, [60, OUT.top - 60 - TABLE, lane.w - 40], [OUT.x[0] + 120, TABLE + (OUT.top - 60 - TABLE) / 2, lane.z], MAT.frame);   // 機內支架
+    finishExisting(b.root); detailBelt(b, lane);
     return b;
   };
   return { group: g, pass: mk(OUT.pass, 'pass-belt'), ng: mk(OUT.ng, 'ng-belt') };
@@ -199,6 +198,7 @@ export function buildCoverModules(scene) {
     block(g, [36, 62, 84], [x - s * 40, y, z], MAT.alu);
     const cam = visionCamera.create({ name: `cover-cam-${id}`, bodyW: 44, bodyD: 44, bodyL: 34, lensR: 20, lensL: 30, ringR: 55, fov: 26 });
     cam.root.position.set(x + s * 40, y, z); cam.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(...M.dir)); g.add(cam.root);
+    finishExisting(g); detailCover(g, id);
     out[id] = { group: g, cam };
   }
   return out;
@@ -210,5 +210,6 @@ export function buildIndicators(scene) {
   // HMI：前門右側外面（懸臂座）
   const panel = hmi.create({ display: true }); panel.root.position.set(FRAME.x[1] - 260, 1350, FRAME.z[1] + 70); g.add(panel.root);
   block(g, [40, 1350 - 120, 40], [FRAME.x[1] - 60, (1350 - 120) / 2, FRAME.z[1] + 40], MAT.frame);
+  finishExisting(g); detailIndicators(g);
   return { group: g, tower, panel };
 }

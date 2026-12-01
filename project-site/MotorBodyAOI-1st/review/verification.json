@@ -1,9 +1,71 @@
 {
   "ok": true,
+  "brightness": [
+    {
+      "seg": "P3-1",
+      "face": 7,
+      "bright": 263
+    },
+    {
+      "seg": "P3-1",
+      "face": 10,
+      "bright": 100
+    },
+    {
+      "seg": "P3-1",
+      "face": 12,
+      "bright": 107
+    },
+    {
+      "seg": "P3-2",
+      "face": 8,
+      "bright": 118
+    },
+    {
+      "seg": "P3-2",
+      "face": 9,
+      "bright": 100
+    },
+    {
+      "seg": "P3-3",
+      "face": 11,
+      "bright": 165
+    },
+    {
+      "seg": "P3-4",
+      "face": 5,
+      "bright": 293
+    },
+    {
+      "seg": "P3-4",
+      "face": 6,
+      "bright": 104
+    },
+    {
+      "seg": "P4-1",
+      "face": 1,
+      "bright": 100
+    },
+    {
+      "seg": "P4-1",
+      "face": 4,
+      "bright": 108
+    },
+    {
+      "seg": "P4-2",
+      "face": 3,
+      "bright": 113
+    },
+    {
+      "seg": "P4-3",
+      "face": 2,
+      "bright": 100
+    }
+  ],
   "modes": {
     "body": {
-      "ct": 10.02,
-      "total": 61.83,
+      "ct": 11.78,
+      "total": 74.93,
       "ends": [
         "pass",
         "pass",
@@ -37,7 +99,7 @@
     "12": 100
   },
   "notes": [
-    "對照組：拿掉 B3-1 後面 8／9 覆蓋 0%／0%"
+    "對照組：拿掉 P3-2 後面 8／9 覆蓋 0%／0%"
   ],
   "failures": []
 }

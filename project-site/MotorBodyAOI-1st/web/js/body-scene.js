@@ -1,22 +1,32 @@
-// 本體擴充：站 3、站 4 新增的 7 台相機、光源、反射鏡探頭與支架（世界座標）。相機位姿＝拍攝段的工件姿態 × 工件座標下的拍攝設定。
-// 新增的相機與條形光用元件庫編號（tagPart）；同軸光、分區環形光、反射鏡探頭是自製或待選型，列在成本表的自製項。
+// 本體擴充：站 3、站 4 新增的 4 台相機、光源與台面支撐架（世界座標）。
+// 相機固定在台面上的支撐架、鏡頭朝上；每個拍攝姿態的工件位姿＝「該姿態在工件座標的相機」對齊到「世界的實體相機」（shotPose）。
+// 新增的相機與光源用元件編號（tagPart）；新相機型號還沒進元件庫時標示待選型（成本表的新元件）。
 import * as THREE from 'three';
 import { block } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
-import { BODY_CAMERAS, SEGMENTS } from './body-optics.js';
-import { derive, realCamera } from './optics-plan.js';
-import { bodyPose, partPoint, partDir, TABLE, WELL_FLOOR, inHole } from './layout.js';
+import { BODY_CAMERAS, SEGMENTS, RIGS, camBasis } from './body-optics.js';
+import { derive } from './optics-plan.js';
+import { partPoint, partDir, TABLE } from './layout.js';
 import { buildCameraUnit, markFx } from './optics-scene.js';
 
 // 相機顏色（視錐、取像足跡、面板）
-export const CAM_COLOR = { 'B3-1': 0xf2c230, 'B3-2': 0xf08c2e, 'B3-3': 0xd6336c, 'B3-4': 0xe8590c, 'B4-1': 0x3d8bfd, 'B4-2': 0x7a5cff, 'B4-3': 0x22b8cf };
-export const segPose = s => bodyPose(s.side, s.at, s.yaw);
+export const CAM_COLOR = { 'B3-1': 0xf2c230, 'B3-2': 0xe8590c, 'B4-1': 0x3d8bfd, 'B4-2': 0x22b8cf };
 
-// 立柱：從 p 往下到台面（在相機井挖口內則到井底板）
+// 拍攝姿態 s 時工件的世界矩陣（第 0 張）：工件座標的相機（derive）對齊到世界的實體相機（主點在 RIGS.at、對焦高 focusY、鏡頭朝上、繞鏡頭軸轉 psi）
+export function shotPose(s, psi = s.psi ?? 0) {
+  const c = BODY_CAMERAS.find(x => x.id === s.id), dv = derive(c), R = RIGS[s.rig];
+  const V = a => new THREE.Vector3(...a);
+  const Fw = new THREE.Matrix4().makeBasis(V(dv.right), V(dv.up), V(dv.fwd).negate()).setPosition(V(dv.pos));
+  const B = camBasis(psi);
+  const FW = new THREE.Matrix4().makeBasis(V(B.right), V(B.up), V(B.back)).setPosition(R.at[0], R.focusY - dv.wd, R.at[1]);
+  return FW.multiply(Fw.invert());
+}
+export const segPose = shotPose;
+
+// 立柱：從 p 往下到台面
 function postDown(g, p, name, w = 16) {
-  const floorY = inHole(p.x, p.z, 10) ? WELL_FLOOR : TABLE;
-  if (p.y - floorY < 20) return;
-  const m = block(g, [w, p.y - floorY, w], [p.x, (p.y + floorY) / 2, p.z], MAT.frame); m.name = name; return m;
+  if (p.y - TABLE < 20) return;
+  const m = block(g, [w, p.y - TABLE, w], [p.x, (p.y + TABLE) / 2, p.z], MAT.frame); m.name = name; return m;
 }
 
 export function buildBodyOptics(scene) {
@@ -24,21 +34,14 @@ export function buildBodyOptics(scene) {
   const mounts = new THREE.Group(); mounts.name = 'body-camera-mounts'; scene.add(mounts);
   const viz = new THREE.Group(); viz.name = 'body-optics-viz'; scene.add(viz);
   const units = {};
-  for (const cam of BODY_CAMERAS) {
-    const s = SEGMENTS.find(x => x.id === cam.seg), T = segPose(s);
+  // 每台實體相機用它的第一個姿態建相機、光源與視錐（同一台相機各姿態的相機位置、光源都相同）
+  for (const [rig] of Object.entries(RIGS)) {
+    const s = SEGMENTS.find(x => x.rig === rig), cam = BODY_CAMERAS.find(c => c.id === s.id), T = shotPose(s);
     const W = p => partPoint(T, p), D = v => partDir(T, v).normalize();
-    const rc = realCamera(cam, derive(cam)), cp = W(rc.pos);
-    const below = cp.y < TABLE + 40;
-    // 反射鏡探頭支柱：沿工件軸落到相機鏡頭前 60 mm，再水平外移 150 mm 落到井底板（避開正下方的相機與調整座）
-    const probe = cam.mirror ? (() => {
-      const stem = W([-27, 0, -18]), axis = W([0, 0, -18]);
-      return { yBot: cp.y + 60, stemTop: [-27, 0, -18], out: { dir: [stem.x - axis.x, stem.z - axis.z], len: 80, yFloor: WELL_FLOOR } };
-    })() : {};
-    const u = buildCameraUnit({ scene, g, mounts, viz, cam, color: CAM_COLOR[cam.id], name: cam.id, W, D,
-      mount: { yEnd: below || inHole(cp.x, cp.z, 30) ? WELL_FLOOR : TABLE, gap: 40 }, probe });
-    u.seg = s.id; units[cam.id] = u;
+    const u = buildCameraUnit({ scene, g, mounts, viz, cam: { ...cam, id: rig }, color: CAM_COLOR[rig], name: rig, W, D, mount: { yEnd: TABLE, gap: 30 } });
+    u.rig = rig; u.segs = SEGMENTS.filter(x => x.rig === rig).map(x => x.id); units[rig] = u;
   }
-  // 光源支架：條形光、同軸光箱、分區環形光沒有自己的支架，補一支立柱到台面或井底板
+  // 光源支架：條形光、同軸光箱、分區環形光沒有自己的支架，補一支立柱到台面
   g.updateMatrixWorld(true);
   for (const o of [...g.children]) {
     if (!/^(bar-|coaxial-|ps-ring-)/.test(o.name)) continue;
@@ -49,7 +52,7 @@ export function buildBodyOptics(scene) {
       block(g, [r - 105, 14, 14], [p.x + (r + 105) / 2, p.y, p.z], MAT.frame);
       postDown(g, a, `${o.name}-post`);
     } else if (o.name.startsWith('coaxial-')) {
-      // 同軸光箱掛在相機調整座立柱旁：往外 80 mm 的支架＋立柱
+      // 同軸光箱掛在相機立柱旁：往外 90 mm 的支架＋立柱
       const side = new THREE.Vector3(p.x + 90, p.y, p.z);
       block(g, [30, 14, 14], [p.x + 72, p.y, p.z], MAT.frame);
       postDown(g, side, `${o.name}-post`);

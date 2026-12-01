@@ -15,6 +15,9 @@ export const blurFor = dof => Math.sqrt(dof * 1.22 * LAMBDA);
 export const SENSORS = {
   '5MP': { px: [2448, 2048], pitch: 3.45e-3, label: '5 MP（2448×2048，3.45 µm，2/3″）' },
   '1.6MP': { px: [1440, 1080], pitch: 3.45e-3, label: '1.6 MP（1440×1080，3.45 µm，1/2.9″）' },
+  // MotorBodyAOI-1st（舊機擴充）用的高解析度相機：大視野＋手臂換姿態，減少相機台數
+  '24MP': { px: [5328, 4608], pitch: 2.74e-3, label: '24.5 MP 全域快門（5328×4608，2.74 µm，1.2″，IMX540 級）' },
+  '12MP': { px: [4096, 3000], pitch: 3.45e-3, label: '12.3 MP 全域快門（4096×3000，3.45 µm，1.1″，IMX304 級）' },
 };
 
 const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
@@ -138,6 +141,15 @@ export function lightPoints(cam, dv = derive(cam)) {
   else if (L.kind === 'bar') for (let k = -2; k <= 2; k++) pts.push(dv.pos.map((p, i) => p + L.offset[i] + k * L.length / 4 * dv.right[i] + .5 * dv.wd * dv.fwd[i]));
   else if (L.kind === 'probeBar') for (let k = 0; k <= 4; k++) pts.push(L.a.map((v, i) => v + (L.b[i] - v) * k / 4));
   else if (L.kind === 'sectorBars') for (const [a, b] of L.bars) for (let k = 0; k <= 4; k++) pts.push(a.map((v, i) => v + (b[i] - v) * k / 4));
+  else if (L.kind === 'rig') {
+    // 固定在相機支架上的光源組（MotorBodyAOI-1st）：鏡頭環形光＋條形光，位置用相機座標（fwd／right／up 方向的距離）給，工件換姿態時光源跟相機不動
+    const at = (f, r, u) => dv.pos.map((p, i) => p + f * dv.fwd[i] + r * dv.right[i] + u * dv.up[i]);
+    if (L.ring) for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; pts.push(at(0, L.ring * Math.cos(a), L.ring * Math.sin(a))); }
+    for (const b of L.bars || []) {
+      const dir = b.dir ?? (b.axis === 'right' ? [1, 0] : [0, 1]);       // 條形光長邊在相機座標 right／up 的方向
+      for (let k = -1; k <= 1; k++) pts.push(at(b.f, b.r + dir[0] * k * b.length / 3, b.u + dir[1] * k * b.length / 3));
+    }
+  }
   else if (L.kind === 'psSide') {
     // 光度立體 3 方向：目標左右兩支條形光（切線方向，各取 3 點）＋鏡頭環形光（8 點）
     const t = cam.target, rl = Math.hypot(t[0], t[1]), o = [t[0] / rl, t[1] / rl], tg = [-o[1], o[0]];

@@ -57,16 +57,16 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   const realPos = W(rc.pos), realFwd = D(rc.fwd), realUp = D(rc.up);
   const pos = W(dv.pos), fwd = D(dv.fwd);
   const right = D(dv.right), up = D(dv.up);
-  const vfov = 2 * Math.atan(dv.fovH / 2 / dv.wd) * 180 / Math.PI, big = cam.sensor === '5MP';
+  const vfov = 2 * Math.atan(dv.fovH / 2 / dv.wd) * 180 / Math.PI, big = cam.sensor !== '1.6MP', huge = cam.sensor === '24MP';
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), realFwd);
   const upLocal = realUp.clone().applyQuaternion(q.clone().invert());
   const lensL = cam.f >= 35 ? 58 : 44, bodyL = big ? 52 : 40;
   const vc = !withBody ? null : visionCamera.create({
-    name: `camera-${name}`, bodyW: big ? 44 : 30, bodyD: big ? 44 : 30, bodyL, lensR: big ? 19 : 15, lensL,
-    ringR: ['lensRing', 'psSide'].includes(cam.light.kind) ? cam.light.r : 0, fov: vfov,
+    name: `camera-${name}`, bodyW: huge ? 60 : big ? 44 : 30, bodyD: huge ? 60 : big ? 44 : 30, bodyL, lensR: huge ? 24 : big ? 19 : 15, lensL,
+    ringR: ['lensRing', 'psSide'].includes(cam.light.kind) ? cam.light.r : cam.light.kind === 'rig' ? cam.light.ring || 0 : 0, fov: vfov,
     view: { fov: vfov, aspect: dv.fovW / dv.fovH, near: 5, far: 3000, up: upLocal.toArray() },
   });
-  if (vc) { vc.root.position.copy(realPos); vc.root.quaternion.copy(q); g.add(vc.root); tagPart(vc, big ? PART.cam5 : PART.cam16); }
+  if (vc) { vc.root.position.copy(realPos); vc.root.quaternion.copy(q); g.add(vc.root); const code = PART[`cam${cam.sensor}`]; if (code) tagPart(vc, code); }
   if (withBody) addMount(mounts, `mount-${name}`, realPos, realFwd, lensL + bodyL, mount);
   // 相機視窗用的虛擬相機：反射鏡相機改用鏡中的虛像相機，近裁切面放在鏡面之後（只看到鏡子映出的內壁）
   let viewCam = vc?.camera ?? null, probeBar = null;
@@ -124,17 +124,19 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   } else if (L.kind === 'lensRing' && !cam.mirror) {
     beam(vg, realPos, target, L.r, dv.fovH / 2, 0xfff3c4, .06);
   }
-  if (L.kind === 'bar' || L.kind === 'psSide') {
-    // 條形光：每支一盞 core 條形光，發光面朝目標（psSide 是目標左右兩支，另有鏡頭環形光）
-    const pts = L.kind === 'bar' ? [lpts[2]] : [lpts[1], lpts[4]];
+  if (L.kind === 'bar' || L.kind === 'psSide' || (L.kind === 'rig' && L.bars?.length)) {
+    // 條形光：每支一盞 core 條形光，發光面朝目標（psSide 是目標左右兩支，另有鏡頭環形光；rig 是固定在相機支架上的條形光，取每支的中點）
+    const n0 = L.ring ? 8 : 0;
+    const pts = L.kind === 'bar' ? [lpts[2]] : L.kind === 'rig' ? L.bars.map((b, i) => lpts[n0 + i * 3 + 1]) : [lpts[1], lpts[4]];
     pts.forEach((p, k) => {
-      const bar = barLight.create({ length: L.kind === 'bar' ? L.length : 70, w: 30, h: 26, lensW: 24, lensT: 4 });
+      const bar = barLight.create({ length: L.kind === 'bar' ? L.length : L.kind === 'rig' ? L.bars[k].length : 70, w: 30, h: 26, lensW: 24, lensT: 4 });
       bar.root.name = `bar-${cam.id}-${k}`; bar.root.position.copy(p);
       bar.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), target.clone().sub(p).normalize());
       g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
       beam(vg, p, target, 14, L.kind === 'bar' ? 22 : 26, 0xfff3c4, .06);
     });
     if (L.kind === 'psSide') beam(vg, realPos, target, L.r, dv.fovH / 2, 0xfff3c4, .05);
+    if (L.kind === 'rig' && L.ring) beam(vg, realPos, target, L.ring, dv.fovH / 2, 0xfff3c4, .05);
   }
   if (probeBar) lights.push(probeBar);
   return { cam, dv, vc, viewCam, pos: realPos, fwd: realFwd, right, up, target, lights, viz: vg };
