@@ -1,0 +1,23 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "objects": 689,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "端蓋（既有流程）",
+      "params": {
+        "mode": "cover"
+      },
+      "ok": true,
+      "objects": 689,
+      "samples": 40,
+      "failures": []
+    }
+  ]
+}

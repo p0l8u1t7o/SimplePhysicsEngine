@@ -1,0 +1,85 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "count": 5,
+      "failures": [],
+      "rows": [
+        {
+          "group": "手臂",
+          "name": "IK 位置誤差 ≤ 1 mm（全部路徑點）",
+          "ok": true,
+          "value": "0.08 mm"
+        },
+        {
+          "group": "手臂",
+          "name": "IK 姿態誤差 ≤ 0.5°",
+          "ok": true,
+          "value": "0.01°"
+        },
+        {
+          "group": "手臂",
+          "name": "Robot-1 關節角在限位內",
+          "ok": true,
+          "value": "OK"
+        },
+        {
+          "group": "手臂",
+          "name": "Robot-2 關節角在限位內",
+          "ok": true,
+          "value": "OK"
+        },
+        {
+          "group": "節拍",
+          "name": "穩態節拍（本體（擴充））≤ 15 s（規格）",
+          "ok": true,
+          "value": "10.0 s"
+        }
+      ]
+    },
+    {
+      "variant": "端蓋（既有流程）",
+      "params": {
+        "mode": "cover"
+      },
+      "ok": true,
+      "count": 5,
+      "failures": [],
+      "rows": [
+        {
+          "group": "手臂",
+          "name": "IK 位置誤差 ≤ 1 mm（全部路徑點）",
+          "ok": true,
+          "value": "0.05 mm"
+        },
+        {
+          "group": "手臂",
+          "name": "IK 姿態誤差 ≤ 0.5°",
+          "ok": true,
+          "value": "0.01°"
+        },
+        {
+          "group": "手臂",
+          "name": "Robot-1 關節角在限位內",
+          "ok": true,
+          "value": "OK"
+        },
+        {
+          "group": "手臂",
+          "name": "Robot-2 關節角在限位內",
+          "ok": true,
+          "value": "OK"
+        },
+        {
+          "group": "節拍",
+          "name": "穩態節拍（端蓋（既有））≤ 15 s（規格）",
+          "ok": true,
+          "value": "6.3 s"
+        }
+      ]
+    }
+  ]
+}

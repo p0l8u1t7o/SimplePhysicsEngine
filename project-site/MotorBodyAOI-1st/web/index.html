@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>馬達本體 AOI（舊機擴充） — 3D 設備模擬</title>
+<link rel="stylesheet" href="css/style.css">
+<!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
+<script type="importmap">
+{ "imports": {
+    "three": "../core/vendor/three.module.js",
+    "three/addons/": "../core/vendor/addons/",
+    "@core/": "../core/"
+} }
+</script>
+</head>
+<body>
+<!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，style.css 只寫桌面版面 -->
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">馬達本體 AOI（舊機擴充）</div>
+      <div class="sub">舊機（雙手臂＋分度台＋翻轉站）端蓋檢測機，加裝相機與光源擴充本體 12 面檢測，批次換線</div>
+    </div>
+    <nav id="stations" aria-label="站別"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="input">入料</button>
+      <button data-view="st3">站 3</button>
+      <button data-view="index">分度＋翻轉</button>
+      <button data-view="st4">站 4</button>
+      <button data-view="out">出料</button>
+      <button data-view="top">俯視</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section class="card">
+      <h3>目前動作 <span class="hint" id="stationName"></span></h3>
+      <div id="action" class="action">待命</div>
+      <div id="substep" class="substep"></div>
+    </section>
+    <section class="card">
+      <h3>檢測模式 <span class="hint" id="modeName"></span></h3>
+      <div class="modes"><button data-mode="body">本體（擴充）</button><button data-mode="cover">端蓋（既有）</button></div>
+      <p class="note">批次換線：換線時兩支手臂到換爪區換夾爪。</p>
+    </section>
+    <section class="card">
+      <h3>新增相機 <span class="hint">7 台</span></h3>
+      <table class="list"><thead><tr><th>編號</th><th>感光</th><th>鏡頭</th><th>拍攝</th></tr></thead><tbody id="newCams"></tbody></table>
+    </section>
+    <section class="card">
+      <h3>新增光源</h3>
+      <table class="list"><thead><tr><th>光源</th><th>數量</th><th>用途</th></tr></thead><tbody id="newLights"></tbody></table>
+      <p class="note">舊機既有的 CCD1、CCD2、讀碼器與端蓋檢測模組（灰色示意）不在清單內。</p>
+    </section>
+    <section class="card">
+      <h3>空間檢核 <span class="hint" id="checkCount"></span></h3>
+      <ul id="checks" class="checks"></ul>
+    </section>
+  </aside>
+
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

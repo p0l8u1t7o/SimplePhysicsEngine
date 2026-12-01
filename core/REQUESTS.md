@@ -155,3 +155,9 @@
 - 暫代：`web/js/reactor.js`（卡榫式快開蓋：鎖環 8 爪＋耳軸氣缸、往後翻的槽蓋、水冷套與加熱包、PTFE 液位管與光學液位開關、透視槽體與水位／氣泡）、`web/js/outside.js`（`createIbc`：棧板、框籠、HDPE 內桶、液位）、`web/js/plant.js`（蠕動泵：轉子依時間累計轉角）、`web/js/power.js`（19 吋機櫃、燃料電池模組 AGS-5000、IT8010 電子負載、機架式電池與匯流排、雙風扇散熱水箱）
 - 期望介面：`pressureVessel.create({ id, height, bottom: 'cone60'|'dish', jacket, closure: 'bayonet'|'bolted', nozzles })` ＋ `set({ level, lid, ring })`；`ibcTote.create()` ＋ `set({ level })`；`peristalticPump.create()` ＋ `set({ rot })`；`rack19.create({ units })`
 - 影響：之後的製程設備、能源（燃料電池、儲能）類展示
+
+### 本體 AOI 光學檔共用（工件幾何、取像設定、覆蓋與反光計算）
+- 提出：MotorBodyAOI-1st（2026-12-01）
+- 暫代：`project-site/MotorBodyAOI-1st/web/js/` 的 `body.js`、`optics-plan.js`、`coverage.js`、`raycast.js`、`specular.js`、`codec.js`、`body-mesh.js` 從 `project-site/MotorBodyAOI/web/js/` 複製（兩站改一處要同步）
+- 期望介面：通用部分（`raycast`、`coverage` 的面覆蓋與照明計算、`codec` 的網格解碼）搬進 `@core/optics/`；工件專屬的 `body`、`optics-plan` 留在站內，或放一份站間共用的工件資料夾
+- 影響：MotorBodyAOI、MotorBodyAOI-1st；其他用 STEP 射線算覆蓋率的 AOI 站

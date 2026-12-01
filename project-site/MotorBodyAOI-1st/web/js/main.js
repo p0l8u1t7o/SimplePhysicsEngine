@@ -1,0 +1,153 @@
+// 主程式：舞台（core/ui/stage.js）＋播放列（core/ui/player.js）＋共用版面與相機視窗（core/ui/viewer-workspace.js）＋本站的視角、站別與面板。
+// 場景與每個時間點的狀態全部來自 project.js，與 core 統一檢查用的是同一份。?mode=cover 切到端蓋（既有流程）。
+import * as THREE from 'three';
+import { createStage, exposeSim } from '@core/ui/stage.js';
+import { createPlayer } from '@core/ui/player.js';
+import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { createProject, STATIONS, MODES } from './project.js';
+import { NEW_CAMERAS, NEW_LIGHTS, SEGMENTS } from './body-optics.js';
+import { INPUT, INDEX, FLIP, OUT, COVER_MODULE, DOCK, TABLE, H_PRESENT } from './layout.js';
+
+const qp = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+const mode = qp.get('mode') === 'cover' ? 'cover' : 'body';
+
+// ---------------------------------------------------------------- 舞台
+const canvas = $('c');
+const stage = createStage({
+  canvas, look: 'cell', extent: { center: [0, 900, 0], radius: 2400 },
+  camera: { near: 5, far: 30000 },
+  controls: { minDistance: 200, maxDistance: 12000 },
+});
+const { renderer, scene, camera, controls } = stage;
+const project = createProject({ scene, mode });
+const { timeline, stationStart, parts, optics } = project;
+
+let curT = 0;
+// ---------------------------------------------------------------- 共用版面：焦點追隨目前在手臂上的工件
+const heldPart = () => {
+  const st = timeline.sample(curT);
+  for (let k = 0; k < parts.length; k++) if (/^R[12]:/.test(st[`part${k + 1}`].ref)) return parts[k].mesh;
+  return parts.find(p => p.mesh.visible)?.mesh ?? null;
+};
+const workspace = createViewerWorkspace({
+  camera, controls, canvas, resize: stage.resize,
+  getFocus: () => { const m = heldPart(); return m ? new THREE.Vector3().setFromMatrixPosition(m.matrixWorld) : new THREE.Vector3(INDEX.c[0], TABLE + 200, INDEX.c[1]); },
+  focusOffset: [-600, 450, 900],
+  onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
+});
+
+// ---------------------------------------------------------------- 視角：[相機位置, 注視點]
+const VIEWS = {
+  iso: [[-2300, 2500, 3100], [0, 900, 0]],
+  input: [[-1250, 1800, 1750], [-950, 950, 300]],
+  st3: [[-560, 1760, 620], [-640, 1000, -380]],
+  index: [[380, 1790, 1100], [INDEX.c[0], 950, INDEX.c[1] - 120]],
+  st4: [[560, 1760, 620], [500, 1000, -380]],
+  out: [[1900, 1600, 1300], [1000, 950, 200]],
+  top: [[0, 4600, 10], [0, 0, 0]],
+};
+function setView(name, instant = false) {
+  const v = VIEWS[name]; if (!v) return;
+  workspace.stopFollowing();
+  stage.goTo(v[0], v[1], instant);
+  document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
+}
+document.querySelectorAll('.views [data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+
+// ---------------------------------------------------------------- 模式切換（重新載入頁面）
+document.querySelectorAll('[data-mode]').forEach(b => {
+  b.classList.toggle('on', b.dataset.mode === mode);
+  b.onclick = () => { const u = new URL(location.href); if (b.dataset.mode === 'cover') u.searchParams.set('mode', 'cover'); else u.searchParams.delete('mode'); location.href = u; };
+});
+
+// ---------------------------------------------------------------- 3D 標籤
+const label = (html, p, priority = 0) => stage.addLabel(html, p, '', { anchor: 'above', priority });
+label('雙入料＋CCD1／CCD2', new THREE.Vector3(INPUT.gantryX, INPUT.gantryY + 110, INPUT.gantryZ[1]), 2);
+label('分度台', new THREE.Vector3(INDEX.c[0], INDEX.nestTop + 60, INDEX.c[1] + INDEX.plateR), 2);
+label('翻轉站', new THREE.Vector3(FLIP.base[0], FLIP.beamY + 110, FLIP.base[1]), 1);
+label('Pass', new THREE.Vector3(OUT.x[1] - 150, OUT.top + 40, OUT.pass.z), 1);
+label('NG', new THREE.Vector3(OUT.x[1] - 150, OUT.top + 40, OUT.ng.z), 1);
+label('換爪區', new THREE.Vector3(DOCK.R1.x, DOCK.R1.y + 60, DOCK.R1.z[0]), 0);
+label('換爪區', new THREE.Vector3(DOCK.R2.x, DOCK.R2.y + 60, DOCK.R2.z[0]), 0);
+label('既有端蓋模組', new THREE.Vector3(...COVER_MODULE.M1.cam).add(new THREE.Vector3(0, 120, 0)), 0);
+label('既有端蓋模組', new THREE.Vector3(...COVER_MODULE.M2.cam).add(new THREE.Vector3(0, 120, 0)), 0);
+label('站 3（新增 4 台）', new THREE.Vector3(-650, H_PRESENT + 260, -420), 2);
+label('站 4（新增 3 台）', new THREE.Vector3(540, H_PRESENT + 260, -420), 2);
+
+// ---------------------------------------------------------------- 站別按鈕
+const stationBar = $('stations');
+STATIONS.forEach((name, i) => {
+  const b = document.createElement('button'); b.className = 'st'; b.dataset.st = i;
+  b.innerHTML = `<span class="idx">S${i + 1}</span>${name}`; b.onclick = () => player.seekTo(stationStart[i]);
+  stationBar.appendChild(b);
+});
+
+// ---------------------------------------------------------------- 面板
+const events = timeline.events;
+const ui = { action: $('action'), substep: $('substep'), stationName: $('stationName'), stations: [...stationBar.children] };
+$('modeName').textContent = MODES[mode];
+$('cycleTime').textContent = `穩態節拍 ${project.ct.toFixed(1)} s`;
+const checks = project.layoutChecks?.() || [];
+$('checks').innerHTML = checks.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '✓' : '✗'} ${r.name}<span>${r.value ?? ''}</span></li>`).join('');
+$('checkCount').textContent = `${checks.filter(r => r.ok).length} / ${checks.length}`;
+$('newCams').innerHTML = NEW_CAMERAS.map(c => `<tr data-cam="${c.id}"><td>${c.id}</td><td>${c.sensor}</td><td>${c.lens}</td><td>${c.name}</td></tr>`).join('');
+$('newLights').innerHTML = NEW_LIGHTS.map(l => `<tr><td>${l.name}</td><td>${l.qty}</td><td>${l.use}</td></tr>`).join('');
+const camRows = [...document.querySelectorAll('#newCams tr')];
+let shown = '';
+function updatePanels(T) {
+  const act = timeline.activity(T).filter(s => s.action), last = events.filter(e => e.start <= T + 1e-6).at(-1), station = last?.station ?? 0;
+  const seg = timeline.sample(T).shot.seg;
+  const key = act.map(s => s.action).join('、') + '|' + station + '|' + seg + '|' + (T >= project.total - 1e-6);
+  if (key === shown) return; shown = key;
+  ui.action.textContent = act.length ? [...new Set(act.map(s => s.action))].join('、') : T >= project.total - 1e-6 ? '完成' : '待命';
+  ui.substep.textContent = act.map(s => s.sub).filter(Boolean).join('、');
+  ui.stationName.textContent = `S${station + 1} ${STATIONS[station]}`;
+  ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || T >= project.total - 1e-6); });
+  for (const r of camRows) r.classList.toggle('on', NEW_CAMERAS.find(c => c.id === r.dataset.cam)?.seg === seg);
+}
+
+// ---------------------------------------------------------------- 播放列
+const player = createPlayer({
+  total: project.total,
+  apply: T => project.apply(T),
+  events: events.map(e => ({ time: e.start, label: `S${e.station + 1} · ${e.action}` })),
+  onChange: T => { curT = T; updatePanels(T); stage.invalidate(true); },
+});
+
+// ---------------------------------------------------------------- 相機視窗：拍攝中的新增相機（本體）；端蓋模式看既有模組
+let lastCam = NEW_CAMERAS[0].id;
+const coverCam = new THREE.PerspectiveCamera(30, 1.3, 20, 6000);
+function render() {
+  const seg = timeline.sample(player.T).shot.seg;
+  if (mode === 'body') {
+    const id = NEW_CAMERAS.find(c => c.seg === seg)?.id ?? lastCam; lastCam = id;
+    const u = optics.units[id], s = SEGMENTS.find(x => x.id === u.seg);
+    workspace.renderCamera({ renderer, scene, camera: u.viewCam, title: `${id} ${u.cam.name}`, result: seg ? `拍攝中：${s.name}` : '待拍', marks: { time: player.T }, aspect: u.dv.fovW / u.dv.fovH });
+  } else {
+    const M = COVER_MODULE[seg === 'M2' ? 'M2' : 'M1'];
+    coverCam.position.set(...M.cam); coverCam.lookAt(...M.present);
+    workspace.renderCamera({ renderer, scene, camera: coverCam, title: `既有端蓋檢測模組 ${seg === 'M2' ? 'M2' : 'M1'}（示意）`, result: seg ? '拍攝中' : '待拍', marks: { time: player.T } });
+  }
+  workspace.renderOverview(renderer, scene);
+}
+
+setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
+if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
+$('loading').classList.add('hide');
+stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
+
+exposeSim({ seekTo: player.seekTo, setView, views: VIEWS, total: project.total, play: player.play, pause: player.pause, get T() { return player.T; }, stationStart, project });
+
+// ---------------------------------------------------------------- 錄影（?movie）
+if (qp.has('movie')) {
+  const { installMovie } = await import('@core/movie/movie.js');
+  installMovie({
+    project: decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1)),
+    title: document.querySelector('.brand .title')?.textContent || document.title,
+    scene, renderer, camera, controls, render, setView, total: project.total, steps: timeline.events,
+    sample: t => { project.apply(t); updatePanels(t); },
+    focus: () => { const m = heldPart(); return m ? new THREE.Vector3().setFromMatrixPosition(m.matrixWorld) : new THREE.Vector3(INDEX.c[0], TABLE + 200, INDEX.c[1]); },
+    offset: [-900, 800, 1200],
+  });
+}
