@@ -162,11 +162,12 @@ export function simShots(J) {
   return existsSync(dir) ? readdirSync(dir).filter(f => /^sim-.*\.png$/.test(f)).sort().slice(0, 4).map(f => join(dir, f)) : [];
 }
 // 站的每面一頁資料（站自己的工具產生 docs/optics-sim/faces.json＋圖片，只留本機）：圖片路徑轉成絕對路徑，缺圖的頁略過
-//   每頁：{ face, name, seg, station, robot, rig, verdict, verdictText, camera, lens, light, strobe, how: [...], images: { body, sim, hole, scratch }, captions }
+//   每頁：{ face, name, seg, station, robot, rig, verdict, verdictText, camera, lens, light, strobe, how: [...], images: { body, sim, hole, scratch, clip? }, captions }
 export function simFaces(J) {
   const dir = join(J.dir, 'docs', 'optics-sim'), j = readJson(join(dir, 'faces.json'), null);
-  return (j?.pages || []).map(p => ({ ...p, images: Object.fromEntries(Object.entries(p.images || {}).map(([k, v]) => [k, join(dir, v)])) }))
-    .filter(p => Object.values(p.images).length && Object.values(p.images).every(existsSync));
+  const REQUIRED = ['body', 'sim', 'hole', 'scratch'];      // clip（拍攝動畫 GIF）選配：沒有就不放
+  return (j?.pages || []).map(p => ({ ...p, images: Object.fromEntries(Object.entries(p.images || {}).map(([k, v]) => [k, join(dir, v)]).filter(([k, f]) => REQUIRED.includes(k) || existsSync(f))) }))
+    .filter(p => REQUIRED.every(k => p.images[k] && existsSync(p.images[k])));
 }
 export function buildProjectDeck(db, ws, J, { shotsDir = null, outDir, log = () => {} } = {}) {
   const pj = readJson(join(J.dir, 'project.json'), {}), state = readJson(J.state, {});

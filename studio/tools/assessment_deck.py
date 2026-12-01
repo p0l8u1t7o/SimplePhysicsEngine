@@ -77,13 +77,24 @@ def face_page(deck, fp, colors):
         r2.text = v
         z._style(r2, 10.5, False, z.TEXT)
     z._fit(tf)
-    # 右：拍攝方式
+    # 右：拍攝動畫（GIF，有的話；PowerPoint 放映與編輯畫面都會播放）＋拍攝方式
     rx = mx + mw + 0.3
     rw = z.M_R - rx
-    caption(rx, 1.45, rw, 0.36, "如何拍攝", size=15, color=z.NAVY, bold=True)
-    deck._rect(s, rx, 1.86, 0.9, 0.05, fill=colors.get(fp.get("verdict"), z.NAVY), shape=z.MSO_SHAPE.RECTANGLE)
-    tb = deck._box(s, rx, 2.05, rw, 4.7)
-    deck._write(tb.text_frame, fp.get("how", []), size=13, spacing=8, line=1.25)
+    y = 1.45
+    if im.get("clip"):
+        from PIL import Image
+
+        with Image.open(im["clip"]) as g:
+            gw, gh = g.size
+        cw = rw
+        ch = cw * gh / gw
+        s.shapes.add_picture(im["clip"], Inches(rx), Inches(y), Inches(cw), Inches(ch))
+        caption(rx, y + ch + 0.03, rw, 0.24, cap.get("clip", ""), size=9)
+        y += ch + 0.36
+    caption(rx, y, rw, 0.34, "如何拍攝", size=14 if im.get("clip") else 15, color=z.NAVY, bold=True)
+    deck._rect(s, rx, y + 0.38, 0.9, 0.05, fill=colors.get(fp.get("verdict"), z.NAVY), shape=z.MSO_SHAPE.RECTANGLE)
+    tb = deck._box(s, rx, y + 0.55, rw, z.BODY_BOT - y - 0.55)
+    deck._write(tb.text_frame, fp.get("how", []), size=11 if im.get("clip") else 13, spacing=5 if im.get("clip") else 8, line=1.15 if im.get("clip") else 1.25)
     return s
 
 
