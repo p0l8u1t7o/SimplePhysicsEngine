@@ -122,7 +122,11 @@ export function deckData(d, { names = [] } = {}) {
     mapping: (() => { const t = mdTable(d.proposal?.content); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), figures: mapShots(d.shots) }; })(),
     // 瑕疵辨識評估：提案裡標題含「瑕疵」或「辨識」的章節表格＋站的光學模擬影像（docs/optics-sim/sim-*.png，見 simShots）
     defect: (() => { const t = mdTable(d.proposal?.content, /瑕疵|辨識/); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), notes: mdBullets(d.proposal?.content, /瑕疵|辨識/, 6).map(x => red(clip(x, 90))), figures: (d.sims || []).map(p => ({ path: p, caption: basename(p, '.png').replace(/^sim-/, '').replace(/^st(\d+)$/, '站 $1') })) }; })(),
-    versions: [d.proposal && `配置提案 v${d.proposal.version}`, f && `可行性分析 v${f.version}`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
+    // 每面一頁（站的 docs/optics-sim/faces.json，見 simFaces）：文字遮掉用戶名稱，圖片路徑照用
+    faces: (d.faces || []).map(p => ({ face: p.face, title: red(`面 ${p.face}　${p.name}`), sub: red(`站 ${p.station}｜${p.seg}｜${p.robot}｜相機 ${p.rig}｜判定：${p.verdictText}`), verdict: p.verdict,
+      equip: [['相機', p.camera], ['鏡頭', p.lens], ['光源', p.light], ['頻閃', p.strobe]].map(([k, v]) => [k, red(clip(v, 60))]), how: (p.how || []).map(x => red(clip(x, 90))),
+      images: p.images, captions: Object.fromEntries(Object.entries(p.captions || {}).map(([k, v]) => [k, red(clip(v, 60))])) })),
+    versions: [d.proposal &&`配置提案 v${d.proposal.version}`, f && `可行性分析 v${f.version}`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
   };
   return out;
 }
@@ -157,16 +161,23 @@ export function simShots(J) {
   const dir = join(J.dir, 'docs', 'optics-sim');
   return existsSync(dir) ? readdirSync(dir).filter(f => /^sim-.*\.png$/.test(f)).sort().slice(0, 4).map(f => join(dir, f)) : [];
 }
+// 站的每面一頁資料（站自己的工具產生 docs/optics-sim/faces.json＋圖片，只留本機）：圖片路徑轉成絕對路徑，缺圖的頁略過
+//   每頁：{ face, name, seg, station, robot, rig, verdict, verdictText, camera, lens, light, strobe, how: [...], images: { body, sim, hole, scratch }, captions }
+export function simFaces(J) {
+  const dir = join(J.dir, 'docs', 'optics-sim'), j = readJson(join(dir, 'faces.json'), null);
+  return (j?.pages || []).map(p => ({ ...p, images: Object.fromEntries(Object.entries(p.images || {}).map(([k, v]) => [k, join(dir, v)])) }))
+    .filter(p => Object.values(p.images).length && Object.values(p.images).every(existsSync));
+}
 export function buildProjectDeck(db, ws, J, { shotsDir = null, outDir, log = () => {} } = {}) {
   const pj = readJson(join(J.dir, 'project.json'), {}), state = readJson(J.state, {});
   return buildAssessmentDeck(db, { project: J.repo ? '@' + J.id : J.id, name: J.id, title: pj.title || J.id, components: componentsOf(readJson(J.studioJson, {})),
-    shots: projectShots(J, { shotsDir, state }), sims: simShots(J), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
+    shots: projectShots(J, { shotsDir, state }), sims: simShots(J), faces: simFaces(J), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
 }
 
 // 產生簡報與成本表。project：資料庫裡的專案代號（本庫的站是 @<名稱>）；outDir：輸出資料夾（站的 docs/assessment/）
 //   回傳 { pptx, xlsx, warnings }；沒有任何評估資料時丟出錯誤
-export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], sims = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
-  const d = { ...reportData(db, { project, title, components, shots }), shots, sims };      // reportData 只留前 6 張；簡報自己挑（pickShots）
+export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], sims = [], faces = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
+  const d = { ...reportData(db, { project, title, components, shots }), shots, sims, faces };      // reportData 只留前 6 張；簡報自己挑（pickShots）
   if (!d.feasibility && !d.bom) throw new Error(`${project} 還沒有可行性分析與成本表：先寫 .studio/plan/ 的評估檔並匯入（vs3d assess <站> --repo import）`);
   mkdirSync(outDir, { recursive: true });
   const stamp = d.at.toISOString().slice(0, 10).replace(/-/g, ''), base = `${name}-${'評估簡報'}-${stamp}`, warnings = [];

@@ -30,6 +30,63 @@ def wan(v):
     return f"{v / 10000:,.0f}" if v >= 100000 else f"{v / 10000:,.1f}"
 
 
+def face_page(deck, fp, colors):
+    """每面一頁：左＝本體圖＋砂孔／刮傷特寫，中＝模擬成像＋相機鏡頭光源，右＝拍攝方式。"""
+    import zqdeck as z
+    from pptx.util import Inches, Pt
+
+    s = deck.blank(fp["title"], fp.get("sub"))
+    im, cap = fp["images"], fp.get("captions") or {}
+
+    def caption(x, y, w, h, text, size=10, color=z.TEXT_MUTE, bold=False):
+        tb = deck._box(s, x, y, w, h)
+        p = tb.text_frame.paragraphs[0]
+        z._no_bullet(p)
+        r = p.add_run()
+        r.text = text
+        z._style(r, size, bold, color)
+        return tb
+
+    # 左：本體圖（正方形）＋兩張特寫
+    s.shapes.add_picture(im["body"], Inches(z.M_L), Inches(1.45), Inches(3.0), Inches(3.0))
+    caption(z.M_L, 4.48, 3.0, 0.3, cap.get("body", ""))
+    for i, k in enumerate(("hole", "scratch")):
+        x = z.M_L + i * 1.55
+        s.shapes.add_picture(im[k], Inches(x), Inches(4.95), Inches(1.42), Inches(1.42))
+        caption(x, 6.40, 1.48, 0.36, cap.get(k, ""), size=9)
+    # 中：模擬成像（4:3）＋設備
+    mx, mw = 3.95, 4.3
+    s.shapes.add_picture(im["sim"], Inches(mx), Inches(1.45), Inches(mw), Inches(mw * 0.75))
+    caption(mx, 1.45 + mw * 0.75 + 0.03, mw, 0.42, cap.get("sim", ""), size=9)
+    box = deck._rect(s, mx, 5.18, mw, 1.57, fill=z.NAVY_TINT)
+    tf = box.text_frame
+    tf.margin_left = tf.margin_right = Inches(0.12)
+    tf.margin_top = tf.margin_bottom = Inches(0.06)
+    tf.vertical_anchor = z.MSO_ANCHOR.MIDDLE
+    first = True
+    for k, v in fp.get("equip", []):
+        p = tf.paragraphs[0] if first else tf.add_paragraph()
+        first = False
+        z._no_bullet(p)
+        p.alignment = z.PP_ALIGN.LEFT
+        p.space_after = Pt(2)
+        r = p.add_run()
+        r.text = f"{k}　"
+        z._style(r, 10.5, True, z.NAVY)
+        r2 = p.add_run()
+        r2.text = v
+        z._style(r2, 10.5, False, z.TEXT)
+    z._fit(tf)
+    # 右：拍攝方式
+    rx = mx + mw + 0.3
+    rw = z.M_R - rx
+    caption(rx, 1.45, rw, 0.36, "如何拍攝", size=15, color=z.NAVY, bold=True)
+    deck._rect(s, rx, 1.86, 0.9, 0.05, fill=colors.get(fp.get("verdict"), z.NAVY), shape=z.MSO_SHAPE.RECTANGLE)
+    tb = deck._box(s, rx, 2.05, rw, 4.7)
+    deck._write(tb.text_frame, fp.get("how", []), size=13, spacing=8, line=1.25)
+    return s
+
+
 def main(kit, data_file, out_file):
     sys.path.insert(0, str(Path(kit) / "scripts"))
     from zqdeck import Deck, RISK, WARN, OK  # noqa: E402
@@ -98,6 +155,9 @@ def main(kit, data_file, out_file):
         deck.table("瑕疵辨識評估：各面的模擬對比與判定", df["headers"], [r[:n] + [""] * (n - len(r)) for r in df["rows"]], size=11)
         for fig in df.get("figures", []):
             deck.picture(f"光學模擬影像：{fig['caption']}", fig["path"], caption="射線渲染（示意）：左為整個視野（紅框為門檻尺寸砂孔），右為原解析度特寫（框色：綠可辨識、橘需打樣、紅不足）")
+    # 每面一頁（站的 docs/optics-sim/faces.json）：本體圖（檢測面高亮）、相機鏡頭光源、模擬成像與特寫、拍攝方式
+    for fp in d.get("faces") or []:
+        face_page(deck, fp, {"ok": OK, "warn": WARN, "fail": RISK})
 
     # 02 可行性與風險
     if d.get("risks") or d.get("decisions") or d.get("poc"):
