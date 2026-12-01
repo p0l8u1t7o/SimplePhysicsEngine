@@ -12,6 +12,8 @@
 //   另用 core/optics 的 L1 計算（evaluate）列景深、運動模糊（J6 等速 × 面半徑、頻閃 30 µs）、頻寬。
 //   這是幾何光學近似（沒有多次反射、材質是單一參數），用來比較各面難易與找出風險；打樣用實品校正。
 //   輸出：review/optics-sim.json（數值，進版控）；docs/optics-sim/sim-st3.png、sim-st4.png（模擬影像，只留本機；評估簡報會放）
+//   每面一頁（評估簡報）：docs/optics-sim/faces/face-NN-body.png（本體圖，檢測面橘色）、-sim.png（該面的模擬成像）、
+//     -hole.png／-scratch.png（原解析度特寫，框色＝判定），加上 docs/optics-sim/faces.json（相機、鏡頭、光源、拍攝方式）
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/optics-sim.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +23,8 @@ import { encodePng } from '@core/tools/png.mjs';
 import { bodyData, faceTriangles, FACES } from '../web/js/body.js';
 import { derive, lightPoints, jawBoxes, SENSORS, LAMBDA } from '../web/js/optics-plan.js';
 import { boxTriangles } from '../web/js/raycast.js';
-import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming } from '../web/js/body-optics.js';
+import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming, CAMERA_PART } from '../web/js/body-optics.js';
+import { brightnessPlan, strobeSequence } from '../web/js/brightness.js';
 import { coverageReport } from '../web/js/coverage.js';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url));
@@ -87,10 +90,16 @@ function grid(tri, nBody, cell = 2.5) {
   return { first: (o, d, len) => trace(o, d, len, true), blocked: (o, d, len) => !!trace(o, d, len, false), nBody };
 }
 const grids = {};
-function stationGrid(st) {
-  if (grids[st]) return grids[st];
+function bodySoup() {
   const soup = new Float32Array(B.nt * 9);
   for (let t = 0; t < B.nt; t++) for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) soup[t * 9 + k * 3 + a] = B.positions[B.index[t * 3 + k] * 3 + a];
+  return soup;
+}
+// 只有工件（每面一頁的本體圖用，不畫夾爪）
+function bodyGrid() { return grids.body || (grids.body = (s => ({ ...grid(s, B.nt), tri: s }))(bodySoup())); }
+function stationGrid(st) {
+  if (grids[st]) return grids[st];
+  const soup = bodySoup();
   const extra = jawBoxes(st).flatMap(b => boxTriangles(b.center, b.ax, b.ay, b.az)), all = new Float32Array(soup.length + extra.length);
   all.set(soup); all.set(extra, soup.length);
   return (grids[st] = { ...grid(all, B.nt), tri: all });
@@ -168,6 +177,59 @@ function gauss(img, w, h, sig) {
 let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed / 4294967296; };
 const noise = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
 
+// ---------------------------------------------------------------- 每面一頁的圖（評估簡報用，2026-12-01 使用者要求每一面做一頁）
+// PNG：fn(i, j) 回傳 [r, g, b]
+function png(w, h, fn) {
+  const px = Buffer.alloc(w * h * 4, 255);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = fn(i, j), k = (j * w + i) * 4; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; }
+  return encodePng({ width: w, height: h, data: px });
+}
+// 本體圖：從相機方向（第 0 張）正投影看整顆工件，檢測面塗橘色、外框加深；不畫夾爪
+const VIEW = 480, HL = [237, 125, 49], BODY_GRAY = [206, 209, 214];
+function bodyView(dv, faceNo) {
+  const G = bodyGrid(), half = 74, step = 2 * half / VIEW, c0 = [0, 0, -33], key = norm(add(dv.up, dv.fwd, -1));
+  const id = new Int16Array(VIEW * VIEW).fill(-2), sh = new Float32Array(VIEW * VIEW);
+  for (let j = 0; j < VIEW; j++) for (let i = 0; i < VIEW; i++) {
+    const x = (i + .5 - VIEW / 2) * step, y = (VIEW / 2 - j - .5) * step, o = add(add(add(c0, dv.right, x), dv.up, y), dv.fwd, -400), h = G.first(o, dv.fwd, 800);
+    if (!h) continue;
+    let n = normalAt(G, h); if (dot(n, dv.fwd) > 0) n = n.map(v => -v);
+    const k = j * VIEW + i; id[k] = triFace[h.tri]; sh[k] = .3 + .5 * Math.max(0, -dot(n, dv.fwd)) + .25 * Math.max(0, dot(n, key));
+  }
+  return png(VIEW, VIEW, (i, j) => {
+    const k = j * VIEW + i, me = id[k];
+    if (me === -2) return [255, 255, 255];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const x = i + a, y = j + b; return x < 0 || y < 0 || x >= VIEW || y >= VIEW ? -2 : id[y * VIEW + x]; });
+    if (nb.some(v => v !== me && (v === faceNo || me === faceNo))) return [150, 60, 0];          // 檢測面的邊界
+    if (nb.includes(-2)) return [90, 90, 90];                                                     // 外輪廓
+    const c = me === faceNo ? HL : BODY_GRAY;
+    return c.map(v => Math.round(Math.min(255, v * Math.min(1.15, sh[k]))));
+  });
+}
+// 灰階影像（0～1）＋框（[x, y, 邊長, 顏色]）；scale 整數倍放大（最近點，保留像素感）
+function grayPng(img, w, h, { scale = 1, boxes = [], frame = null } = {}) {
+  const W = w * scale, H = h * scale;
+  return png(W, H, (i, j) => {
+    if (frame && (i < 3 || j < 3 || i >= W - 3 || j >= H - 3)) return frame;
+    for (const [bx, by, bs, col] of boxes) { const x0 = bx * scale - bs / 2, y0 = by * scale - bs / 2; if (i >= x0 && i <= x0 + bs && j >= y0 && j <= y0 + bs && (i - x0 < 2 || x0 + bs - i < 2 || j - y0 < 2 || y0 + bs - j < 2)) return col; }
+    const g = Math.round(Math.max(0, Math.min(1, img[Math.floor(j / scale) * w + Math.floor(i / scale)])) * 255); return [g, g, g];
+  });
+}
+const VERDICT_COLOR = { ok: [33, 115, 70], warn: [220, 150, 0], fail: [200, 40, 40] }, VERDICT_TXT = { ok: '可辨識', warn: '需打樣', fail: '不足' };
+// 拍攝方式的文字（姿態）：手臂把工件轉到哪個方向給相機看
+const POSE = {
+  'P3-1': '開口朝下、工件軸對準相機（軸向），從杯口正看杯底',
+  'P3-2': '把工件傾 50°，從杯口斜看對側的杯內壁',
+  'P3-3': '把工件傾 40°，從杯口斜看杯底凸台的 Ø28 孔壁',
+  'P3-4': '把工件傾 45°，斜看凸緣外側與開口端面',
+  'P4-1': '法蘭面朝下、工件軸對準相機（軸向），正看法蘭面與凸轂端面',
+  'P4-2': '把工件傾 60°，從斜下方看 Ø80 止口外圓',
+  'P4-3': '把工件傾 40°，從斜下方看 Ø22 軸孔內壁',
+};
+// 元件編號（同 BOM）：鏡頭依焦距、光源依支架
+const LENS_PART = { 25: 'P-00326', 16: 'P-00327' };
+const LIGHT_PARTS = { 'B3-1': '同軸光 P-00251', 'B3-2': '鏡頭環形光 P-00269＋條形光 P-00270 ×2', 'B4-1': '條形光 P-00270 ×2＋分區環形光 P-00273', 'B4-2': '鏡頭環形光 P-00269＋條形光 P-00270' };
+const FACE_PAGES = [];
+
 // ---------------------------------------------------------------- 主流程
 const cov = coverageReport({ cameras: BODY_CAMERAS }), camRep = Object.fromEntries(cov.cameras.map(c => [c.id, c]));
 const result = { note: '幾何光學近似（射線渲染＋鏡面瓣），打樣時用實品校正', material: MAT, strobeUs: STROBE_US, scratchWidth: SCRATCH_W, limit: LIMIT, glOk: GL_OK, glWarn: GL_WARN, segments: [], faces: [] };
@@ -192,7 +254,7 @@ for (const cam of BODY_CAMERAS) {
     // 曝光：每張依 brightness.js 換亮度，所以用該面在全視野裡的第 99 百分位＝85% 滿刻度（該面太小時用整個視野）
     const fv = [...full.img].filter((v, k) => full.face[k] === s.face).sort((a, b) => a - b), all = [...full.img].sort((a, b) => a - b);
     const gain = .85 / Math.max(1e-6, fv.length >= 50 ? fv[Math.floor(fv.length * .99)] : all[Math.floor(all.length * .99)]);
-    const rowOut = { seg: cam.seg, rig: cam.rig, face: s.face, name: f.name, zone: f.zone, limit: LIMIT[f.zone], defects: {} };
+    const rowOut = { seg: cam.seg, rig: cam.rig, face: s.face, name: f.name, zone: f.zone, limit: LIMIT[f.zone], defects: {} }, faceImg = {};
     for (const kind of ['砂孔', '刮傷']) {
       // 特寫邊長：缺陷長度的 2.2 倍（至少 72 px、最多 180 px），大的不做超取樣
       const d = makeDefect(kind, s.face, s.tri), N = Math.min(180, Math.max(CROP, Math.ceil(d.size / pxScale * 2.2))), ss = N > 110 ? 1 : 2;
@@ -218,6 +280,7 @@ for (const cam of BODY_CAMERAS) {
       const verdict = dGL >= GL_OK && cnr >= 3 && sizePx >= 3 ? 'ok' : dGL >= GL_WARN && cnr >= 2 && sizePx >= 2 ? 'warn' : 'fail';
       rowOut.defects[kind] = { dGL: Math.round(dGL), bgGL: Math.round(mb * 255), cnr: r2(cnr), px: r2(sizePx), polarity: dark > sig_.length / 2 ? '暗' : '亮', blurPx: r2(sig * 2.355), verdict };
       if (kind === '砂孔' || s === spots[0]) crops.push({ kind, face: s.face, img: A, n: N, verdict });
+      faceImg[kind] = { img: A, n: N, verdict, px: sizePx };
     }
     // 運動模糊（飛拍：J6 等速 × 面半徑；靜態張為 0）與景深
     const rMean = (f.r[0] + f.r[1]) / 2, v = tm.spin ? seg.speed * Math.PI / 180 * rMean : 0;
@@ -229,6 +292,23 @@ for (const cam of BODY_CAMERAS) {
     rowOut.risk = [pf.glare === '局部反光' && '局部反光', pf.groove === '刀紋亮帶' && pf.groove, rowOut.motionBlurPx > 1 && '運動模糊 > 1 px', pf.depth > rep.dofDesign && '面深度超過設計景深（分區對焦）'].filter(Boolean);
     rowOut.verdict = worst === 'ok' && rowOut.risk.length ? 'warn' : worst;
     faceRows.push(rowOut);
+    // 每面一頁：本體圖、該面的模擬成像（放大到面的範圍，曝光依該面）、砂孔與刮傷的原解析度特寫
+    let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+    for (let k = 0; k < full.face.length; k++) if (full.face[k] === s.face) { const i = k % W, j = Math.floor(k / W); bx0 = Math.min(bx0, i); bx1 = Math.max(bx1, i); by0 = Math.min(by0, j); by1 = Math.max(by1, j); }
+    if (bx0 > bx1) { bx0 = 0; bx1 = W - 1; by0 = 0; by1 = Hh - 1; }
+    let ww = Math.max((bx1 - bx0 + 1) * stepF * 1.2, LIMIT[f.zone] * 16), hh = Math.max((by1 - by0 + 1) * stepF * 1.2, ww * .75 * .5);
+    if (ww / hh < 4 / 3) ww = hh * 4 / 3; else hh = ww * .75;
+    if (ww > dv.fovW) { ww = dv.fovW; hh = ww * .75; }
+    const ZW = 400, ZH = 300, zs = ww / ZW, zcx = ((bx0 + bx1 + 1) / 2 - W / 2) * stepF, zcy = (Hh / 2 - (by0 + by1 + 1) / 2) * stepF;
+    const Zr = render(cam, dv, G, L, shown.filter(d => d.face === s.face), zcx, zcy, zs, ZW, ZH, 1);
+    const zv = [...Zr.img].filter((v, k) => Zr.face[k] === s.face).sort((a, b) => a - b), zg = .85 / Math.max(1e-6, zv.length >= 50 ? zv[Math.floor(zv.length * .99)] : Math.max(...Zr.img));
+    const hx = ZW / 2 + (x0 - zcx) / zs, hy = ZH / 2 - (y0 - zcy) / zs, holePx = LIMIT[f.zone] / (zs * z0 / dv.wd);
+    const dir = join(SITE, 'docs', 'optics-sim', 'faces'), nn = String(s.face).padStart(2, '0'); mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `face-${nn}-body.png`), bodyView(dv, s.face));
+    writeFileSync(join(dir, `face-${nn}-sim.png`), grayPng(Zr.img.map(v => v * zg), ZW, ZH, { scale: 2, boxes: [[hx, hy, Math.max(24, holePx * 2 * 3), [220, 40, 40]]] }));
+    for (const [kind, key] of [['砂孔', 'hole'], ['刮傷', 'scratch']]) { const c = faceImg[kind]; writeFileSync(join(dir, `face-${nn}-${key}.png`), grayPng(c.img, c.n, c.n, { scale: Math.max(1, Math.ceil(240 / c.n)), frame: VERDICT_COLOR[c.verdict] })); }
+    FACE_PAGES.push({ face: s.face, rig: cam.rig, seg: cam.seg, row: rowOut, view: { zoomW: r2(ww), zoomMmpx: r2(zs * z0 / dv.wd * 1000) / 1000 }, faceImg: Object.fromEntries(Object.entries(faceImg).map(([k, c]) => [k, { n: c.n, verdict: c.verdict }])),
+      cam: { wd: Math.round(dv.wd), fov: [Math.round(dv.fovW), Math.round(dv.fovH)], N: rep.Ndesign, dof: Math.round(rep.dofDesign), sensor: cam.sensor, f: cam.f } });
   }
   // L1：core/optics（景深、運動模糊、頻寬、取像時間）
   const fastest = Math.max(...cam.faces.map(n => { const f = FACES.find(x => x.no === n); return (f.r[0] + f.r[1]) / 2; }));
@@ -242,6 +322,41 @@ for (const cam of BODY_CAMERAS) {
   console.log(cam.seg, faceRows.map(r => `面${r.face} 砂孔 ΔGL ${r.defects['砂孔'].dGL}/CNR ${r.defects['砂孔'].cnr} 刮傷 ΔGL ${r.defects['刮傷'].dGL}/CNR ${r.defects['刮傷'].cnr} → ${r.verdict}`).join('；'));
 }
 result.faces.sort((a, b) => a.face - b.face);
+
+// 每面一頁的資料（docs/optics-sim/faces.json，評估簡報讀取；圖片路徑相對 docs/optics-sim/）
+const BR = brightnessPlan(), SEQ = strobeSequence(BR);
+const pages = FACE_PAGES.sort((a, b) => a.face - b.face).map(p => {
+  const seg = SEGMENTS.find(x => x.id === p.seg), R = RIGS[p.rig], r = p.row, c = p.cam, tm = segmentTiming(seg), nn = String(p.face).padStart(2, '0');
+  const br = BR.find(x => x.seg === p.seg && x.face === p.face), steps = SEQ.find(x => x.seg === p.seg).steps, own = steps.length > 1;
+  const robot = seg.st === 3 ? 'Robot-1' : 'Robot-2', grip = seg.side === 'O' ? '從法蘭側夾住' : '從開口側夾住';
+  const shots = tm.spin
+    ? `J6 以 ${seg.speed}°/s 等速轉一圈，每 30° 頻閃 ${STROBE_US} µs 飛拍，共 12 停` + (seg.perPos > 1 ? `、每停 ${seg.perPos} 張（左右條形光＋環形光，光度立體）` : '') + (seg.statics ? `；旋轉前先靜態拍 ${seg.statics} 張` : '')
+    : `工件停住靜態拍 ${seg.statics} 張` + (seg.boost?.[p.face] ? '（這一面用提亮的那一張）' : '');
+  const d = r.defects, txt = k => `${VERDICT_TXT[d[k].verdict]}（ΔGL ${d[k].dGL}、CNR ${d[k].cnr}、${d[k].px} px）`;
+  return {
+    face: p.face, name: r.name, zone: r.zone, seg: p.seg, station: seg.st, robot, rig: p.rig, verdict: r.verdict, verdictText: VERDICT_TXT[r.verdict],
+    camera: `${p.rig}：${SENSORS[c.sensor].label.replace(/（.*$/, '')}（${CAMERA_PART[c.sensor]}）`,
+    lens: `${c.f} mm 定焦，F${c.N}（${LENS_PART[c.f]}）`,
+    light: `${R.light.type.replace(/（.*?）/g, '')}（${LIGHT_PARTS[p.rig]}）`,
+    strobe: `序列式頻閃控制器 P-00039，這一面亮度 ${br.bright}%` + (own ? `（這個姿態分 ${steps.length} 種亮度拍）` : ''),
+    how: [
+      `${robot} ${grip}，${POSE[p.seg]}；相機 ${p.rig} 固定在台面支撐架、鏡頭朝上。`,
+      `${shots}。`,
+      `工作距離 ${c.wd} mm、視野 ${c.fov[0]} × ${c.fov[1]} mm、${r.mmpx[0] === r.mmpx[1] ? r.mmpx[0] : r.mmpx[0] + '～' + r.mmpx[1]} mm/px；景深 ${c.dof} mm（面深度 ${Math.round(r.depth * 10) / 10} mm）。`,
+      `門檻砂孔 Ø${r.limit} mm：${txt('砂孔')}；刮傷寬 ${SCRATCH_W} mm：${txt('刮傷')}。`,
+      ...(r.risk.length ? [`風險：${r.risk.join('、')}，打樣確認。`] : []),
+    ].map(x => x.replace(/。$/, '')),
+    images: { body: `faces/face-${nn}-body.png`, sim: `faces/face-${nn}-sim.png`, hole: `faces/face-${nn}-hole.png`, scratch: `faces/face-${nn}-scratch.png` },
+    captions: {
+      body: `本體（橘色＝面 ${p.face}，從相機方向看）`,
+      sim: `模擬成像（面 ${p.face} 的範圍約 ${Math.round(p.view.zoomW)} mm 寬，曝光依這一面；紅框＝門檻砂孔；左下為原解析度特寫）`,
+      hole: `砂孔 Ø${r.limit}：${VERDICT_TXT[d['砂孔'].verdict]}`,
+      scratch: `刮傷 ${SCRATCH_W}：${VERDICT_TXT[d['刮傷'].verdict]}`,
+    },
+  };
+});
+mkdirSync(join(SITE, 'docs', 'optics-sim'), { recursive: true });
+writeFileSync(join(SITE, 'docs', 'optics-sim', 'faces.json'), JSON.stringify({ note: result.note, pages }, null, 1) + '\n');
 result.summary = { ok: result.faces.filter(f => f.verdict === 'ok').length, warn: result.faces.filter(f => f.verdict === 'warn').length, fail: result.faces.filter(f => f.verdict === 'fail').length };
 mkdirSync(join(SITE, 'review'), { recursive: true });
 writeFileSync(join(SITE, 'review/optics-sim.json'), JSON.stringify(result, null, 1) + '\n');
