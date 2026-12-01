@@ -51,11 +51,31 @@ const pick = (secs, re, n = 6) => (Object.entries(secs).find(([k]) => re.test(k)
 const clip = (s, n = 70) => (s = String(s ?? '')).length > n ? s.slice(0, n - 1) + '…' : s;
 
 // 簡報放 4 張截圖：shots.mjs 的檔名是 <視角>@<秒>.png；全景 iso 優先（取最後一張，設備都在動作中），每個視角一張
+//   map- 開頭的視角是「取像對照」的配圖（mapShots），不算在這 4 張
+const viewOf = p => basename(p, '.png').replace(/@[\d.]+$/, '');
 export function pickShots(paths, n = 4) {
   const byView = new Map();
-  for (const p of [...paths].sort()) byView.set(basename(p, '.png').replace(/@[\d.]+$/, ''), p);      // 同一個視角留時間最晚的（依檔名排序）
+  for (const p of [...paths].sort()) if (!viewOf(p).startsWith('map-')) byView.set(viewOf(p), p);      // 同一個視角留時間最晚的（依檔名排序）
   const views = [...byView.keys()].sort((a, b) => (b === 'iso') - (a === 'iso') || a.localeCompare(b));
   return views.slice(0, n).map(v => ({ path: byView.get(v), caption: v }));
+}
+
+export function mapShots(paths, n = 3) {
+  const byView = new Map();
+  for (const p of [...paths].sort()) if (viewOf(p).startsWith('map-')) byView.set(viewOf(p), p);
+  return [...byView.keys()].sort().slice(0, n).map(v => ({ path: byView.get(v), caption: v.slice(4).replace(/^st(\d+)$/, '站 $1') }));   // 截圖檔名只留 ASCII：map-st3 → 站 3
+}
+// 提案裡標題含「對照」的章節（例：取像對照）：第一個 Markdown 表格 → 簡報的對照表頁（表頭＋列，最多 12 列）
+export function mdTable(md, re = /對照/) {
+  let on = false; const rows = [];
+  for (const raw of String(md || '').split(/\r?\n/)) {
+    const h = /^#{1,4}\s+(.*)$/.exec(raw);
+    if (h) { if (rows.length) break; on = re.test(h[1]); continue; }
+    if (!on) continue;
+    if (/^\s*\|/.test(raw)) { if (!/^\s*\|?\s*:?-{3,}/.test(raw)) rows.push(raw.split('|').slice(1, -1).map(c => plain(c))); }
+    else if (rows.length && raw.trim()) break;
+  }
+  return rows.length > 1 ? { headers: rows[0], rows: rows.slice(1, 13) } : null;
 }
 
 // 給 Python 的資料（純 JSON；所有文字已遮掉用戶名稱）
@@ -86,6 +106,7 @@ export function deckData(d, { names = [] } = {}) {
     aoi: (d.aoi || []).filter(a => a.status === 'chosen').map(a => ({ name: red(a.name), rows: (a.result?.results || []).filter(r => r.status !== 'info' || r.value != null).slice(0, 10)
       .map(r => ({ label: red(r.label), value: r.value == null ? '—' : `${r.value}${r.unit ? ' ' + r.unit : ''}`, status: r.status || '', note: red(clip(r.note || '', 40)) })) })),
     shots: pickShots(d.shots),
+    mapping: (() => { const t = mdTable(d.proposal?.content); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), figures: mapShots(d.shots) }; })(),
     versions: [d.proposal && `配置提案 v${d.proposal.version}`, f && `可行性分析 v${f.version}`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
   };
   return out;

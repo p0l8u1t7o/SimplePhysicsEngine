@@ -78,6 +78,13 @@ def main(kit, data_file, out_file):
                      notes="\n".join(d["equipment"][5:]) or None)
     for shot in d.get("shots", []):
         deck.picture(f"3D 配置：{shot['caption']}", shot["path"], caption="3D 動畫截圖（示意，尺寸與外觀以正式設計為準）")
+    # 取像對照（提案裡標題含「對照」的表格＋map- 視角的配圖）
+    mp = d.get("mapping")
+    if mp:
+        n = len(mp["headers"])
+        deck.table("取像對照：拍攝面、相機與安裝位置", mp["headers"], [r[:n] + [""] * (n - len(r)) for r in mp["rows"]], size=11)
+        for fig in mp.get("figures", []):
+            deck.picture(f"相機安裝位置：{fig['caption']}", fig["path"], caption="3D 截圖（示意）：標籤為相機編號、感光元件與負責的面")
 
     # 02 可行性與風險
     if d.get("risks") or d.get("decisions") or d.get("poc"):
