@@ -78,6 +78,17 @@ export function mdTable(md, re = /對照/) {
   return rows.length > 1 ? { headers: rows[0], rows: rows.slice(1, 13) } : null;
 }
 
+// 章節裡的條列（只取「- 」開頭的行，不含表格與段落）：手臂動作、瑕疵辨識的結論頁用
+export function mdBullets(md, re, n = 10) {
+  let on = false; const out = [];
+  for (const raw of String(md || '').split(/\r?\n/)) {
+    const h = /^#{1,4}\s+(.*)$/.exec(raw);
+    if (h) { if (on && out.length) break; on = re.test(h[1]) && !/提案$|可行性分析$|評估報告$/.test(h[1]); continue; }
+    if (on && /^\s*[-*+]\s+/.test(raw)) out.push(plain(raw));
+  }
+  return out.slice(0, n);
+}
+
 // 給 Python 的資料（純 JSON；所有文字已遮掉用戶名稱）
 export function deckData(d, { names = [] } = {}) {
   const red = s => redactNames(String(s ?? ''), names), f = d.feasibility, data = f?.data || {};
@@ -106,7 +117,11 @@ export function deckData(d, { names = [] } = {}) {
     aoi: (d.aoi || []).filter(a => a.status === 'chosen').map(a => ({ name: red(a.name), rows: (a.result?.results || []).filter(r => r.status !== 'info' || r.value != null).slice(0, 10)
       .map(r => ({ label: red(r.label), value: r.value == null ? '—' : `${r.value}${r.unit ? ' ' + r.unit : ''}`, status: r.status || '', note: red(clip(r.note || '', 40)) })) })),
     shots: pickShots(d.shots),
+    // 手臂動作與空間檢查（提案裡標題含「手臂動作」或「空間」的章節條列）
+    motion: mdBullets(d.proposal?.content, /手臂動作|空間檢查/).map(x => red(clip(x, 90))),
     mapping: (() => { const t = mdTable(d.proposal?.content); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), figures: mapShots(d.shots) }; })(),
+    // 瑕疵辨識評估：提案裡標題含「瑕疵」或「辨識」的章節表格＋站的光學模擬影像（docs/optics-sim/sim-*.png，見 simShots）
+    defect: (() => { const t = mdTable(d.proposal?.content, /瑕疵|辨識/); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), notes: mdBullets(d.proposal?.content, /瑕疵|辨識/, 6).map(x => red(clip(x, 90))), figures: (d.sims || []).map(p => ({ path: p, caption: basename(p, '.png').replace(/^sim-/, '').replace(/^st(\d+)$/, '站 $1') })) }; })(),
     versions: [d.proposal && `配置提案 v${d.proposal.version}`, f && `可行性分析 v${f.version}`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
   };
   return out;
@@ -137,16 +152,21 @@ export function projectShots(J, { shotsDir = null, state = null } = {}) {
   return [];
 }
 // 依專案產生（命令列 vs3d assess <站> deck 與第一段完成後的自動產生共用）
+// 站的光學模擬影像（站自己的工具產生到 docs/optics-sim/sim-<名>.png，只留本機）；最多 4 張
+export function simShots(J) {
+  const dir = join(J.dir, 'docs', 'optics-sim');
+  return existsSync(dir) ? readdirSync(dir).filter(f => /^sim-.*\.png$/.test(f)).sort().slice(0, 4).map(f => join(dir, f)) : [];
+}
 export function buildProjectDeck(db, ws, J, { shotsDir = null, outDir, log = () => {} } = {}) {
   const pj = readJson(join(J.dir, 'project.json'), {}), state = readJson(J.state, {});
   return buildAssessmentDeck(db, { project: J.repo ? '@' + J.id : J.id, name: J.id, title: pj.title || J.id, components: componentsOf(readJson(J.studioJson, {})),
-    shots: projectShots(J, { shotsDir, state }), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
+    shots: projectShots(J, { shotsDir, state }), sims: simShots(J), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
 }
 
 // 產生簡報與成本表。project：資料庫裡的專案代號（本庫的站是 @<名稱>）；outDir：輸出資料夾（站的 docs/assessment/）
 //   回傳 { pptx, xlsx, warnings }；沒有任何評估資料時丟出錯誤
-export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
-  const d = { ...reportData(db, { project, title, components, shots }), shots };      // reportData 只留前 6 張；簡報自己挑（pickShots）
+export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], sims = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
+  const d = { ...reportData(db, { project, title, components, shots }), shots, sims };      // reportData 只留前 6 張；簡報自己挑（pickShots）
   if (!d.feasibility && !d.bom) throw new Error(`${project} 還沒有可行性分析與成本表：先寫 .studio/plan/ 的評估檔並匯入（vs3d assess <站> --repo import）`);
   mkdirSync(outDir, { recursive: true });
   const stamp = d.at.toISOString().slice(0, 10).replace(/-/g, ''), base = `${name}-${'評估簡報'}-${stamp}`, warnings = [];

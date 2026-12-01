@@ -85,6 +85,19 @@ def main(kit, data_file, out_file):
         deck.table("取像對照：拍攝面、相機與安裝位置", mp["headers"], [r[:n] + [""] * (n - len(r)) for r in mp["rows"]], size=11)
         for fig in mp.get("figures", []):
             deck.picture(f"相機安裝位置：{fig['caption']}", fig["path"], caption="3D 截圖（示意）：標籤為相機編號、感光元件與負責的面")
+    # 手臂動作與空間檢查（提案裡的條列，每頁 7 條）
+    mo = d.get("motion") or []
+    for i, part in enumerate(chunks(mo, 7) if mo else []):
+        deck.bullets("手臂動作與空間檢查" + (f"（{i + 1}／{len(chunks(mo, 7))}）" if len(mo) > 7 else ""), part)
+    # 瑕疵辨識評估（提案裡標題含「瑕疵」或「辨識」的結論條列＋表格＋站的光學模擬影像）
+    df = d.get("defect")
+    if df:
+        if df.get("notes"):
+            deck.bullets("瑕疵辨識評估：結論", df["notes"][:6])
+        n = len(df["headers"])
+        deck.table("瑕疵辨識評估：各面的模擬對比與判定", df["headers"], [r[:n] + [""] * (n - len(r)) for r in df["rows"]], size=11)
+        for fig in df.get("figures", []):
+            deck.picture(f"光學模擬影像：{fig['caption']}", fig["path"], caption="射線渲染（示意）：左為整個視野（紅框為門檻尺寸砂孔），右為原解析度特寫（框色：綠可辨識、橘需打樣、紅不足）")
 
     # 02 可行性與風險
     if d.get("risks") or d.get("decisions") or d.get("poc"):
