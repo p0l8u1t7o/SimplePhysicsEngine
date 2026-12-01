@@ -77,4 +77,6 @@ table.list td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align
 table.list td:first-child,table.list th:first-child{white-space:nowrap}
 body.mapview #side,body.mapview #pipFrame,body.mapview #bottombar,body.mapview .viewer-tools{display:none!important}
 body.mapview #c{left:0!important;width:100%!important;height:calc(100% - var(--top))!important}
+body.clipview #topbar,body.clipview .label3d{display:none!important}
+body.clipview #c{top:0!important;height:100%!important}
 table.list tr.on td{background:rgba(47,123,216,.18)}

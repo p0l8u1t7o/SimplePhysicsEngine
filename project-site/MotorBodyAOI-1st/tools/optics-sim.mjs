@@ -13,7 +13,7 @@
 //   這是幾何光學近似（沒有多次反射、材質是單一參數），用來比較各面難易與找出風險；打樣用實品校正。
 //   輸出：review/optics-sim.json（數值，進版控）；docs/optics-sim/sim-st3.png、sim-st4.png（模擬影像，只留本機；評估簡報會放）
 //   每面一頁（評估簡報）：docs/optics-sim/faces/face-NN-body.png（本體圖，檢測面橘色）、-sim.png（該面的模擬成像）、
-//     -hole.png／-scratch.png（原解析度特寫，框色＝判定），加上 docs/optics-sim/faces.json（相機、鏡頭、光源、拍攝方式）
+//     -hole.png／-scratch.png（原解析度特寫，框色＝判定）、clips/<姿態>.gif（拍攝動畫，tools/face-clips.mjs 產生），加上 docs/optics-sim/faces.json（相機、鏡頭、光源、拍攝方式）
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/optics-sim.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -332,7 +332,7 @@ const pages = FACE_PAGES.sort((a, b) => a.face - b.face).map(p => {
   const shots = tm.spin
     ? `J6 以 ${seg.speed}°/s 等速轉一圈，每 30° 頻閃 ${STROBE_US} µs 飛拍，共 12 停` + (seg.perPos > 1 ? `、每停 ${seg.perPos} 張（左右條形光＋環形光，光度立體）` : '') + (seg.statics ? `；旋轉前先靜態拍 ${seg.statics} 張` : '')
     : `工件停住靜態拍 ${seg.statics} 張` + (seg.boost?.[p.face] ? '（這一面用提亮的那一張）' : '');
-  const d = r.defects, txt = k => `${VERDICT_TXT[d[k].verdict]}（ΔGL ${d[k].dGL}、CNR ${d[k].cnr}、${d[k].px} px）`;
+  const d = r.defects, txt = k => `${VERDICT_TXT[d[k].verdict]}（ΔGL ${d[k].dGL}）`;
   return {
     face: p.face, name: r.name, zone: r.zone, seg: p.seg, station: seg.st, robot, rig: p.rig, verdict: r.verdict, verdictText: VERDICT_TXT[r.verdict],
     camera: `${p.rig}：${SENSORS[c.sensor].label.replace(/（.*$/, '')}（${CAMERA_PART[c.sensor]}）`,
@@ -340,14 +340,15 @@ const pages = FACE_PAGES.sort((a, b) => a.face - b.face).map(p => {
     light: `${R.light.type.replace(/（.*?）/g, '')}（${LIGHT_PARTS[p.rig]}）`,
     strobe: `序列式頻閃控制器 P-00039，這一面亮度 ${br.bright}%` + (own ? `（這個姿態分 ${steps.length} 種亮度拍）` : ''),
     how: [
-      `${robot} ${grip}，${POSE[p.seg]}；相機 ${p.rig} 固定在台面支撐架、鏡頭朝上。`,
+      `${robot} ${grip}，${POSE[p.seg]}；${p.rig} 在台面支撐架上、鏡頭朝上。`,
       `${shots}。`,
       `工作距離 ${c.wd} mm、視野 ${c.fov[0]} × ${c.fov[1]} mm、${r.mmpx[0] === r.mmpx[1] ? r.mmpx[0] : r.mmpx[0] + '～' + r.mmpx[1]} mm/px；景深 ${c.dof} mm（面深度 ${Math.round(r.depth * 10) / 10} mm）。`,
-      `門檻砂孔 Ø${r.limit} mm：${txt('砂孔')}；刮傷寬 ${SCRATCH_W} mm：${txt('刮傷')}。`,
+      `判定：砂孔 Ø${r.limit} ${txt('砂孔')}；刮傷 ${SCRATCH_W} ${txt('刮傷')}。`,
       ...(r.risk.length ? [`風險：${r.risk.join('、')}，打樣確認。`] : []),
     ].map(x => x.replace(/。$/, '')),
-    images: { body: `faces/face-${nn}-body.png`, sim: `faces/face-${nn}-sim.png`, hole: `faces/face-${nn}-hole.png`, scratch: `faces/face-${nn}-scratch.png` },
+    images: { body: `faces/face-${nn}-body.png`, sim: `faces/face-${nn}-sim.png`, hole: `faces/face-${nn}-hole.png`, scratch: `faces/face-${nn}-scratch.png`, clip: `clips/${p.seg}.gif` },
     captions: {
+      clip: `拍攝動畫（${p.seg}，${robot}，實際速度；同姿態的面共用）`,
       body: `本體（橘色＝面 ${p.face}，從相機方向看）`,
       sim: `模擬成像（面 ${p.face} 的範圍約 ${Math.round(p.view.zoomW)} mm 寬，曝光依這一面；紅框＝門檻砂孔；左下為原解析度特寫）`,
       hole: `砂孔 Ø${r.limit}：${VERDICT_TXT[d['砂孔'].verdict]}`,

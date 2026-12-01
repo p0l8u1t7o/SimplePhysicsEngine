@@ -148,6 +148,8 @@ function render() {
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
 if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
+// ?clip：錄拍攝動畫片段（tools/face-clips.mjs，評估簡報用）——藏起面板、站別列、相機小窗與 3D 標籤，畫面占滿
+if (qp.has('clip')) { document.body.classList.add('mapview', 'clipview'); dispatchEvent(new Event('resize')); }
 $('loading').classList.add('hide');
 stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
 
