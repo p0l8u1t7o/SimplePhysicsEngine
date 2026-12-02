@@ -59,6 +59,14 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   const right = D(dv.right), up = D(dv.up);
   const vfov = 2 * Math.atan(dv.fovH / 2 / dv.wd) * 180 / Math.PI, big = cam.sensor !== '1.6MP', huge = cam.sensor === '24MP';
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), realFwd);
+  if (cam.postDir) {
+    // 本體擴充：相機繞鏡頭軸轉到側面正對主立柱方向（CAD 的側板貼在這一面；方形機身取 90° 內最小的轉角）
+    const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(q), pd = new THREE.Vector3(...cam.postDir);
+    pd.addScaledVector(realFwd, -pd.dot(realFwd)).normalize();
+    let a = Math.atan2(ax.clone().cross(pd).dot(realFwd), ax.dot(pd));
+    a -= Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(realFwd, a));
+  }
   const upLocal = realUp.clone().applyQuaternion(q.clone().invert());
   const lensL = cam.f >= 35 ? 58 : 44, bodyL = big ? 52 : 40;
   const vc = !withBody ? null : visionCamera.create({
@@ -67,7 +75,7 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     view: { fov: vfov, aspect: dv.fovW / dv.fovH, near: 5, far: 3000, up: upLocal.toArray() },
   });
   if (vc) { vc.root.position.copy(realPos); vc.root.quaternion.copy(q); g.add(vc.root); const code = PART[`cam${cam.sensor}`]; if (code) tagPart(vc, code); }
-  if (withBody) addMount(mounts, `mount-${name}`, realPos, realFwd, lensL + bodyL, mount);
+  if (withBody && mount.style !== 'none') addMount(mounts, `mount-${name}`, realPos, realFwd, lensL + bodyL, mount);   // style 'none'：支架另外畫（本體擴充用 CAD 的 fixtures-data.js）
   // 相機視窗用的虛擬相機：反射鏡相機改用鏡中的虛像相機，近裁切面放在鏡面之後（只看到鏡子映出的內壁）
   let viewCam = vc?.camera ?? null, probeBar = null;
   if (cam.mirror) {
@@ -93,7 +101,7 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   // 光源本體與照射範圍
   const L = cam.light, target = W(cam.target), lights = [];
   const lpts = lightPoints(cam, dv).map(W);
-  const RL = L.kind === 'ring' ? L : L.aux;
+  const RL = L.kind === 'ring' ? L : L.aux?.kind === 'ring' ? L.aux : null;
   if (RL?.kind === 'ring') {
     const ring = new THREE.Group(); ring.name = `ps-ring-${cam.id}`; g.add(ring);
     const c0 = W([RL.center[0], RL.center[1], RL.at]); ring.position.copy(c0);
@@ -111,11 +119,18 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     L.bars.forEach(([a, b], k) => {
       const p = W(a.map((v, i) => (v + b[i]) / 2));
       const bar = barLight.create({ length: 56, w: 30, h: 26, lensW: 24, lensT: 4 });
-      bar.root.name = `bar-${cam.id}-${k}`; bar.root.position.copy(p);
-      bar.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aim.clone().sub(p).normalize());
+      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, aim, W(b).sub(W(a)), 56);
       g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
       beam(vg, p, aim, 14, 24, 0xfff3c4, .06);
     });
+    if (L.aux?.kind === 'radialBar') {
+      // 徑向條形光（橫越刀紋的第二道影像）：燈長沿切向（a→b），發光面朝扇區中心
+      const A = L.aux, p = W(A.a.map((v, i) => (v + A.b[i]) / 2));
+      const bar = barLight.create({ length: A.length, w: 30, h: 26, lensW: 24, lensT: 4 });
+      bar.root.name = `bar-${cam.id}-${L.bars.length}`; aimBar(bar.root, p, aim, W(A.b).sub(W(A.a)), A.length);
+      g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
+      beam(vg, p, aim, 14, 30, 0xfff3c4, .06);
+    }
   } else if (L.kind === 'coaxial') {
     const box = new THREE.Group(); box.name = `coaxial-${cam.id}`; g.add(box);
     const c0 = realPos.clone().addScaledVector(realFwd, 95); box.position.copy(c0); box.quaternion.copy(q);
@@ -129,10 +144,13 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     // 條形光：每支一盞 core 條形光，發光面朝目標（psSide 是目標左右兩支，另有鏡頭環形光；rig 是固定在相機支架上的條形光，取每支的中點）
     const n0 = L.ring ? 8 : 0;
     const pts = L.kind === 'bar' ? [lpts[2]] : L.kind === 'rig' ? L.bars.map((b, i) => lpts[n0 + i * 3 + 1]) : [lpts[1], lpts[4]];
+    // 每支燈長邊的方向（lightPoints 沿燈長取點）
+    const along = L.kind === 'bar' ? [lpts[3].clone().sub(lpts[1])] : L.kind === 'rig' ? L.bars.map((b, i) => lpts[n0 + i * 3 + 2].clone().sub(lpts[n0 + i * 3]))
+      : [lpts[2].clone().sub(lpts[0]), lpts[5].clone().sub(lpts[3])];
     pts.forEach((p, k) => {
-      const bar = barLight.create({ length: L.kind === 'bar' ? L.length : L.kind === 'rig' ? L.bars[k].length : 70, w: 30, h: 26, lensW: 24, lensT: 4 });
-      bar.root.name = `bar-${cam.id}-${k}`; bar.root.position.copy(p);
-      bar.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), target.clone().sub(p).normalize());
+      const ln = L.kind === 'bar' ? L.length : L.kind === 'rig' ? L.bars[k].length : 70;
+      const bar = barLight.create({ length: ln, w: 30, h: 26, lensW: 24, lensT: 4 });
+      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, target, along[k], ln);
       g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
       beam(vg, p, target, 14, L.kind === 'bar' ? 22 : 26, 0xfff3c4, .06);
     });
@@ -141,6 +159,12 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   }
   if (probeBar) lights.push(probeBar);
   return { cam, dv, vc, viewCam, pos: realPos, fwd: realFwd, right, up, target, lights, viz: vg };
+}
+
+// 條形光定位：發光面（本地 −Y）朝 aim，長邊（core 條形光預設沿本地 Z）沿 along（去掉沿發光方向的分量）；長度寫進 userData 給 CAD 匯出
+function aimBar(root, p, aim, along, length) {
+  const y = p.clone().sub(aim).normalize(), z = along.clone().addScaledVector(y, -along.dot(y)).normalize(), x = y.clone().cross(z);
+  root.position.copy(p); root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); root.userData.length = length;
 }
 
 // 反射鏡探頭（固定不動）：45° 表面鍍膜反射鏡＋鏡背支架＋支柱。全部在工件座標下定義再換到世界（W、D）。

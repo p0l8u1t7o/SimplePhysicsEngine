@@ -3,7 +3,7 @@
 //   2. 取像覆蓋：新增 4 台相機、7 個拍攝姿態（工件座標的拍攝設定）用 STEP 射線重算，12 面覆蓋、照明都 ≥ 99%
 //   3. 對照組：拿掉 P3-2（手臂傾 50° 斜看杯內壁）時杯內壁（面 8、9）一定要掉覆蓋，抓不到代表檢查失效
 //   4. 兩種模式（本體、端蓋）的面板檢核（IK、限位、節拍）全部通過；每顆工件最後都在 Pass 或 NG 皮帶上、NG 只有示範的那一顆
-//   5. 新增清單：相機 4 台（24.5 MP 2、12.3 MP 2），每台都有拍攝姿態；不挖台面（HOLES 空）
+//   5. 新增清單：相機 4 台（2026-12-02 降費：全部 12.3 MP USB3），每台都有拍攝姿態；不挖台面（HOLES 空）
 //   7. 亮度：每個姿態、每個面都有亮度設定，且都在頻閃過驅動上限內
 //   6. 客戶名稱整字檢查：本站進版控的檔案不得出現單獨的那個英文縮寫（名單只放長字串，見根目錄規則）
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/verify.mjs
@@ -49,7 +49,7 @@ for (const mode of ['body', 'cover']) {
 
 // 5. 新增清單
 const n24 = NEW_CAMERAS.filter(c => c.sensor === '24MP').length, n12 = NEW_CAMERAS.filter(c => c.sensor === '12MP').length;
-if (NEW_CAMERAS.length !== 4 || n24 !== 2 || n12 !== 2) failures.push(`新增相機數量不符：共 ${NEW_CAMERAS.length}（24.5MP ${n24}、12.3MP ${n12}）`);
+if (NEW_CAMERAS.length !== 4 || n24 !== 0 || n12 !== 4) failures.push(`新增相機數量不符：共 ${NEW_CAMERAS.length}（24.5MP ${n24}、12.3MP ${n12}）`);
 for (const c of NEW_CAMERAS) if (!c.segs.length) failures.push(`${c.id} 沒有拍攝姿態`);
 // 幀率：等速段每圈張數（12 停 × 每停張數）÷ 等速時間 ≤ 相機滿解析度幀率
 for (const sg of SEGMENTS) { const t = segmentTiming(sg); if (t.spin) { const need = sg.frames * t.perPos / t.run; if (need > t.fps + 1e-6) failures.push(`${sg.id} 需要 ${need.toFixed(1)} fps，超過相機 ${t.fps} fps`); } }

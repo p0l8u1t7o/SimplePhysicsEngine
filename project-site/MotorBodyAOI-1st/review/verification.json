@@ -4,7 +4,7 @@
     {
       "seg": "P3-1",
       "face": 7,
-      "bright": 263
+      "bright": 260
     },
     {
       "seg": "P3-1",
@@ -14,7 +14,7 @@
     {
       "seg": "P3-1",
       "face": 12,
-      "bright": 107
+      "bright": 106
     },
     {
       "seg": "P3-2",
@@ -64,8 +64,8 @@
   ],
   "modes": {
     "body": {
-      "ct": 13.32,
-      "total": 86.14,
+      "ct": 13.92,
+      "total": 88.26,
       "ends": [
         "pass",
         "pass",

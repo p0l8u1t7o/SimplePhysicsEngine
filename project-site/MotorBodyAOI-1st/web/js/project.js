@@ -540,7 +540,7 @@ export function createProject({ scene, mode = 'body' }) {
         move(rn, tcp2, new THREE.Vector3(v[0], CEIL, v[1]), downQuat(y0), .35, { action: i ? 'Robot-2 經右側到站 4' : 'Robot-2 收回基座前方', sub: `第 ${k + 1} 顆`, ...o });
     }
     if (kind === 'body') shootStation(rn, tcp2, SEG2, k, o); else shootCover(rn, COVER_MODULE.M2, k, o);
-    // 本體：先收回基座前方高處再去皮帶（2026-12-02：B4-1 移到右後方後，直接過去會掃到它的分區環形光）
+    // 本體：先收回基座前方高處再去皮帶（2026-12-02：B4-1 移到右後方後，直接過去會掃到它的光源架）
     // 端蓋：先保持側向姿態往手臂側與前方各退 60 mm 離開 M2，再轉成朝下往皮帶（2026-12-02：在模組旁翻腕，夾指會掃到 M2 的環形光；
     //   往上退在手臂可達範圍外）
     if (kind !== 'body') { const c0 = tcpNow(rn, tcp2); vline(rn, tcp2, c0.pos, c0.pos.clone().add(new THREE.Vector3(-60, 0, 60)), quatOf(c0.W), .3, { action: 'Robot-2 退離模組', sub: `第 ${k + 1} 顆`, ...o }); }

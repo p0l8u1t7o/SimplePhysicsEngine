@@ -5,18 +5,18 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 475,
+      "meshes": 509,
       "moving": 226,
       "joints": 44,
-      "samples": 862,
+      "samples": 883,
       "dt": 0.1,
-      "total": 86.13866666666681,
+      "total": 88.26260869565222,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot-R1": {
-          "minX": -1027,
+          "minX": -1028,
           "maxX": -134,
           "minY": 817,
           "maxY": 1648,
@@ -25,11 +25,11 @@
         },
         "robot-R2": {
           "minX": 104,
-          "maxX": 1034,
+          "maxX": 1046,
           "minY": 817,
           "maxY": 1671,
           "minZ": -601,
-          "maxZ": 467
+          "maxZ": 471
         }
       },
       "allowances": [
@@ -51,7 +51,7 @@
         "mode": "cover"
       },
       "ok": true,
-      "meshes": 475,
+      "meshes": 509,
       "moving": 226,
       "joints": 42,
       "samples": 562,

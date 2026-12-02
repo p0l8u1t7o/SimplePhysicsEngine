@@ -11,7 +11,7 @@ export const H_PRESENT = 1250;                // 本體拍攝時夾持帶中心�
 export const HOLES = [];   // 第二版不挖台面（verify 檢查保持空）
 
 // 元件編號：新增的相機與光源用元件庫的編號；舊機既有設備在根群組標 noBom（不在本次擴充的成本內）
-export const PART = { cam24MP: 'P-00324', cam12MP: 'P-00325', bar: 'P-00270' };   // 相機：24.5 MP、12.3 MP 全域快門（2026-12-01 第二版新元件）
+export const PART = { cam12MP: 'P-00335', bar: 'P-00270' };   // 相機：12.3 MP 全域快門 USB3（2026-12-02 降費：4 台同型，原 24.5 MP P-00324、5GigE P-00325 不用）
 export const NO_BOM = '舊機既有設備（本次擴充不採購）';
 
 // 雙入料（X1／X2 兩條線各一個載具）＋龍門 Y1／Y2、Z1／Z2（CCD1、CCD2）＋讀碼器

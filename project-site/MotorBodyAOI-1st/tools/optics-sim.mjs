@@ -226,8 +226,8 @@ const POSE = {
   'P4-3': '把工件傾 40°，從斜下方看 Ø22 軸孔內壁',
 };
 // 元件編號（同 BOM）：鏡頭依焦距、光源依支架
-const LENS_PART = { 25: 'P-00326', 16: 'P-00327' };
-const LIGHT_PARTS = { 'B3-1': '同軸光 P-00251', 'B3-2': '鏡頭環形光 P-00269＋條形光 P-00270 ×2', 'B4-1': '條形光 P-00270 ×2＋分區環形光 P-00273', 'B4-2': '鏡頭環形光 P-00269＋條形光 P-00270' };
+const LENS_PART = { 25: 'P-00336', 16: 'P-00337' };   // 1.1″ 12 MP 級（2026-12-02 降費）
+const LIGHT_PARTS = { 'B3-1': '同軸光 P-00251', 'B3-2': '鏡頭環形光 P-00269＋條形光 P-00270 ×2', 'B4-1': '條形光 P-00270 ×2（扇區切向）＋×1（徑向，第二道影像）', 'B4-2': '鏡頭環形光 P-00269＋條形光 P-00270' };
 const FACE_PAGES = [];
 
 // ---------------------------------------------------------------- 主流程
@@ -312,7 +312,7 @@ for (const cam of BODY_CAMERAS) {
   }
   // L1：core/optics（景深、運動模糊、頻寬、取像時間）
   const fastest = Math.max(...cam.faces.map(n => { const f = FACES.find(x => x.no === n); return (f.r[0] + f.r[1]) / 2; }));
-  const ev = evaluate({ camera: { pixel: S.pitch * 1000, hPx: S.px[0], vPx: S.px[1], fps: rig.fps, interface: '10GigE' }, lens: { focal: cam.f, fNumber: Math.round(rep.Ndesign * 10) / 10 },
+  const ev = evaluate({ camera: { pixel: S.pitch * 1000, hPx: S.px[0], vPx: S.px[1], fps: rig.fps, interface: 'USB3' }, lens: { focal: cam.f, fNumber: Math.round(rep.Ndesign * 10) / 10 },
     scene: { wd: dv.wd, defect: Math.min(...cam.faces.map(n => LIMIT[FACES.find(f => f.no === n).zone])), pxPerDefect: 3, cocPx: bObj / dv.mmpx, target: { heightRange: Math.max(...cam.faces.map(n => rep.perFace[n].depth)) },
       speed: tm.spin ? seg.speed * Math.PI / 180 * fastest : 0, exposureUs: STROBE_US, imagesPerCycle: (seg.frames || 0) * (seg.perPos || 1) + (seg.statics || 0), taktS: 15 } });
   result.segments.push({ seg: cam.seg, rig: cam.rig, sensor: cam.sensor, f: cam.f, wd: r2(dv.wd), fov: [r2(dv.fovW), r2(dv.fovH)], mmpx: r2(dv.mmpx * 1000) / 1000, N: rep.Ndesign, bDesign: bObj, dof: rep.dofDesign,

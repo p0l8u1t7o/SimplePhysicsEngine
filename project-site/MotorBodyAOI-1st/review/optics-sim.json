@@ -18,43 +18,43 @@
   {
    "seg": "P3-1",
    "rig": "B3-1",
-   "sensor": "24MP",
+   "sensor": "12MP",
    "f": 25,
-   "wd": 223.01,
+   "wd": 266.55,
    "fov": [
-    115.63,
+    136.53,
     100
    ],
-   "mmpx": 0.0217,
-   "N": 10.6,
+   "mmpx": 0.03333,
+   "N": 8.9,
    "bDesign": 0.12,
    "dof": 22.82,
    "l1": [
     {
      "key": "defect",
      "label": "最小缺陷佔的像素",
-     "value": 69.12,
+     "value": 45,
      "unit": "px",
      "status": "ok"
     },
     {
      "key": "dof",
      "label": "景深",
-     "value": 22.693,
+     "value": 22.774,
      "unit": "mm",
      "status": "info"
     },
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 491.028,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.1,
+     "value": 0.087,
      "unit": "s",
      "status": "ok"
     }
@@ -99,14 +99,14 @@
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 368.64,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.4,
+     "value": 0.522,
      "unit": "s",
      "status": "ok"
     }
@@ -151,14 +151,14 @@
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 368.64,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.4,
+     "value": 0.522,
      "unit": "s",
      "status": "ok"
     }
@@ -196,21 +196,21 @@
     {
      "key": "blur",
      "label": "運動模糊",
-     "value": 0.379,
+     "value": 0.281,
      "unit": "px",
      "status": "ok"
     },
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 368.64,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 1.2,
+     "value": 1.565,
      "unit": "s",
      "status": "ok"
     }
@@ -219,50 +219,50 @@
   {
    "seg": "P4-1",
    "rig": "B4-1",
-   "sensor": "24MP",
+   "sensor": "12MP",
    "f": 16,
-   "wd": 174.4,
+   "wd": 162.86,
    "fov": [
-    144.53,
-    125
+    129.71,
+    95
    ],
-   "mmpx": 0.027129999999999998,
-   "N": 4.6,
+   "mmpx": 0.031670000000000004,
+   "N": 4.9,
    "bDesign": 0.063,
-   "dof": 6.25,
+   "dof": 6.32,
    "l1": [
     {
      "key": "defect",
      "label": "最小缺陷佔的像素",
-     "value": 29.491,
+     "value": 25.263,
      "unit": "px",
      "status": "ok"
     },
     {
      "key": "dof",
      "label": "景深",
-     "value": 6.318,
+     "value": 6.284,
      "unit": "mm",
      "status": "info"
     },
     {
      "key": "blur",
      "label": "運動模糊",
-     "value": 0.292,
+     "value": 0.25,
      "unit": "px",
      "status": "ok"
     },
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 491.028,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.85,
+     "value": 0.739,
      "unit": "s",
      "status": "ok"
     }
@@ -307,14 +307,14 @@
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 368.64,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.4,
+     "value": 0.522,
      "unit": "s",
      "status": "ok"
     }
@@ -359,14 +359,14 @@
     {
      "key": "bandwidth",
      "label": "滿幀率需要的頻寬",
-     "value": 368.64,
+     "value": 282.624,
      "unit": "MB/s",
      "status": "ok"
     },
     {
      "key": "acquire",
      "label": "每個節拍的取像時間",
-     "value": 0.4,
+     "value": 0.522,
      "unit": "s",
      "status": "ok"
     }
@@ -385,29 +385,29 @@
     "砂孔": {
      "dGL": 86,
      "bgGL": 203,
-     "cnr": 33.54,
-     "px": 29.82,
+     "cnr": 33.57,
+     "px": 25.56,
      "polarity": "暗",
-     "blurPx": 2.35,
+     "blurPx": 2.01,
      "verdict": "ok"
     },
     "刮傷": {
-     "dGL": 34,
+     "dGL": 33,
      "bgGL": 203,
-     "cnr": 13.28,
-     "px": 5.59,
+     "cnr": 12.95,
+     "px": 4.79,
      "polarity": "暗",
-     "blurPx": 2.35,
+     "blurPx": 2.01,
      "verdict": "ok"
     }
    },
-   "motionBlurPx": 0.09,
+   "motionBlurPx": 0.08,
    "mmpx": [
-    0.0269,
-    0.0269
+    0.0314,
+    0.0315
    ],
    "depth": 0,
-   "dof": 6.25,
+   "dof": 6.32,
    "glare": "暗場",
    "groove": "刀紋亮帶",
    "coverage": 100,
@@ -427,7 +427,7 @@
     "砂孔": {
      "dGL": 94,
      "bgGL": 197,
-     "cnr": 21.62,
+     "cnr": 21.55,
      "px": 74.73,
      "polarity": "暗",
      "blurPx": 3.69,
@@ -436,7 +436,7 @@
     "刮傷": {
      "dGL": 35,
      "bgGL": 197,
-     "cnr": 8.35,
+     "cnr": 8.37,
      "px": 7.47,
      "polarity": "暗",
      "blurPx": 3.69,
@@ -507,29 +507,29 @@
     "砂孔": {
      "dGL": 26,
      "bgGL": 55,
-     "cnr": 7.57,
-     "px": 29.19,
+     "cnr": 7.8,
+     "px": 24.99,
      "polarity": "暗",
-     "blurPx": 2.3,
+     "blurPx": 1.97,
      "verdict": "ok"
     },
     "刮傷": {
      "dGL": 14,
      "bgGL": 55,
-     "cnr": 4,
-     "px": 5.47,
+     "cnr": 4.07,
+     "px": 4.69,
      "polarity": "暗",
-     "blurPx": 2.3,
+     "blurPx": 1.97,
      "verdict": "warn"
     }
    },
-   "motionBlurPx": 0.29,
+   "motionBlurPx": 0.25,
    "mmpx": [
-    0.0282,
-    0.0289
+    0.0331,
+    0.034
    ],
    "depth": 0,
-   "dof": 6.25,
+   "dof": 6.32,
    "glare": "局部反光",
    "groove": "刀紋亮帶",
    "coverage": 100,
@@ -566,7 +566,7 @@
      "verdict": "warn"
     }
    },
-   "motionBlurPx": 0.34,
+   "motionBlurPx": 0.25,
    "mmpx": [
     0.028,
     0.0637
@@ -606,7 +606,7 @@
      "verdict": "warn"
     }
    },
-   "motionBlurPx": 0.37,
+   "motionBlurPx": 0.28,
    "mmpx": [
     0.0269,
     0.0403
@@ -628,28 +628,28 @@
    "limit": 1.5,
    "defects": {
     "砂孔": {
-     "dGL": 75,
-     "bgGL": 134,
-     "cnr": 8.29,
-     "px": 71.2,
+     "dGL": 76,
+     "bgGL": 132,
+     "cnr": 7.98,
+     "px": 46.12,
      "polarity": "暗",
-     "blurPx": 5.7,
+     "blurPx": 3.69,
      "verdict": "ok"
     },
     "刮傷": {
      "dGL": 28,
-     "bgGL": 134,
-     "cnr": 3.28,
-     "px": 7.12,
+     "bgGL": 132,
+     "cnr": 3.07,
+     "px": 4.61,
      "polarity": "暗",
-     "blurPx": 5.7,
+     "blurPx": 3.69,
      "verdict": "ok"
     }
    },
    "motionBlurPx": 0,
    "mmpx": [
-    0.0215,
-    0.0215
+    0.033,
+    0.033
    ],
    "depth": 0,
    "dof": 22.82,
@@ -670,7 +670,7 @@
     "砂孔": {
      "dGL": 58,
      "bgGL": 156,
-     "cnr": 14.95,
+     "cnr": 14.88,
      "px": 73.67,
      "polarity": "暗",
      "blurPx": 9.58,
@@ -679,7 +679,7 @@
     "刮傷": {
      "dGL": 13,
      "bgGL": 156,
-     "cnr": 3.47,
+     "cnr": 3.45,
      "px": 7.37,
      "polarity": "暗",
      "blurPx": 9.58,
@@ -710,7 +710,7 @@
     "砂孔": {
      "dGL": 58,
      "bgGL": 164,
-     "cnr": 15.61,
+     "cnr": 15.78,
      "px": 77.95,
      "polarity": "暗",
      "blurPx": 10.13,
@@ -719,7 +719,7 @@
     "刮傷": {
      "dGL": 13,
      "bgGL": 164,
-     "cnr": 3.37,
+     "cnr": 3.39,
      "px": 7.79,
      "polarity": "暗",
      "blurPx": 10.13,
@@ -748,28 +748,28 @@
    "limit": 1.5,
    "defects": {
     "砂孔": {
-     "dGL": 99,
-     "bgGL": 182,
-     "cnr": 16.16,
-     "px": 69.59,
+     "dGL": 105,
+     "bgGL": 181,
+     "cnr": 16.25,
+     "px": 45.25,
      "polarity": "暗",
-     "blurPx": 5.57,
+     "blurPx": 3.62,
      "verdict": "ok"
     },
     "刮傷": {
-     "dGL": 35,
-     "bgGL": 182,
-     "cnr": 6.15,
-     "px": 6.96,
+     "dGL": 39,
+     "bgGL": 181,
+     "cnr": 6.53,
+     "px": 4.53,
      "polarity": "暗",
-     "blurPx": 5.57,
+     "blurPx": 3.62,
      "verdict": "ok"
     }
    },
    "motionBlurPx": 0,
    "mmpx": [
-    0.0216,
-    0.0216
+    0.0332,
+    0.0332
    ],
    "depth": 0,
    "dof": 22.82,
@@ -828,28 +828,28 @@
    "limit": 1.5,
    "defects": {
     "砂孔": {
-     "dGL": 108,
+     "dGL": 114,
      "bgGL": 158,
-     "cnr": 11.06,
-     "px": 67.02,
+     "cnr": 13.21,
+     "px": 43.85,
      "polarity": "暗",
-     "blurPx": 5.36,
+     "blurPx": 3.51,
      "verdict": "ok"
     },
     "刮傷": {
-     "dGL": 42,
+     "dGL": 45,
      "bgGL": 158,
-     "cnr": 4.15,
-     "px": 6.7,
+     "cnr": 5.16,
+     "px": 4.38,
      "polarity": "暗",
-     "blurPx": 5.36,
+     "blurPx": 3.51,
      "verdict": "ok"
     }
    },
    "motionBlurPx": 0,
    "mmpx": [
-    0.0224,
-    0.0224
+    0.0342,
+    0.0342
    ],
    "depth": 0,
    "dof": 22.82,

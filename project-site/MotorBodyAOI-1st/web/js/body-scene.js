@@ -2,11 +2,11 @@
 // 相機固定在台面上的支撐架、鏡頭朝上；每個拍攝姿態的工件位姿＝「該姿態在工件座標的相機」對齊到「世界的實體相機」（shotPose）。
 // 新增的相機與光源用元件編號（tagPart）；新相機型號還沒進元件庫時標示待選型（成本表的新元件）。
 import * as THREE from 'three';
-import { block } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
 import { BODY_CAMERAS, SEGMENTS, RIGS, camBasis } from './body-optics.js';
 import { derive } from './optics-plan.js';
-import { partPoint, partDir, TABLE } from './layout.js';
+import { partPoint, partDir } from './layout.js';
+import { FIXTURES } from './fixtures-data.js';
 import { buildCameraUnit, markFx } from './optics-scene.js';
 
 // 相機顏色（視錐、取像足跡、面板）
@@ -36,10 +36,14 @@ export function rigLean(R) {
 }
 export const segPose = shotPose;
 
-// 立柱：從 p 往下到台面
-function postDown(g, p, name, w = 16) {
-  if (p.y - TABLE < 20) return;
-  const m = block(g, [w, p.y - TABLE, w], [p.x, (p.y + TABLE) / 2, p.z], MAT.frame); m.name = name; return m;
+// 支架零件（CAD 產生的方塊）：鋁擠型灰、XYZ 調整件深色、加工板鋁色
+const fixMat = n => /post/.test(n) ? MAT.frame : /slide|push|slider|cap/.test(n) ? MAT.steelDark : MAT.alu;
+function buildFixtures(parent) {
+  for (const f of FIXTURES) {
+    const V = a => new THREE.Vector3(...a), m = new THREE.Mesh(new THREE.BoxGeometry(2 * f.h[0], 2 * f.h[1], 2 * f.h[2]), fixMat(f.name));
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(f.ax[0]), V(f.ax[1]), V(f.ax[2])));
+    m.position.copy(V(f.c)); m.name = f.name; parent.add(m);
+  }
 }
 
 export function buildBodyOptics(scene) {
@@ -51,33 +55,11 @@ export function buildBodyOptics(scene) {
   for (const [rig] of Object.entries(RIGS)) {
     const s = SEGMENTS.find(x => x.rig === rig), cam = BODY_CAMERAS.find(c => c.id === s.id), T = shotPose(s);
     const W = p => partPoint(T, p), D = v => partDir(T, v).normalize();
-    const u = buildCameraUnit({ scene, g, mounts, viz, cam: { ...cam, id: rig }, color: CAM_COLOR[rig], name: rig, W, D, mount: { yEnd: TABLE, gap: 30 } });
+    const u = buildCameraUnit({ scene, g, mounts, viz, cam: { ...cam, id: rig }, color: CAM_COLOR[rig], name: rig, W, D, mount: { style: 'none' } });
     u.rig = rig; u.segs = SEGMENTS.filter(x => x.rig === rig).map(x => x.id); units[rig] = u;
   }
-  // 光源支架：條形光、同軸光箱、分區環形光沒有自己的支架，補一支立柱到台面
-  g.updateMatrixWorld(true);
-  for (const o of [...g.children]) {
-    if (!/^(bar-|coaxial-|ps-ring-)/.test(o.name)) continue;
-    const p = o.getWorldPosition(new THREE.Vector3());
-    if (o.name.startsWith('ps-ring-')) {
-      // 分區環形光（半徑 115）：吊架在 ±X，立柱接在外側
-      const r = 115 + 22, a = new THREE.Vector3(p.x + r, p.y, p.z);
-      block(g, [r - 105, 14, 14], [p.x + (r + 105) / 2, p.y, p.z], MAT.frame);
-      postDown(g, a, `${o.name}-post`);
-    } else if (o.name.startsWith('coaxial-')) {
-      // 同軸光箱掛在相機立柱旁：往外 90 mm 的支架＋立柱
-      const side = new THREE.Vector3(p.x + 90, p.y, p.z);
-      block(g, [30, 14, 14], [p.x + 72, p.y, p.z], MAT.frame);
-      postDown(g, side, `${o.name}-post`);
-    } else {
-      // 條形光：往相機的反方向外移 40 mm（避開相機調整座）再往下
-      const id = o.name.match(/^bar-(B\d-\d)/)?.[1], c = units[id]?.pos ?? p;
-      const d = new THREE.Vector3(p.x - c.x, 0, p.z - c.z); if (d.length() < 1) d.set(1, 0, 0); d.setLength(40);
-      const q = p.clone().add(d).add(new THREE.Vector3(0, -20, 0));
-      block(g, [Math.abs(d.x) + 12, 10, Math.abs(d.z) + 12], [p.x + d.x / 2, q.y, p.z + d.z / 2], MAT.frame);
-      postDown(g, q, `${o.name}-post`, 12);
-    }
-  }
+  // 相機與光源的固定機構：照 CAD（docs/design/src/mb1-cad.py）輸出的零件方塊畫，和 STEP 同一份幾何（2026-12-02：XYZ 可調平台取代市售調整座）
+  buildFixtures(mounts);
   markFx(viz);
   return { group: g, mounts, viz, units };
 }
