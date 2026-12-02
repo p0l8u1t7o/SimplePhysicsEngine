@@ -17,9 +17,22 @@ export function shotPose(s, psi = s.psi ?? 0) {
   const c = BODY_CAMERAS.find(x => x.id === s.id), dv = derive(c), R = RIGS[s.rig];
   const V = a => new THREE.Vector3(...a);
   const Fw = new THREE.Matrix4().makeBasis(V(dv.right), V(dv.up), V(dv.fwd).negate()).setPosition(V(dv.pos));
-  const B = camBasis(psi);
-  const FW = new THREE.Matrix4().makeBasis(V(B.right), V(B.up), V(B.back)).setPosition(R.at[0], R.focusY - dv.wd, R.at[1]);
+  // R.rot：整組相機支架（相機＋固定在支架上的光源）繞鏡頭軸的安裝轉角（°）。只改手臂接近的方向，工件座標下的光學配置不變
+  const B = camBasis(psi + (R.rot ?? 0)), q = rigLean(R);
+  const right = V(B.right).applyQuaternion(q), up = V(B.up).applyQuaternion(q), back = V(B.back).applyQuaternion(q);
+  // 對焦點固定在 (at[0], focusY, at[1])；相機主點沿光軸往後 wd（傾斜時也一樣）
+  const cam = new THREE.Vector3(R.at[0], R.focusY, R.at[1]).addScaledVector(back, dv.wd);
+  const FW = new THREE.Matrix4().makeBasis(right, up, back).setPosition(cam);
   return FW.multiply(Fw.invert());
+}
+// R.lean：整組支架往某個水平方向傾斜（{ deg, to: [x, z] }，光軸從鉛直往 to 那一點的方向倒 deg°）。
+//   2026-12-02 合理性審查：站 4 從開口側夾、法蘭面朝下給 B4-1 看，工具朝正下方時手腕比肩高約 370 mm、前臂一定上翹，
+//   J5 在任何位置都只離限位 4°；光軸往手臂方向倒 lean°，工具軸跟著倒，J5 少 lean°。工件座標下的光學配置不變
+export function rigLean(R) {
+  const q = new THREE.Quaternion();
+  if (!R.lean?.deg) return q;
+  const d = new THREE.Vector3(R.lean.to[0] - R.at[0], 0, R.lean.to[1] - R.at[1]).normalize();
+  return q.setFromAxisAngle(new THREE.Vector3(0, 1, 0).cross(d).normalize(), R.lean.deg * Math.PI / 180);
 }
 export const segPose = shotPose;
 

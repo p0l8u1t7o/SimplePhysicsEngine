@@ -26,7 +26,7 @@
         "info": {
           "visible": 15,
           "outside": 0,
-          "overlaps": 6
+          "overlaps": 5
         }
       },
       "load": {
@@ -130,7 +130,7 @@
       "labels": {
         "ok": true,
         "info": {
-          "visible": 9,
+          "visible": 10,
           "outside": 0,
           "overlaps": 0
         }

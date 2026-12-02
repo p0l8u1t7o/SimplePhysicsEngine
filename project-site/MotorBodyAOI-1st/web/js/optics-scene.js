@@ -97,6 +97,7 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   if (RL?.kind === 'ring') {
     const ring = new THREE.Group(); ring.name = `ps-ring-${cam.id}`; g.add(ring);
     const c0 = W([RL.center[0], RL.center[1], RL.at]); ring.position.copy(c0);
+    { const ax = D([0, 0, 1]); if (ax.y < 0) ax.negate(); ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax); }   // 環面垂直工件軸（支架傾斜時跟著傾斜）
     for (let k = 0; k < RL.segments; k++) {
       const m = new THREE.Mesh(new THREE.TorusGeometry(RL.r, 9, 10, 24, Math.PI * 2 / RL.segments - .06), std(0xf4f6f8, .4, 0, { emissive: 0xffffff, emissiveIntensity: .05 }));
       m.name = `ps-segment-${k}`; m.rotation.x = Math.PI / 2; m.rotation.z = k * Math.PI * 2 / RL.segments + .03; ring.add(m); lights.push(m);

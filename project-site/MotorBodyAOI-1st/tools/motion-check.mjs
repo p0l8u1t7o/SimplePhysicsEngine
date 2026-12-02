@@ -6,6 +6,8 @@
 //   4. 空間餘裕：每個拍攝姿態（送進前 0.9 s 到退開後 0.2 s）手臂、夾爪、工件和其他物件（台面支撐架相機、光源、翻轉站、
 //      電控櫃、另一支手臂…）的最小間隙；用旋轉包圍盒算（core/verify/clearance.mjs，是保守的下限）。≥ 10 mm 通過，
 //      0～10 mm 列提醒（只是包圍盒碰到，實際網格的干涉由統一檢查的 scene 把關）。其他移動（取放、換爪、轉站）也算整體最小值。
+//   5. 2026-12-02 合理性審查：J6 全程在 ±240°（夾爪氣管走手臂外部，防纏）；拍攝姿態 |J5| 離限位（±120°）≥ 8°；
+//      拍攝姿態與其他移動的網格間隙 < 10 mm、工具／工件到自己手臂 < 10 mm 改成失敗（原本只提醒，曾有 3.8 mm、7.5 mm）。
 //   結果寫 review/motion.json。
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/motion-check.mjs
 import '@core/verify/dom-stub.mjs';
@@ -23,7 +25,7 @@ import { meshGap } from '../web/js/mesh-gap.js';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url));
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
-const GAP_OK = 10, SPEED_WARN = .8, J5_MIN = 5, REACH_MAX = .98;
+const GAP_OK = 10, GAP_PLACE = 5, PLACE_RE = /放件|取件|夾爪張開|夾爪閉合|夾緊/, SPEED_WARN = .8, J5_MIN = 5, REACH_MAX = .98, J6_HOSE = 240, J5_MARGIN = 8;
 const scene = new THREE.Scene(), p = createProject({ scene, mode: 'body' }), tl = p.timeline;
 const failures = [], warnings = [], out = { ok: false, speed: {}, wrist: {}, poses: [], other: {}, failures, warnings };
 const r1 = v => Math.round(v * 10) / 10;
@@ -42,6 +44,7 @@ for (const rn of ['R1', 'R2']) {
     }
     const lim = VS068_DYNAMICS.rating.speed[n] * R2D, ratio = vmax / lim;
     const step = tl.tracks[rn].steps[tl.tracks[rn].find(tv)];
+    if (n === 'j6') { let m = 0; for (let i = 0; i <= N; i++) m = Math.max(m, Math.abs(q[j][i])); out.j6max = { ...(out.j6max || {}), [rn]: Math.round(m) }; if (m > J6_HOSE + .5) failures.push(`${rn} J6 到 ${Math.round(m)}°（管線範圍 ±${J6_HOSE}°）`); }
     rows[n] = { peak: Math.round(vmax), limit: Math.round(lim), ratio: +ratio.toFixed(2), accel: Math.round(amax), at: r1(tv), action: step?.action || '' };
     if (ratio > 1) failures.push(`${rn} ${n.toUpperCase()} 峰值 ${Math.round(vmax)}°/s 超過型錄 ${Math.round(lim)}°/s（t=${r1(tv)} s ${step?.action || ''}）`);
     else if (ratio > SPEED_WARN) warnings.push(`${rn} ${n.toUpperCase()} 峰值 ${Math.round(vmax)}°/s 是型錄的 ${Math.round(ratio * 100)}%（t=${r1(tv)} s ${step?.action || ''}）`);
@@ -133,20 +136,26 @@ for (const w of windows) {
   for (let t = w.on; t <= w.off + 1e-9; t += .1) { p.apply(t); reach = Math.max(reach, reachOf(w.rn)); }
   const row = { seg: w.seg, robot: w.rn, gap: r1(best.gap), with: label(best.b), part: best.a, at: r1(best.t), self: r1(self), reach: +reach.toFixed(3) };
   out.poses.push(row);
-  if (best.gap < 0) warnings.push(`${w.seg} 包圍盒重疊 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s；網格干涉看 scene 檢查）`);
-  else if (best.gap < GAP_OK) warnings.push(`${w.seg} 最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}）`);
-  if (self < GAP_OK) warnings.push();
-  if (self < GAP_OK) warnings.push(`${w.seg} 工具／工件與自己手臂的最小間隙 ${r1(self)} mm`);
+  if (best.gap < 0) failures.push(`${w.seg} 包圍盒重疊 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s；網格干涉看 scene 檢查）`);
+  else if (best.gap < GAP_OK) failures.push(`${w.seg} 最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，< ${GAP_OK} mm）`);
+  if (self < GAP_OK) failures.push(`${w.seg} 工具／工件與自己手臂的最小間隙 ${r1(self)} mm（< ${GAP_OK} mm）`);
+  { let j5 = 0; for (let t = w.on; t <= w.off + 1e-9; t += .05) j5 = Math.max(j5, Math.abs(tl.tracks[w.rn].sample(t).j5)); row.j5Margin = r1(120 - j5); if (120 - j5 < J5_MARGIN) failures.push(`${w.seg} 拍攝時 |J5| ${r1(j5)}°，離限位 ${r1(120 - j5)}°（< ${J5_MARGIN}°）`); }
   if (reach > REACH_MAX) failures.push(`${w.seg} 可達 ${Math.round(reach * 100)}%（> ${REACH_MAX * 100}%）`);
 }
 // 其他移動（第 2 顆的整個週期，排除拍攝窗）
 for (const rn of ['R1', 'R2']) {
   let best = { gap: Infinity };
   const ws = windows.filter(w => w.rn === rn), from = ws[0]?.to ?? 0, to = Math.min(p.total, (ws.find(w => w.from > from + 5)?.from ?? p.total));
-  for (let t = from; t <= to; t += .05) { if (ws.some(w => t >= w.from && t <= w.to)) continue; const c = clearance(rn, t); if (c.gap < best.gap) best = { ...c, t }; }
-  out.other[rn] = { gap: r1(best.gap), part: best.a, with: best.b, at: r1(best.t), range: [r1(from), r1(to)] };
-  const act = tl.activity(best.t).map(s => s.action).filter(Boolean).join('、');
-  if (best.gap < GAP_OK) warnings.push(`${rn} 其他移動最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s ${act}）`);
+  // 取放件（低速下降、夾爪開合）時夾爪本來就要靠近治具，門檻用 GAP_PLACE；其餘移動用 GAP_OK
+  let place = { gap: Infinity };
+  for (let t = from; t <= to; t += .05) {
+    if (ws.some(w => t >= w.from && t <= w.to)) continue;
+    const c = clearance(rn, t), act = tl.activity(t).map(s => s.action).filter(Boolean).join('、');
+    if (PLACE_RE.test(act)) { if (c.gap < place.gap) place = { ...c, t, act }; } else if (c.gap < best.gap) best = { ...c, t, act };
+  }
+  out.other[rn] = { gap: r1(best.gap), part: best.a, with: best.b, at: r1(best.t), range: [r1(from), r1(to)], place: { gap: r1(place.gap), part: place.a, with: place.b, at: r1(place.t) } };
+  if (best.gap < GAP_OK) failures.push(`${rn} 其他移動最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s ${best.act}）`);
+  if (place.gap < GAP_PLACE) failures.push(`${rn} 取放件最小間隙 ${r1(place.gap)} mm（${place.a} ↔ ${place.b}，t=${r1(place.t)} s ${place.act}，< ${GAP_PLACE} mm）`);
 }
 
 out.ok = !failures.length;

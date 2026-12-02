@@ -9,19 +9,24 @@
 import { dirAzTilt, derive } from './optics-plan.js';
 
 // 實體相機（4 台，型號示意）：at＝主點的水平位置 [x, z]（世界 mm）、focusY＝對焦點高度；鏡頭一律朝上（世界 +Y）
+//   rot：整組支架（相機＋固定在支架上的光源）繞鏡頭軸的安裝轉角（°），只改手臂接近的方向，工件座標下的光學配置不變
+//   2026-12-02 合理性審查：原位置離手臂基座太近（B3-1 水平 311 mm），P3-1 的 J5 只離限位 4°、P4-2 只離 2.6°，且要靠 3 mm 間隙才排得下；
+//     改成搜尋支架位置／轉角／對焦高（J5 離限位 ≥ 8°、間隙 ≥ 10 mm、J6 在 ±240°），站 3 移到基座左後方 330～400 mm；
+//     站 4 的 B4-1 放在 Robot-2 正後方 275 mm 並往 Robot-2 傾 20°（lean，見 body-scene.js 的 rigLean），B4-2 移到右後方（換爪區左側）；
+//     B4-1 不能放在 Robot-2 右側：端蓋模式 Robot-2 送既有 M2 模組（x 990）時前臂會掃過，且右後方 x 620 以後是換爪區
 //   fps：滿解析度幀率（5GigE 級）；light：固定在相機支架上的光源（工件換姿態時不動）
 export const RIGS = {
-  'B3-1': { st: 3, sensor: '24MP', f: 25, fovH: 100, lens: '25 mm 定焦（1.2″）＋同軸光', fps: 20, at: [-700, -370], focusY: 1300,
+  'B3-1': { st: 3, sensor: '24MP', f: 25, fovH: 100, lens: '25 mm 定焦（1.2″）＋同軸光', fps: 20, at: [-670, -479], focusY: 1240,
     name: '站 3 軸向（杯底）', light: { type: '同軸光（出光口 Ø50）', kind: 'coaxial', aperture: 25, note: '面 10、12 均勻亮場；面 7 在視野外緣、落在暗場' } },
-  'B3-2': { st: 3, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋左右條形光', fps: 30, at: [-440, -440], focusY: 1230,
+  'B3-2': { st: 3, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋左右條形光', fps: 30, at: [-423, -475], focusY: 1230, rot: 0,
     name: '站 3 斜視（杯內壁、Ø28 孔壁、凸緣外側）',
     light: { type: '鏡頭環形光＋左右條形光（光度立體 3 方向）', kind: 'rig', ring: 40, bars: [{ f: 85, r: -110, u: 0, axis: 'up', length: 70 }, { f: 85, r: 110, u: 0, axis: 'up', length: 70 }],
       note: '光源都固定在相機支架上；杯內壁高反光，環形光照在內凹壁上可能形成亮帶，打樣時用條形光暗場比對' } },
-  'B4-1': { st: 4, sensor: '24MP', f: 16, fovH: 125, lens: '16 mm 定焦（1.2″）', fps: 20, at: [420, -430], focusY: 1215,
+  'B4-1': { st: 4, sensor: '24MP', f: 16, fovH: 125, lens: '16 mm 定焦（1.2″）', fps: 20, at: [450, -425], focusY: 1215, rot: 0, lean: { deg: 20, to: [450, -150] },
     name: '站 4 軸向（法蘭面＋凸轂端面）',
     light: { type: '扇區切向條形光 ×2（沿刀紋，主影像）＋分區環形光 4 區（橫越刀紋）', kind: 'sectorBars', bars: [[[12, 62, -165], [64, 62, -165]], [[12, -62, -165], [64, -62, -165]]],
       aux: { kind: 'ring', r: 115, at: -165, center: [0, 0], segments: 4 }, note: '條形光與環形光在法蘭面下方 100 mm（相機與工件之間）' } },
-  'B4-2': { st: 4, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋上方條形光', fps: 30, at: [600, -330], focusY: 1190,
+  'B4-2': { st: 4, sensor: '12MP', f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋上方條形光', fps: 30, at: [665, -450], focusY: 1190, rot: 0,
     name: '站 4 斜視（止口、Ø22 軸孔）',
     light: { type: '鏡頭環形光＋條形光（相機後側 90 mm）', kind: 'rig', ring: 40, bars: [{ f: 85, r: 0, u: -90, axis: 'right', length: 80 }], note: '止口用條形光（避開刀紋散射），軸孔用鏡頭環形光' } },
 };

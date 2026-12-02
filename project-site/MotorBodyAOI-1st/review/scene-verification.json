@@ -6,30 +6,30 @@
       "params": {},
       "ok": true,
       "meshes": 475,
-      "moving": 223,
-      "joints": 43,
-      "samples": 859,
+      "moving": 226,
+      "joints": 44,
+      "samples": 862,
       "dt": 0.1,
-      "total": 85.86133333333349,
+      "total": 86.13866666666681,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot-R1": {
           "minX": -1027,
-          "maxX": -132,
+          "maxX": -134,
           "minY": 817,
-          "maxY": 1692,
+          "maxY": 1648,
           "minZ": -601,
           "maxZ": 470
         },
         "robot-R2": {
           "minX": 104,
-          "maxX": 1040,
+          "maxX": 1034,
           "minY": 817,
-          "maxY": 1681,
+          "maxY": 1671,
           "minZ": -601,
-          "maxZ": 471
+          "maxZ": 467
         }
       },
       "allowances": [
@@ -52,30 +52,30 @@
       },
       "ok": true,
       "meshes": 475,
-      "moving": 223,
-      "joints": 41,
-      "samples": 535,
+      "moving": 226,
+      "joints": 42,
+      "samples": 562,
       "dt": 0.1,
-      "total": 53.47899999999999,
+      "total": 56.13899999999996,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot-R1": {
-          "minX": -1025,
-          "maxX": -133,
+          "minX": -1026,
+          "maxX": -134,
           "minY": 817,
-          "maxY": 1610,
+          "maxY": 1601,
           "minZ": -601,
-          "maxZ": 477
+          "maxZ": 479
         },
         "robot-R2": {
           "minX": 104,
-          "maxX": 1046,
+          "maxX": 1025,
           "minY": 817,
           "maxY": 1592,
           "minZ": -601,
-          "maxZ": 427
+          "maxZ": 430
         }
       },
       "allowances": [
