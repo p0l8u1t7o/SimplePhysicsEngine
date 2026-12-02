@@ -34,7 +34,7 @@
 - 現象：`core/verify/bom.mjs` 的 `sceneInventory` 遇到祖先有 `coreModel` 就跳過；SCARA 工具上的氣動滑台（雙頭切換）與鎖附 X 軸滑座上的壓持滑台都沒算到，成本表列 P-00210 時 strict 站會報「場景裡沒有」
 - 暫代：成本表不單列 P-00210，併進自製件（取放頭、鎖附模組本體）的規格說明
 - 期望介面：站掛到別的模型可動子群組（`coreModelPart`）或站自己群組底下的模型照常盤點；或 `userData.bomCount = true` 強制列入
-- 影響：手臂工具上裝共用模型的站（shutter assembly 的滑台、MotorBodyAOI 的推料軸）
+- 影響：手臂工具上裝共用模型的站（shutter assembly 的滑台、MotorBodyAOI-2nd 的推料軸）
 
 ### Tray 盤、吹送式螺絲供料機、FFU 的共用模型
 - 提出：DRAM-Inspection（2026-11-26）
@@ -43,7 +43,7 @@
 - 影響：電子組裝、潔淨室類的站
 
 ### variants 的 bom 檢查：方案比較型情境各自的成本表（或略過）
-- 提出：MotorBodyAOI（2026-11-22）
+- 提出：MotorBodyAOI-2nd（2026-11-22）
 - 暫代：手臂持件方案沒有放進 `project.json` 的 `variants`（core 的 bom 檢查會拿站的同一份成本表比對，strict 站必定不通過）；改由站內 `tools/verify-arm.mjs` 直接呼叫 `verifyScene`、`verifyDeterminism`，並把方案寫成 `createProject({ plan: 'arm' })`、網頁 `?plan=arm`
 - 期望介面：`project.json` 的 `variants[].bom` 可給 `false`（不比，寫原因）或另一份成本表的站內路徑；`scene-dump`、`shots` 也能指定 variant 的網址參數
 - 影響：有多方案評估的站（TeflonWelding 的 A2／B／C、ParkingEMS 的三種場型、StatorHeightMeasurement 的四種量測方案）
@@ -158,14 +158,14 @@
 
 ### 本體 AOI 光學檔共用（工件幾何、取像設定、覆蓋與反光計算）
 - 提出：MotorBodyAOI-1st（2026-12-01）
-- 暫代：`project-site/MotorBodyAOI-1st/web/js/` 的 `body.js`、`optics-plan.js`、`coverage.js`、`raycast.js`、`specular.js`、`codec.js`、`body-mesh.js` 從 `project-site/MotorBodyAOI/web/js/` 複製（兩站改一處要同步）
+- 暫代：`project-site/MotorBodyAOI-1st/web/js/` 的 `body.js`、`optics-plan.js`、`coverage.js`、`raycast.js`、`specular.js`、`codec.js`、`body-mesh.js` 從 `project-site/MotorBodyAOI-2nd/web/js/` 複製（兩站改一處要同步）
 - 期望介面：通用部分（`raycast`、`coverage` 的面覆蓋與照明計算、`codec` 的網格解碼）搬進 `@core/optics/`；工件專屬的 `body`、`optics-plan` 留在站內，或放一份站間共用的工件資料夾
-- 影響：MotorBodyAOI、MotorBodyAOI-1st；其他用 STEP 射線算覆蓋率的 AOI 站
-- 2026-12-01 補充：MotorBodyAOI-1st 第二版的 `optics-plan.js` 已和 MotorBodyAOI 分岔（加了 24MP／12MP 感光元件與固定在支架上的 `rig` 光源），搬進 core 時以這版為準再合併
+- 影響：MotorBodyAOI-2nd、MotorBodyAOI-1st；其他用 STEP 射線算覆蓋率的 AOI 站
+- 2026-12-01 補充：MotorBodyAOI-1st 第二版的 `optics-plan.js` 已和 MotorBodyAOI-2nd 分岔（加了 24MP／12MP 感光元件與固定在支架上的 `rig` 光源），搬進 core 時以這版為準再合併
 
 ### 手臂取像站的動作規劃、計時與光學模擬
 - 提出：MotorBodyAOI-1st（2026-12-01，動作與光學檢查）
 - 暫代：`web/js/project.js` 的 `planStation`（整站拍攝姿態 DP：psi、手臂與手腕分支、J6 等價角；端點＋路徑碰撞、|J5| 餘裕）、移動計時（型錄關節速度 70%＋加速度上限，S 曲線峰值 1.875 Δ/T、5.774 Δ/T²）、`chain`（直線移動的 IK 子點共用一條整段 S 曲線）、`trapEase`（飛拍梯形加減速）；`web/js/mesh-gap.js`（網格最小間隙）；`tools/motion-check.mjs`（關節速度、J5、可達、拍攝時與其他移動的間隙）；`tools/optics-sim.mjs`（STEP 網格射線渲染＋瑕疵灰階差與 CNR 判定）
 - 期望介面：`@core/robot` 加 `moveTime(arm, from, to, { speedUse, accTime })` 與 `lineChain(arm, pts, opts)`，時間軸直接用；`@core/verify` 加 `meshGap(a, b)`；`@core/optics` 加瑕疵可辨識度模擬（輸入網格、相機、光源、瑕疵尺寸，輸出 ΔGL／CNR／像素數）
-- 影響：所有手臂持件或手臂取像的站（MotorBodyAOI、MotorBodyAOI-1st、PlumbingFixtureInspection、WorkpieceMeasurement）；只限速度不限加速度時 dynamics 會抓到扭矩尖峰（本站 244%）
+- 影響：所有手臂持件或手臂取像的站（MotorBodyAOI-2nd、MotorBodyAOI-1st、PlumbingFixtureInspection、WorkpieceMeasurement）；只限速度不限加速度時 dynamics 會抓到扭矩尖峰（本站 244%）
 

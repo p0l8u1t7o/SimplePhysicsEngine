@@ -16,7 +16,7 @@ export const QC = { robot: 30, plate: 20, plateR: 52, neck: 40 };
 export const COVER_GRIP = { tcp: 170, closed: 105, open: 140 };
 const TOOL0 = QC.robot;                                  // 工具根（快換盤上面）離法蘭的距離
 const G0 = QC.robot + QC.plate + QC.neck;                // 夾爪安裝面離法蘭的距離
-// 本體三爪夾爪（同 MotorBodyAOI 手臂方案）：本體 Ø180×38、爪頭中心在夾爪安裝面前 135.5
+// 本體三爪夾爪（同 MotorBodyAOI-2nd 手臂方案）：本體 Ø180×38、爪頭中心在夾爪安裝面前 135.5
 export const BODY_GRIP = { hubR: 90, hubL: 38, plate: 10, jawZ: 135.5 };
 // TCP（夾持帶中心）離法蘭：從法蘭側夾（O）爪頭比帶中心偏開口側 7.5；從開口側夾（F）相反
 export const TCP = { bodyO: G0 + BODY_GRIP.jawZ - 7.5, bodyF: G0 + BODY_GRIP.jawZ + 7.5, cover: G0 + COVER_GRIP.tcp, qc: TOOL0 };

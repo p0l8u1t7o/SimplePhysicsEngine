@@ -28,7 +28,7 @@ import { brightnessPlan, strobeSequence } from '../web/js/brightness.js';
 import { coverageReport } from '../web/js/coverage.js';
 
 const SITE = fileURLToPath(new URL('..', import.meta.url));
-const LIMIT = { 外側: .8, 杯內: 1.5, 孔內: 1.5 };                // 判定門檻（同 MotorBodyAOI 的定案）
+const LIMIT = { 外側: .8, 杯內: 1.5, 孔內: 1.5 };                // 判定門檻（同 MotorBodyAOI-2nd 的定案）
 const MAT = { kd: .45, ks: .45, lobe: 8 };                         // 加工鋁（霧面）
 const GL_OK = 25, GL_WARN = 12;                                   // 灰階差門檻（8 位元）：≥ 25 可辨識、≥ 12 需打樣確認
 const SCRATCH_W = .15, STROBE_US = 30, NOISE = .01, FULL_W = 400, CROP = 72;

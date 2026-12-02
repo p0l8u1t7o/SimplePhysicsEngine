@@ -2,7 +2,7 @@
 // 座標沿用 STEP：工件軸為 Z，Z = +1.5 為杯口凸緣頂，Z = −69 為法蘭側最低面。
 // STEP 轉網格用 OpenCascade 的 WebAssembly 版（occt-import-js，不進版控）；第一次使用先在根目錄安裝：
 //   npm install --prefix TEMP/occt occt-import-js@0.0.23
-// 用法（在根目錄）：node core/tools/run.mjs MotorBodyAOI tools/import-step.mjs "project-site/MotorBodyAOI/docs/<本體>.STEP"
+// 用法（在根目錄）：node core/tools/run.mjs MotorBodyAOI-2nd tools/import-step.mjs "project-site/MotorBodyAOI-2nd/docs/<本體>.STEP"
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';

@@ -1,4 +1,4 @@
-// （本檔沿用 MotorBodyAOI 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
+// （本檔沿用 MotorBodyAOI-2nd 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
 // 二進位陣列編碼：typed array ⇄ base64 字串（工件網格模組用它存，Node 與瀏覽器共用）
 const TYPES = { i16: Int16Array, u16: Uint16Array, u32: Uint32Array, f32: Float32Array };
 

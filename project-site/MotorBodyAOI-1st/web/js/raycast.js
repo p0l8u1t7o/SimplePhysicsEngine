@@ -1,4 +1,4 @@
-// （本檔沿用 MotorBodyAOI 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
+// （本檔沿用 MotorBodyAOI-2nd 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
 // 射線遮擋檢查：三角形湯＋均勻格點（3D DDA）＋Möller–Trumbore。純數學，網頁與 tools/ 共用。
 // 用途：工件座標下，檢測點 → 相機（或光源）的線段是否被工件本身或夾爪擋住。
 

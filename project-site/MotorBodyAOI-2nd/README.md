@@ -6,21 +6,21 @@
 
 ## 啟動
 
-在根目錄執行 `scripts\start.cmd -Station "MotorBodyAOI"`（停止：`scripts\stop.cmd`），或：
+在根目錄執行 `scripts\start.cmd -Station "MotorBodyAOI-2nd"`（停止：`scripts\stop.cmd`），或：
 
 ```powershell
-node ../../core/tools/serve.mjs "MotorBodyAOI"
+node ../../core/tools/serve.mjs "MotorBodyAOI-2nd"
 ```
 
-開啟 http://127.0.0.1:8770/MotorBodyAOI/。網址參數：`?pause&t=5&view=pick`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
+開啟 http://127.0.0.1:8770/MotorBodyAOI-2nd/。網址參數：`?pause&t=5&view=pick`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
 手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
 
 ## 檢查
 
 ```powershell
-node ../../core/tools/check.mjs "MotorBodyAOI"          # 完整：import 路徑、結構、用戶名稱、倒序一致、空間檢核、全場干涉與閃爍、配線與電盤、物理、BOM 一致性、太陽能遮陰與手臂動力學（有宣告才跑）、四種尺寸的介面測試（ui）、本專案檢查
-node ../../core/tools/check.mjs "MotorBodyAOI" --quick  # 部署前快速檢查
+node ../../core/tools/check.mjs "MotorBodyAOI-2nd"          # 完整：import 路徑、結構、用戶名稱、倒序一致、空間檢核、全場干涉與閃爍、配線與電盤、物理、BOM 一致性、太陽能遮陰與手臂動力學（有宣告才跑）、四種尺寸的介面測試（ui）、本專案檢查
+node ../../core/tools/check.mjs "MotorBodyAOI-2nd" --quick  # 部署前快速檢查
 ```
 
 ## 檔案

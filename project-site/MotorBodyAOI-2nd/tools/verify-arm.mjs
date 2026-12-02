@@ -5,7 +5,7 @@
 //   2. 面板檢核（覆蓋、解析度與景深、反光、刀紋、相機共用、飛拍曝光上限、IK、J6 掃描範圍、夾持、節拍、判定就緒）：參考項（info）以外全部通過
 //   3. 決定性（倒序取樣一致）
 //   4. 全場干涉＋重合面（core/verify/scene.mjs，每 0.1 s 取樣）
-//   node core/tools/run.mjs MotorBodyAOI tools/verify-arm.mjs
+//   node core/tools/run.mjs MotorBodyAOI-2nd tools/verify-arm.mjs
 import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -24,7 +24,7 @@ const failures = [], notes = [], t0 = Date.now();
 
 // 1. 覆蓋重算
 const { summary } = coverageReport({ cameras: ARM_CAMERAS });
-if (JSON.stringify(summary) !== JSON.stringify(ARM_SUMMARY)) failures.push('coverage-data.js 的 ARM_SUMMARY 過期：請重跑 node core/tools/run.mjs MotorBodyAOI tools/plan.mjs');
+if (JSON.stringify(summary) !== JSON.stringify(ARM_SUMMARY)) failures.push('coverage-data.js 的 ARM_SUMMARY 過期：請重跑 node core/tools/run.mjs MotorBodyAOI-2nd tools/plan.mjs');
 for (const [no, f] of Object.entries(summary.faces)) if (f.coverage < 99 || f.lit < 99) failures.push(`面 ${no} 覆蓋 ${f.coverage}%、照明 ${f.lit}%（< 99%）`);
 
 // 2. 面板檢核

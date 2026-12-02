@@ -1,4 +1,4 @@
-// （本檔沿用 MotorBodyAOI 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
+// （本檔沿用 MotorBodyAOI-2nd 的同名檔，修改時兩站一起改；共用需求登記在 core/REQUESTS.md）
 // 由 tools/import-step.mjs 產生，不要手改。本體網格：座標 ×0.01 mm（Int16），工件軸為 Z；faces 是每個 B-rep 面的三角形範圍 [first, last]。
 export const BODY_MESH = {
   size: [121,103.3,70.5], vertices: 27324, triangles: 38505, brepFaces: 297,

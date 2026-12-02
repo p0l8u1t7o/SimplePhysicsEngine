@@ -1,5 +1,5 @@
 // 工件 STEP → 網頁與檢查共用的網格模組（網格量化到 0.01 mm，只含幾何，不帶 STEP 檔頭與零件名稱）。
-// 本體網格 web/js/body-mesh.js 沿用 MotorBodyAOI 的同一份（同一顆本體、同一個 B-rep 面編號）；端蓋網格用本工具產生。
+// 本體網格 web/js/body-mesh.js 沿用 MotorBodyAOI-2nd 的同一份（同一顆本體、同一個 B-rep 面編號）；端蓋網格用本工具產生。
 // STEP 轉網格用 OpenCascade 的 WebAssembly 版（occt-import-js，不進版控）；第一次使用先在根目錄安裝：
 //   npm install --prefix TEMP/occt occt-import-js@0.0.23
 // 用法（在根目錄）：node core/tools/run.mjs MotorBodyAOI-1st tools/import-step.mjs "project-site/MotorBodyAOI-1st/docs/endcover.STEP" endcover-mesh.js COVER_MESH [--deflection 0.12]

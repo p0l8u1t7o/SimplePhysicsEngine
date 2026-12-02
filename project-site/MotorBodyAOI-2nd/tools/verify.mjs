@@ -4,7 +4,7 @@
 //   3. 對照組：C2-4 斜到 50° 一定要被杯口凸緣擋住；C1-4 反射鏡縮小時面 8 一定要掉覆蓋（抓不到代表檢查失效）
 //   4. 面板檢核（解析度、景深、入射角、CT、伺服軸數、夾持、抬升淨空）全部通過
 //   5. 客戶名稱整字檢查：本站進版控的檔案不得出現單獨的那個英文縮寫（名單只放長字串，見根目錄規則）
-//   node core/tools/run.mjs MotorBodyAOI tools/verify.mjs
+//   node core/tools/run.mjs MotorBodyAOI-2nd tools/verify.mjs
 import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
 import { writeFileSync, mkdirSync, readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
@@ -24,7 +24,7 @@ failures.push(...checkFaceGeometry());
 
 // 2. 覆蓋重算
 const { summary } = coverageReport();
-if (JSON.stringify(summary) !== JSON.stringify(SUMMARY)) failures.push('coverage-data.js 過期：請重跑 node core/tools/run.mjs MotorBodyAOI tools/plan.mjs');
+if (JSON.stringify(summary) !== JSON.stringify(SUMMARY)) failures.push('coverage-data.js 過期：請重跑 node core/tools/run.mjs MotorBodyAOI-2nd tools/plan.mjs');
 for (const [no, f] of Object.entries(summary.faces)) if (f.coverage < 99 || f.lit < 99) failures.push(`面 ${no} 覆蓋 ${f.coverage}%、照明 ${f.lit}%（< 99%）`);
 
 // 3. 對照組：斜過頭一定要被凸緣擋住

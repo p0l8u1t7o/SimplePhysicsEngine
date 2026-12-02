@@ -1,4 +1,4 @@
-// （本檔的 beam、frustum、addMount、buildCameraUnit、buildProbe 沿用 MotorBodyAOI optics-scene.js，改成不依賴該站的 machine.js）
+// （本檔的 beam、frustum、addMount、buildCameraUnit、buildProbe 沿用 MotorBodyAOI-2nd optics-scene.js，改成不依賴該站的 machine.js）
 // 相機（含 XYZ＋傾角調整座）、反射鏡探頭、光源、視錐與照射範圍。相機位姿由 body-optics.js（工件座標）換到世界座標。
 import * as THREE from 'three';
 import { block } from '@core/geom/shapes.js';

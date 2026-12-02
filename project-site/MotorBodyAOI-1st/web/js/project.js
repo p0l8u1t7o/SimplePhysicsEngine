@@ -58,7 +58,7 @@ export function createProject({ scene, mode = 'body' }) {
   const parts = Array.from({ length: N_PARTS }, (_, k) => {
     const m = new THREE.Mesh(kind === 'body' ? bodyGeo : coverGeo, kind === 'body' ? bodyMat : coverMat);
     m.name = `part-${k + 1}`; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true;
-    if (kind === 'body') m.userData.mass = .38;           // 本體約 0.38 kg（MotorBodyAOI 規格）；STEP 網格不封閉，動力學負載直接用這個值
+    if (kind === 'body') m.userData.mass = .38;           // 本體約 0.38 kg（MotorBodyAOI-2nd 規格）；STEP 網格不封閉，動力學負載直接用這個值
     scene.add(m); return { mesh: m, mats: [] };
   });
   // 工件在平面上的姿態（父物件座標，父物件的 Y 朝上）：本體 O／F、端蓋正面朝上（up）／翻面（down）

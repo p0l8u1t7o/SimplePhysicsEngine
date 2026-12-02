@@ -1,7 +1,7 @@
 // 取像規劃計算：逐面覆蓋率、看不到的原因、景深需求、解析度、入射角；固定方案（CAMERAS）與手臂方案（ARM_CAMERAS）各算一次，寫出
 //   web/js/coverage-data.js（網頁的摘要與取像足跡：每台相機的三角形與每張的位元遮罩）
 //   review/coverage.json、review/coverage-arm.json（檢查與文件用的完整數字）
-// 用法（在根目錄）：node core/tools/run.mjs MotorBodyAOI tools/plan.mjs
+// 用法（在根目錄）：node core/tools/run.mjs MotorBodyAOI-2nd tools/plan.mjs
 import '@core/verify/dom-stub.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CAMERAS } from '../web/js/optics-plan.js';

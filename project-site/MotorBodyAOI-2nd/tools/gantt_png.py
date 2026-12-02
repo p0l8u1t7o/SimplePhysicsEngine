@@ -1,7 +1,7 @@
 # CT 甘特圖（一拍、穩態）輸出成 PNG，給 docs 文件用。
 # 資料由 web/js/sequence.js 匯出（tools/plan.mjs 不負責）：
-#   node --import ./core/tools/register.mjs -e "import('./project-site/MotorBodyAOI/web/js/sequence.js').then(S=>require('fs').writeFileSync('TEMP/mbaoi-gantt.json', JSON.stringify({ct:S.CT,xfer:S.XFER_TIME,lanes:S.LANES,rows:S.cycleGantt(),stations:S.STATION_TIMES})))"
-#   python project-site/MotorBodyAOI/tools/gantt_png.py TEMP/mbaoi-gantt.json project-site/MotorBodyAOI/docs/images/ct_gantt.png
+#   node --import ./core/tools/register.mjs -e "import('./project-site/MotorBodyAOI-2nd/web/js/sequence.js').then(S=>require('fs').writeFileSync('TEMP/mbaoi-gantt.json', JSON.stringify({ct:S.CT,xfer:S.XFER_TIME,lanes:S.LANES,rows:S.cycleGantt(),stations:S.STATION_TIMES})))"
+#   python project-site/MotorBodyAOI-2nd/tools/gantt_png.py TEMP/mbaoi-gantt.json project-site/MotorBodyAOI-2nd/docs/images/ct_gantt.png
 import json
 import sys
 
