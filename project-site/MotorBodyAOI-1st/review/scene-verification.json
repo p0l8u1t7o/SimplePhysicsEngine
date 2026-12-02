@@ -8,28 +8,28 @@
       "meshes": 509,
       "moving": 226,
       "joints": 44,
-      "samples": 883,
+      "samples": 881,
       "dt": 0.1,
-      "total": 88.26260869565222,
+      "total": 88.03860869565224,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot-R1": {
-          "minX": -1028,
+          "minX": -1027,
           "maxX": -134,
           "minY": 817,
-          "maxY": 1648,
+          "maxY": 1655,
           "minZ": -601,
           "maxZ": 470
         },
         "robot-R2": {
           "minX": 104,
-          "maxX": 1046,
+          "maxX": 1050,
           "minY": 817,
-          "maxY": 1671,
+          "maxY": 1721,
           "minZ": -601,
-          "maxZ": 471
+          "maxZ": 464
         }
       },
       "allowances": [

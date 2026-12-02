@@ -60,17 +60,19 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   const vfov = 2 * Math.atan(dv.fovH / 2 / dv.wd) * 180 / Math.PI, big = cam.sensor !== '1.6MP', huge = cam.sensor === '24MP';
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), realFwd);
   if (cam.postDir) {
-    // 本體擴充：相機繞鏡頭軸轉到側面正對主立柱方向（CAD 的側板貼在這一面；方形機身取 90° 內最小的轉角）
-    const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(q), pd = new THREE.Vector3(...cam.postDir);
+    // 本體擴充：相機繞鏡頭軸轉到底面（4 × M3 鎖孔，機身深 bodyD 的方向＝本地 Z）正對主立柱（CAD 的轉接板鎖在底面；取 180° 內最小的轉角）
+    const ax = new THREE.Vector3(0, 0, 1).applyQuaternion(q), pd = new THREE.Vector3(...cam.postDir);
     pd.addScaledVector(realFwd, -pd.dot(realFwd)).normalize();
     let a = Math.atan2(ax.clone().cross(pd).dot(realFwd), ax.dot(pd));
-    a -= Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
+    a -= Math.round(a / Math.PI) * Math.PI;
     q.premultiply(new THREE.Quaternion().setFromAxisAngle(realFwd, a));
   }
   const upLocal = realUp.clone().applyQuaternion(q.clone().invert());
-  const lensL = cam.f >= 35 ? 58 : 44, bodyL = big ? 52 : 40;
+  // 選型後的實際尺寸（cam.hw，本體擴充）：鏡頭長含 C-mount 凸台；其他設定沿用估計值
+  const H = cam.hw?.cam && cam.hw?.lens ? cam.hw : null;
+  const lensL = H ? H.cam.mount + H.lens.l : cam.f >= 35 ? 58 : 44, bodyL = H ? H.cam.l : big ? 52 : 40;
   const vc = !withBody ? null : visionCamera.create({
-    name: `camera-${name}`, bodyW: huge ? 60 : big ? 44 : 30, bodyD: huge ? 60 : big ? 44 : 30, bodyL, lensR: huge ? 24 : big ? 19 : 15, lensL,
+    name: `camera-${name}`, bodyW: H ? H.cam.w : huge ? 60 : big ? 44 : 30, bodyD: H ? H.cam.h : huge ? 60 : big ? 44 : 30, bodyL, lensR: H ? H.lens.r : huge ? 24 : big ? 19 : 15, lensL,
     ringR: ['lensRing', 'psSide'].includes(cam.light.kind) ? cam.light.r : cam.light.kind === 'rig' ? cam.light.ring || 0 : 0, fov: vfov,
     view: { fov: vfov, aspect: dv.fovW / dv.fovH, near: 5, far: 3000, up: upLocal.toArray() },
   });

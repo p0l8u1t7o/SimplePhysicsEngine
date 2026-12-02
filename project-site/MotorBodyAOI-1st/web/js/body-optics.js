@@ -8,6 +8,15 @@
 // station 決定遮擋計算用哪一種夾爪：'ST2'＝從法蘭側夾（站 3）；'ST1'＝從開口側夾（站 4）。
 import { dirAzTilt, derive } from './optics-plan.js';
 
+// 選型（2026-12-02，使用者指定依 IDS 相機選）：場景、CAD（docs/design/src/mb1-cad.py 經 TEMP/mb1-fx2.mjs）與文件共用這份尺寸
+//   相機 IDS U3-3200SE-M-GL Rev.1.2（uEye SE USB 3.1 Gen 1 外殼；Sony IMX304 1.1″ 4112×3008、3.45 µm、全域快門、黑白；滿解析度 24.4 fps）
+//     外形 寬 44 × 高 34 × 深 47（IDS 外形圖「USB3.1 uEye SE」）：前方 C-mount 凸台 10.8、後方接頭凸出 5.6；
+//     鎖孔只在底面 4 × M3（孔距沿光軸 42 × 橫向 18，對外殼置中；最大鎖入 5 mm、扭力 ≤ 1 N·m）；後面板 USB3.1 Type-C（鎖附）＋8 pin Hirose HR25 I/O（光耦觸發入 1、閃光出 1、GPIO 2）
+//   鏡頭 Kowa FC24M 系列（IDS 商店有售 LM25FC24M，料號 AE00281）：1.1″、2.5 µm 級、F1.8～16、MOD 0.1 m、濾鏡牙 M35.5×0.5、約 200 g
+export const CAMERA_HW = { '12MP': { model: 'IDS U3-3200SE-M-GL Rev.1.2', w: 44, h: 34, l: 47, mount: 10.8, mountR: 16.5, conn: 5.6,
+  holes: { thread: 'M3', depth: 5, along: 42, across: 18 }, usb: [-8, 16], io: [13, 16] } };   // usb／io：後面板接頭中心（相對中心線的橫向偏移、離底面高度），讀自外形圖
+export const LENS_HW = { 25: { model: 'Kowa LM25FC24M', r: 22.5, l: 69.4 }, 16: { model: 'Kowa LM16FC24M', r: 21.5, l: 65.7 } };
+
 // 實體相機（4 台，型號示意）：at＝主點的水平位置 [x, z]（世界 mm）、focusY＝對焦點高度；鏡頭一律朝上（世界 +Y）
 //   rot：整組支架（相機＋固定在支架上的光源）繞鏡頭軸的安裝轉角（°），只改手臂接近的方向，工件座標下的光學配置不變
 //   2026-12-02 合理性審查：原位置離手臂基座太近（B3-1 水平 311 mm），P3-1 的 J5 只離限位 4°、P4-2 只離 2.6°，且要靠 3 mm 間隙才排得下；
@@ -18,13 +27,14 @@ import { dirAzTilt, derive } from './optics-plan.js';
 //   postDir：主立柱在相機哪一側（世界方向，垂直光軸）；CAD（docs/design/src/mb1-cad.py）依周邊固定設備的靜態間隙挑選後寫回
 //   fps：滿解析度幀率（USB3 設計值）；light：固定在相機支架上的光源（工件換姿態時不動）
 export const RIGS = {
-  'B3-1': { st: 3, sensor: '12MP', postDir: [0, 0, 1], f: 25, fovH: 100, lens: '25 mm 定焦（1.1″）＋同軸光', fps: 23, at: [-670, -479], focusY: 1240,
+  'B3-1': { st: 3, sensor: '12MP', postDir: [0, 0, 1], f: 25, fovH: 100, lens: '25 mm 定焦（1.1″）＋同軸光', fps: 23, at: [-670, -479], focusY: 1285,   // 2026-12-02 選型：Kowa 25 mm 鏡頭長 69.4，相機背面要留 45 mm 給直角鎖附式 USB-C／I/O 線，對焦高 1240 → 1285
     name: '站 3 軸向（杯底）', light: { type: '同軸光（出光口 Ø50）', kind: 'coaxial', aperture: 25, note: '面 10、12 均勻亮場；面 7 在視野外緣、落在暗場' } },
   'B3-2': { st: 3, sensor: '12MP', postDir: [1, 0, 0], f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋左右條形光', fps: 23, at: [-423, -475], focusY: 1230, rot: 0,
     name: '站 3 斜視（杯內壁、Ø28 孔壁、凸緣外側）',
     light: { type: '鏡頭環形光＋左右條形光（光度立體 3 方向）', kind: 'rig', ring: 40, bars: [{ f: 85, r: -110, u: 0, axis: 'up', length: 70 }, { f: 85, r: 110, u: 0, axis: 'up', length: 70 }],
       note: '光源都固定在相機支架上；杯內壁高反光，環形光照在內凹壁上可能形成亮帶，打樣時用條形光暗場比對' } },
-  'B4-1': { st: 4, sensor: '12MP', postDir: [1, 0, 0], f: 16, fovH: 95, lens: '16 mm 定焦（1.1″）', fps: 23, at: [450, -425], focusY: 1215, rot: 0, lean: { deg: 20, to: [450, -150] },
+  'B4-1': { st: 4, sensor: '12MP', postDir: [1, 0, 0], f: 16, fovH: 95, lens: '16 mm 定焦（1.1″）', fps: 23, at: [450, -425], focusY: 1265, rot: 0, lean: { deg: 20, to: [450, -150] },
+    // 2026-12-02 選型：Kowa 16 mm 鏡頭長 65.7，相機背面留 45 mm 線材＋傾斜安裝板的支撐柱，對焦高 1215 → 1265
     name: '站 4 軸向（法蘭面＋凸轂端面）',
     // 2026-12-02 不用分區環形光（使用者）：第二道影像（橫越刀紋）改成扇區外側一支徑向條形光（標準品 P-00270，沿切向擺、光沿半徑往內打），
     //   半徑 100（原分區環形光 115，收進來讓開後方機架）、法蘭面下方 100 mm；工件旋轉 12 停、每停只用 ±20° 扇區，一支就等於原本 4 區裡實際用到的那一區；長 56 同扇區條形光（同規格）
@@ -41,7 +51,7 @@ export const RIGS = {
 //   psi：相機繞鏡頭軸的轉角（°；固定在支架上的光源依它換到工件座標）。2026-12-01 動作檢查：由 project.js 的整站規劃（psi 全試、
 //     移動時間最短、J5 離限位 ≥ 8° 優先、對焦位與退開點不碰固定設備）挑出後寫在這裡
 export const SEGMENTS = [
-  { id: 'P3-1', st: 3, rig: 'B3-1', side: 'O', name: '站 3 ①軸向杯底（7、10、12）', faces: [7, 10, 12], target: [0, 0, -55], toCam: [0, 0, 1], frames: 0, statics: 2, speed: 450, psi: 225, boost: { 7: 2.6 } },   // 面 7 在同軸光暗場：第 2 張提亮
+  { id: 'P3-1', st: 3, rig: 'B3-1', side: 'O', name: '站 3 ①軸向杯底（7、10、12）', faces: [7, 10, 12], target: [0, 0, -55], toCam: [0, 0, 1], frames: 0, statics: 2, speed: 450, psi: 195, boost: { 7: 2.6 } },   // 面 7 在同軸光暗場：第 2 張提亮
   { id: 'P3-2', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ②傾 50° 杯內壁（8、9）', faces: [8, 9], target: [46.6, 0, -23.5], toCam: dirAzTilt(180, 50), frames: 12, speed: 450, psi: 195 },
   { id: 'P3-3', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ③傾 40° Ø28 孔壁（11）', faces: [11], target: [0, 14, -57.9], toCam: dirAzTilt(270, 40), frames: 12, speed: 450, psi: 225 },
   { id: 'P3-4', st: 3, rig: 'B3-2', side: 'O', name: '站 3 ④傾 45° 凸緣外側＋開口端面（5、6）', faces: [5, 6], target: [-53, 0, -2], toCam: dirAzTilt(180, 45), frames: 12, perPos: 3, speed: 200, psi: 210 },
@@ -69,7 +79,7 @@ const upFor = d => Math.abs(d[2]) > .9 ? [0, 1, 0] : [0, 0, d[2] >= 0 ? 1 : -1];
 export const BODY_CAMERAS = SEGMENTS.map(s => {
   const R = RIGS[s.rig];
   return { id: s.id, rig: s.rig, seg: s.id, station: s.side === 'O' ? 'ST2' : 'ST1', name: s.name, faces: s.faces, sensor: R.sensor, f: R.f, fovH: R.fovH, lens: R.lens,
-    target: s.target, toCam: s.toCam, up: upFor(s.toCam), frames: s.frames, b: .2, planes: 1, light: rigLightFor(R.light, s.psi ?? 0), psi: s.psi ?? 0, postDir: R.postDir };
+    target: s.target, toCam: s.toCam, up: upFor(s.toCam), frames: s.frames, b: .2, planes: 1, light: rigLightFor(R.light, s.psi ?? 0), psi: s.psi ?? 0, postDir: R.postDir, hw: { cam: CAMERA_HW[R.sensor], lens: LENS_HW[R.f] } };
 });
 
 // 飛拍時序：加速 30° → 等速 330°（12 停）→ 減速 30°；靜態張在旋轉前（frames 0 只拍靜態）

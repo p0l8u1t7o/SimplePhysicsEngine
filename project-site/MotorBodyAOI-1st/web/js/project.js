@@ -312,7 +312,8 @@ export function createProject({ scene, mode = 'body' }) {
     let ab = null, back = 0;
     for (const b of [BACK, 50, 30]) {
       const q = up(pos, b), x = H(rn).near(H(rn).solve(tcp, q, quat, p0, '', true), p0), e2 = ikErr(rn, tcp, x, q, quat);
-      if (e2.err <= 1 && e2.ang <= .5 && Math.abs(x.j1 - p0.j1) <= 20) { ab = x; back = b; break; }
+      // 2026-12-02：退開點的 J5 也要離限位 J5_HARD（B3-1 抬高後，退開 BACK 時 J5 貼限位、短一點的退開就可以）
+      if (e2.err <= 1 && e2.ang <= .5 && Math.abs(x.j1 - p0.j1) <= 20 && Math.abs(x.j5) <= H(rn).arm.limits.j5[1] - J5_HARD) { ab = x; back = b; break; }
     }
     if (!ab) return null;
     // 會碰到固定設備的解不要（飛拍時工具跟著 J6 轉一圈，每 30° 查一次）

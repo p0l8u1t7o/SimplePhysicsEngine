@@ -7,11 +7,11 @@
         "limit": 356,
         "ratio": 0.7,
         "accel": 2700,
-        "at": 58.3,
+        "at": 58,
         "action": "Robot-1 收回基座前方"
       },
       "j2": {
-        "peak": 206,
+        "peak": 205,
         "limit": 303,
         "ratio": 0.68,
         "accel": 7419,
@@ -19,15 +19,15 @@
         "action": "R1 工件轉到 P3-2 姿態（站 3 斜視）"
       },
       "j3": {
-        "peak": 212,
+        "peak": 220,
         "limit": 379,
-        "ratio": 0.56,
+        "ratio": 0.58,
         "accel": 6445,
         "at": 8.1,
         "action": "R1 工件轉到 P3-2 姿態（站 3 斜視）"
       },
       "j4": {
-        "peak": 76,
+        "peak": 74,
         "limit": 475,
         "ratio": 0.16,
         "accel": 619,
@@ -57,7 +57,7 @@
         "limit": 356,
         "ratio": 0.7,
         "accel": 1423,
-        "at": 35.7,
+        "at": 35.6,
         "action": "R2 工件轉到 P4-1 姿態（站 4 軸向）"
       },
       "j2": {
@@ -65,7 +65,7 @@
         "limit": 303,
         "ratio": 0.64,
         "accel": 7419,
-        "at": 34.2,
+        "at": 34.1,
         "action": "Robot-2 收回基座前方"
       },
       "j3": {
@@ -73,7 +73,7 @@
         "limit": 379,
         "ratio": 0.55,
         "accel": 6445,
-        "at": 34.2,
+        "at": 34.1,
         "action": "Robot-2 收回基座前方"
       },
       "j4": {
@@ -81,7 +81,7 @@
         "limit": 475,
         "ratio": 0.37,
         "accel": 835,
-        "at": 80.1,
+        "at": 79.8,
         "action": "R2 工件轉到 P4-2 姿態（站 4 斜視）"
       },
       "j5": {
@@ -97,7 +97,7 @@
         "limit": 760,
         "ratio": 0.69,
         "accel": 3840,
-        "at": 34.9,
+        "at": 34.8,
         "action": "Robot-2 經右側到站 4"
       }
     }
@@ -116,22 +116,22 @@
     {
       "seg": "P3-1",
       "robot": "R1",
-      "gap": 33.7,
+      "gap": 50.7,
       "with": "frame",
       "part": "R1-body-tool",
-      "at": 7.8,
-      "self": 48.5,
-      "reach": 0.758,
-      "j5Margin": 28.2
+      "at": 7.3,
+      "self": 40.8,
+      "reach": 0.804,
+      "j5Margin": 20.4
     },
     {
       "seg": "P3-2",
       "robot": "R1",
-      "gap": 20.1,
-      "with": "bar-light lens ← bar-B3-2-0",
+      "gap": 20.2,
+      "with": "bar-light housing ← bar-B3-2-0",
       "part": "part-1",
-      "at": 9.8,
-      "self": 20.8,
+      "at": 8.9,
+      "self": 20,
       "reach": 0.348,
       "j5Margin": 71.9
     },
@@ -141,7 +141,7 @@
       "gap": 28.8,
       "with": "B3-2-bar-1-tilt-ear-p ← body-camera-mounts",
       "part": "part-1",
-      "at": 11.3,
+      "at": 11.2,
       "self": 83.4,
       "reach": 0.493,
       "j5Margin": 52.2
@@ -163,29 +163,29 @@
       "gap": 76.9,
       "with": "bar-light lens ← bar-B4-1-1",
       "part": "part-1",
-      "at": 36.9,
-      "self": 62,
-      "reach": 0.6,
-      "j5Margin": 35.6
+      "at": 37,
+      "self": 51.9,
+      "reach": 0.668,
+      "j5Margin": 28.1
     },
     {
       "seg": "P4-2",
       "robot": "R2",
-      "gap": 87.9,
-      "with": "belt side ← pass-belt",
-      "part": "shoulder ← R2-arm",
-      "at": 39,
-      "self": 52.6,
+      "gap": 70.5,
+      "with": "bar-light housing ← bar-B4-1-1",
+      "part": "part-1",
+      "at": 39.6,
+      "self": 49.3,
       "reach": 0.547,
       "j5Margin": 31
     },
     {
       "seg": "P4-3",
       "robot": "R2",
-      "gap": 68.4,
-      "with": "dock-R2",
+      "gap": 61.4,
+      "with": "B4-1-bar-1-tilt-ear-n ← body-camera-mounts",
       "part": "part-1",
-      "at": 42,
+      "at": 42.2,
       "self": 63,
       "reach": 0.592,
       "j5Margin": 37.1
@@ -193,35 +193,35 @@
   ],
   "other": {
     "R1": {
-      "gap": 11.4,
+      "gap": 15.5,
       "part": "R1-body-tool-jaw ← R1-body-tool",
       "with": "index-plate ← index",
-      "at": 18.2,
+      "at": 18.1,
       "range": [
         7.8,
-        20.6
+        20.5
       ],
       "place": {
         "gap": 9.5,
         "part": "R1-body-tool-jaw ← R1-body-tool",
         "with": "index-plate ← index",
-        "at": 18
+        "at": 17.9
       }
     },
     "R2": {
-      "gap": 41.9,
+      "gap": 41.3,
       "part": "R2-body-tool-jaw ← R2-body-tool",
-      "with": "belt side ← pass-belt",
-      "at": 45.3,
+      "with": "belt carry ← pass-belt",
+      "at": 45.2,
       "range": [
-        38.5,
-        49.3
+        38.4,
+        49.1
       ],
       "place": {
         "gap": 20,
         "part": "R2-body-tool",
         "with": "flip-rotor ← flip-lift",
-        "at": 47.3
+        "at": 47.1
       }
     }
   },
