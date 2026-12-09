@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 1752,
+      "objects": 2510,
       "samples": 40,
       "failures": []
     },
@@ -15,7 +15,17 @@
         "ng": true
       },
       "ok": true,
-      "objects": 1756,
+      "objects": 2514,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "ENG",
+      "params": {
+        "eng": true
+      },
+      "ok": true,
+      "objects": 2510,
       "samples": 40,
       "failures": []
     }

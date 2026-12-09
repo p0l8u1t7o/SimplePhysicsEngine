@@ -1,9 +1,10 @@
-// 驗證（OK 與示意疊片 NG 兩種流程）：
-// 1. 全部步驟代表時刻的 TCP 可達性（PTP 檢查終點）與關節限位；兩個抽屜所有料格都搆得到。
+// 驗證（OK、示意疊片 NG、示意前一顆電測 NG 三種流程）：
+// 1. 全部步驟代表時刻的 TCP 可達性（PTP 檢查終點）與關節限位；兩列料盤（客戶放料規劃，各 5 盤）所有料格、電測治具與電測 NG 盤都搆得到。
 // 2. 任意倒退／跳站的狀態與 TCP 目標一致。
 // 3. 工具對固定結構（治具槽壁、推塊、上視環形光、離子風嘴、NG 盒、抽屜、手臂基座、外罩）的碰撞；
 //    接近與接觸步驟只允許工具尖端（吸盤、夾指）進入產品與料盤包絡；移動中夾持的零件也不得碰撞。
-// 4. 組裝結果：4 片葉片的樞軸孔與長孔對準銷（容差 0.005 mm）、疊放順序、上蓋對正且壓到底、成品放回原格。
+// 4. 組裝結果：4 片葉片的樞軸孔與長孔對準銷（容差 0.005 mm）、疊放順序（小→大→大→小）、遮光板對正且放到底、本顆在電測治具上、
+//    前一顆依電測結果在成品盤或電測 NG 盤；電測（2.6 V、0.04／0.5 s、6 次）在手臂來取之前就測完並鬆開。
 // 5. 每次取像時被拍物完整在相機視野內。
 // 6. 連續播放（實際限速＋到位等待，每 0.25 秒做一次碰撞檢查）。
 import assert from 'node:assert/strict';
@@ -11,8 +12,8 @@ import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const { createStation } = await import('../web/js/station.js');
-const { createSequence, SPEC, nestPose } = await import('../web/js/sequence.js');
-const { TRAYS, pocket, pocketCount, LAYOUT } = await import('../web/js/cell.js');
+const { createSequence, SPEC, nestPose, TEST, testerState } = await import('../web/js/sequence.js');
+const { TRAYS, pocket, pocketCount, LAYOUT, TESTER_SEAT, ngPocket } = await import('../web/js/cell.js');
 const { BLADES, PART, bladeHoles, drivePin } = await import('../web/js/product.js');
 const { SCARA } = await import('../web/js/robot.js');
 
@@ -20,10 +21,10 @@ const failures = [], report = [];
 const D2R = Math.PI / 180;
 const rot = (x, z, a) => ({ x: x * Math.cos(a) + z * Math.sin(a), z: -x * Math.sin(a) + z * Math.cos(a) });
 
-for (const ng of [false, true]) {
-  const mode = ng ? 'NG 疊片示意' : 'OK';
-  const scene = new THREE.Scene(), st = createStation(scene, { ng }), { robot, cell } = st;
-  const seq = createSequence({ robot, apply: st.apply, ng });
+for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
+  const mode = ng ? 'NG 疊片示意' : eng ? 'NG 電測示意' : 'OK';
+  const scene = new THREE.Scene(), st = createStation(scene, { ng, eng }), { robot, cell } = st;
+  const seq = createSequence({ robot, apply: st.apply, ng, eng });
   const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const meshes = []; robot.tool.traverse(o => { if (o.isMesh && !o.material.transparent && visible(o)) meshes.push(o); });
   const vtx = new THREE.Vector3(), mbox = new THREE.Box3();
@@ -59,7 +60,7 @@ for (const ng of [false, true]) {
     if (frac === .999 && step.end.loc && s.loc) for (const [id, loc] of Object.entries(step.end.loc)) {
       if (loc !== 'base' || step.initial.loc[id] === 'base') continue;
       const held = st.pose(id), seat = nestPose(id, id === 'cover' ? 1 : 0);
-      const err = Math.hypot(held.p.x - seat.p.x, held.p.y - seat.p.y, held.p.z - seat.p.z), eYaw = Math.abs(held.yaw - seat.yaw) / D2R;
+      const err = Math.hypot(held.p.x - seat.p.x, held.p.y - seat.p.y, held.p.z - seat.p.z), dYaw = held.yaw - seat.yaw, eYaw = Math.abs(Math.atan2(Math.sin(dYaw), Math.cos(dYaw))) / D2R;
       placement.push({ id, err: +err.toFixed(5), yawErr: +eYaw.toFixed(4) });
       if (err > 0.005 || eYaw > 0.01) failures.push({ mode, place: id, err, eYaw });
     }
@@ -100,9 +101,20 @@ for (const ng of [false, true]) {
   const tops = result.map(r => r.layerTop); assert.deepEqual([...tops].sort((a, b) => a - b), tops, `${mode}: stack order`);
   const cv = st.pose('cover'), eCover = Math.hypot(cv.p.x - bp.p.x, cv.p.z - bp.p.z), coverGap = cv.p.y - bp.p.y - PART.cover.t;
   if (eCover > 0.01 || Math.abs(coverGap) > 1e-6 || Math.abs(cv.yaw - bp.yaw) > 0.01 * D2R) failures.push({ mode, cover: { eCover, coverGap } });
-  const home = pocket('base', SPEC.k); assert(bp.p.distanceTo(home) < 1e-6, `${mode}: finished product back in pocket`);
+  assert(bp.p.distanceTo(new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z)) < 1e-6, `${mode}: product loaded into tester`);
+  const prevHome = eng ? ngPocket(0) : pocket('finished', SPEC.k - 1);
+  assert(st.pose('prev').p.distanceTo(prevHome) < 1e-6, `${mode}: previous product in ${eng ? 'NG tray' : 'finished tray'}`);
+  assert.equal(st.state.tester.clamp, 1, `${mode}: tester clamped at cycle end`);
   if (ng) assert.equal(st.state.loc.L2x, 'bin', 'NG double blade rejected');
-  report.push({ mode, steps: seq.steps.length, cycle: +seq.total.toFixed(2), maxError: +maxError.toFixed(5), worst, maxForce, placement, blades: result, cover: { centerErr: +eCover.toFixed(5), seatedGap: +coverGap.toFixed(6) }, framing });
+  // 電測：測完（含鬆開）才輪到手臂來取；判定結果與情境一致；循環首尾治具狀態連續
+  const unload = seq.steps.find(x => x.station === 6), done = testerState(unload.start, eng, 0);
+  if (!(TEST.end + TEST.release <= unload.start)) failures.push({ mode, test: 'not finished before unload', end: TEST.end + TEST.release, unload: unload.start });
+  assert.equal(done.result, eng ? -1 : 1, `${mode}: electrical test result`);
+  assert.equal(done.clamp, 0, `${mode}: tester released before unload`);
+  assert.equal(done.log.length, TEST.n, `${mode}: ${TEST.n} pulses logged`);
+  assert.equal(done.log[TEST.n - 1].cmd, '開', `${mode}: window open after last pulse`);
+  const test = { seconds: +(TEST.end - TEST.start).toFixed(2), slack: +(unload.start - TEST.end - TEST.release).toFixed(2), log: done.log.map(x => `${x.n}${x.cmd}${Math.round(x.light * 100)}%${x.ok ? '' : ' NG'}`).join(' ') };
+  report.push({ mode, steps: seq.steps.length, cycle: +seq.total.toFixed(2), maxError: +maxError.toFixed(5), worst, maxForce, placement, blades: result, cover: { centerErr: +eCover.toFixed(5), seatedGap: +coverGap.toFixed(6) }, test, framing });
 
   // ---- 連續播放 ----
   let time = 0, elapsed = 0, wait = 0, frame = seq.sample(0), maxTrack = 0, iteration = 0; robot.snap(); st.sync();
@@ -120,19 +132,35 @@ for (const ng of [false, true]) {
   if (time < seq.total && !failures.some(f => f.continuous && f.mode === mode)) failures.push({ mode, continuous: true, time, reason: 'did not finish' });
 }
 
-// ---- 兩個抽屜所有料格都搆得到（取料高度與移動高度、yaw 0） ----
+// ---- 客戶放料規劃：兩列料盤所有料格、電測 NG 盤與電測治具都搆得到（取料高度與移動高度；yaw 0、±90°、180°） ----
 {
-  const scene = new THREE.Scene(), { robot } = createStation(scene, {}), tools = { base: 'T3', cover: 'T2', small: 'T1', large: 'T1' };
-  let n = 0, minMargin = Infinity;
-  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) {
-    const p = pocket(kind, i, d);
-    for (const y of [p.y, LAYOUT.travel]) {
-      const c = robot.ik(tools[kind], new THREE.Vector3(p.x, y, p.z), 0);
-      if (!c) { failures.push({ reach: `${kind} ${d}#${i + 1}`, y }); continue; }
-      n++; minMargin = Math.min(minMargin, SCARA.limits.j2[1] - Math.abs(c.j2) / D2R, SCARA.limits.d3[1] - c.d3, c.d3);
+  const scene = new THREE.Scene(), { robot } = createStation(scene, {}), tools = { base: 'T3', finished: 'T3', cover: 'T2', small: 'T1', large: 'T1' };
+  const targets = [];
+  // A 列用 J2 < 0 的手肘、B 列用鏡像的 J2 > 0；中央的電測 NG 盤與電測治具兩種手肘都要搆得到
+  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) targets.push([`${TRAYS[kind].name} ${d}#${i + 1}`, tools[kind], pocket(kind, i, d), d === 'A' ? [-1] : [1]]);
+  for (let i = 0; i < LAYOUT.ngTray.cols * LAYOUT.ngTray.rows; i++) targets.push([`電測 NG 盤 #${i + 1}`, 'T3', ngPocket(i), [-1, 1]]);
+  targets.push(['電測治具', 'T3', new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), [-1, 1]]);
+  let n = 0, minMargin = Infinity, worstReach = '';
+  const byTray = {};
+  // 三支工具（夾爪、圓吸嘴、四點吸墊）轉 180° 對稱：每格只要 yaw 0 或 180° 其中一個能維持該列手肘就算搆得到
+  // （180° 取放時零件相對工具也轉 180°，放料時一併換算）。另記需要 180° 的格數。
+  const flipYaw = {};
+  for (const [name, tool, p, elbows] of targets) for (const elbow of elbows) for (const y of [p.y, LAYOUT.travel]) {
+    robot.setElbow(elbow);
+    let best = null, bestYaw = 0;
+    for (const yaw of [0, Math.PI]) {
+      const c = robot.ik(tool, new THREE.Vector3(p.x, y, p.z), yaw); n++;
+      if (!c || c.unreachable || Math.sign(c.j2) !== elbow) continue;
+      const m = Math.min(SCARA.limits.j1[1] - Math.abs(c.j1) / D2R, SCARA.limits.j2[1] - Math.abs(c.j2) / D2R, SCARA.limits.d3[1] - c.d3, c.d3);
+      if (!best || m > best) { best = m; bestYaw = yaw; }
     }
+    if (best === null) { failures.push({ reach: name, y, elbow }); continue; }
+    const tray = name.replace(/#\d+$/, '').trim(); byTray[tray] = Math.min(byTray[tray] ?? Infinity, best);
+    if (bestYaw && y === p.y) flipYaw[tray] = (flipYaw[tray] || 0) + 1;
+    if (best < minMargin) { minMargin = best; worstReach = name; }
   }
-  report.push({ pocketsReachable: n, minJointMargin: +minMargin.toFixed(1) });
+  robot.setElbow(-1);
+  report.push({ reachChecks: n, targets: targets.length, minJointMargin: +minMargin.toFixed(1), worstReach, marginByTray: Object.fromEntries(Object.entries(byTray).map(([k, v]) => [k, +v.toFixed(1)])), yaw180: flipYaw });
 }
 const out = { date: new Date().toISOString().slice(0, 10), report, failures };
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(out, null, 2));

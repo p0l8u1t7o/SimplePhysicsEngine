@@ -1,6 +1,6 @@
 {
   "checks": [
-    "9 cover openings are real through-holes",
+    "8 cover openings (aperture, pivot reliefs, slots, corner-hole notches) are real through-holes",
     "324 lid vacuum contact samples are supported",
     "Both blade holes and full T1 contact footprint are clear/supported",
     "1287 up-camera rays: blade silhouette/background unobstructed (OK and NG)"

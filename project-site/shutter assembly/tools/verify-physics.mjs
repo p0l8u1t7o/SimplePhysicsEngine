@@ -40,19 +40,21 @@ const clipCover=createCover();
 for(let i=0;i<=200;i++) {const gap=i/100;clipCover.position.y=PART.cover.t+gap;setCoverFlex(clipCover,gap);bodyIntersections(clipCover,'cover-body');}
 report.push({staticChecks:['tray cavity fit under ±0.35 mm / ±0.03 rad offsets','blade/body fit','201 cover approach / spring-latch positions']});
 
-// Every tray product must fit its cavity, including the lead/connector and pickup offset.
+// Every tray product must fit its cavity, including the lead/connector and pickup offset (jitter per tray).
 for(const kind of Object.keys(TRAYS)) {
-  const t=TRAYS[kind],part=kind==='base'?createAssembly():kind==='cover'?createCover():createBlade(kind);
-  for(const yaw of [-.03,0,.03]) for(const dx of [-.35,.35]) for(const dz of [-.35,.35]) {
-    part.rotation.y=yaw;part.position.set(dx,kind==='base'?PART.base.h:kind==='cover'?1.45:PART.blade.t,dz);
-    const b=box(part),cx=t.offsetX||0;
-    if(b.min.x<cx-t.pocket[0]/2+.15 || b.max.x>cx+t.pocket[0]/2-.15 || b.min.z<-t.pocket[1]/2+.15 || b.max.z>t.pocket[1]/2-.15 || b.min.y<-.001)
+  const t=TRAYS[kind],part=kind==='finished'?createAssembly():kind==='base'?createBase():kind==='cover'?createCover():createBlade(kind),[j,ja]=t.jitter;
+  for(const yaw of [-ja,0,ja]) for(const dx of [-j,j]) for(const dz of [-j,j]) {
+    part.rotation.y=yaw;part.position.set(dx,['base','finished'].includes(kind)?PART.base.h:kind==='cover'?1.45:PART.blade.t,dz);
+    const b=box(part),cx=t.offset.x,cz=t.offset.z;
+    if(b.min.x<cx-t.pocket[0]/2+.15 || b.max.x>cx+t.pocket[0]/2-.15 || b.min.z<cz-t.pocket[1]/2+.15 || b.max.z>cz+t.pocket[1]/2-.15 || b.min.y<-.001)
       remember('tray-fit/'+kind,{bounds:[b.min.toArray(),b.max.toArray()],yaw,dx,dz});
   }
+  // 相鄰杯孔不重疊（客戶格距）
+  if(t.pocket[0]>t.px-.3 || t.pocket[1]>t.pz-.3) remember('tray-pitch/'+kind,{pocket:t.pocket,pitch:[t.px,t.pz]});
 }
 
-for(const ng of [false,true]) {
-  const mode=ng?'NG':'OK',scene=new THREE.Scene(),st=createStation(scene,{ng}),seq=createSequence({robot:st.robot,apply:st.apply,ng});
+for(const [ng,eng] of [[false,false],[true,false],[false,true]]) {
+  const mode=ng?'NG':eng?'ENG':'OK',scene=new THREE.Scene(),st=createStation(scene,{ng,eng}),seq=createSequence({robot:st.robot,apply:st.apply,ng,eng});
   const tool=meshes(st.robot.tool),arm=st.robot.clearanceParts.arm;
   const fixed=[...st.cell.keepout.flatMap(meshes),...meshes(st.cell.occluders)];
   let samples=0,maxCompression=0,minRearGap=Infinity;

@@ -22,10 +22,10 @@ export const SCARA = { ...HSR065, Y0: 1170 };
 export const TOOL = {
   stroke: 12, tip: -110,
   T1: { x: 0, z: 0, name: '葉片吸嘴' },               // 多孔吸盤 1.4 × 5 mm，吸葉片長邊中段
-  T2: { x: 36, z: 0, name: '上蓋吸盤（含荷重元）' },   // 外框吸盤，壓合時量測力值
+  T2: { x: 36, z: 0, name: '遮光板吸盤（含荷重元）' },   // 外框吸盤，壓合時量測力值
   T3: { x: -36, z: 0, name: '本體夾爪' },              // 平行夾爪夾本體前後側面，TCP＝本體頂面
   cam: { x: 0, z: -46, y: -115, name: '下視相機' },    // 5MP＋20 mm 鏡頭，工作距離 57 mm，視野約 24 × 20 mm
-  gripZ: 8.5, fingerT: 1.5, fingerOpen: 1.2,
+  gripZ: PART.base.d / 2, fingerT: 1.5, fingerOpen: 0.9,   // 夾本體 ±z 側面；張開 0.9 mm（客戶料盤格距 24，杯孔 23）
 };
 export const TCP_OFFSET = {
   T1: new THREE.Vector3(TOOL.T1.x, TOOL.tip, TOOL.T1.z),
@@ -80,7 +80,7 @@ export function createRobot() {
   for (const [sx, sz] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) { const s = cylinder(t2, 1.3, 10, [sx, -83, sz], MAT.steel, 'y', 10); t2springs.push(s); }
   const frame = new THREE.Group(); t2.add(frame);
   block(frame, [20, 3, 19], [0, -89.5, 0], MAT.steelDark);
-  const fw = 17.8, fd = 16.8, band = 2.6, fy = -96.5, fh = 3;
+  const fw = PART.cover.w, fd = PART.cover.d, band = 2.6, fy = -96.5, fh = 3;
   for (const [w, d, x, z] of [[fw, band, 0, -(fd - band) / 2], [fw, band, 0, (fd - band) / 2], [band, fd - 2 * band, -(fw - band) / 2, 0], [band, fd - 2 * band, (fw - band) / 2, 0]]) {
     block(frame, [w, 1, d], [x, fy + 1, z], MAT.steelDark);
   }
@@ -151,7 +151,12 @@ export function createRobot() {
   /** 正解：關節 → 某 TCP 的世界座標與 yaw（工具頭以伸出狀態計） */
   const fk = (c, key = 'T1') => armFk(c, TCP_OFFSET[key], base());
   /** 逆解：兩組肘部解中取離參考最近者；J4 取 ±360° 內最接近參考的等價角 */
-  const ik = (key, target, yaw, ref = q) => armIk(target, yaw, ref, TCP_OFFSET[key], base());
+  // 固定手肘：客戶配置的料盤靠近外罩，取最近解時（例如疊片 NG 後由內列移往上視相機）會翻肘，
+  // 前臂在關節插值中掃到外罩側板。用 A 列料盤時整個循環 J2 < 0，用 B 列時是鏡像程式 J2 > 0（換列時在中央翻一次）；
+  // 參考 J2 取極大值，只有該手肘超出限位時才退回另一側。
+  let elbow = -1;
+  const setElbow = s => { elbow = s < 0 ? -1 : 1; };
+  const ik = (key, target, yaw, ref = q) => armIk(target, yaw, { ...ref, j2: elbow * 1e6 }, TCP_OFFSET[key], base());
 
   // ---- 目標與追蹤 ----
   const goal = { target: new THREE.Vector3(), yaw: 0, tcp: 'T1', speed: 800, joints: null };
@@ -202,7 +207,7 @@ export function createRobot() {
   function getTcpYaw() { return q.j1 + q.j2 + q.j4; }
   function setFlash(on) { dcam.set(on); }   // 閃光 60／0、環形光 emissive 1.4／0.05
 
-  return { root, q, home, goal, cur, update, apply, snap, error, reach, plan, ptpTime, poseFor, setPose, fk, ik, solveJoints,
+  return { root, q, home, goal, cur, update, apply, snap, error, reach, plan, ptpTime, poseFor, setPose, fk, ik, setElbow, solveJoints,
     getTcpWorld, getTcpYaw, setTools, setFlash, setCompliance, tcps, tool, pipCam, get ext() { return ext; }, get compliance() { return frame.position.y; },
     clearanceParts: { arm: armParts, camera: cameraParts } };
 }

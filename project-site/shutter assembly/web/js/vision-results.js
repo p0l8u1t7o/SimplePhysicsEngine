@@ -16,7 +16,7 @@ export function shutterMarks(st, s, { cam, exposure }) {
     const obj = P[held], off = OFFSETS[held], status = !exposure ? 'pending' : held === 'L2x' ? 'ng' : 'ok';
     if (held === 'cover') {
       const [aw, ad] = PART.base.aperture;
-      marks.push({ points: planeRegion(obj, 0, -PART.cover.t, 0, aw, ad), status, label: exposure ? `光圈中心 Δx ${fmt(off.x)} Δz ${fmt(off.z)}` : '上蓋 待取像' });
+      marks.push({ points: planeRegion(obj, 0, -PART.cover.t, 0, aw, ad), status, label: exposure ? `光圈中心 Δx ${fmt(off.x)} Δz ${fmt(off.z)}` : '遮光板 待取像' });
       marks.push({ points: planeRegion(obj, 0, -PART.cover.t, 0, PART.cover.w, PART.cover.d), status, label: exposure ? `外形 θ ${fmt(off.a)}°` : '' });
       return marks;
     }
@@ -33,15 +33,15 @@ export function shutterMarks(st, s, { cam, exposure }) {
   if (kind === 'down' && id === 'pins') {
     for (const key of ['P1', 'P2']) {
       const pv = PART.pivots[key], d = drivePin(key);
-      marks.push({ points: holeBox(base, pv.x, pv.z, PART.pin.pivotTop, 0.8), status: exposure ? 'ok' : 'pending', label: `${key} 樞軸銷 φ0.80` });
+      marks.push({ points: holeBox(base, pv.x, pv.z, PART.pin.pivotTop, 0.8), status: exposure ? 'ok' : 'pending', label: `${key} 樞軸銷 φ${(PART.pin.pivotR * 2).toFixed(2)}` });
       marks.push({ points: holeBox(base, d.x, d.z, PART.pin.driveTop, 0.7), status: exposure ? 'ok' : 'pending', label: `撥桿銷 ${key}` });
     }
   } else if (kind === 'down' && (id === 'checkS' || id === 'checkL')) {
-    const list = BLADES.filter(b => id === 'checkL' || b.kind === 'small');
+    const list = id === 'checkL' ? BLADES : BLADES.slice(0, 2);   // 小→大→大→小：前兩片都在 P1
     for (const b of list) { const h = bladeHoles(); marks.push({ points: holeBox(P[b.id], h.pivot.x, h.pivot.z, 0, 0.9), status: exposure ? 'ok' : 'pending', label: `${b.name} 套銷 OK` }); }
   } else if (kind === 'down' && id === 'final') {
     const [aw, ad] = PART.base.aperture;
-    marks.push({ points: planeRegion(P.cover, 0, 0, 0, PART.cover.w, PART.cover.d), status: exposure ? 'ok' : 'pending', label: '上蓋平貼、4 卡勾 OK' });
+    marks.push({ points: planeRegion(P.cover, 0, 0, 0, PART.cover.w, PART.cover.d), status: exposure ? 'ok' : 'pending', label: '遮光板平貼 OK' });
     marks.push({ points: planeRegion(P.cover, 0, 0, 0, aw, ad), status: exposure ? 'ok' : 'pending', label: '光圈淨空 OK' });
   }
   return marks;

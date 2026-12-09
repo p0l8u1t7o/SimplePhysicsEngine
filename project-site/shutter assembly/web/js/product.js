@@ -1,30 +1,31 @@
-// 快門產品：本體（含樞軸銷、撥桿銷、導線）、4 片葉片（小×2、大×2）、上蓋。
-// 本體座標：原點在本體頂面中心，x 沿寬（18 mm）、z 沿深（17 mm，+z 朝作業員）、y 向上。單位 mm。
-// 尺寸依工程圖（2-φ0.80 銷、A 4.05 厚、O 0.20）與照片目測；葉片外形與孔位依照片描繪，非 CAD。
+// 快門產品：本體（含樞軸銷、撥桿銷、導線）、4 片葉片（小×2、大×2）、遮光板（程式內沿用 cover）。
+// 本體座標：原點在本體頂面中心，x 沿寬、z 沿深（+z 朝作業員）、y 向上。單位 mm。
+// 尺寸依客戶產品工程圖（2026-12-09：17.30 × 17.30 × 3.70、4-φ1.30 角孔、光圈 8.60 × 9.80、4-R0.50）
+// 與放料規劃 DWG 的葉片、遮光板圖塊；銷徑、葉片腔、線圈、卡勾與導線擺法是示意，待樣品確認。
 import * as THREE from 'three';
 import { microTexture } from '@core/geom/surfaces.js';
+import { BLADE_OUTLINE } from './blade-outline.js';
 
 export const PART = {
-  base: { w: 18.0, d: 17.0, h: 4.05, chamfer: 0.8, chamber: [15.2, 14.2, 1.5], depth: 0.6, aperture: [9.4, 8.4, 1.0], holes: [8.1, 7.6, 0.55] },
-  pivots: { P1: { x: 6.1, z: -5.1, yaw: 0 }, P2: { x: -6.1, z: 5.1, yaw: Math.PI } },  // 右上、左下兩個樞軸（工程圖圓形轉子位置）
-  pin: { pivotR: 0.40, driveR: 0.30, pivotTop: -0.05, driveTop: -0.10 },               // φ0.80 樞軸銷、φ0.60 撥桿銷（撥桿銷徑為假設）
-  blade: { t: 0.06, pitch: 0.08, gap: 0.02, holeR: 0.43, slot: { x: -2.1, z: -0.15, len: 1.0, r: 0.33 }, pick: { x: 0.3, z: 5.5 } },
-  cover: { w: 17.8, d: 16.8, t: 0.2, float: 0.5 },   // 壓合前卡勾頂在本體邊緣，上蓋浮高 0.5 mm
-  coverPads: { x: [-3.1, 3.1], z: [-6.7, 6.7], w: 2.4, d: 1.6 }, // 避開沖孔的四個真空接觸面
-  wire: { len: 32 },
+  base: { w: 17.3, d: 17.3, h: 3.70, corner: 0.5, chamber: { half: 8.3, notch: 1.2 }, depth: 0.6, aperture: [8.6, 9.8, 1.6], holes: [7.45, 7.45, 0.65] },
+  // 兩個樞軸（DWG 葉片圖塊的樞軸孔）：P1 前左、P2 後右（P2 的葉片是 P1 轉 180°）
+  pivots: { P1: { x: -2.65, z: 7.05, yaw: 0 }, P2: { x: 2.65, z: -7.05, yaw: Math.PI } },
+  pin: { pivotR: 0.32, driveR: 0.25, pivotTop: -0.05, driveTop: -0.10 },               // 葉片樞軸孔 φ0.72 → 銷 φ0.64、撥桿銷 φ0.50（銷徑為假設）
+  // 葉片：slot＝撥桿銷中心（小、大葉片的長孔交會處），pick＝吸取點（C 形外側長邊中段，相對樞軸）
+  blade: { t: 0.06, pitch: 0.08, gap: 0.02, holeR: 0.36, slot: { x: -2.12, z: 0.38 }, pick: { x: -3.75, z: -7.05 } },
+  cover: { w: 17.1, d: 17.1, t: 0.2, float: 0.5, notch: 1.15 },   // 遮光板；放上時卡勾頂在本體邊緣，浮高 0.5 mm（卡勾為示意）
+  coverPads: { x: [-6.6, 6.6], z: [-2.7, 2.7], w: 1.6, d: 2.4 },  // 避開沖孔的四個真空接觸面
+  wire: { len: 27 },
 };
+/** 電測時葉片的關閉角度（繞樞軸，示意）；開啟＝DWG 圖塊的位置（光圈淨空） */
+export const SHUTTER_CLOSE = -38 * Math.PI / 180;
 
-// 葉片外形（樞軸孔在原點；P1 位置時長邊沿 +z、C 形開口朝 −x 包住光圈）
-const OUTLINE = {
-  small: [[-3.3,-1],[-1.3,-1.5],[.6,-1.4],[1.3,-.6],[1.3,2.4],[1.3,7.9],[.9,10.6],[.3,11.4],[-6.7,11.4],[-7.4,10.7],[-7,10],[-1.1,10],[-.5,9.3],[-.5,2.1],[-1.2,1.1],[-3.4,.9]],
-  large: [[-3.3,-1],[-1.3,-1.5],[.6,-1.4],[1.3,-.6],[1.3,2.4],[1.3,8.4],[.8,10.9],[.1,11.6],[-8.7,11.6],[-9.5,10.9],[-9.1,9.6],[-1.9,9.6],[-1.1,8.8],[-1.1,2.1],[-1.7,1.1],[-3.4,.9]],
-};
-/** 4 片葉片：疊放順序即組裝順序（小 A → 小 B → 大 A → 大 B） */
+/** 4 片葉片：疊放順序即組裝順序（作業標準書：小 → 大 → 大 → 小） */
 export const BLADES = [
   { id: 'S1', name: '小葉片 A', kind: 'small', pivot: 'P1', layer: 0 },
-  { id: 'S2', name: '小葉片 B', kind: 'small', pivot: 'P2', layer: 1 },
-  { id: 'L1', name: '大葉片 A', kind: 'large', pivot: 'P1', layer: 2 },
-  { id: 'L2', name: '大葉片 B', kind: 'large', pivot: 'P2', layer: 3 },
+  { id: 'L1', name: '大葉片 A', kind: 'large', pivot: 'P1', layer: 1 },
+  { id: 'L2', name: '大葉片 B', kind: 'large', pivot: 'P2', layer: 2 },
+  { id: 'S2', name: '小葉片 B', kind: 'small', pivot: 'P2', layer: 3 },
 ];
 
 const matBase = new THREE.MeshStandardMaterial({ color: 0xaeb4ba, roughness: 0.43, metalness: 0.88, bumpMap: microTexture('brushed'), bumpScale: .003 });
@@ -43,24 +44,37 @@ export const PART_MATERIALS = { matBladeS, matBladeL };
 
 // ---- 2D 形狀工具（輸入為 (x, z)；擠出方向 +y）----
 function toShape(points, Cls = THREE.Shape) { const s = new Cls(); points.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath(); return s; }
-// Rounded stamped contour. The vision overlay samples this same path.
-function bladeShape(kind) {
-  const points = OUTLINE[kind], s = new THREE.Shape();
-  points.forEach(([x,z], i) => {
-    const prev = points[(i + points.length - 1) % points.length], next = points[(i + 1) % points.length];
-    const a = [.8*x + .2*prev[0], .8*z + .2*prev[1]], b = [.8*x + .2*next[0], .8*z + .2*next[1]];
-    if (i) s.lineTo(a[0], -a[1]); else s.moveTo(a[0], -a[1]);
-    s.quadraticCurveTo(x, -z, b[0], -b[1]);
-  });
-  s.closePath(); return s;
+const arc = (cx, cz, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cz + r * Math.sin(a)]; });
+/**
+ * 本體外形：圓角方形（4-R0.50），indent < 半寬時在 ±x 側邊的 |z| 4～6.4 挖卡勾避讓槽（深到 x＝indent）
+ */
+function outerOutline(indent = Infinity) {
+  const H = PART.base.w / 2, r = PART.base.corner, pts = [], notch = indent < H;
+  pts.push(...arc(H - r, -H + r, r, -Math.PI / 2, 0, 4));
+  if (notch) pts.push([H, -6.4], [indent, -6.4], [indent, -4], [H, -4], [H, 4], [indent, 4], [indent, 6.4], [H, 6.4]);
+  pts.push(...arc(H - r, H - r, r, 0, Math.PI / 2, 4));
+  pts.push(...arc(-H + r, H - r, r, Math.PI / 2, Math.PI, 4));
+  if (notch) pts.push([-H, 6.4], [-indent, 6.4], [-indent, 4], [-H, 4], [-H, -4], [-indent, -4], [-indent, -6.4], [-H, -6.4]);
+  pts.push(...arc(-H + r, -H + r, r, Math.PI, Math.PI * 1.5, 4));
+  return pts;
 }
+/** 方形、四角繞角孔內凹（葉片腔、遮光板外形）：half 半寬、角孔中心 ±hx、內凹半徑 r */
+function notchedSquare(half, hx, r) {
+  const e = hx - Math.sqrt(Math.max(0, r * r - (half - hx) ** 2)), pts = [];
+  [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([sx, sz], i) => {
+    const A = i % 2 ? [sx * half, sz * e] : [sx * e, sz * half], B = i % 2 ? [sx * e, sz * half] : [sx * half, sz * e];
+    const cx = sx * hx, cz = sz * hx, a0 = Math.atan2(A[1] - cz, A[0] - cx);
+    let d = Math.atan2(B[1] - cz, B[0] - cx) - a0; d = Math.atan2(Math.sin(d), Math.cos(d));
+    // 取經過中心側（離原點較近）的那一段弧
+    const mid = a => [cx + r * Math.cos(a0 + a / 2), cz + r * Math.sin(a0 + a / 2)], alt = d > 0 ? d - 2 * Math.PI : d + 2 * Math.PI;
+    const sweep = Math.hypot(...mid(d)) < Math.hypot(...mid(alt)) ? d : alt;
+    pts.push(...arc(cx, cz, r, a0, a0 + sweep, 10));
+  });
+  return pts;
+}
+const chamberOutline = () => notchedSquare(PART.base.chamber.half, PART.base.holes[0], PART.base.chamber.notch);
 function windowPath(x, z, w, d, r) {
   return toShape(roundRectPath(w,d,r).getPoints(6).map(p => [p.x+x, -p.y+z]), THREE.Path);
-}
-function chamferRect(w, d, c) { const x = w / 2, z = d / 2; return [[-x + c, -z], [x - c, -z], [x, -z + c], [x, z - c], [x - c, z], [-x + c, z], [-x, z - c], [-x, -z + c]]; }
-// Four reliefs under the folded cover tabs. Dimensions remain schematic pending CAD.
-function clipRelief(indent) {
-  return [[-8.2,-8.5],[8.2,-8.5],[9,-7.7],[9,-6.4],[indent,-6.4],[indent,-4],[9,-4],[9,4],[indent,4],[indent,6.4],[9,6.4],[9,7.7],[8.2,8.5],[-8.2,8.5],[-9,7.7],[-9,6.4],[-indent,6.4],[-indent,4],[-9,4],[-9,-4],[-indent,-4],[-indent,-6.4],[-9,-6.4],[-9,-7.7]];
 }
 function roundRectPath(w, d, r, Cls = THREE.Path) {
   // Shape 座標為 (x, −z)；逆時針畫圓角矩形
@@ -72,11 +86,6 @@ function roundRectPath(w, d, r, Cls = THREE.Path) {
   return p;
 }
 function circlePath(x, z, r) { const p = new THREE.Path(); p.absarc(x, -z, r, 0, Math.PI * 2, true); return p; }
-function slotPath(x, z, len, r) {
-  const p = new THREE.Path(), h = len / 2 - r;
-  p.moveTo(x - h, -z - r); p.lineTo(x + h, -z - r); p.absarc(x + h, -z, r, -Math.PI / 2, Math.PI / 2, false);
-  p.lineTo(x - h, -z + r); p.absarc(x - h, -z, r, Math.PI / 2, Math.PI * 1.5, false); return p;
-}
 function extrude(shape, y0, y1, mat, curveSegments = 10) {
   const g = new THREE.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false, curveSegments });
   g.rotateX(-Math.PI / 2); g.translate(0, y0, 0);
@@ -103,37 +112,36 @@ export function drivePin(pivotKey) { const P = PART.pivots[pivotKey], s = rotY(P
 // ---- 幾何建構 ----
 export function createBase() {
   const g = new THREE.Group(); g.name = 'shutter-base';
-  const B = PART.base, [hx, hz, hr] = B.holes;
-  const outer = chamferRect(B.w, B.d, B.chamfer);
+  const B = PART.base, H = B.w / 2, [hx, hz, hr] = B.holes;
   const corners = [[hx, hz], [-hx, hz], [hx, -hz], [-hx, -hz]];
   // 下層本體：光圈與四角孔貫穿
-  const low = toShape(outer); low.holes.push(roundRectPath(...B.aperture)); corners.forEach(([x, z]) => low.holes.push(circlePath(x, z, hr)));
+  const low = toShape(outerOutline()); low.holes.push(roundRectPath(...B.aperture)); corners.forEach(([x, z]) => low.holes.push(circlePath(x, z, hr)));
   g.add(extrude(low, -B.h, -2, matBase, 12));
-  // Two recessed actuator winding pockets, visible in the assembly reference.
+  // 兩個內凹線圈腔（示意）
   const coils = [{ x: -1.4, z: -5.9 }, { x: 1.4, z: 5.9 }];
-  const middle = toShape(outer); middle.holes.push(roundRectPath(...B.aperture));
+  const middle = toShape(outerOutline()); middle.holes.push(roundRectPath(...B.aperture));
   corners.forEach(([x,z]) => middle.holes.push(circlePath(x,z,hr)));
   coils.forEach(({x,z}) => middle.holes.push(windowPath(x,z,8.7,1.7,.25)));
   g.add(extrude(middle, -2, -1.3, matBase, 12));
-  for(const [y0,y1,indent] of [[-1.3,-.9,8.65],[-.9,-B.depth-.04,8.85]]) {
-    const relieved=toShape(clipRelief(indent));relieved.holes=middle.holes;
+  for(const [y0,y1,indent] of [[-1.3,-.9,H-.35],[-.9,-B.depth-.04,H-.15]]) {
+    const relieved=toShape(outerOutline(indent));relieved.holes=middle.holes;
     g.add(extrude(relieved,y0,y1,matBase,12));
   }
   // 黑色底板（葉片滑動面）：葉片腔形狀，含光圈
-  const floorShape = roundRectPath(...B.chamber, THREE.Shape); floorShape.holes.push(roundRectPath(...B.aperture));
+  const floorShape = toShape(chamberOutline()); floorShape.holes.push(roundRectPath(...B.aperture));
   coils.forEach(({x,z}) => floorShape.holes.push(windowPath(x,z,8.7,1.7,.25)));
   // 底面比上層框底面高 0.01 mm：兩個底面重合會深度互搶（隱藏面，但仍是重合面）
   g.add(extrude(floorShape, -B.depth - 0.03, -B.depth, matFloor, 12));
-  // 上層框：外框減葉片腔
-  const rim = toShape(clipRelief(8.85)); rim.holes.push(roundRectPath(...B.chamber)); corners.forEach(([x, z]) => rim.holes.push(circlePath(x, z, hr)));
+  // 上層框：外框減葉片腔（腔的四角繞開角孔）
+  const rim = toShape(outerOutline(H - .15)); rim.holes.push(toShape(chamberOutline(), THREE.Path)); corners.forEach(([x, z]) => rim.holes.push(circlePath(x, z, hr)));
   g.add(extrude(rim, -B.depth - 0.04, 0, matBase, 12));
   // 轉子座、樞軸銷、撥桿銷
   for (const key of ['P1', 'P2']) {
     const P = PART.pivots[key], D = drivePin(key);
-    cyl(g, 1.55, -B.depth - 0.01, -B.depth + 0.01, P.x, P.z, matRotor, 24);   // 頂面高出底板 0.01 mm，仍在最低葉片底面（−0.58）之下
+    cyl(g, 1.1, -B.depth - 0.01, -B.depth + 0.01, P.x, P.z, matRotor, 24);   // 頂面高出底板 0.01 mm，仍在最低葉片底面（−0.58）之下
     cyl(g, PART.pin.pivotR, -B.depth, PART.pin.pivotTop, P.x, P.z, matPin, 16).name = 'pivot-' + key;
     cyl(g, PART.pin.driveR, -B.depth, PART.pin.driveTop, D.x, D.z, matPin, 14).name = 'drive-' + key;
-    const bearing = new THREE.Mesh(new THREE.TorusGeometry(1.13,.10,6,28),matCut);
+    const bearing = new THREE.Mesh(new THREE.TorusGeometry(.8,.08,6,28),matCut);
     bearing.rotation.x = Math.PI/2; bearing.scale.z=.1; bearing.position.set(P.x,-B.depth+.006,P.z); g.add(bearing);
   }
   // Lathed fine ridges represent lacquered copper turns without hundreds of separate rings.
@@ -148,42 +156,44 @@ export function createBase() {
       cap.rotation.z=Math.PI/2; cap.position.set(x+side*3.9,-1.27,z); g.add(cap);
     }
   }
-  // 側面 M1.6 螺孔（工程圖 B：4-M1.6）
-  for (const x of [-B.w / 2 - 0.01, B.w / 2 + 0.01]) for (const y of [-1.2, -2.9]) {
+  // 側面螺孔（示意）
+  for (const x of [-H - 0.01, H + 0.01]) for (const y of [-1.2, -2.9]) {
     const h = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), matFloor); h.position.set(x, y, 0); h.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(h);
   }
-  // 線圈座（−x 側）與紅黑導線、白色端子
-  // 線圈座頂面在 −1.48：上蓋 −x 側卡勾（底端 −1.45）壓合到底時從上方經過，不壓入線圈座
-  const terminal = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.82, 5.0), matRotor); terminal.position.set(-B.w / 2 - 0.5, -2.39, 2.8); g.add(terminal);
+  // 線圈座（−x 側）與紅黑導線、白色連接器（WB0812H-2P，導線約 27 mm）
+  // 線圈座頂面在 −1.48：遮光板 −x 側卡勾（底端 −1.45）放到底時從上方經過
+  const terminal = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.82, 5.0), matRotor); terminal.position.set(-H - 0.5, -2.39, 2.8); g.add(terminal);
   for(const z of [2.2,3.4]) {
     const pad = new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),matPin);
-    pad.scale.set(.55,.8,1); pad.position.set(-B.w/2-1.28,-2.2,z); g.add(pad);
+    pad.scale.set(.55,.8,1); pad.position.set(-H-1.28,-2.2,z); g.add(pad);
   }
-  // Preformed harness loop remains inside the dedicated tray/nest wire bay.
-  // Both conductors follow parallel curves, instead of crossing the neighbouring pocket.
-  const harness = new THREE.CatmullRomCurve3([[-10.2,-2.2,2.8],[-12,-2.4,2.8],[-13,-2.5,1],[-12.5,-2.6,-4],[-15,-2.6,-6.5],[-17.5,-2.6,-4],[-17,-2.6,1],[-15.8,-2.7,4.7]].map(p=>new THREE.Vector3(...p)));
+  // 導線預成形成貼著 −x 側邊的 U 彎（客戶料盤格距 24 mm，導線與連接器只能收在本體旁約 5 mm 內；實際擺法待樣品確認）
+  const harness = new THREE.CatmullRomCurve3([[-9.85,-2.2,2.8],[-10.9,-2.4,2.8],[-11.3,-2.5,0.5],[-11.3,-2.6,-5.5],[-12.1,-2.6,-7.0],[-12.9,-2.6,-5.5],[-12.9,-2.6,2.5],[-12.4,-2.7,5.2]].map(p=>new THREE.Vector3(...p)));
   [matRed,matBlack].forEach((mat,i) => {
     const pts=Array.from({length:65},(_,n)=>{
       const t=n/64,p=harness.getPoint(t),d=harness.getTangent(t);
-      return p.add(new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(i ? -.6 : .6));
+      return p.add(new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(i ? -.32 : .32));
     });
     const curve=new THREE.CatmullRomCurve3(pts);
-    const m=new THREE.Mesh(new THREE.TubeGeometry(curve,96,.32,8,false),mat);
+    const m=new THREE.Mesh(new THREE.TubeGeometry(curve,96,.22,8,false),mat);
     m.name='harness-'+i; m.userData.length=curve.getLength(); m.castShadow=true;g.add(m);
   });
-  const conn = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.4, 4.2), matConn); conn.position.set(-15.8,-2.7,6.8); conn.name='harness-connector';g.add(conn);
-  for(const x of [-16.55,-15.05]) {
-    const socket = new THREE.Mesh(new THREE.PlaneGeometry(.95,1.2),matBlack);
-    socket.position.set(x,-2.7,8.915); g.add(socket);   // 離接頭端面 0.015 mm，不重合
+  const conn = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 3.0), matConn); conn.position.set(...CONNECTOR.center); conn.name='harness-connector';g.add(conn);
+  for(const x of [-12.8,-12.0]) {
+    const socket = new THREE.Mesh(new THREE.PlaneGeometry(.5,.8),matBlack);
+    socket.position.set(x,CONNECTOR.center[1],CONNECTOR.face+.015); g.add(socket);   // 離接頭端面 0.015 mm，不重合
   }
   return g;
 }
+/** 連接器（本體座標）：中心與插合面（+z 面）；電測治具的探針從 +z 頂住插合面 */
+export const CONNECTOR = { center: [-12.4, -2.7, 6.7], face: 8.2, w: 2.4, h: 1.4 };
 
 const bladeGeoCache = {};
+function bladeShape(kind) { return toShape(BLADE_OUTLINE[kind].outline); }
 function bladeGeometry(kind) {
   if (bladeGeoCache[kind]) return bladeGeoCache[kind];
   const B = PART.blade, s = bladeShape(kind);
-  s.holes.push(circlePath(0, 0, B.holeR), slotPath(B.slot.x, B.slot.z, B.slot.len, B.slot.r));
+  s.holes.push(circlePath(0, 0, B.holeR), toShape(BLADE_OUTLINE[kind].slot, THREE.Path));
   const g = new THREE.ExtrudeGeometry(s, { depth: B.t, bevelEnabled: false, curveSegments: 10 });
   g.rotateX(-Math.PI / 2); g.translate(-B.pick.x, -B.t, -B.pick.z);   // 原點＝吸取點、頂面
   return (bladeGeoCache[kind] = g);
@@ -195,28 +205,33 @@ export function createBlade(kind) {
   return g;
 }
 /** 葉片外形（群組座標，(x, z)），供相機標記描邊 */
-export function bladeOutline(kind) { const B = PART.blade; return bladeShape(kind).getPoints(6).map(p => ({ x: p.x - B.pick.x, z: -p.y - B.pick.z })); }
+export function bladeOutline(kind) { const B = PART.blade; return BLADE_OUTLINE[kind].outline.map(([x, z]) => ({ x: x - B.pick.x, z: z - B.pick.z })); }
+/** 葉片在料盤格內的外形中心（相對吸取點）：料格以外形置中 */
+export function bladeCenter(kind) {
+  const o = bladeOutline(kind), xs = o.map(p => p.x), zs = o.map(p => p.z);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+}
 /** 葉片本地的樞軸孔、長孔中心（群組座標） */
 export function bladeHoles() { const B = PART.blade; return { pivot: { x: -B.pick.x, z: -B.pick.z }, slot: { x: B.slot.x - B.pick.x, z: B.slot.z - B.pick.z } }; }
 
+/** 遮光板的沖孔（本體座標）：光圈、兩個樞軸避讓孔、3 個小槽（DWG 遮光板圖塊） */
+export const COVER_HOLES = {
+  pivots: [[-2.65, 7.05, .375], [2.65, -7.05, .375]],
+  slots: [[7.75, -5.15, .4, 1.8], [-7.0, 1.16, 1.4, .36], [-5.46, 3.72, .5, 1.34]],
+};
 export function createCover() {
   const g = new THREE.Group(); g.name = 'cover';
-  const C = PART.cover, s = toShape(chamferRect(C.w, C.d, 0.8)); s.holes.push(roundRectPath(...PART.base.aperture));
-  // Photo: diagonal elongated access holes, pilot holes and two pressed slots.
-  for(const side of [-1,1]) {
-    s.holes.push(windowPath(side*6.1,-side*5.1,1.25,2.5,.55));
-    s.holes.push(circlePath(side*6.6,-side*2.9,.38));
-    s.holes.push(windowPath(side*7.6,side*6.9,.85,1.2,.35));
-  }
-  s.holes.push(windowPath(6.35,.2,1.65,.42,.18));
-  s.holes.push(windowPath(6.35,1.7,.42,1.25,.18));
+  const C = PART.cover, s = toShape(notchedSquare(C.w / 2, PART.base.holes[0], C.notch)); s.holes.push(roundRectPath(...PART.base.aperture));
+  for (const [x, z, r] of COVER_HOLES.pivots) s.holes.push(circlePath(x, z, r));
+  for (const [x, z, w, d] of COVER_HOLES.slots) s.holes.push(windowPath(x, z, w, d, Math.min(w, d) * .4));
   const plate = extrude(s, -C.t, 0, [matCover,matCut], 12); plate.name='stamped-cover'; g.add(plate);
-  // 4 個卡勾：折向下、卡入本體側邊
+  // 4 個卡勾：折向下、卡入本體側邊（示意；作業標準書只要求貼平，卡勾待樣品確認）
+  const H = PART.base.w / 2;
   for (const side of [-1,1]) for(const z of [-5.2,5.2]) {
     const clip=new THREE.Group();clip.name='cover-clip';clip.userData.side=side;g.add(clip);
-    const tab = new THREE.Mesh(new THREE.BoxGeometry(C.t, 1.3, 2.2), matCover); tab.position.set(side*9,-.8,z);tab.castShadow=true;clip.add(tab);
-    const hook=new THREE.Mesh(new THREE.BoxGeometry(.35,.2,2.0),matCover);hook.position.set(side*8.925,-1.3,z);clip.add(hook);
-    const bridge=new THREE.Mesh(new THREE.BoxGeometry(1,.2,2.2),matCover);bridge.position.set(side*8.95,-.1,z);bridge.scale.x=.3;bridge.name='clip-bridge';g.add(bridge);
+    const tab = new THREE.Mesh(new THREE.BoxGeometry(C.t, 1.3, 2.2), matCover); tab.position.set(side*H,-.8,z);tab.castShadow=true;clip.add(tab);
+    const hook=new THREE.Mesh(new THREE.BoxGeometry(.35,.2,2.0),matCover);hook.position.set(side*(H-.075),-1.3,z);clip.add(hook);
+    const bridge=new THREE.Mesh(new THREE.BoxGeometry(1,.2,2.2),matCover);bridge.position.set(side*(H-.05),-.1,z);bridge.scale.x=.3;bridge.name='clip-bridge';g.add(bridge);
     clip.userData.bridge=bridge;
   }
   return g;
@@ -224,17 +239,26 @@ export function createCover() {
 
 export function setCoverFlex(cover,gap) {
   // A schematic spring deflection: ramp on the lead-in, snap into the relief.
-  const flex=gap>=.095 && gap<1.5 ? Math.min(.2,(1.5-gap)/.3*.2) : 0;
+  const flex=gap>=.095 && gap<1.5 ? Math.min(.2,(1.5-gap)/.3*.2) : 0, H = PART.base.w / 2;
   for(const clip of cover.children.filter(c=>c.name==='cover-clip')) {
     const side=clip.userData.side;clip.position.x=side*flex;
-    const bridge=clip.userData.bridge;bridge.scale.x=.3+flex;bridge.position.x=side*(8.95+flex/2);
+    const bridge=clip.userData.bridge;bridge.scale.x=.3+flex;bridge.position.x=side*(H-.05+flex/2);
   }
 }
 
-/** 成品（本體＋4 片葉片＋上蓋），給料盤中已完成的格子用 */
+/**
+ * 成品（本體＋4 片葉片＋遮光板）：料盤中已完成的格子、電測治具上的前一顆。
+ * 葉片掛在樞軸群組上，userData.setShutter(c) 以 c（0＝開、1＝關）轉動葉片示意快門動作。
+ */
 export function createAssembly({ blades = true, cover = true } = {}) {
-  const g = new THREE.Group(); g.add(createBase());
-  if (blades) for (const b of BLADES) { const s = bladeSeat(b), m = createBlade(b.kind); m.position.set(s.x, s.y, s.z); m.rotation.y = s.yaw; g.add(m); }
+  const g = new THREE.Group(); g.name = 'assembly'; g.add(createBase());
+  const hinges = [];
+  if (blades) for (const b of BLADES) {
+    const s = bladeSeat(b), P = PART.pivots[b.pivot], hinge = new THREE.Group();
+    hinge.position.set(P.x, s.y, P.z); hinge.rotation.y = s.yaw; g.add(hinge); hinges.push({ hinge, yaw: s.yaw });
+    const m = createBlade(b.kind); m.position.set(PART.blade.pick.x, 0, PART.blade.pick.z); hinge.add(m);
+  }
   if (cover) { const c = createCover(); c.position.y = PART.cover.t; g.add(c); }
+  g.userData.setShutter = c => { for (const h of hinges) h.hinge.rotation.y = h.yaw + c * SHUTTER_CLOSE; };
   return g;
 }

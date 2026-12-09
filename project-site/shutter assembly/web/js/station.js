@@ -1,18 +1,19 @@
 // 組裝整站並把流程狀態套到場景（主程式與驗證共用，確保畫面與驗證看到同一個狀態）。
-// 零件位置由「歸屬」決定：料盤、工具（跟著實際 TCP）、治具、本體上（隨本體移動）、NG 盒、放回料盤。
+// 零件位置由「歸屬」決定：料盤、工具（跟著實際 TCP）、治具、本體上（隨本體移動）、NG 盒、電測治具、成品盤、電測 NG 盤。
 import * as THREE from 'three';
-import { createCell, LAYOUT, NEST_SEAT, pocket } from './cell.js';
-import { createBase, createBlade, createCover, setCoverFlex, BLADES, bladeSeat, PART } from './product.js';
+import { createCell, LAYOUT, NEST_SEAT, TESTER_SEAT, pocket, ngPocket } from './cell.js';
+import { createBase, createBlade, createCover, createAssembly, setCoverFlex, BLADES, bladeSeat, PART } from './product.js';
 import { createRobot } from './robot.js';
 import { SPEC, OFFSETS, slots } from './sequence.js';
 
 const D2R = Math.PI / 180;
 const rot = (x, z, a) => ({ x: x * Math.cos(a) + z * Math.sin(a), z: -x * Math.sin(a) + z * Math.cos(a) });
 
-export function createStation(scene, { ng = false } = {}) {
-  const cell = createCell(scene, { k: SPEC.k, ng });
+export function createStation(scene, { ng = false, eng = false } = {}) {
+  const cell = createCell(scene, { k: SPEC.k, ng, eng });
   const robot = createRobot(); robot.root.position.set(...LAYOUT.robot); scene.add(robot.root); robot.apply();
-  const parts = { base: createBase(), S1: createBlade('small'), S2: createBlade('small'), L1: createBlade('large'), L2: createBlade('large'), cover: createCover() };
+  // prev＝前一顆成品：循環開始時在電測治具上（並行電測），電測上下料站取出放成品盤或 NG 盤
+  const parts = { base: createBase(), S1: createBlade('small'), S2: createBlade('small'), L1: createBlade('large'), L2: createBlade('large'), cover: createCover(), prev: createAssembly() };
   if (ng) {
     // 兩片黏在一起的大葉片（示意 NG）：下片略為錯開
     const d = new THREE.Group(); d.add(createBlade('large')); const lower = createBlade('large'); lower.position.set(0.25, -PART.blade.t, 0.18); lower.rotation.y = 0.05; d.add(lower); parts.L2x = d;
@@ -39,9 +40,17 @@ export function createStation(scene, { ng = false } = {}) {
       p.p.z=home.z+.2*s.open;p.yaw=.6*D2R*s.open;return p;
     }
     if (loc === 'T3') return heldPose('base', 'T3');
-    if (loc === 'out') return { p: pocket('base', S.base[1]), yaw: 0 };
+    if (loc === 'tester') return testerPose();
     const r = 1 - s.baseShift; // Clamps releasing do not pull the seated body away from its datum.
     return { p: new THREE.Vector3(NEST_SEAT.x + 0.25 * r, NEST_SEAT.y, NEST_SEAT.z + 0.15 * r), yaw: 0 };
+  }
+  const testerPose = () => ({ p: new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), yaw: 0 });
+  function prevPose() {
+    const loc = s.loc.prev;
+    if (loc === 'T3') return heldPose('prev', 'T3');
+    if (loc === 'done') return { p: pocket(...S.prev), yaw: 0 };
+    if (loc === 'ng') return { p: ngPocket(0), yaw: 0 };
+    return testerPose();
   }
   const onBase = (bp, x, y, z, yaw) => { const o = rot(x, z, bp.yaw); return { p: new THREE.Vector3(bp.p.x + o.x, bp.p.y + y, bp.p.z + o.z), yaw: bp.yaw + yaw }; };
   const poses = {};
@@ -60,6 +69,7 @@ export function createStation(scene, { ng = false } = {}) {
       else if (loc === 'bin') poses[b.id] = binPose;
       else { const q = bladeSeat(b); poses[b.id] = onBase(bp, q.x, q.y, q.z, q.yaw); }
     }
+    poses.prev = prevPose();
     const cl = s.loc.cover;
     poses.cover = cl === 'tray' ? trayPose('cover') : cl === 'T2' ? heldPose('cover', 'T2') : onBase(bp, 0, PART.cover.t + s.float * PART.cover.float, 0, 0);
     for (const id of ids) { parts[id].position.copy(poses[id].p); parts[id].rotation.set(0, poses[id].yaw, 0); }
@@ -74,6 +84,8 @@ export function createStation(scene, { ng = false } = {}) {
     s = state;
     robot.setTools({ T1: s.t1, T2: s.t2, T3: s.t3, open: s.open });
     cell.setClamp(s.clamp); cell.setVacuum(s.clamp > 0.5); cell.setUpFlash(s.flashUp > 0); robot.setFlash(s.flashDown > 0);
+    const t = s.tester || {}; cell.setTester(t);
+    parts.prev.userData.setShutter(s.loc.prev === 'tester' ? t.shutter || 0 : 0);
     robot.apply(); sync();
   }
   /** 壓合力（示意）：浮動壓頭壓縮 0.30 mm 時達到設定力值。 */
@@ -83,7 +95,8 @@ export function createStation(scene, { ng = false } = {}) {
   /** 產品包絡：治具上的本體（含已放零件）、料盤、NG 盒；接觸步驟只允許工具尖端進入 */
   function productBoxes(margin = 0) {
     const boxes = [];
-    if (s && (s.loc.base === 'nest')) boxes.push(new THREE.Box3().setFromObject(parts.base));
+    if (s && ['nest', 'tester'].includes(s.loc.base)) boxes.push(new THREE.Box3().setFromObject(parts.base));
+    if (s && s.loc.prev === 'tester') boxes.push(new THREE.Box3().setFromObject(parts.prev));
     return [...boxes, ...cell.trayBoxes.map(b => b.clone())].map(b => b.expandByScalar(margin));
   }
   return { cell, robot, parts, apply, sync, force, pose, productBoxes, slots: S, get state() { return s; } };

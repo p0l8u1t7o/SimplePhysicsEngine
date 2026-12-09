@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { createBase, createBlade, createCover, PART, BLADES, bladeSeat, bladeHoles } from '../web/js/product.js';
+import { createBase, createBlade, createCover, PART, BLADES, bladeSeat, bladeHoles, COVER_HOLES } from '../web/js/product.js';
 
 const ray = new THREE.Raycaster(), down = new THREE.Vector3(0,-1,0);
 function hit(object,x,z) {
@@ -12,10 +12,11 @@ function hit(object,x,z) {
   return ray.intersectObject(object,true)[0];
 }
 const cover = createCover(), checks = [];
-for(const [x,z] of [[0,0],[6.1,-5.1],[-6.1,5.1],[6.6,-2.9],[-6.6,2.9],[7.6,6.9],[-7.6,-6.9],[6.35,.2],[6.35,1.7]]) {
+const openings=[[0,0],...COVER_HOLES.pivots.map(([x,z])=>[x,z]),...COVER_HOLES.slots.map(([x,z])=>[x,z]),[7.45,7.45],[-7.45,-7.45]];
+for(const [x,z] of openings) {
   assert.equal(hit(cover,x,z),undefined,`Cover opening filled at ${x},${z}`);
 }
-checks.push('9 cover openings are real through-holes');
+checks.push(`${openings.length} cover openings (aperture, pivot reliefs, slots, corner-hole notches) are real through-holes`);
 let vacuumSamples=0;
 for(const x of PART.coverPads.x) for(const z of PART.coverPads.z) {
   for(let i=0;i<=8;i++) for(let j=0;j<=8;j++) {

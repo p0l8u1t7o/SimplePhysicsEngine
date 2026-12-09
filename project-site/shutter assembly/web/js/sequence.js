@@ -1,17 +1,18 @@
-// 單顆組裝流程：本體上料 → 定位取像 → 小葉片 ×2 → 大葉片 ×2 → 上蓋壓合 → 檢查下料
+// 單顆組裝流程（穩態一個循環）：本體上料 → 定位取像 → 葉片 小A→大A → 大B→小B（作業標準書：小→大→大→小）→ 遮光板 → 檢查
+// → 電測上下料（前一顆取出放成品盤或 NG 盤、本顆放入電測治具）。電測本身與下一循環的組裝並行（見 TEST、testerState）。
 // 排程本體用 core 的步驟序列（@core/anim/sequence.js：快照、插值、latch、easeKeys、stationStart、total、events），
 // 本檔只負責規劃（取放料動作拆解、PTP 時間依關節速度延長、NG 疊片剔除）與 SCARA 手臂姿態。
 import * as THREE from 'three';
 import { createStepSequence } from '@core/anim/sequence.js';
 import { smooth, linear } from '@core/anim/track.js';
-import { LAYOUT, NEST_SEAT, pocket } from './cell.js';
+import { LAYOUT, NEST_SEAT, TESTER_SEAT, pocket, ngPocket } from './cell.js';
 import { PART, BLADES, bladeSeat } from './product.js';
 
 export { smooth };   // 起停速度與加速度為零（main.js 沿用）
-export const STATIONS = ['本體上料', '定位取像', '小葉片', '大葉片', '上蓋壓合', '檢查下料'];
+export const STATIONS = ['本體上料', '定位取像', '葉片 小A→大A', '葉片 大B→小B', '遮光板', '成品檢查', '電測上下料'];
 export const SPEC = {
-  k: 9,                     // 本循環用到抽屜 A 的第 10 格（前 9 顆已完成、放回原格）
-  pressForce: 15, forceLimit: 25,               // 上蓋卡勾壓合力 N（示意，待樣品試壓）
+  k: 9,                     // 本循環用到料盤列 A 的第 10 格（前 8 顆已在成品盤，第 9 顆在電測治具上）
+  pressForce: 15, forceLimit: 25,               // 遮光板壓平力 N（示意；作業標準書只要求貼平無傾斜，待樣品試壓）
   vFree: 600, vApproach: 30, vContact: 8,        // 直線速度 mm/s
   approach: 2,                                   // 減速接近距離 mm
 };
@@ -21,7 +22,47 @@ export const OFFSETS = {
   S1: { x: 0.05, z: -0.03, a: 1.1 }, S2: { x: -0.04, z: 0.06, a: -0.8 },
   L1: { x: 0.02, z: 0.04, a: 1.6 }, L2: { x: -0.06, z: -0.02, a: -1.2 }, L2x: { x: 0.08, z: 0.05, a: 2.4 },
   cover: { x: 0.08, z: -0.05, a: 0.6 },
+  prev: { x: 0, z: 0, a: 0 },        // 前一顆成品（電測治具上），夾爪置中
 };
+/**
+ * 電測（客戶電測作業標準書）：測試電壓 2.6 V、通電 0.04 s、停止 0.5 s、6 次；極性交替（黑＋＝關、紅＋＝開），
+ * 第 6 次後窗口須為開啟。可程式電源供應器＋極性切換繼電器出脈衝，透過型光纖量光圈的受光量判定動作：
+ * 開 ≥ 90%、關 ≤ 10%，介於中間為卡頓；電源讀回電流判斷斷線／短路（線圈 23 Ω → 約 113 mA）。
+ * 電測在穩態下與下一顆的組裝並行：循環開始時治具上是前一顆，start 秒起測，測完鬆開，等手臂在電測上下料站取走。
+ */
+export const TEST = { volt: 2.6, on: 0.04, off: 0.5, n: 6, start: 0.3, settle: 0.25, judge: 0.05, release: 0.2, motion: 0.03, openMin: 0.9, closeMax: 0.1, stuck: 0.5 };
+TEST.pulses = TEST.start + TEST.settle;
+TEST.end = TEST.pulses + TEST.n * (TEST.on + TEST.off) + TEST.judge;
+const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+/**
+ * 電測治具在時間 sec 的狀態（只由時間決定）：clamp 探針與受光頭、emit 投光、shutter 前一顆的關閉量（0 開～1 關）、
+ * light 受光量、pulse 第幾次（1～6，0＝未開始）、result（1 OK、−1 NG、0 未判定）、log 各次判定。
+ * eng＝示意第 3 次（關）卡頓：只關到一半、受光量約 51% → NG。sec 超過測試時間後 clamp 交給步驟（stepClamp）。
+ */
+export function testerState(sec, eng = false, stepClamp = 0) {
+  const period = TEST.on + TEST.off, close = i => (i % 2 === 0 ? (eng && i === 2 ? TEST.stuck : 1) : 0);
+  const out = { clamp: 1, emit: 0, shutter: 0, light: 1, pulse: 0, result: 0, phase: 'wait', log: [] };
+  if (sec < TEST.start) return out;
+  out.emit = 1; out.phase = 'settle';
+  const t = sec - TEST.pulses;
+  if (t >= 0) {
+    const i = Math.min(TEST.n - 1, Math.floor(t / period)), u = t - i * period, before = i ? close(i - 1) : 0;
+    out.pulse = i + 1; out.phase = t < TEST.n * period ? (u < TEST.on ? 'drive' : 'hold') : 'judge';
+    out.shutter = before + (close(i) - before) * sm(u / TEST.motion);
+    for (let j = 0; j <= i; j++) if (j < i || u >= TEST.motion) {
+      const light = 1 - 0.98 * close(j), ok = j % 2 ? light >= TEST.openMin : light <= TEST.closeMax;
+      out.log.push({ n: j + 1, cmd: j % 2 ? '開' : '關', light: +light.toFixed(2), ok });
+    }
+  }
+  out.light = 1 - 0.98 * out.shutter;
+  if (sec >= TEST.end) {
+    out.phase = 'done'; out.emit = 0; out.result = out.log.length === TEST.n && out.log.every(x => x.ok) ? 1 : -1;
+    const r = sm((sec - TEST.end) / TEST.release);
+    out.clamp = r < 1 ? 1 - r : stepClamp;
+    if (stepClamp > 0) out.result = 0;   // 已放入下一顆
+  }
+  return out;
+}
 const D2R = Math.PI / 180;
 const clone = s => JSON.parse(JSON.stringify(s));
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -30,9 +71,9 @@ const fmt = n => (n >= 0 ? '+' : '') + n.toFixed(2);
 /** 零件料格（依是否示意疊片 NG 決定大葉片 B 的取料格） */
 export function slots(ng) {
   const k = SPEC.k;
-  return { base: ['base', k], cover: ['cover', k], S1: ['small', 2 * k], S2: ['small', 2 * k + 1], L1: ['large', 2 * k], L2: ['large', ng ? 2 * k + 2 : 2 * k + 1], L2x: ['large', 2 * k + 1] };
+  return { base: ['base', k], cover: ['cover', k], S1: ['small', 2 * k], S2: ['small', 2 * k + 1], L1: ['large', 2 * k], L2: ['large', ng ? 2 * k + 2 : 2 * k + 1], L2x: ['large', 2 * k + 1], prev: ['finished', k - 1] };
 }
-/** 在治具上（夾緊後）的世界位姿：本體、葉片、上蓋（上蓋 float=1 為卡勾頂住邊緣、0 為壓合到底） */
+/** 在治具上（夾緊後）的世界位姿：本體、葉片、遮光板（float=1 為卡勾頂住邊緣、0 為放到底） */
 export function nestPose(id, float = 0) {
   if (id === 'base') return { p: v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z), yaw: 0 };
   if (id === 'cover') return { p: v(NEST_SEAT.x, NEST_SEAT.y + PART.cover.t + float * PART.cover.float, NEST_SEAT.z), yaw: 0 };
@@ -45,11 +86,11 @@ export function tcpFor(p, yaw, off) {
   return { p: v(p.x - (off.x * c + off.z * s), p.y, p.z - (-off.x * s + off.z * c)), yaw: ty };
 }
 
-export function createSequence({ robot, apply, ng = false }) {
+export function createSequence({ robot, apply, ng = false, eng = false }) {
   const S = slots(ng), T = LAYOUT.travel, U = LAYOUT.upCam, B = LAYOUT.ngBin;
   const base = {
-    loc: { base: 'tray', S1: 'tray', S2: 'tray', L1: 'tray', L2: 'tray', L2x: 'tray', cover: 'tray' },
-    t1: 0, t2: 0, t3: 1, open: 1, clamp: 0, baseShift: 0, float: 1, press: 0, drop: 0, vac: 0, flashUp: 0, flashDown: 0, view: 'down', shot: '',
+    loc: { base: 'tray', S1: 'tray', S2: 'tray', L1: 'tray', L2: 'tray', L2x: 'tray', cover: 'tray', prev: 'tester' },
+    t1: 0, t2: 0, t3: 1, open: 1, clamp: 0, baseShift: 0, float: 1, press: 0, drop: 0, vac: 0, flashUp: 0, flashDown: 0, view: 'down', shot: '', tclamp: 0,
     zone: 'free', station: 0, action: '', sub: '',
   };
   // station、閃光、真空在步驟開始時切換；零件歸屬（loc）在步驟完成時才切換（吸取／放開的瞬間，位置因此連續）；
@@ -76,7 +117,7 @@ export function createSequence({ robot, apply, ng = false }) {
   /** 取料：移至上方（PTP）→ 下降 → 減速接近 → 吸取／夾取 → 上升 */
   function pick(st, tcp, label, where, yaw, id, grabText, tools) {
     const y = where.y;
-    add(st, .3, `移至${label}`, `PTP；${tcp === 'T1' ? '葉片吸嘴' : tcp === 'T2' ? '上蓋吸盤' : '本體夾爪'}伸出 12 mm`, { ...tools, zone: 'free' }, P(tcp, at(where, T), yaw));
+    add(st, .3, `移至${label}`, `PTP；${tcp === 'T1' ? '葉片吸嘴' : tcp === 'T2' ? '遮光板吸盤' : '本體夾爪'}伸出 12 mm`, { ...tools, zone: 'free' }, P(tcp, at(where, T), yaw));
     add(st, lin(T - y - SPEC.approach, SPEC.vFree), '下降', `直線下降至零件上方 ${SPEC.approach} mm`, {}, P(tcp, at(where, y + SPEC.approach), yaw), { path: true, near: true });
     add(st, lin(SPEC.approach, SPEC.vApproach), '減速接近', `≤ ${SPEC.vApproach} mm/s`, { zone: 'slow' }, P(tcp, at(where, y), yaw), { path: true, near: true });
     add(st, tcp === 'T3' ? .15 : .08, grabText, tcp === 'T3' ? '夾爪閉合、夾持感測 ON' : '真空建立、真空開關 ON', { loc: { [id]: tcp }, ...(tcp === 'T3' ? { open: 0 } : { vac: 1 }) }, null, { near: true });
@@ -90,11 +131,13 @@ export function createSequence({ robot, apply, ng = false }) {
     add(st, tcp === 'T3' ? .12 : .06, releaseText, tcp === 'T3' ? '夾爪張開' : '破真空＋微量吹氣', { loc: { [id]: locValue }, ...(tcp === 'T3' ? { open: 1 } : { vac: 0 }) }, null, { near: true });
     add(st, lin(T - target.y, SPEC.vFree), '上升', '先慢後快，避免帶起葉片', { zone: 'free' }, P(tcp, at(target, T), yaw), { path: true, near: true });
   }
-  const camAtNest = () => P('cam', v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z), 0);
+  // 下視相機在治具上方取像時 J4 轉 180°：相機偏在法蘭 −z 側，yaw 0 會把 Z 軸往前推到 z≈145，
+  // J2 臂端的 Z 軸線材架再往前約 125 mm，超出客戶機架前緣（z 250）；轉 180° 後 Z 軸退到 z≈55
+  const camAtNest = () => P('cam', v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z), Math.PI);
   function upShot(st, id, label, yaw, text, done) {
     add(st, .3, `移至上視相機`, `PTP；帶${label}經過相機上方，J4 先轉到放料角度`, { view: 'up' }, P(id === 'cover' ? 'T2' : 'T1', v(U.x, U.focus, U.z), yaw));
     add(st, .05, `上視取像 · ${label}`, '遠心鏡頭＋同軸光頻閃；停留取像', { flashUp: 1, shot: 'up:' + id }, null, { exposure: 'up' });
-    // 頻閃結束後同一停留點以雷射位移計量料厚（上視 2D 剪影抓不到完全重疊的雙片）；上蓋不量
+    // 頻閃結束後同一停留點以雷射位移計量料厚（上視 2D 剪影抓不到完全重疊的雙片）；遮光板不量
     add(st, .05, id === 'cover' ? `對位計算 · ${label}` : `測厚＋對位計算 · ${label}`, text, { flashUp: 0 }, null, { done });
   }
 
@@ -135,36 +178,43 @@ export function createSequence({ robot, apply, ng = false }) {
     add(st, .06, `下視檢查 · ${ids}`, '確認葉片套入樞軸銷、疊放順序與無翹起', { flashDown: 1, shot: 'down:' + done }, null, { exposure: 'down' });
     add(st, .05, `判定 ${ids}`, text, { flashDown: 0 }, null, { done });
   };
+  // 作業標準書的順序：小 → 大 → 大 → 小（P1 樞軸先小後大、P2 樞軸先大後小）
   blade(2, BLADES[0]); blade(2, BLADES[1]);
-  check(2, '小葉片 A、B', 'checkS', '2 片貼平、孔位在銷上 → OK');
-  blade(3, BLADES[2]);
-  if (ng) blade(3, BLADES[3], 'L2x');
-  blade(3, BLADES[3]);
-  check(3, '4 片葉片', 'checkL', '4 片疊放順序正確、無疊片或漏片 → OK');
+  check(2, '小葉片 A、大葉片 A', 'checkS', 'P1 樞軸 2 片貼平、孔位在銷上、方向正確 → OK');
+  if (ng) blade(3, BLADES[2], 'L2x');
+  blade(3, BLADES[2]); blade(3, BLADES[3]);
+  check(3, '4 片葉片', 'checkL', '疊放順序 小→大→大→小、無疊片或漏片、無翹起 → OK');
 
-  // ---- S4 上蓋壓合 ----
+  // ---- S4 遮光板 ----
   const pCover = pocket(...S.cover), offC = OFFSETS.cover;
-  pick(4, 'T2', `上蓋料盤 #${SPEC.k + 1}`, pCover, 0, 'cover', '真空吸取上蓋', { t1: 0, t2: 1, t3: 0 });
-  upShot(4, 'cover', '上蓋', 0, `外形與光圈 Δx ${fmt(offC.x)}、Δz ${fmt(offC.z)} mm、θ ${fmt(offC.a)}° → 補正`, 'shotcover');
+  pick(4, 'T2', `遮光板盤 #${SPEC.k + 1}`, pCover, 0, 'cover', '真空吸取遮光板', { t1: 0, t2: 1, t3: 0 });
+  upShot(4, 'cover', '遮光板', 0, `外形與光圈 Δx ${fmt(offC.x)}、Δz ${fmt(offC.z)} mm、θ ${fmt(offC.a)}° → 補正`, 'shotcover');
   const seatC = nestPose('cover', 1), tc = tcpFor(seatC.p, 0, offC);
-  add(4, .3, '移至治具 · 上蓋', 'PTP；J4 補正角度', { view: 'down' }, P('T2', at(tc.p, T), tc.yaw));
-  add(4, lin(T - tc.p.y - SPEC.approach, SPEC.vFree), '下降', '直線下降至上蓋卡勾接觸前 2 mm', {}, P('T2', at(tc.p, tc.p.y + SPEC.approach), tc.yaw), { path: true, near: true });
-  add(4, lin(SPEC.approach, SPEC.vApproach), '放上蓋', '卡勾頂在本體邊緣（浮高 0.5 mm）', { zone: 'slow', loc: { cover: 'base' } }, P('T2', tc.p, tc.yaw), { path: true, near: true });
+  add(4, .3, '移至治具 · 遮光板', 'PTP；J4 補正角度', { view: 'down' }, P('T2', at(tc.p, T), tc.yaw));
+  add(4, lin(T - tc.p.y - SPEC.approach, SPEC.vFree), '下降', '直線下降至遮光板卡勾接觸前 2 mm', {}, P('T2', at(tc.p, tc.p.y + SPEC.approach), tc.yaw), { path: true, near: true });
+  add(4, lin(SPEC.approach, SPEC.vApproach), '放遮光板', '卡勾頂在本體邊緣（浮高 0.5 mm）', { zone: 'slow', loc: { cover: 'base' } }, P('T2', tc.p, tc.yaw), { path: true, near: true });
   const down = PART.cover.float + 0.3;
-  add(4, lin(down, SPEC.vContact), `壓合 ${SPEC.pressForce} N`, '荷重元監看力對行程；4 個卡勾扣入側邊', { float: 0, press: 1, zone: 'contact' }, P('T2', v(tc.p.x, tc.p.y - down, tc.p.z), tc.yaw), { path: true, contact: true });
-  add(4, .3, '保壓', `力值 ${SPEC.pressForce} N、行程到底 → 卡合確認`, {}, null, { contact: true });
-  add(4, .06, '破真空', '上蓋留在本體上', { vac: 0 }, null, { contact: true });
+  add(4, lin(down, SPEC.vContact), `壓平 ${SPEC.pressForce} N`, '荷重元監看力對行程；遮光板貼平、卡勾扣入側邊（示意）', { float: 0, press: 1, zone: 'contact' }, P('T2', v(tc.p.x, tc.p.y - down, tc.p.z), tc.yaw), { path: true, contact: true });
+  add(4, .3, '保壓', `力值 ${SPEC.pressForce} N、行程到底 → 貼平確認`, {}, null, { contact: true });
+  add(4, .06, '破真空', '遮光板留在本體上', { vac: 0 }, null, { contact: true });
   add(4, lin(T - tc.p.y + down, SPEC.vFree), '上升', '壓墊離開', { press: 0, zone: 'free' }, P('T2', at(tc.p, T), tc.yaw), { path: true, near: true, done: 'press' });
 
-  // ---- S5 檢查下料 ----
+  // ---- S5 成品檢查 ----
   add(5, .3, '下視相機移至治具', 'PTP', { t2: 0, view: 'down' }, camAtNest());
-  add(5, .06, '成品取像', '上蓋平貼、4 卡勾到位、光圈淨空無葉片外露', { flashDown: 1, shot: 'down:final' }, null, { exposure: 'down' });
-  add(5, .05, '成品判定 OK', '結果寫入紀錄（示意）', { flashDown: 0 }, null, { done: 'final' });
+  add(5, .06, '成品取像', '遮光板平貼無傾斜、光圈淨空無葉片外露', { flashDown: 1, shot: 'down:final' }, null, { exposure: 'down' });
+  add(5, .05, '外觀判定 OK', '結果寫入紀錄（示意）', { flashDown: 0 }, null, { done: 'final' });
   add(5, .15, '鬆開夾緊', '推塊退回、治具真空 OFF', { clamp: 0 });
+
+  // ---- S6 電測上下料：前一顆（已測完）取出 → 成品盤／NG 盤；本顆放入電測治具，下一循環並行電測 ----
+  const tester = v(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), tools3 = { t1: 0, t2: 0, t3: 1, open: 1 };
+  pick(6, 'T3', '電測治具（前一顆）', tester, 0, 'prev', '夾取前一顆', tools3);
+  const prevTo = eng ? ngPocket(0) : pocket(...S.prev);
+  place(6, 'T3', eng ? '電測 NG 盤 #1' : `成品盤 #${SPEC.k}`, prevTo, 0, 'prev', eng ? '放開 NG 品' : '放開成品', eng ? 'ng' : 'done');
+  steps[steps.length - 1].done = 'prevOut';
   const baseTop = v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z);
-  pick(5, 'T3', '治具取成品', baseTop, 0, 'base', '夾取成品', { t1: 0, t2: 0, t3: 1, open: 1 });
-  place(5, 'T3', `料盤 #${SPEC.k + 1}（放回原格）`, pBase, 0, 'base', '放開成品', 'out');
-  steps[steps.length - 1].done = 'out';
+  pick(6, 'T3', '組裝治具取本顆', baseTop, 0, 'base', '夾取本顆', tools3);
+  place(6, 'T3', '電測治具', tester, 0, 'base', '放開本顆', 'tester');
+  add(6, .25, '電測夾持', '受光頭移到光圈上方、探針頂住連接器端子 → 下一循環並行電測', { tclamp: 1 }, null, { done: 'load' });
 
   // ---- 取樣：core 給狀態插值（含 latch 與逐鍵緩動），本檔補上手臂姿態 ----
   function sample(sec) {
@@ -173,9 +223,10 @@ export function createSequence({ robot, apply, ng = false }) {
     const p = s.path ? { tcp: s.pose1.tcp, target: s.pose0.target.clone().lerp(s.pose1.target, e), yaw: s.pose1.yaw, ref: s.pose0 }
       : s.ptp ? { ptp: { from: s.pose0, to: s.pose1, e } } : s.pose1;
     robot.setPose(p); robot.goal.speed = s.contact ? 60 : 2000;
+    state.tester = testerState(sec, eng, state.tclamp);
     apply(state);
     const completed = new Set(steps.slice(0, index).map(x => x.done).filter(Boolean)); if (t === 1 && s.done) completed.add(s.done);
     return { ...r, t, completed };
   }
-  return { sample, steps, total: seq.total, stationStart: seq.stationStart, events: seq.events, base, slots: S };
+  return { sample, steps, total: seq.total, stationStart: seq.stationStart, events: seq.events, base, slots: S, eng };
 }

@@ -10,7 +10,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { createProject } from './project.js';
-import { STATIONS, SPEC, OFFSETS } from './sequence.js';
+import { STATIONS, SPEC, OFFSETS, TEST } from './sequence.js';
 import { LAYOUT, NEST_SEAT, TRAYS } from './cell.js';
 import { BLADES, PART } from './product.js';
 import { TOOL, SCARA } from './robot.js';
@@ -19,7 +19,7 @@ import { shutterMarks } from './vision-results.js';
 const vision = createVisionOverlay();
 
 const qp = new URLSearchParams(location.search);
-const NG = qp.get('result') === 'NG';
+const NG = qp.get('result') === 'NG', ENG = qp.get('result') === 'ENG';
 
 // ---------------------------------------------------------------- 場景（共用舞台 core/ui/stage.js）
 // 畫面迴圈仍由本檔管理：每格要畫 HUD、主畫面與相機子畫面（多次 render），stage.loop 只會畫一次主相機
@@ -39,20 +39,20 @@ const stage = createStage({
 const { renderer, scene, camera, controls } = stage;
 // 作業區局部光：治具與相機附近的小零件需要細緻陰影（stage 的 extraLights 不含陰影與 target，故在此自建）
 const taskLight = new THREE.DirectionalLight(0xfff5e7, 1.2);
-taskLight.position.set(-25, 994, 120); taskLight.target.position.set(0, 929, 80);
+taskLight.position.set(-25, 994, 140); taskLight.target.position.set(0, 929, 100);
 taskLight.castShadow = renderer.shadowMap.enabled; taskLight.shadow.mapSize.set(2048, 2048);
 Object.assign(taskLight.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 10, far: 140 });
 taskLight.shadow.bias = -.00001; taskLight.shadow.normalBias = .004;
 scene.add(taskLight, taskLight.target);
 
 // ---------------------------------------------------------------- 物件（與 core 統一檢查共用 project.js）
-const project = createProject({ scene, ng: NG });
+const project = createProject({ scene, ng: NG, eng: ENG });
 const { st, cell, robot, sequence } = project;
 const ui = Object.fromEntries(['action', 'substep', 'forceBar', 'forceVal', 'forceLim', 'zoneDot', 'zoneTxt', 'checklist', 'chkCount', 'playBtn', 'speed', 'showPath', 'progBar', 'signals', 'poseError', 'phase', 'result', 'exportBtn', 'showGuards', 'showLabels', 'showPip', 'cycleTime', 'units', 'okCount', 'pipFrame', 'pipResult', 'pipTitle', 'stations', 'drawerNote'].map(id => [id, document.getElementById(id)]));
-ui.result.value = NG ? 'NG' : 'OK';
+ui.result.value = NG ? 'NG' : ENG ? 'ENG' : 'OK';
 ui.result.onchange = () => { const q = new URLSearchParams(location.search); q.set('result', ui.result.value); q.delete('step'); q.delete('st'); location.search = q.toString(); };
 ui.forceLim.textContent = `設定 ${SPEC.pressForce} N・上限 ${SPEC.forceLimit} N`;
-ui.drawerNote.textContent = '抽屜 A 供料中｜B 滿料待命（可拉出換盤）';
+ui.drawerNote.textContent = '料盤列 A 供料中｜B 滿料待命（可拉出換盤）';
 
 // 手臂 TCP 軌跡
 const trailN = 1200, trailPos = new Float32Array(trailN * 3); let trailCount = 0;
@@ -64,19 +64,21 @@ function pushTrail(p) { if (trailCount >= trailN) { trailPos.copyWithin(0, 3); t
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 stage.addLabel('<b>DENSO</b> HSR065 SCARA', () => V(...LAYOUT.robot).add(V(0, 420, -40)), '', { priority: 2 });
 stage.addLabel('T1 葉片吸嘴', () => robot.getTcpWorld('T1').add(V(0, 60, 0)));
-stage.addLabel('T2 上蓋吸盤＋荷重元', () => robot.getTcpWorld('T2').add(V(0, 75, 0)));
+stage.addLabel('T2 遮光板吸盤＋荷重元', () => robot.getTcpWorld('T2').add(V(0, 75, 0)));
 stage.addLabel('T3 本體夾爪', () => robot.getTcpWorld('T3').add(V(0, 60, 0)));
 stage.addLabel('下視相機 5MP', () => robot.getTcpWorld('cam').add(V(0, 95, 0)));
 stage.addLabel('上視遠心相機', () => V(LAYOUT.upCam.x, LAYOUT.table + 30, LAYOUT.upCam.z), '', { priority: 1 });
 stage.addLabel('組裝治具（基準邊＋推塊夾緊）', () => V(LAYOUT.nest.x, LAYOUT.nest.top + 20, LAYOUT.nest.z), '', { priority: 1 });
 stage.addLabel('離子風嘴', () => V(LAYOUT.upCam.x - 75, LAYOUT.table + 60, LAYOUT.upCam.z));
-stage.addLabel('NG 盒', () => V(LAYOUT.ngBin.x, LAYOUT.ngBin.top + 15, LAYOUT.ngBin.z));
+stage.addLabel('疊片 NG 盒', () => V(LAYOUT.ngBin.x, LAYOUT.ngBin.top + 15, LAYOUT.ngBin.z));
+stage.addLabel('電測治具（探針＋透過型光纖）', () => V(LAYOUT.tester.x, LAYOUT.tester.top + 30, LAYOUT.tester.z), '', { priority: 1 });
+stage.addLabel('電測 NG 盤', () => V(LAYOUT.ngTray.x, LAYOUT.table + 30, LAYOUT.ngTray.z));
 stage.addLabel('料厚感測器（疊片）', () => V(LAYOUT.thkSensor.x, LAYOUT.table + 45, LAYOUT.thkSensor.z));
 stage.addLabel('離子風棒 A', () => V(-LAYOUT.ionBar.x, LAYOUT.table + LAYOUT.ionBar.y + 25, LAYOUT.ionBar.z));
 stage.addLabel('離子風棒 B', () => V(LAYOUT.ionBar.x, LAYOUT.table + LAYOUT.ionBar.y + 25, LAYOUT.ionBar.z));
-stage.addLabel('抽屜 A · 供料中', () => V(-LAYOUT.drawerX, LAYOUT.table + 60, 0));
-stage.addLabel('抽屜 B · 待命可換盤', () => V(LAYOUT.drawerX, LAYOUT.table + 60, 0));
-stage.addLabel('RC8A／PLC／視覺 IPC', () => V(0, 700, LAYOUT.encl.z1 + 10));
+stage.addLabel('料盤列 A · 供料中', () => V(-LAYOUT.drawerX, LAYOUT.table + 60, -250));
+stage.addLabel('料盤列 B · 待命可換盤', () => V(LAYOUT.drawerX, LAYOUT.table + 60, -250));
+stage.addLabel('RC8A／PLC／視覺 IPC／電測電源', () => V(0, 700, LAYOUT.encl.z1 + 10));
 
 // 站別按鈕（跳到該站第一次取像，讓相機子畫面有內容）
 STATIONS.forEach((name, i) => { const b = document.createElement('button'); b.className = 'st'; b.dataset.st = i; b.innerHTML = `<span class="idx">S${i}</span>${name}`; ui.stations.appendChild(b); });
@@ -86,16 +88,17 @@ ui.stations.querySelectorAll('.st').forEach(b => b.onclick = () => { player.paus
 let S, T = 0, current, waiting = 0, fault = '', curStation = -1, player = null;
 const total = project.total, stationStart = sequence.stationStart;
 const shots = sequence.steps.filter(s => s.exposure).length;
-ui.cycleTime.textContent = `規劃 ${total.toFixed(1)} s／顆＋到位等待 · 取像 ${shots} 次${NG ? ' · 含一次疊片剔除重取' : ''}`;
+ui.cycleTime.textContent = `規劃 ${total.toFixed(1)} s／顆＋到位等待 · 取像 ${shots} 次 · 電測 ${(TEST.end - TEST.start).toFixed(1)} s 與組裝並行${NG ? ' · 含一次疊片剔除重取' : ''}`;
 const has = id => c => c.has(id);
 const bladeItems = list => list.flatMap(b => [[`${b.name} 上視對位（偏移補正）`, has('shot' + b.id)], [`${b.name} 套入 ${b.pivot} 樞軸銷＋撥桿銷`, has('place' + b.id)]]);
 const checklist = [
   [['夾取本體（料盤 #' + (SPEC.k + 1) + '）放入治具', has('base')]],
   [['下視定位 2 支樞軸銷＋2 支撥桿銷', has('locate')]],
-  [...bladeItems(BLADES.slice(0, 2)), ['下視檢查 2 片小葉片', has('checkS')]],
-  [...bladeItems(BLADES.slice(2, 3)), ...(NG ? [['疊片偵測 → 吹落 NG 盒、改取下一格', has('reject')]] : []), ...bladeItems(BLADES.slice(3)), ['下視檢查 4 片疊放', has('checkL')]],
-  [['上蓋上視對位', has('shotcover')], [`上蓋放上、壓合 ${SPEC.pressForce} N`, has('press')]],
-  [['成品取像判定', has('final')], ['成品放回料盤原格 #' + (SPEC.k + 1), has('out')]],
+  [...bladeItems(BLADES.slice(0, 2)), ['下視檢查 小葉片 A、大葉片 A', has('checkS')]],
+  [...(NG ? [['疊片偵測 → 吹落 NG 盒、改取下一格', has('reject')]] : []), ...bladeItems(BLADES.slice(2)), ['下視檢查 4 片疊放（小→大→大→小）', has('checkL')]],
+  [['遮光板上視對位', has('shotcover')], [`遮光板放上、壓平 ${SPEC.pressForce} N`, has('press')]],
+  [['成品外觀取像判定', has('final')]],
+  [[ENG ? '前一顆電測 NG → 電測 NG 盤 #1' : `前一顆電測 OK → 成品盤 #${SPEC.k}`, has('prevOut')], ['本顆放入電測治具、探針與受光頭到位', has('load')]],
 ];
 
 // 視角
@@ -109,8 +112,9 @@ const views = {
   robot: () => [[-850, 1450, 650], [0, 1100, -220]],
   nest: () => [nestP.clone().add(V(-70, 85, 115)).toArray(), nestP.clone().add(V(0, 0, -5)).toArray()],
   part: () => { const p = st.pose('base').p; return [p.clone().add(V(-16, 26, 28)).toArray(), p.toArray()]; },
+  tester: () => { const p = V(LAYOUT.tester.x, LAYOUT.tester.top, LAYOUT.tester.z); return [p.clone().add(V(-60, 70, 110)).toArray(), p.toArray()]; },
   upcam: () => { const p = V(LAYOUT.upCam.x, LAYOUT.upCam.focus - (wideShort() ? 50 : 20), LAYOUT.upCam.z); return [p.clone().add(V(-120, 45, 150)).toArray(), p.toArray()]; },
-  trays: () => [[-390, 1180, 40], [-390, 912, -305]],
+  trays: () => [[-345, 1250, 180], [-345, 912, -250]],
   top: () => [[0, 2300, -80], [0, 900, -100]],
   // 狀態燈：三色燈在外罩頂右後方，其他視角都拍不到（截圖回歸要涵蓋它）；從右前上方看三色燈與外罩頂
   status: () => { const p = cell.tower.root.getWorldPosition(V()); return [p.clone().add(V(650, 380, 850)).toArray(), p.clone().add(V(-120, -90, 0)).toArray()]; },
@@ -139,13 +143,22 @@ function jump(t) {
 function seekTo(sec, snap = true) { snapSeek = snap; try { player.seekTo(sec); } finally { snapSeek = true; } render(); }
 
 // 零件狀態格
-const UNITS = [{ id: 'base', name: '本體' }, ...BLADES.map(b => ({ id: b.id, name: b.name })), { id: 'cover', name: '上蓋' }, ...(NG ? [{ id: 'L2x', name: '疊片（剔除）' }] : [])];
+const UNITS = [{ id: 'base', name: '本體' }, ...BLADES.map(b => ({ id: b.id, name: b.name })), { id: 'cover', name: '遮光板' }, ...(NG ? [{ id: 'L2x', name: '疊片（剔除）' }] : []), { id: 'prev', name: '前一顆（電測）' }];
 const unitEls = {};
 for (const u of UNITS) { const el = document.createElement('div'); el.className = 'u'; el.innerHTML = `<b>${u.name}</b><span></span>`; ui.units.appendChild(el); unitEls[u.id] = el; }
 function unitStatus(id) {
   const c = current.completed, loc = S.loc[id];
   if (id === 'L2x') return loc === 'bin' ? ['ng', '已剔除'] : loc === 'fall' ? ['ng','落入 NG 盒'] : loc === 'T1' ? (c.has('judgeNG') ? ['ng', '疊片 NG'] : ['held', '吸取中']) : ['tray', '料盤'];
-  if (id === 'base') return loc === 'tray' ? ['tray', '料盤'] : loc === 'T3' ? ['held', c.has('final') ? '取出成品' : '夾持中'] : loc === 'out' ? ['ok', '成品回盤'] : c.has('final') ? ['ok', '成品 OK'] : ['placed', S.clamp > .99 ? '治具夾緊' : '放入治具'];
+  if (id === 'prev') {
+    const t = S.tester, last = t.log[t.log.length - 1];
+    if (loc === 'done') return ['ok', '電測 OK → 成品盤'];
+    if (loc === 'ng') return ['ng', '電測 NG → NG 盤'];
+    if (loc === 'T3') return [ENG ? 'ng' : 'held', '夾持中'];
+    if (t.result) return t.result > 0 ? ['ok', '電測 OK · 待取出'] : ['ng', `電測 NG（第 ${t.log.find(x => !x.ok)?.n} 次）`];
+    if (t.pulse) return [last && !last.ok ? 'ng' : 'aligned', `電測 ${t.pulse}/${TEST.n} · ${last ? `${last.cmd} 光量 ${Math.round(last.light * 100)}%` : '通電中'}`];
+    return ['placed', t.emit ? '探針接觸確認' : '電測治具上'];
+  }
+  if (id === 'base') return loc === 'tray' ? ['tray', '料盤'] : loc === 'T3' ? ['held', c.has('final') ? '移往電測' : '夾持中'] : loc === 'tester' ? ['ok', '外觀 OK · 待電測'] : c.has('final') ? ['ok', '外觀 OK'] : ['placed', S.clamp > .99 ? '治具夾緊' : '放入治具'];
   if (loc === 'tray') return ['tray', '料盤'];
   if (loc === 'T1' || loc === 'T2') return c.has('shot' + id) ? ['aligned', '已對位'] : ['held', '吸取中'];
   const checked = id === 'cover' ? c.has('final') : c.has(id.startsWith('S') ? 'checkS' : 'checkL');
@@ -154,17 +167,18 @@ function unitStatus(id) {
 
 function exportReport() {
   const parts = UNITS.map(u => ({ id: u.id, name: u.name, status: unitStatus(u.id)[1], simulatedOffset: OFFSETS[u.id] || null }));
-  const report = { mode: 'SIMULATION', scenario: NG ? 'double-blade-reject' : 'normal', time: +T.toFixed(2), plannedCycle: +total.toFixed(2), trayPocket: SPEC.k + 1,
-    result: current.completed.has('out') ? 'OK' : 'PENDING', parts, pressForceN: SPEC.pressForce,
+  const report = { mode: 'SIMULATION', scenario: NG ? 'double-blade-reject' : ENG ? 'electrical-test-ng' : 'normal', electricalTest: { spec: TEST, previous: S.tester }, time: +T.toFixed(2), plannedCycle: +total.toFixed(2), trayPocket: SPEC.k + 1,
+    result: current.completed.has('load') ? 'OK' : 'PENDING', parts, pressForceN: SPEC.pressForce,
     exposureEvents: sequence.steps.filter(s => s.exposure && s.start + s.dur <= T).map(s => ({ action: s.action, camera: s.exposure, plannedTime: +s.start.toFixed(2), simulation: true })),
     physicalMeasurement: false, mesConnected: false, motion: robot.error() };
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
-  const a = document.createElement('a'); a.href = url; a.download = `SHUTTER-ASSY-${NG ? 'NG' : 'OK'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const a = document.createElement('a'); a.href = url; a.download = `SHUTTER-ASSY-${NG ? 'NG' : ENG ? 'ENG' : 'OK'}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 ui.exportBtn.onclick = exportReport;
 
 const arrived = () => { const e = robot.error(); return e.position < 0.05 && e.angle < 0.2; };
-const signals = [['抽屜 A 鎖定', () => true], ['抽屜 B 可換盤', () => true], ['治具有料', () => S.loc.base === 'nest'], ['治具夾緊', () => S.clamp > .99],
+const signals = [['料盤列 A 鎖定', () => true], ['料盤列 B 可換盤', () => true], ['治具有料', () => S.loc.base === 'nest'], ['治具夾緊', () => S.clamp > .99],
+  ['電測探針接觸', () => S.tester.clamp > .99], ['電測投光', () => S.tester.emit > 0],
   ['吸嘴真空', () => S.vac > 0], ['夾爪夾持', () => S.open < .01 && S.loc.base === 'T3'], ['工具到位', arrived], ['前門關閉', () => true]];
 signals.forEach(([name]) => { const row = document.createElement('div'); row.innerHTML = `<i></i><span>${name}</span>`; ui.signals.appendChild(row); });
 
@@ -173,11 +187,11 @@ function pipText(cam, exposure) {
   if (cam === 'up') {
     const held = Object.keys(st.parts).find(k => ['T1', 'T2'].includes(S.loc[k]));
     if (!held) return '<span>等待零件經過</span>';
-    if (!exposure && !current.completed.has(held === 'cover' ? 'shotcover' : 'shot' + held) && !current.completed.has('judgeNG')) return `<span>${held === 'cover' ? '上蓋' : '葉片'}到位中…</span>`;
+    if (!exposure && !current.completed.has(held === 'cover' ? 'shotcover' : 'shot' + held) && !current.completed.has('judgeNG')) return `<span>${held === 'cover' ? '遮光板' : '葉片'}到位中…</span>`;
     if (held === 'L2x') return '<span class="ng">兩片黏疊 → NG，吹落 NG 盒</span>';
     const o = OFFSETS[held]; return `<span class="ok">Δx ${o.x.toFixed(2)}　Δz ${o.z.toFixed(2)} mm　θ ${o.a.toFixed(1)}° → 補正後放料</span>`;
   }
-  if (kind === 'down' && S.flashDown > 0) return `<span class="ok">${{ pins: '樞軸銷／撥桿銷定位完成', checkS: '小葉片 A、B 套銷 OK', checkL: '4 片疊放順序 OK', final: '成品 OK：上蓋平貼、光圈淨空' }[id]}</span>`;
+  if (kind === 'down' && S.flashDown > 0) return `<span class="ok">${{ pins: '樞軸銷／撥桿銷定位完成', checkS: '小葉片 A、大葉片 A 套銷 OK', checkL: '4 片疊放順序 小→大→大→小 OK', final: '外觀 OK：遮光板平貼、光圈淨空' }[id]}</span>`;
   return `<span class="info">即時畫面 · ${S.view === 'down' && current.step.station === 0 ? '本體上料' : '手臂移動中'}</span>`;
 }
 
@@ -200,10 +214,10 @@ function drawHud() {
   [...ui.signals.children].forEach((el, i) => el.classList.toggle('on', !!signals[i][1]()));
   let ok = 0;
   for (const u of UNITS) { const [cls, txt] = unitStatus(u.id), el = unitEls[u.id]; if (cls === 'ok') ok++; const active = S.shot && S.shot.endsWith(':' + u.id); el.className = 'u ' + cls + (active ? ' active' : ''); el.lastChild.textContent = txt; }
-  ui.okCount.textContent = `${ok} / ${UNITS.length - (NG ? 1 : 0)} OK`;
+  ui.okCount.textContent = `${ok} / ${UNITS.length - (NG ? 1 : 0) - (ENG ? 1 : 0)} OK`;
   const detailNote = document.getElementById('detailNote');
   detailNote.hidden = !['part', 'nest'].includes(selectedView);
-  detailNote.textContent = selectedView === 'part' ? '產品近看 · 本體 18 × 17 × 4.05 mm · 視角跟著本體移動\n葉片厚度 0.06 mm（示意）；外形依照片描繪，非 CAD' : '組裝治具 · −x／−z 為基準邊，+x／+z 推塊夾緊\n−x 側為預成形導線容置區，±z 側中央為夾指避讓槽';
+  detailNote.textContent = selectedView === 'part' ? '產品近看 · 本體 17.30 × 17.30 × 3.70 mm · 視角跟著本體移動\n葉片厚度 0.06 mm（示意）；葉片外形依客戶 DWG 圖塊' : '組裝治具 · −x／−z 為基準邊，+x／+z 推塊夾緊\n−x 側為預成形導線容置區，±z 側中央為夾指避讓槽';
   document.body.classList.toggle('detail-view', !detailNote.hidden);
   if (curStation !== S.station) { curStation = S.station; ui.checklist.innerHTML = ''; checklist[curStation].forEach(([txt]) => { const li = document.createElement('li'); li.innerHTML = `<span class="box"></span><span>${txt}</span>`; ui.checklist.appendChild(li); }); }
   let done = 0; [...ui.checklist.children].forEach((li, i) => { const d = checklist[S.station][i][1](current.completed); li.classList.toggle('done', d); li.querySelector('.box').textContent = d ? '✓' : ''; if (d) done++; });
@@ -274,7 +288,7 @@ function frame(dt) {
   return true;
 }
 lastBase.copy(st.pose('base').p); setView('iso', true);
-exposeSim({ seekTo, views: Object.keys(views), pause: player.pause, play: player.play, get state() { return S; }, get T() { return T; }, robot, total, stationStart, steps: sequence.steps, events: sequence.events, setView, ng: NG, trays: TRAYS, scara: SCARA, part: PART });
+exposeSim({ seekTo, views: Object.keys(views), pause: player.pause, play: player.play, get state() { return S; }, get T() { return T; }, robot, total, stationStart, steps: sequence.steps, events: sequence.events, setView, ng: NG, eng: ENG, test: TEST, trays: TRAYS, scara: SCARA, part: PART });
 if (qp.has('st')) { player.pause(); const station = THREE.MathUtils.clamp(+qp.get('st') || 0, 0, STATIONS.length - 1); seekTo(qp.has('t') ? stationStart[station] + (+qp.get('t') || 0) : stationPreviewTime(sequence, station)); }
 if (qp.has('step')) { player.pause(); seekTo(sequence.steps[THREE.MathUtils.clamp(+qp.get('step') || 0, 0, sequence.steps.length - 1)].start + (+qp.get('t') || 0)); }
 if (qp.has('time')) { player.pause(); seekTo(+qp.get('time')); }

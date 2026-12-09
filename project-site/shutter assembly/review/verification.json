@@ -1,10 +1,10 @@
 {
-  "date": "2026-10-03",
+  "date": "2026-12-09",
   "report": [
     {
       "mode": "OK",
-      "steps": 101,
-      "cycle": 23.76,
+      "steps": 112,
+      "cycle": 27.97,
       "maxError": 0,
       "worst": "下降",
       "maxForce": 14.999999999997726,
@@ -15,17 +15,17 @@
           "yawErr": 0
         },
         {
-          "id": "S2",
-          "err": 0,
-          "yawErr": 0
-        },
-        {
           "id": "L1",
           "err": 0,
           "yawErr": 0
         },
         {
           "id": "L2",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "S2",
           "err": 0,
           "yawErr": 0
         },
@@ -43,19 +43,19 @@
           "layerTop": -0.52
         },
         {
-          "id": "S2",
+          "id": "L1",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.44
         },
         {
-          "id": "L1",
+          "id": "L2",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.36
         },
         {
-          "id": "L2",
+          "id": "S2",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.28
@@ -65,56 +65,61 @@
         "centerErr": 0,
         "seatedGap": 0
       },
+      "test": {
+        "seconds": 3.54,
+        "slack": 19.42,
+        "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
+      },
       "framing": [
         {
           "shot": "down:pins",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         },
         {
           "shot": "up:S1",
-          "maxNdc": 0.703
-        },
-        {
-          "shot": "up:S2",
-          "maxNdc": 0.703
-        },
-        {
-          "shot": "down:checkS",
-          "maxNdc": 0.904
+          "maxNdc": 0.825
         },
         {
           "shot": "up:L1",
-          "maxNdc": 0.826
+          "maxNdc": 0.834
+        },
+        {
+          "shot": "down:checkS",
+          "maxNdc": 0.877
         },
         {
           "shot": "up:L2",
-          "maxNdc": 0.828
+          "maxNdc": 0.839
+        },
+        {
+          "shot": "up:S2",
+          "maxNdc": 0.841
         },
         {
           "shot": "down:checkL",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         },
         {
           "shot": "up:cover",
-          "maxNdc": 0.854
+          "maxNdc": 0.869
         },
         {
           "shot": "down:final",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         }
       ]
     },
     {
       "mode": "OK",
       "continuous": true,
-      "planned": 23.76,
-      "elapsed": 24.26,
+      "planned": 27.97,
+      "elapsed": 28.52,
       "maxTrackErrorNear": 0
     },
     {
       "mode": "NG 疊片示意",
-      "steps": 112,
-      "cycle": 26.61,
+      "steps": 123,
+      "cycle": 31.02,
       "maxError": 0,
       "worst": "下降",
       "maxForce": 14.999999999997726,
@@ -125,17 +130,17 @@
           "yawErr": 0
         },
         {
-          "id": "S2",
-          "err": 0,
-          "yawErr": 0
-        },
-        {
           "id": "L1",
           "err": 0,
           "yawErr": 0
         },
         {
           "id": "L2",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "S2",
           "err": 0,
           "yawErr": 0
         },
@@ -153,19 +158,19 @@
           "layerTop": -0.52
         },
         {
-          "id": "S2",
+          "id": "L1",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.44
         },
         {
-          "id": "L1",
+          "id": "L2",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.36
         },
         {
-          "id": "L2",
+          "id": "S2",
           "pivotErr": 0,
           "slotErr": 0,
           "layerTop": -0.28
@@ -175,59 +180,201 @@
         "centerErr": 0,
         "seatedGap": 0
       },
+      "test": {
+        "seconds": 3.54,
+        "slack": 22.47,
+        "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
+      },
       "framing": [
         {
           "shot": "down:pins",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         },
         {
           "shot": "up:S1",
-          "maxNdc": 0.703
-        },
-        {
-          "shot": "up:S2",
-          "maxNdc": 0.703
-        },
-        {
-          "shot": "down:checkS",
-          "maxNdc": 0.904
+          "maxNdc": 0.825
         },
         {
           "shot": "up:L1",
-          "maxNdc": 0.826
-        },
-        {
-          "shot": "up:L2x",
           "maxNdc": 0.834
         },
         {
+          "shot": "down:checkS",
+          "maxNdc": 0.877
+        },
+        {
+          "shot": "up:L2x",
+          "maxNdc": 0.86
+        },
+        {
           "shot": "up:L2",
-          "maxNdc": 0.828
+          "maxNdc": 0.839
+        },
+        {
+          "shot": "up:S2",
+          "maxNdc": 0.841
         },
         {
           "shot": "down:checkL",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         },
         {
           "shot": "up:cover",
-          "maxNdc": 0.854
+          "maxNdc": 0.869
         },
         {
           "shot": "down:final",
-          "maxNdc": 0.904
+          "maxNdc": 0.877
         }
       ]
     },
     {
       "mode": "NG 疊片示意",
       "continuous": true,
-      "planned": 26.61,
-      "elapsed": 27.16,
+      "planned": 31.02,
+      "elapsed": 31.63,
       "maxTrackErrorNear": 0
     },
     {
-      "pocketsReachable": 576,
-      "minJointMargin": 7.6
+      "mode": "NG 電測示意",
+      "steps": 112,
+      "cycle": 27.72,
+      "maxError": 0,
+      "worst": "下降",
+      "maxForce": 14.999999999997726,
+      "placement": [
+        {
+          "id": "S1",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "L1",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "L2",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "S2",
+          "err": 0,
+          "yawErr": 0
+        },
+        {
+          "id": "cover",
+          "err": 0,
+          "yawErr": 0
+        }
+      ],
+      "blades": [
+        {
+          "id": "S1",
+          "pivotErr": 0,
+          "slotErr": 0,
+          "layerTop": -0.52
+        },
+        {
+          "id": "L1",
+          "pivotErr": 0,
+          "slotErr": 0,
+          "layerTop": -0.44
+        },
+        {
+          "id": "L2",
+          "pivotErr": 0,
+          "slotErr": 0,
+          "layerTop": -0.36
+        },
+        {
+          "id": "S2",
+          "pivotErr": 0,
+          "slotErr": 0,
+          "layerTop": -0.28
+        }
+      ],
+      "cover": {
+        "centerErr": 0,
+        "seatedGap": 0
+      },
+      "test": {
+        "seconds": 3.54,
+        "slack": 19.42,
+        "log": "1關2% 2開100% 3關51% NG 4開100% 5關2% 6開100%"
+      },
+      "framing": [
+        {
+          "shot": "down:pins",
+          "maxNdc": 0.877
+        },
+        {
+          "shot": "up:S1",
+          "maxNdc": 0.825
+        },
+        {
+          "shot": "up:L1",
+          "maxNdc": 0.834
+        },
+        {
+          "shot": "down:checkS",
+          "maxNdc": 0.877
+        },
+        {
+          "shot": "up:L2",
+          "maxNdc": 0.839
+        },
+        {
+          "shot": "up:S2",
+          "maxNdc": 0.841
+        },
+        {
+          "shot": "down:checkL",
+          "maxNdc": 0.877
+        },
+        {
+          "shot": "up:cover",
+          "maxNdc": 0.869
+        },
+        {
+          "shot": "down:final",
+          "maxNdc": 0.877
+        }
+      ]
+    },
+    {
+      "mode": "NG 電測示意",
+      "continuous": true,
+      "planned": 27.72,
+      "elapsed": 28.27,
+      "maxTrackErrorNear": 0
+    },
+    {
+      "reachChecks": 2856,
+      "targets": 707,
+      "minJointMargin": 4.6,
+      "worstReach": "大葉片盤 B#21",
+      "marginByTray": {
+        "本體盤 A": 26.4,
+        "本體盤 B": 27.2,
+        "小葉片盤 A": 7.4,
+        "小葉片盤 B": 6.4,
+        "大葉片盤 A": 5.8,
+        "大葉片盤 B": 4.6,
+        "遮光板盤 A": 18.3,
+        "遮光板盤 B": 18.3,
+        "成品盤 A": 43.4,
+        "成品盤 B": 44.2,
+        "電測 NG 盤": 42.7,
+        "電測治具": 36.4
+      },
+      "yaw180": {
+        "本體盤 A": 37,
+        "遮光板盤 B": 48,
+        "成品盤 A": 32,
+        "電測 NG 盤": 10
+      }
     }
   ],
   "failures": []
