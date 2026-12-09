@@ -66,8 +66,16 @@
         "seatedGap": 0
       },
       "test": {
+        "wire": {
+          "forkGap": 0,
+          "probeGap": 0.085,
+          "pinDepth": 1.115,
+          "zErr": 0
+        },
         "seconds": 3.54,
-        "slack": 19.42,
+        "wireIn": 1.05,
+        "free": 5.19,
+        "slack": 18.27,
         "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
       },
       "framing": [
@@ -181,8 +189,16 @@
         "seatedGap": 0
       },
       "test": {
+        "wire": {
+          "forkGap": 0,
+          "probeGap": 0.085,
+          "pinDepth": 1.115,
+          "zErr": 0
+        },
         "seconds": 3.54,
-        "slack": 22.47,
+        "wireIn": 1.05,
+        "free": 5.19,
+        "slack": 21.32,
         "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
       },
       "framing": [
@@ -300,8 +316,16 @@
         "seatedGap": 0
       },
       "test": {
+        "wire": {
+          "forkGap": 0,
+          "probeGap": 0.085,
+          "pinDepth": 1.115,
+          "zErr": 0
+        },
         "seconds": 3.54,
-        "slack": 19.42,
+        "wireIn": 1.05,
+        "free": 5.19,
+        "slack": 18.27,
         "log": "1關2% 2開100% 3關51% NG 4開100% 5關2% 6開100%"
       },
       "framing": [

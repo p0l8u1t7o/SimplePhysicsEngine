@@ -167,26 +167,54 @@ export function createBase() {
     const pad = new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),matPin);
     pad.scale.set(.55,.8,1); pad.position.set(-H-1.28,-2.2,z); g.add(pad);
   }
-  // 導線預成形成貼著 −x 側邊的 U 彎（客戶料盤格距 24 mm，導線與連接器只能收在本體旁約 5 mm 內；實際擺法待樣品確認）
-  const harness = new THREE.CatmullRomCurve3([[-9.85,-2.2,2.8],[-10.9,-2.4,2.8],[-11.3,-2.5,0.5],[-11.3,-2.6,-5.5],[-12.1,-2.6,-7.0],[-12.9,-2.6,-5.5],[-12.9,-2.6,2.5],[-12.4,-2.7,5.2]].map(p=>new THREE.Vector3(...p)));
-  [matRed,matBlack].forEach((mat,i) => {
-    const pts=Array.from({length:65},(_,n)=>{
-      const t=n/64,p=harness.getPoint(t),d=harness.getTangent(t);
-      return p.add(new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(i ? -.32 : .32));
-    });
-    const curve=new THREE.CatmullRomCurve3(pts);
-    const m=new THREE.Mesh(new THREE.TubeGeometry(curve,96,.22,8,false),mat);
-    m.name='harness-'+i; m.userData.length=curve.getLength(); m.castShadow=true;g.add(m);
+  // 紅黑導線（27 ± 3 mm，軟線、沒有固定形狀）＋WB0812H-2P 接頭。三種形狀之間內插（userData.setWire(u)）：
+  //   u＝0 鬆放：料盤與組裝治具裡收在本體 −x 側旁的 U 彎（客戶料盤格距 24 mm；實際擺法待樣品確認）
+  //   u＝0.5 收攏：電測治具的撥線梳合攏，導線與接頭被收進導線槽（z 2.8 ± 1.5）
+  //   u＝1 拉直：拉線叉把接頭往外推到導線拉直，接頭插合面朝 −x 等探針頭
+  const W = WIRE, loose = [[-9.85,-2.2,2.8],[-10.9,-2.4,2.8],[-11.3,-2.5,0.5],[-11.3,-2.6,-5.5],[-12.1,-2.6,-7.0],[-12.9,-2.6,-5.5],[-12.9,-2.6,2.5],[-12.4,-2.7,5.2]];
+  const gathered = loose.map(([x,y,z],i) => [i < 2 ? x : x - 1.2 - i * 0.9, y, W.z + (z - W.z) * 0.1]);
+  const straight = loose.map(([x,y],i) => [i < 2 ? [-9.85,-10.9][i] : -10.9 + (W.rear + 10.9) * (i - 1) / (loose.length - 2), i < 2 ? y : -2.75, W.z]);
+  const tubeOf = (pts, side) => {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+    const off = Array.from({length:65},(_,n)=>{ const t=n/64,p=c.getPoint(t),d=c.getTangent(t); return p.add(new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(side)); });
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(off),96,.22,8,false);
+  };
+  const strands = [matRed,matBlack].map((mat,i) => {
+    const side = i ? -.32 : .32, shapes = [loose, gathered, straight].map(pts => tubeOf(pts, side));
+    const m = new THREE.Mesh(shapes[0].clone(), mat); m.name = 'harness-' + i; m.castShadow = true; g.add(m);
+    m.userData.shapes = shapes.map(geo => ({ pos: geo.attributes.position.array.slice(), nor: geo.attributes.normal.array.slice() }));
+    return m;
   });
-  const conn = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 3.0), matConn); conn.position.set(...CONNECTOR.center); conn.name='harness-connector';g.add(conn);
-  for(const x of [-12.8,-12.0]) {
+  const conn = new THREE.Group(); conn.name = 'harness-connector'; g.add(conn);
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(CONNECTOR.w, CONNECTOR.h, CONNECTOR.l), matConn); housing.name = 'harness-connector'; conn.add(housing);
+  for (const x of [-.4, .4]) {
     const socket = new THREE.Mesh(new THREE.PlaneGeometry(.5,.8),matBlack);
-    socket.position.set(x,CONNECTOR.center[1],CONNECTOR.face+.015); g.add(socket);   // 離接頭端面 0.015 mm，不重合
+    socket.position.set(x, 0, CONNECTOR.l / 2 + .015); conn.add(socket);   // 插合面（本地 +z），離外殼端面 0.015 mm，不重合
   }
+  // 接頭三種姿態：鬆放時插合面朝 +z；收攏、拉直時沿導線槽、插合面朝 −x（繞 y 轉 −90°）
+  const cPose = [
+    { p: CONNECTOR.center, yaw: 0 },
+    { p: [gathered.at(-1)[0] - CONNECTOR.l / 2, -2.95, W.z], yaw: -Math.PI / 2 },
+    { p: [W.rear - CONNECTOR.l / 2, -2.95, W.z], yaw: -Math.PI / 2 },
+  ];
+  const lerp3 = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  g.userData.setWire = u => {
+    u = Math.min(1, Math.max(0, u)); const k = u < .5 ? 0 : 1, t = u < .5 ? u * 2 : (u - .5) * 2;
+    for (const m of strands) {
+      const A = m.userData.shapes[k], B = m.userData.shapes[k + 1], pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal;
+      for (let j = 0; j < pos.array.length; j++) { pos.array[j] = A.pos[j] + (B.pos[j] - A.pos[j]) * t; nor.array[j] = A.nor[j] + (B.nor[j] - A.nor[j]) * t; }
+      pos.needsUpdate = nor.needsUpdate = true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+    }
+    conn.position.set(...lerp3(cPose[k].p, cPose[k + 1].p, t)); conn.rotation.y = cPose[k].yaw + (cPose[k + 1].yaw - cPose[k].yaw) * t;
+    g.userData.wire = u;
+  };
+  g.userData.setWire(0);
   return g;
 }
-/** 連接器（本體座標）：中心與插合面（+z 面）；電測治具的探針從 +z 頂住插合面 */
-export const CONNECTOR = { center: [-12.4, -2.7, 6.7], face: 8.2, w: 2.4, h: 1.4 };
+/** 連接器（本體座標，鬆放時）：中心、插合面（+z 面）、外殼寬 w（插合面寬）、高 h、長 l（沿導線） */
+export const CONNECTOR = { center: [-12.4, -2.7, 6.7], face: 8.2, w: 2.4, h: 1.4, l: 3.0 };
+/** 導線（本體座標）：長 27 ± 3 mm（本體邊到接頭外端）；電測治具導線槽中心 z、拉直時接頭後端（導線側）x */
+export const WIRE = { len: 27, z: 2.8, rear: -(17.3 / 2) - 27 + 3.0 };
 
 const bladeGeoCache = {};
 function bladeShape(kind) { return toShape(BLADE_OUTLINE[kind].outline); }
@@ -260,5 +288,6 @@ export function createAssembly({ blades = true, cover = true } = {}) {
   }
   if (cover) { const c = createCover(); c.position.y = PART.cover.t; g.add(c); }
   g.userData.setShutter = c => { for (const h of hinges) h.hinge.rotation.y = h.yaw + c * SHUTTER_CLOSE; };
+  g.userData.setWire = u => g.children[0].userData.setWire(u);
   return g;
 }

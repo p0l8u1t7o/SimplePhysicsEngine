@@ -14,7 +14,7 @@ import { visionCamera } from '@core/models/vision.js';
 import { airCylinder, drawerSlide, doorSwitch } from '@core/models/motion.js';
 import { ionizer } from '@core/models/equipment.js';
 import { tagPart } from '@core/models/parts.js';
-import { PART, CONNECTOR, createBase, createBlade, createCover, createAssembly, bladeCenter } from './product.js';
+import { PART, CONNECTOR, WIRE, createBase, createBlade, createCover, createAssembly, bladeCenter } from './product.js';
 
 export const LAYOUT = {
   table: 900,
@@ -76,6 +76,7 @@ const matTrayEdge = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, roughness:
 const matNgEdge = new THREE.MeshStandardMaterial({ color: 0xc8463c, roughness: 0.4, transparent: true, opacity: 0.7 });
 const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
 const matGold = new THREE.MeshStandardMaterial({ color: 0xd4a84a, roughness: 0.25, metalness: 0.9 });
+const matSteel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.3, metalness: 0.8 });   // 拉線叉、推桿（不鏽鋼）
 
 /**
  * @param k 本循環使用的本體格號（0 起算）；ng 示意疊片時大葉片多用一格；eng 示意前一顆電測 NG
@@ -151,25 +152,54 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   const vacLed = cylinder(nest, 1.5, 1.2, [-40, N.top + 0.6, -30], new THREE.MeshStandardMaterial({ color: 0x1b4f3d, emissive: 0x32d49b, emissiveIntensity: 0 }));
   decal(nest, 18, 6, [-40, N.top + 0.02, -24], [-Math.PI / 2, 0, 0], 'VAC', { color: '#9fd8ff', center: true });
 
-  // ---- 電測治具（新增）：本體槽＋連接器定位、彈簧探針頂住連接器插合面、透過型光纖（下投光、上受光）量光量 ----
+  // ---- 電測治具：本體槽＋治具內整線接電（撥線梳、拉線叉、水平探針頭）＋透過型光纖（下投光、上受光）量光量 ----
   // 治具座分左右兩塊，中間留光路槽，投光頭在槽內朝上；受光頭裝在 +x 側的橫移氣缸上，放料時退開、測試時移到光圈正上方。
+  // 導線 27 ± 3 mm 是軟線（2026-12-09 拍板在治具內整線）：本體 −x 側是導線區，導線槽中心 z＝WIRE.z。
+  //   撥線梳：兩片梳板由 ±z 兩側的微型氣缸合攏，內面距槽中心 1.5（接頭寬 2.4＋間隙），把導線與接頭收進槽
+  //   拉線叉：槽底開 3 mm 寬的叉槽，叉由槽內升起跨住導線（叉縫 1.4：導線雙芯約 1.1 可過、接頭 2.4 過不了），低推力往 −x 拉
+  //   探針頭：水平氣缸帶 2 支彈簧探針（間距 1.25）由 −x 往 +x 壓上接頭插合面，接頭夾在叉與探針頭之間
   const TT = LAYOUT.tester, tester = new THREE.Group(); tester.name = 'tester'; tester.position.set(TT.x, 0, TT.z); g.add(tester);
-  for (const side of [-1, 1]) ko(block(tester, [40, TT.floor - top, 110], [side * 25, (TT.floor + top) / 2, 0], matAlu), '電測治具座');
-  for (const x of [-38, 38]) for (const z of [-46, 46]) ko(screw(tester, [x, TT.floor + .25, z], 2.2), '電測治具固定螺絲');
-  // 本體槽：+x 壁、±z 壁（中央留夾指避讓）；−x 側是導線與連接器區
-  wall(tester, X1, X1 + 6, Z0 - 6, Z1 + 6, '電測槽壁 +x', TT.floor, TT.top);
-  wall(tester, X0, -4, Z0 - 6, Z0, '電測槽壁 −z', TT.floor, TT.top); wall(tester, 4, X1, Z0 - 6, Z0, '電測槽壁 −z', TT.floor, TT.top);
-  wall(tester, X0, -4, Z1, Z1 + 6, '電測槽壁 +z', TT.floor, TT.top); wall(tester, 4, X1, Z1, Z1 + 6, '電測槽壁 +z', TT.floor, TT.top);
-  // 連接器定位槽：兩側導板夾住連接器外殼（間隙各 0.3）
-  const C = CONNECTOR, cy = TT.floor + PART.base.h + C.center[1], cz0 = C.center[2] - 1.5;
-  for (const [x0, x1] of [[C.center[0] - C.w / 2 - 1.3, C.center[0] - C.w / 2 - .3], [C.center[0] + C.w / 2 + .3, C.center[0] + C.w / 2 + 1.0]])
-    wall(tester, x0, x1, cz0 - .5, C.face, '連接器導板', TT.floor, TT.floor + 2);
-  // 彈簧探針座：微型氣缸往 −z 推 POM 探針座，2 支金色探針頂住連接器端子（伸出 0.5）
+  const F = TT.floor, WZ = WIRE.z, slot = [WZ - 1.5, WZ + 1.5], SX0 = -60;   // 叉槽 z 範圍；左座延伸到 x −60 裝探針氣缸
+  const seatBlock = (x0, x1, z0b, z1b, y0, y1) => ko(block(tester, [x1 - x0, y1 - y0, z1b - z0b], [(x0 + x1) / 2, (y0 + y1) / 2, (z0b + z1b) / 2], matAlu), '電測治具座');
+  seatBlock(5, 45, -55, 55, top, F);                                  // +x 座
+  seatBlock(SX0, -5, -55, slot[0], top, F); seatBlock(SX0, -5, slot[1], 55, top, F);   // −x 座（叉槽兩側）
+  seatBlock(SX0, -5, slot[0], slot[1], top, F - 6);                  // 叉槽底
+  seatBlock(-10, -5, slot[0], slot[1], F - 6, F);                    // 叉槽內端
+  seatBlock(SX0, -33.2, slot[0], slot[1], F - 1, F);                 // 叉槽外段頂蓋（接頭停在這段上，不會掉進槽）
+  seatBlock(SX0, -46, slot[0], slot[1], F - 6, F - 1);               // 叉槽外端
+  for (const x of [-38, 38]) for (const z of [-46, 46]) ko(screw(tester, [x, F + .25, z], 2.2), '電測治具固定螺絲');
+  // 本體槽：+x 壁、±z 壁（中央留夾指避讓）；−x 側是導線區
+  wall(tester, X1, X1 + 6, Z0 - 6, Z1 + 6, '電測槽壁 +x', F, TT.top);
+  wall(tester, X0, -4, Z0 - 6, Z0, '電測槽壁 −z', F, TT.top); wall(tester, 4, X1, Z0 - 6, Z0, '電測槽壁 −z', F, TT.top);
+  wall(tester, X0, -4, Z1, Z1 + 6, '電測槽壁 +z', F, TT.top); wall(tester, 4, X1, Z1, Z1 + 6, '電測槽壁 +z', F, TT.top);
+  const wireTool = o => { o.traverse(m => { m.userData.wireTool = true; }); return o; };
+  // 撥線梳：梳板 x −40～−11、高 3（底面離座面 0.15）；建在合攏位置，setTester 以 gather 打開 18.5 mm
+  const COMB_OPEN = 18.5, combs = [];
+  for (const side of [1, -1]) {
+    const comb = new THREE.Group(); comb.name = side > 0 ? 'comb-a' : 'comb-b'; tester.add(comb); combs.push({ comb, side });
+    ko(block(comb, [29, 3, 1.2], [-25.5, F + 1.65, WZ + side * 2.1], matPOM), '撥線梳');
+    ko(block(comb, [4, 1.5, 19.3], [-25.5, F + 3.9, WZ + side * (2.7 + 9.65)], matAlu), '撥線梳連桿');
+    wireTool(comb);
+    const cyl = airCylinder.create({ w: 10, h: 6, d: 20, rod: false, bodyMaterial: MAT.steelBlue });
+    cyl.root.position.set(-25.5, F + 3, WZ + side * 31); tester.add(cyl.root); ko(cyl.body, '撥線氣缸');
+  }
+  // 拉線叉：建在「槽內降下、最內位置」（叉中心 x −12）；fork 升 2.6、pull 往 −x 走到接頭後端（導線拉直）
+  const FORK_X0 = -12, FORK_X1 = WIRE.rear + .6, FORK_UP = 2.6;
+  const fork = new THREE.Group(); fork.name = 'wire-fork'; tester.add(fork);
+  for (const sz of [-1, 1]) ko(block(fork, [1.2, 2.6, .5], [FORK_X0, F - 1.5, WZ + sz * .95], matSteel), '拉線叉');
+  ko(block(fork, [1.2, 3, 2.6], [FORK_X0, F - 3.0, WZ], matSteel), '拉線叉座');
+  ko(block(fork, [23.4, .6, .8], [FORK_X0 - .6 - 11.7, F - 4.5, WZ], matSteel), '拉線叉推桿');
+  wireTool(fork);
+  ko(block(tester, [10, 4.6, 2.6], [-41, F - 3.5, WZ], MAT.steelBlue), '拉線滑台（槽內）');
+  // 探針頭：建在插合位置（探針頭端面離接頭插合面 0.1，探針伸入外殼 1.1）；mate 0 時退 8 mm
+  const PROBE_BACK = 8, faceX = WIRE.rear - CONNECTOR.l - .1;
   const probe = new THREE.Group(); probe.name = 'probe'; tester.add(probe);
-  const cylP = airCylinder.create({ w: 8, h: 6, d: 12, rod: false, bodyMaterial: MAT.steelBlue });
-  cylP.root.position.set(C.center[0], TT.floor + 2.5, 22); tester.add(cylP.root); ko(cylP.body, '探針氣缸');
-  ko(block(probe, [4, 1.8, 3], [C.center[0], cy, C.face + .5 + 1.5], matPOM), '探針座');
-  for (const x of [-.4, .4]) cylinder(probe, .18, .5, [C.center[0] + x, cy, C.face + .25], matGold, 'z', 8);
+  ko(block(probe, [4, 2.2, 4], [faceX - 2, F + 1.2, WZ], matPOM), '探針頭');
+  for (const dz of [-.625, .625]) cylinder(probe, .18, 1.2, [faceX + .6, F + .75, WZ + dz], matGold, 'x', 8);
+  ko(block(probe, [8, 1, 1], [faceX - 8, F + 1.2, WZ], matSteel), '探針頭推桿');
+  wireTool(probe);
+  const cylP = airCylinder.create({ w: 12, h: 6, d: 8, rod: false, bodyMaterial: MAT.steelBlue });
+  cylP.root.position.set(-54, F + 3, WZ); tester.add(cylP.root); ko(cylP.body, '探針氣缸');
   // 投光頭（光纖，槽內朝上）
   const emitter = cylinder(tester, 3, 12, [0, top + 9, 0], MAT.black, 'y', 16); emitter.name = '光纖投光頭';
   const emitLens = cylinder(tester, 2.2, .4, [0, top + 15.2, 0], new THREE.MeshStandardMaterial({ color: 0x3b1010, emissive: 0xff3a2a, emissiveIntensity: 0 }), 'y', 16);
@@ -371,8 +401,11 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
     setVacuum(on) { vacLed.material.emissiveIntensity = on ? 1.4 : 0; },
     setDrawers(a, b) { statusLamps.A.material.emissive.setHex(a); statusLamps.A.material.emissiveIntensity = 1.2; statusLamps.B.material.emissive.setHex(b); statusLamps.B.material.emissiveIntensity = 1.2; },
     /** 電測治具：clamp 0～1（探針頂住、受光頭到位）；light 0～1 受光量（投光中才有）；result 1 OK／−1 NG／0 未判定 */
-    setTester({ clamp = 0, emit = 0, light = 0, result = 0 } = {}) {
-      probe.position.z = -3 * clamp + 3; recv.position.x = 24 * (1 - clamp);
+    setTester({ clamp = 0, gather = 0, fork: up = 0, pull = 0, mate = 0, emit = 0, light = 0, result = 0 } = {}) {
+      recv.position.x = 24 * (1 - clamp);
+      for (const { comb, side } of combs) comb.position.z = side * COMB_OPEN * (1 - gather);
+      fork.position.set((FORK_X1 - FORK_X0) * pull, FORK_UP * up, 0);
+      probe.position.x = -PROBE_BACK * (1 - mate);
       emitLens.material.emissiveIntensity = emit ? 1.6 : 0; recvLens.material.emissiveIntensity = emit ? 1.8 * light : 0;
       testLed.material.emissive.setHex(result < 0 ? 0xff3b3b : 0x3dd68c); testLed.material.emissiveIntensity = result ? 1.6 : 0;
     },

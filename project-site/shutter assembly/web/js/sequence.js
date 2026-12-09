@@ -28,38 +28,60 @@ export const OFFSETS = {
  * 電測（客戶電測作業標準書）：測試電壓 2.6 V、通電 0.04 s、停止 0.5 s、6 次；極性交替（黑＋＝關、紅＋＝開），
  * 第 6 次後窗口須為開啟。可程式電源供應器＋極性切換繼電器出脈衝，透過型光纖量光圈的受光量判定動作：
  * 開 ≥ 90%、關 ≤ 10%，介於中間為卡頓；電源讀回電流判斷斷線／短路（線圈 23 Ω → 約 113 mA）。
- * 電測在穩態下與下一顆的組裝並行：循環開始時治具上是前一顆，start 秒起測，測完鬆開，等手臂在電測上下料站取走。
+ * 電測在穩態下與下一顆的組裝並行：循環開始時治具上是前一顆，先整線接電，再測，測完鬆開，等手臂在電測上下料站取走。
+ * 整線接電（導線 27 ± 3 mm 是軟線、沒有固定形狀，2026-12-09 拍板在治具內處理）：
+ *   1. 撥線梳兩側合攏，把導線與接頭收進導線槽（gather）
+ *   2. 拉線叉由槽底升起跨住導線（fork），低推力外拉：叉縫過得了導線、過不了接頭，接頭被推到導線拉直為止（pull，吸收 ±3 mm 線長差）
+ *   3. 探針頭由外往內壓上接頭插合面（mate）：接頭夾在叉與探針頭之間（探針彈簧力小於拉線推力，導線保持拉直）
+ *   測完依反序退開：探針頭退、叉降下退回、撥線梳張開，再放開受光頭。
  */
-export const TEST = { volt: 2.6, on: 0.04, off: 0.5, n: 6, start: 0.3, settle: 0.25, judge: 0.05, release: 0.2, motion: 0.03, openMin: 0.9, closeMax: 0.1, stuck: 0.5 };
+export const TEST = {
+  gather: 0.3, rise: 0.15, pull: 0.4, mate: 0.2,          // 整線接電
+  settle: 0.25, volt: 2.6, on: 0.04, off: 0.5, n: 6, judge: 0.05,
+  unmate: 0.15, lower: 0.1, back: 0.15, open: 0.2, release: 0.2,   // 退開
+  motion: 0.03, openMin: 0.9, closeMax: 0.1, stuck: 0.5,
+};
+TEST.start = TEST.gather + TEST.rise + TEST.pull + TEST.mate;     // 開始投光
 TEST.pulses = TEST.start + TEST.settle;
 TEST.end = TEST.pulses + TEST.n * (TEST.on + TEST.off) + TEST.judge;
+TEST.free = TEST.end + TEST.unmate + Math.max(TEST.lower + TEST.back, TEST.open) + TEST.release;   // 治具全部退開
 const sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const seg = (sec, t0, d) => sm((sec - t0) / d);
 /**
- * 電測治具在時間 sec 的狀態（只由時間決定）：clamp 探針與受光頭、emit 投光、shutter 前一顆的關閉量（0 開～1 關）、
+ * 電測治具在時間 sec 的狀態（只由時間決定）：clamp 受光頭、gather 撥線梳、fork 拉線叉升起、pull 拉線行程、mate 探針頭、
+ * wire 前一顆的導線形狀（0 鬆放、0.5 收攏、1 拉直）、emit 投光、shutter 前一顆的關閉量（0 開～1 關）、
  * light 受光量、pulse 第幾次（1～6，0＝未開始）、result（1 OK、−1 NG、0 未判定）、log 各次判定。
- * eng＝示意第 3 次（關）卡頓：只關到一半、受光量約 51% → NG。sec 超過測試時間後 clamp 交給步驟（stepClamp）。
+ * eng＝示意第 3 次（關）卡頓：只關到一半、受光量約 51% → NG。測完退開後 clamp 交給步驟（stepClamp）。
  */
 export function testerState(sec, eng = false, stepClamp = 0) {
-  const period = TEST.on + TEST.off, close = i => (i % 2 === 0 ? (eng && i === 2 ? TEST.stuck : 1) : 0);
-  const out = { clamp: 1, emit: 0, shutter: 0, light: 1, pulse: 0, result: 0, phase: 'wait', log: [] };
-  if (sec < TEST.start) return out;
+  const T = TEST, period = T.on + T.off, close = i => (i % 2 === 0 ? (eng && i === 2 ? T.stuck : 1) : 0);
+  const g0 = 0, f0 = T.gather, p0 = f0 + T.rise, m0 = p0 + T.pull;
+  const out = { clamp: 1, gather: seg(sec, g0, T.gather), fork: seg(sec, f0, T.rise), pull: seg(sec, p0, T.pull), mate: seg(sec, m0, T.mate),
+    emit: 0, shutter: 0, light: 1, pulse: 0, result: 0, phase: sec < T.start ? 'wire' : 'wait', log: [] };
+  out.wire = out.gather * 0.5 + out.pull * 0.5;
+  if (sec < T.start) return out;
   out.emit = 1; out.phase = 'settle';
-  const t = sec - TEST.pulses;
+  const t = sec - T.pulses;
   if (t >= 0) {
-    const i = Math.min(TEST.n - 1, Math.floor(t / period)), u = t - i * period, before = i ? close(i - 1) : 0;
-    out.pulse = i + 1; out.phase = t < TEST.n * period ? (u < TEST.on ? 'drive' : 'hold') : 'judge';
-    out.shutter = before + (close(i) - before) * sm(u / TEST.motion);
-    for (let j = 0; j <= i; j++) if (j < i || u >= TEST.motion) {
-      const light = 1 - 0.98 * close(j), ok = j % 2 ? light >= TEST.openMin : light <= TEST.closeMax;
+    const i = Math.min(T.n - 1, Math.floor(t / period)), u = t - i * period, before = i ? close(i - 1) : 0;
+    out.pulse = i + 1; out.phase = t < T.n * period ? (u < T.on ? 'drive' : 'hold') : 'judge';
+    out.shutter = before + (close(i) - before) * sm(u / T.motion);
+    for (let j = 0; j <= i; j++) if (j < i || u >= T.motion) {
+      const light = 1 - 0.98 * close(j), ok = j % 2 ? light >= T.openMin : light <= T.closeMax;
       out.log.push({ n: j + 1, cmd: j % 2 ? '開' : '關', light: +light.toFixed(2), ok });
     }
   }
   out.light = 1 - 0.98 * out.shutter;
-  if (sec >= TEST.end) {
-    out.phase = 'done'; out.emit = 0; out.result = out.log.length === TEST.n && out.log.every(x => x.ok) ? 1 : -1;
-    const r = sm((sec - TEST.end) / TEST.release);
+  if (sec >= T.end) {
+    out.phase = 'done'; out.emit = 0; out.result = out.log.length === T.n && out.log.every(x => x.ok) ? 1 : -1;
+    const u0 = T.end, l0 = u0 + T.unmate, o0 = l0, r0 = l0 + Math.max(T.lower + T.back, T.open);
+    out.mate = 1 - seg(sec, u0, T.unmate);
+    out.fork = 1 - seg(sec, l0, T.lower); out.pull = 1 - seg(sec, l0 + T.lower, T.back);
+    out.gather = 1 - seg(sec, o0, T.open);
+    out.wire = 1;                                   // 導線拉直後留在槽裡，手臂取走時一起帶走
+    const r = seg(sec, r0, T.release);
     out.clamp = r < 1 ? 1 - r : stepClamp;
-    if (stepClamp > 0) out.result = 0;   // 已放入下一顆
+    if (stepClamp > 0) { out.result = 0; out.wire = 0; }   // 已放入下一顆（導線鬆放，等下一循環整線）
   }
   return out;
 }
@@ -90,7 +112,7 @@ export function createSequence({ robot, apply, ng = false, eng = false }) {
   const S = slots(ng), T = LAYOUT.travel, U = LAYOUT.upCam, B = LAYOUT.ngBin;
   const base = {
     loc: { base: 'tray', S1: 'tray', S2: 'tray', L1: 'tray', L2: 'tray', L2x: 'tray', cover: 'tray', prev: 'tester' },
-    t1: 0, t2: 0, t3: 1, open: 1, clamp: 0, baseShift: 0, float: 1, press: 0, drop: 0, vac: 0, flashUp: 0, flashDown: 0, view: 'down', shot: '', tclamp: 0,
+    t1: 0, t2: 0, t3: 1, open: 1, clamp: 0, baseShift: 0, float: 1, press: 0, drop: 0, vac: 0, flashUp: 0, flashDown: 0, view: 'down', shot: '', tclamp: 0, pwire: 0,
     zone: 'free', station: 0, action: '', sub: '',
   };
   // station、閃光、真空在步驟開始時切換；零件歸屬（loc）在步驟完成時才切換（吸取／放開的瞬間，位置因此連續）；
@@ -207,14 +229,15 @@ export function createSequence({ robot, apply, ng = false, eng = false }) {
 
   // ---- S6 電測上下料：前一顆（已測完）取出 → 成品盤／NG 盤；本顆放入電測治具，下一循環並行電測 ----
   const tester = v(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), tools3 = { t1: 0, t2: 0, t3: 1, open: 1 };
-  pick(6, 'T3', '電測治具（前一顆）', tester, 0, 'prev', '夾取前一顆', tools3);
+  pick(6, 'T3', '電測治具（前一顆）', tester, 0, 'prev', '夾取前一顆', { ...tools3, pwire: 1 });
   const prevTo = eng ? ngPocket(0) : pocket(...S.prev);
-  place(6, 'T3', eng ? '電測 NG 盤 #1' : `成品盤 #${SPEC.k}`, prevTo, 0, 'prev', eng ? '放開 NG 品' : '放開成品', eng ? 'ng' : 'done');
+  // 導線離開導線槽後不再拉直，移動中回到鬆放（示意；實際在料盤裡的擺法待樣品確認）
+  place(6, 'T3', eng ? '電測 NG 盤 #1' : `成品盤 #${SPEC.k}`, prevTo, 0, 'prev', eng ? '放開 NG 品' : '放開成品', eng ? 'ng' : 'done', { pwire: 0 });
   steps[steps.length - 1].done = 'prevOut';
   const baseTop = v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z);
   pick(6, 'T3', '組裝治具取本顆', baseTop, 0, 'base', '夾取本顆', tools3);
   place(6, 'T3', '電測治具', tester, 0, 'base', '放開本顆', 'tester');
-  add(6, .25, '電測夾持', '受光頭移到光圈上方、探針頂住連接器端子 → 下一循環並行電測', { tclamp: 1 }, null, { done: 'load' });
+  add(6, .25, '電測夾持', '受光頭移到光圈上方 → 下一循環並行：撥線梳收線、拉線叉拉直導線、探針頭壓上接頭後電測', { tclamp: 1 }, null, { done: 'load' });
 
   // ---- 取樣：core 給狀態插值（含 latch 與逐鍵緩動），本檔補上手臂姿態 ----
   function sample(sec) {

@@ -86,6 +86,8 @@ export function createStation(scene, { ng = false, eng = false } = {}) {
     cell.setClamp(s.clamp); cell.setVacuum(s.clamp > 0.5); cell.setUpFlash(s.flashUp > 0); robot.setFlash(s.flashDown > 0);
     const t = s.tester || {}; cell.setTester(t);
     parts.prev.userData.setShutter(s.loc.prev === 'tester' ? t.shutter || 0 : 0);
+    // 前一顆的導線：在電測治具上跟著整線機構（鬆放 → 收攏 → 拉直）；取走後由步驟值 pwire 回到鬆放
+    parts.prev.userData.setWire(s.loc.prev === 'tester' ? t.wire || 0 : s.pwire || 0);
     robot.apply(); sync();
   }
   /** 壓合力（示意）：浮動壓頭壓縮 0.30 mm 時達到設定力值。 */

@@ -88,7 +88,7 @@ ui.stations.querySelectorAll('.st').forEach(b => b.onclick = () => { player.paus
 let S, T = 0, current, waiting = 0, fault = '', curStation = -1, player = null;
 const total = project.total, stationStart = sequence.stationStart;
 const shots = sequence.steps.filter(s => s.exposure).length;
-ui.cycleTime.textContent = `規劃 ${total.toFixed(1)} s／顆＋到位等待 · 取像 ${shots} 次 · 電測 ${(TEST.end - TEST.start).toFixed(1)} s 與組裝並行${NG ? ' · 含一次疊片剔除重取' : ''}`;
+ui.cycleTime.textContent = `規劃 ${total.toFixed(1)} s／顆＋到位等待 · 取像 ${shots} 次 · 電測（含整線接電）${TEST.free.toFixed(1)} s 與組裝並行${NG ? ' · 含一次疊片剔除重取' : ''}`;
 const has = id => c => c.has(id);
 const bladeItems = list => list.flatMap(b => [[`${b.name} 上視對位（偏移補正）`, has('shot' + b.id)], [`${b.name} 套入 ${b.pivot} 樞軸銷＋撥桿銷`, has('place' + b.id)]]);
 const checklist = [

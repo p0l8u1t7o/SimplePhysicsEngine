@@ -95,6 +95,10 @@ export function createProject({ scene, headless = false, ng = false, eng = false
           test: (a, b) => either(a, b, m => !!partOf(m) && m.matrixWorld.elements[13] < TRAY_TOP + 1, m => !!within(m, o => /^tray-content-/.test(o.name))),
         },
         {
+          why: '電測治具的整線機構（撥線梳、拉線叉、探針頭，userData.wireTool）本來就要接觸導線與接頭：梳板把軟線收進槽、叉跨住導線推接頭、探針插進接頭；只放行導線與接頭對這三件，對本體與治具其他部分照常檢查。接頭被夾的位置由 tools/verify.mjs 檢查',
+          test: (a, b) => either(a, b, m => !!within(m, o => /^harness/.test(o.name)), m => !!m.userData.wireTool),
+        },
+        {
           why: '葉片放進本體葉片腔、套在樞軸銷上（已放下，或放料步驟中仍由吸嘴吸著）：只放行葉片對本體擠出層；葉片對本體實際輪廓由 tools/verify-product-detail.mjs 逐頂點檢查，孔位對銷由 tools/verify.mjs 以 0.005 mm 檢查',
           test: (a, b) => either(a, b, m => /^[SL][12]$/.test(partOf(m)) && onBody(partOf(m)), bodyLayer),
         },
