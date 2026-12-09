@@ -5,12 +5,12 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 1353,
-      "moving": 243,
-      "joints": 42,
-      "samples": 400,
+      "meshes": 1332,
+      "moving": 222,
+      "joints": 33,
+      "samples": 403,
       "dt": 0.07,
-      "total": 27.970000000000002,
+      "total": 28.169999999999998,
       "dynamic": [],
       "static": [],
       "zfight": [],
@@ -45,12 +45,12 @@
         "ng": true
       },
       "ok": true,
-      "meshes": 1355,
-      "moving": 245,
-      "joints": 35,
-      "samples": 398,
+      "meshes": 1334,
+      "moving": 224,
+      "joints": 34,
+      "samples": 400,
       "dt": 0.078,
-      "total": 31.01862874331225,
+      "total": 31.168628743312244,
       "dynamic": [],
       "static": [],
       "zfight": [],
@@ -85,12 +85,12 @@
         "eng": true
       },
       "ok": true,
-      "meshes": 1353,
-      "moving": 243,
-      "joints": 34,
-      "samples": 402,
-      "dt": 0.069,
-      "total": 27.720000000000006,
+      "meshes": 1332,
+      "moving": 222,
+      "joints": 33,
+      "samples": 399,
+      "dt": 0.07,
+      "total": 27.92,
       "dynamic": [],
       "static": [],
       "zfight": [],
@@ -117,7 +117,7 @@
           "area": 1
         }
       },
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.069 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.07 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
     }
   ]
 }

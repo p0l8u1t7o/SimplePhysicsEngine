@@ -4,7 +4,7 @@
     {
       "mode": "OK",
       "steps": 112,
-      "cycle": 27.97,
+      "cycle": 28.17,
       "maxError": 0,
       "worst": "下降",
       "maxForce": 14.999999999997726,
@@ -75,7 +75,7 @@
         "seconds": 3.54,
         "wireIn": 1.05,
         "free": 5.19,
-        "slack": 18.27,
+        "slack": 18.47,
         "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
       },
       "framing": [
@@ -120,14 +120,14 @@
     {
       "mode": "OK",
       "continuous": true,
-      "planned": 27.97,
-      "elapsed": 28.52,
+      "planned": 28.17,
+      "elapsed": 28.72,
       "maxTrackErrorNear": 0
     },
     {
       "mode": "NG 疊片示意",
       "steps": 123,
-      "cycle": 31.02,
+      "cycle": 31.17,
       "maxError": 0,
       "worst": "下降",
       "maxForce": 14.999999999997726,
@@ -198,7 +198,7 @@
         "seconds": 3.54,
         "wireIn": 1.05,
         "free": 5.19,
-        "slack": 21.32,
+        "slack": 21.47,
         "log": "1關2% 2開100% 3關2% 4開100% 5關2% 6開100%"
       },
       "framing": [
@@ -247,14 +247,14 @@
     {
       "mode": "NG 疊片示意",
       "continuous": true,
-      "planned": 31.02,
-      "elapsed": 31.63,
+      "planned": 31.17,
+      "elapsed": 31.78,
       "maxTrackErrorNear": 0
     },
     {
       "mode": "NG 電測示意",
       "steps": 112,
-      "cycle": 27.72,
+      "cycle": 27.92,
       "maxError": 0,
       "worst": "下降",
       "maxForce": 14.999999999997726,
@@ -325,7 +325,7 @@
         "seconds": 3.54,
         "wireIn": 1.05,
         "free": 5.19,
-        "slack": 18.27,
+        "slack": 18.47,
         "log": "1關2% 2開100% 3關51% NG 4開100% 5關2% 6開100%"
       },
       "framing": [
@@ -370,34 +370,53 @@
     {
       "mode": "NG 電測示意",
       "continuous": true,
-      "planned": 27.72,
-      "elapsed": 28.27,
+      "planned": 27.92,
+      "elapsed": 28.47,
       "maxTrackErrorNear": 0
+    },
+    {
+      "armSweep": {
+        "targets": 712,
+        "poses": 15035,
+        "via": 40,
+        "failed": 0,
+        "clearance": {
+          "side": 3.6,
+          "back": 148.6,
+          "front": 8.5
+        },
+        "closest": {
+          "side": "本體盤 B#9",
+          "back": "本體盤 B#9",
+          "front": "成品盤 A#21"
+        }
+      }
     },
     {
       "reachChecks": 2856,
       "targets": 707,
-      "minJointMargin": 4.6,
+      "minJointMargin": 6.6,
       "worstReach": "大葉片盤 B#21",
       "marginByTray": {
-        "本體盤 A": 26.4,
-        "本體盤 B": 27.2,
-        "小葉片盤 A": 7.4,
-        "小葉片盤 B": 6.4,
-        "大葉片盤 A": 5.8,
-        "大葉片盤 B": 4.6,
-        "遮光板盤 A": 18.3,
-        "遮光板盤 B": 18.3,
-        "成品盤 A": 43.4,
-        "成品盤 B": 44.2,
-        "電測 NG 盤": 42.7,
-        "電測治具": 36.4
+        "本體盤 A": 29.6,
+        "本體盤 B": 30.5,
+        "小葉片盤 A": 9.6,
+        "小葉片盤 B": 8.5,
+        "大葉片盤 A": 7.9,
+        "大葉片盤 B": 6.6,
+        "遮光板盤 A": 21.2,
+        "遮光板盤 B": 21.2,
+        "成品盤 A": 47.1,
+        "成品盤 B": 47.9,
+        "電測 NG 盤": 46.4,
+        "電測治具": 39.9
       },
       "yaw180": {
-        "本體盤 A": 37,
-        "遮光板盤 B": 48,
-        "成品盤 A": 32,
-        "電測 NG 盤": 10
+        "本體盤 A": 33,
+        "本體盤 B": 17,
+        "遮光板盤 B": 46,
+        "成品盤 A": 9,
+        "電測 NG 盤": 8
       }
     }
   ],

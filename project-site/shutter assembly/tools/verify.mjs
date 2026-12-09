@@ -7,13 +7,15 @@
 //    前一顆依電測結果在成品盤或電測 NG 盤；電測（2.6 V、0.04／0.5 s、6 次）在手臂來取之前就測完並鬆開。
 // 5. 每次取像時被拍物完整在相機視野內。
 // 6. 連續播放（實際限速＋到位等待，每 0.25 秒做一次碰撞檢查）。
+// 7. 全料格手臂掃掠（armSweep）：700 格與電測 NG 盤的取料姿態與往返目的地的關節插值，手臂本體與工具不碰外罩、固定設備、手臂基座；
+//    含反向測試（成品盤前排角落不走經過點時要抓到前板干涉）。
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const { createStation } = await import('../web/js/station.js');
-const { createSequence, SPEC, nestPose, TEST, testerState } = await import('../web/js/sequence.js');
-const { TRAYS, pocket, pocketCount, LAYOUT, TESTER_SEAT, ngPocket } = await import('../web/js/cell.js');
+const { createSequence, SPEC, nestPose, TEST, testerState, viaUpCam } = await import('../web/js/sequence.js');
+const { TRAYS, pocket, pocketCount, LAYOUT, TESTER_SEAT, NEST_SEAT, ngPocket } = await import('../web/js/cell.js');
 const { BLADES, PART, WIRE, bladeHoles, drivePin } = await import('../web/js/product.js');
 const { SCARA } = await import('../web/js/robot.js');
 
@@ -147,9 +149,98 @@ for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
   if (time < seq.total && !failures.some(f => f.continuous && f.mode === mode)) failures.push({ mode, continuous: true, time, reason: 'did not finish' });
 }
 
+/**
+ * 全料格手臂掃掠：每一格在取料高度與移動高度的姿態，以及往返目的地的 PTP 關節插值（每段 16 等分），
+ * 手臂本體（J1 以下全部網格：大臂、前臂、馬達蓋、花鍵軸、工具頭與下視相機）不得超出外罩內面（側板、後板，
+ * 前板下緣以上），也不得進入固定設備（keepout）、手臂基座柱與後出線管。
+ * 路線：本體盤 → 組裝治具；葉片盤、遮光板盤 → 上視相機；電測治具 →（成品盤前排經過上視相機上方）→ 成品盤／電測 NG 盤 → 組裝治具。
+ * 每格 yaw 0 或 180° 其中一個全程無干涉即算通過（工具對稱）；A 列 J2 < 0、B 列 J2 > 0，電測 NG 盤兩種手肘都要過。
+ */
+function armSweep({ scene, robot, cell }) {
+  scene.updateMatrixWorld(true);
+  const E = LAYOUT.encl, W = { side: E.x - 1, back: E.z0 + 1, front: E.z1 - 1, frontY: LAYOUT.table + 130 };
+  const obstacles = cell.keepout.map(m => [m.name, new THREE.Box3().setFromObject(m)]);
+  const col = new THREE.Box3().setFromObject(robot.clearanceParts.arm[0]); col.max.y -= 1;   // 頂面是 J1 安裝面
+  obstacles.push(['手臂基座', col]);
+  robot.root.traverse(o => { if (o.name === 'robot rear cable outlet') obstacles.push(['後出線管', new THREE.Box3().setFromObject(o)]); });
+  const j1g = robot.clearanceParts.arm[1].parent, moving = [];
+  const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const under = (o, g) => { for (let p = o; p; p = p.parent) if (p === g) return true; return false; };
+  robot.root.traverse(o => { if (o.isMesh && visible(o) && !o.material.transparent && o.geometry?.attributes?.position && under(o, j1g)) moving.push(o); });
+  const vtx = new THREE.Vector3(), mb = new THREE.Box3();
+  const clear = { side: Infinity, back: Infinity, front: Infinity };
+  let trial = { ...clear }; const where = {};
+  function hits() {
+    robot.apply(); robot.root.updateMatrixWorld(true);
+    const out = [];
+    for (const m of moving) {
+      mb.setFromObject(m);
+      const pos = m.geometry.attributes.position, cand = obstacles.filter(([, b]) => mb.intersectsBox(b));
+      // 外罩間隙：外接盒離牆 30 mm 內才逐頂點量（旋轉後的外接盒偏大）
+      if (W.side - Math.max(-mb.min.x, mb.max.x) < 30 || mb.min.z - W.back < 30 || (mb.max.y > W.frontY && W.front - mb.max.z < 30))
+        for (let i = 0; i < pos.count; i++) {
+          vtx.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+          trial.side = Math.min(trial.side, W.side - Math.abs(vtx.x)); trial.back = Math.min(trial.back, vtx.z - W.back);
+          if (vtx.y > W.frontY) trial.front = Math.min(trial.front, W.front - vtx.z);
+        }
+      const wall = Math.max(-mb.min.x, mb.max.x) > W.side || mb.min.z < W.back || (mb.max.z > W.front && mb.max.y > W.frontY);
+      if (!wall && !cand.length) continue;
+      for (let i = 0; i < pos.count; i++) {
+        vtx.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        if (Math.abs(vtx.x) > W.side || vtx.z < W.back || (vtx.z > W.front && vtx.y > W.frontY)) { out.push('外罩'); break; }
+        const b = cand.find(([, k]) => k.containsPoint(vtx)); if (b) { out.push(b[0]); break; }
+      }
+    }
+    return out;
+  }
+  const ikAt = (tool, p, y, el, yaw) => { robot.setElbow(el); const c = robot.ik(tool, new THREE.Vector3(p.x, y, p.z), yaw); return c && !c.unreachable && Math.sign(c.j2) === el ? c : null; };
+  const anyYaw = (tool, p, el) => ikAt(tool, p, LAYOUT.travel, el, 0) || ikAt(tool, p, LAYOUT.travel, el, Math.PI);
+  const J = ['j1', 'j2', 'd3', 'j4'], set = c => { for (const j of J) robot.q[j] = c[j]; };
+  function leg(a, b, tool) {
+    robot.setTools({ [tool]: 1 });
+    const e = { ...b, j4: a.j4 + Math.atan2(Math.sin(b.j4 - a.j4), Math.cos(b.j4 - a.j4)) };
+    for (let k = 1; k < 16; k++) { for (const j of J) robot.q[j] = a[j] + (e[j] - a[j]) * k / 16; const h = hits(); if (h.length) return h; }
+    return [];
+  }
+  const up = { x: LAYOUT.upCam.x, z: LAYOUT.upCam.z }, nest = NEST_SEAT, tester = TESTER_SEAT;
+  const route = { base: ['T3', [nest]], small: ['T1', [up]], large: ['T1', [up]], cover: ['T2', [up]] };
+  const T = [];
+  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) T.push({ kind, name: `${TRAYS[kind].name} ${d}#${i + 1}`, p: pocket(kind, i, d), el: d === 'A' ? -1 : 1 });
+  for (let i = 0; i < LAYOUT.ngTray.cols * LAYOUT.ngTray.rows; i++) for (const el of [-1, 1]) T.push({ kind: 'ng', name: `電測 NG 盤 #${i + 1}（J2 ${el < 0 ? '<' : '>'} 0）`, p: ngPocket(i), el });
+  let poses = 0, viaCount = 0; const bad = [];
+  for (const t of T) {
+    const tool = route[t.kind]?.[0] || 'T3';
+    let ok = false, why = '不可達';
+    for (const yaw of [0, Math.PI]) {
+      robot.setTools({ [tool]: 1 }); trial = { side: Infinity, back: Infinity, front: Infinity };
+      const a = ikAt(tool, t.p, t.p.y, t.el, yaw), b = ikAt(tool, t.p, LAYOUT.travel, t.el, yaw);
+      if (!a || !b) continue;
+      let h = [];
+      for (const c of [a, b]) { set(c); h.push(...hits()); poses++; }
+      // 路線：取料點上方 ↔ 目的地（成品盤／NG 盤是電測治具 → 格 → 組裝治具，前排經過上視相機上方）
+      const chain = route[t.kind] ? [b, ...route[t.kind][1].map(p => anyYaw(tool, p, t.el))]
+        : (() => { const via = t.kind !== 'ng' && viaUpCam(t.p) ? [anyYaw('T3', up, t.el)] : []; if (via.length) viaCount++; return [anyYaw('T3', tester, t.el), ...via, b, ...via, anyYaw('T3', nest, t.el)]; })();
+      if (chain.some(c => !c)) { why = '目的地不可達'; continue; }
+      for (let k = 1; k < chain.length && !h.length; k++) { h = leg(chain[k - 1], chain[k], tool); poses += 15; }
+      if (!h.length) { ok = true; for (const k in clear) if (trial[k] < clear[k]) { clear[k] = trial[k]; where[k] = t.name; } break; }
+      why = [...new Set(h)].join('、');
+    }
+    if (!ok) bad.push({ armSweep: t.name, hit: why });
+  }
+  // 反向測試：成品盤 A#41（前排角落）不經過上視相機上方時，電測治具 → 該格的插值必須被抓到（前臂掃出前板）
+  {
+    const p = pocket('finished', 40, 'A'), b = ikAt('T3', p, LAYOUT.travel, -1, 0), a = anyYaw('T3', tester, -1);
+    const caught = !!(a && b) && leg(a, b, 'T3').includes('外罩');
+    if (!caught) bad.push({ armSweep: '反向測試', hit: '成品盤 A#41 不走經過點時沒有抓到前板干涉' });
+  }
+  robot.setElbow(-1); robot.setTools({});
+  failures.push(...bad);
+  return { targets: T.length, poses, via: viaCount, failed: bad.length, clearance: Object.fromEntries(Object.entries(clear).map(([k, v]) => [k, +v.toFixed(1)])), closest: where };
+}
+
 // ---- 客戶放料規劃：兩列料盤所有料格、電測 NG 盤與電測治具都搆得到（取料高度與移動高度；yaw 0、±90°、180°） ----
 {
-  const scene = new THREE.Scene(), { robot } = createStation(scene, {}), tools = { base: 'T3', finished: 'T3', cover: 'T2', small: 'T1', large: 'T1' };
+  const scene = new THREE.Scene(), st = createStation(scene, {}), { robot } = st, tools = { base: 'T3', finished: 'T3', cover: 'T2', small: 'T1', large: 'T1' };
   const targets = [];
   // A 列用 J2 < 0 的手肘、B 列用鏡像的 J2 > 0；中央的電測 NG 盤與電測治具兩種手肘都要搆得到
   for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) targets.push([`${TRAYS[kind].name} ${d}#${i + 1}`, tools[kind], pocket(kind, i, d), d === 'A' ? [-1] : [1]]);
@@ -175,6 +266,7 @@ for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
     if (best < minMargin) { minMargin = best; worstReach = name; }
   }
   robot.setElbow(-1);
+  report.push({ armSweep: armSweep({ scene, robot, cell: st.cell }) });
   report.push({ reachChecks: n, targets: targets.length, minJointMargin: +minMargin.toFixed(1), worstReach, marginByTray: Object.fromEntries(Object.entries(byTray).map(([k, v]) => [k, +v.toFixed(1)])), yaw180: flipYaw });
 }
 const out = { date: new Date().toISOString().slice(0, 10), report, failures };

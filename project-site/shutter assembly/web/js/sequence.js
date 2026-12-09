@@ -5,10 +5,15 @@
 import * as THREE from 'three';
 import { createStepSequence } from '@core/anim/sequence.js';
 import { smooth, linear } from '@core/anim/track.js';
-import { LAYOUT, NEST_SEAT, TESTER_SEAT, pocket, ngPocket } from './cell.js';
+import { LAYOUT, NEST_SEAT, TESTER_SEAT, TRAYS, pocket, ngPocket } from './cell.js';
 import { PART, BLADES, bladeSeat } from './product.js';
 
 export { smooth };   // 起停速度與加速度為零（main.js 沿用）
+/**
+ * 成品盤前兩排（靠前板）的取放要經過上視相機上方（PTP 經過點）：電測治具 → 前排角落或前排 → 組裝治具直接走關節插值時，
+ * 前臂掃到客戶機架前板（最多約 20 mm）。tools/verify.mjs 的全料格掃掠用同一條規則。
+ */
+export const viaUpCam = p => p.z > TRAYS.finished.cz + TRAYS.finished.pz / 2;
 export const STATIONS = ['本體上料', '定位取像', '葉片 小A→大A', '葉片 大B→小B', '遮光板', '成品檢查', '電測上下料'];
 export const SPEC = {
   k: 9,                     // 本循環用到料盤列 A 的第 10 格（前 8 顆已在成品盤，第 9 顆在電測治具上）
@@ -154,7 +159,7 @@ export function createSequence({ robot, apply, ng = false, eng = false }) {
     add(st, lin(T - target.y, SPEC.vFree), '上升', '先慢後快，避免帶起葉片', { zone: 'free' }, P(tcp, at(target, T), yaw), { path: true, near: true });
   }
   // 下視相機在治具上方取像時 J4 轉 180°：相機偏在法蘭 −z 側，yaw 0 會把 Z 軸往前推到 z≈145，
-  // J2 臂端的 Z 軸線材架再往前約 125 mm，超出客戶機架前緣（z 250）；轉 180° 後 Z 軸退到 z≈55
+  // 第二臂前端的馬達蓋離客戶機架前緣（z 250）太近；轉 180° 後 Z 軸退到 z≈55
   const camAtNest = () => P('cam', v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z), Math.PI);
   function upShot(st, id, label, yaw, text, done) {
     add(st, .3, `移至上視相機`, `PTP；帶${label}經過相機上方，J4 先轉到放料角度`, { view: 'up' }, P(id === 'cover' ? 'T2' : 'T1', v(U.x, U.focus, U.z), yaw));
@@ -231,9 +236,12 @@ export function createSequence({ robot, apply, ng = false, eng = false }) {
   const tester = v(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), tools3 = { t1: 0, t2: 0, t3: 1, open: 1 };
   pick(6, 'T3', '電測治具（前一顆）', tester, 0, 'prev', '夾取前一顆', { ...tools3, pwire: 1 });
   const prevTo = eng ? ngPocket(0) : pocket(...S.prev);
+  const via = () => add(6, .3, '經過上視相機上方', 'PTP 經過點：成品盤前排靠近前板，直接插值時前臂會掃到前板', {}, P('T3', v(U.x, T, U.z), 0));
+  if (!eng && viaUpCam(prevTo)) via();
   // 導線離開導線槽後不再拉直，移動中回到鬆放（示意；實際在料盤裡的擺法待樣品確認）
   place(6, 'T3', eng ? '電測 NG 盤 #1' : `成品盤 #${SPEC.k}`, prevTo, 0, 'prev', eng ? '放開 NG 品' : '放開成品', eng ? 'ng' : 'done', { pwire: 0 });
   steps[steps.length - 1].done = 'prevOut';
+  if (!eng && viaUpCam(prevTo)) via();
   const baseTop = v(NEST_SEAT.x, NEST_SEAT.y, NEST_SEAT.z);
   pick(6, 'T3', '組裝治具取本顆', baseTop, 0, 'base', '夾取本顆', tools3);
   place(6, 'T3', '電測治具', tester, 0, 'base', '放開本顆', 'tester');

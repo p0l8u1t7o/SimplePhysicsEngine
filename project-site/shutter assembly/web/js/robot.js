@@ -36,7 +36,9 @@ export const TCP_OFFSET = {
 
 export function createRobot() {
   // ---- 手臂本體（共用模型）：基座、J1、J2、花鍵軸、臂上線材、法蘭 ----
-  const arm = createHSR065();
+  // 工具線穿過中空 Z 軸、由花鍵軸下端出線（DENSO 軸頂軸承止擋選配），不外掛側邊拖鏈：
+  // 外掛拖鏈往第二臂 +x 側凸出約 140 mm，A 列手肘朝外時會凸出前板與側板（2026-12-09 全料格掃掠）
+  const arm = createHSR065({ zCarrier: false });
   const { root } = arm; root.name = 'robot';
   const armParts = arm.armParts;
   // ---- 工具頭（隨 J4 旋轉，裝在法蘭下）----

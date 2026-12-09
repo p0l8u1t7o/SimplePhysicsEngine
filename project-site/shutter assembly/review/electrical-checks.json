@@ -234,10 +234,10 @@
         "report": [
           {
             "scenario": "預設",
-            "samples": 437,
-            "routes": 22,
-            "supports": 36,
-            "carriers": 1,
+            "samples": 440,
+            "routes": 20,
+            "supports": 27,
+            "carriers": 0,
             "feedthroughs": {
               "plates": 2,
               "glands": 4,
@@ -486,10 +486,10 @@
         "report": [
           {
             "scenario": "NG",
-            "samples": 484,
-            "routes": 22,
-            "supports": 36,
-            "carriers": 1,
+            "samples": 486,
+            "routes": 20,
+            "supports": 27,
+            "carriers": 0,
             "feedthroughs": {
               "plates": 2,
               "glands": 4,
@@ -738,10 +738,10 @@
         "report": [
           {
             "scenario": "ENG",
-            "samples": 435,
-            "routes": 22,
-            "supports": 36,
-            "carriers": 1,
+            "samples": 438,
+            "routes": 20,
+            "supports": 27,
+            "carriers": 0,
             "feedthroughs": {
               "plates": 2,
               "glands": 4,
