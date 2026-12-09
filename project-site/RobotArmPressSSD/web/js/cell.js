@@ -28,6 +28,10 @@ export const LAYOUT = {
   robot: [0, 820, -430],              // 手臂座面中心
   encl: { x: 600, z0: -760, z1: 420, h: 2050 },
   globalCam: [10, 1700, 20],          // 全局相機鏡頭位置（朝下）
+  // 外圍網狀護欄（2026-12-09 客戶要求加護欄，佔地與體積壓到最小）：立柱中心線。
+  // 兩側、後側離外罩外緣 60 mm（人進不去、不形成走道）；前側只讓開外罩前門互鎖開關（約 100 mm），中間雙片橫向滑門，不留走道。
+  // 高 1800（P-00083 規格 ≥ 1.8 m；手臂另在 2050 高的外罩內）。輸送進出口只縮小開口（示意，380 × 100 mm），安全距離待風險評估。
+  fence: { x: 710, z0: -870, z1: 560, h: 1800, post: 60, door: 355, gap: { z: [-150, 230], y: [845, 945] } },
 };
 /** 依配方算出載盤在本站的中心位置與前軌內側面 */
 export function palletPlacement(recipe) {
@@ -42,6 +46,14 @@ const matCab   = MAT.cabinet;     // 機台底櫃烤漆
 const matYellow= MAT.yellow;      // 地面標線、按鈕座
 const matAlu   = finished(MAT.alu, 'metal');   // 拉絲鋁：軌道、壓邊、頂升支撐板
 const matBelt  = new THREE.MeshStandardMaterial({ color: 0x2e7d56, roughness: 0.75 });
+// 護欄網片：8×8 像素的格線貼圖（1 像素鋼線＋透空），一格代表 40 mm 網目；遠看由 mipmap 平均成半透明灰
+const fenceMeshTex = (() => {
+  const n = 8, d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4; d.set([210, 214, 218, x === 0 || y === 0 ? 255 : 0], i); }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+})();
+const matFenceMesh = new THREE.MeshStandardMaterial({ color: 0x8a939c, map: fenceMeshTex, metalness: .4, roughness: .5, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 const matPC    = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
 
 export function createCell(scene, recipe) {
@@ -128,12 +140,19 @@ export function createCell(scene, recipe) {
   for (const x of [-ex, ex]) { block(occ, [2, h - 980, z1 - z0], [x, 980 + (h - 980) / 2, (z0 + z1) / 2], matPC); block(occ, [2, 780, z1 - z0], [x, 450, (z0 + z1) / 2], matPC); }
   const doorSw = doorSwitch.create({ actuator: false }); doorSw.root.position.set(ex - 120, 1520, z1 + 18); occ.add(doorSw.root);   // 門互鎖開關（core 共用模型，60×22×30）
   decal(occ, 70, 14, [ex - 120, 1545, z1 + 34], [0, 0, 0], '前門互鎖', { center: true });
+
+  // ---- 外圍網狀護欄（在 occluders 裡，跟外罩一起隱藏）----
+  const fence = createFence(occ);
+  // HMI 與急停移到護欄前側右邊的固定網片上（護欄外操作）：2 mm 安裝板離立柱前面 1 mm
+  const F = LAYOUT.fence, fz = F.z1 + F.post / 2, hx = (F.door + F.x) / 2;
+  block(g, [F.x - F.door + 30, 420, 2], [hx, 1220, fz + 2], MAT.cabinet);   // 寬度跨到兩支立柱前面
   // HMI：整塊螢幕色機身＋固定文字貼紙（貼紙在機身前面 1 mm）
   const hmiPanel = hmi.create({ w: 210, h: 150, d: 16, bevel: 0, bodyMaterial: MAT.screen, panel: false,
     text: { lines: ['USB 壓合站', recipe.short, 'SIMULATION'], w: 190, h: 125, options: { bg: '#102635', color: '#65d7b8' } } });
-  hmiPanel.root.position.set(ex - 150, 1300, z1 + 12); g.add(hmiPanel.root);
-  // 急停：root 在外罩前緣面（z1），底座環與按鈕頭往 +Z 凸出
-  const stopButton = estop.create({ collarZ: 10, capZ: 20 }); stopButton.root.position.set(ex - 150, 1150, z1); g.add(stopButton.root);
+  hmiPanel.root.position.set(hx, 1320, fz + 3 + 8); g.add(hmiPanel.root);
+  // 急停：root 在安裝板前面，底座環與按鈕頭往 +Z 凸出
+  const stopButton = estop.create({ collarZ: 10, capZ: 20 }); stopButton.root.position.set(hx, 1110, fz + 3); g.add(stopButton.root);
+  decal(g, 150, 20, [hx, 1185, fz + 4], [0, 0, 0], '急停 · 開門前先停機', { center: true, bg: '#3a2a08', color: '#ffd34d' });
   // 三色燈：燈桿中心在 root（y 0，長 80），燈節由上而下紅、黃、綠（y 110／75／40），燈罩不投影
   const tower = signalTower.create({ base: 40, colors: { red: 0xff3b3b, yellow: 0xffb020, green: 0x3dd68c }, lens: { opacity: .85 }, pole: { y: 0 }, shadow: { lamps: false } });
   tower.root.position.set(ex - 80, h + 40, z0 + 80); g.add(tower.root);
@@ -145,7 +164,7 @@ export function createCell(scene, recipe) {
   for(const sensor of sensors)cable(g,'I-O / '+sensor.name,[[sensor.x,top+22,rearInner-26],[sensor.x,top-15,rearInner-50],[sensor.x,860,-190],[sensor.x,860,-280],[sensor.x,820,-280]],{radius:2,color:CABLE.signal,clips:3});
 
   return {
-    group: g, occluders: occ, keepout, sensors, globalCam, place,
+    group: g, occluders: occ, fence, keepout, sensors, globalCam, place,
     tower: { set(k) { tower.set(k); } },   // 亮 1.6、暗 0.08（模型預設值）
     setStop(v) { stop.set(v); },   // 1 升起、0 降下 24 mm
     setLift(v) { lift.position.y = v * (LAYOUT.liftStroke + 4); },
@@ -155,4 +174,59 @@ export function createCell(scene, recipe) {
       for (const s of sensors) s.led.material.emissiveIntensity = sensorOn(s) ? 1.4 : 0;
     },
   };
+}
+
+/**
+ * 外圍網狀護欄（P-00083 網板式機器人圍籬，示意）：60 方黃色立柱＋腳座、上下 30 方橫框、40 mm 網目的鋼網片（站內格線貼圖）。
+ * 前側中間是雙片橫向滑門（掛在內側上軌、關閉時在中間對接，開啟時各自滑到固定網片後面，不佔開門迴轉空間），上軌中央裝門互鎖。
+ * 兩側在輸送通過處只留 380 × 100 mm 的開口（示意），開口四周加框。core 還沒有護欄模型（已登記 core/REQUESTS.md），先在站內畫。
+ */
+function createFence(parent) {
+  const F = LAYOUT.fence, P = F.post, h = F.h, y0 = 165, y1 = h - 65;   // 網片上下緣（下框 135～165、上框 1935～1965）
+  const g = new THREE.Group(); g.name = 'fence'; parent.add(g);
+  Object.assign(g.userData, { partRef: 'P-00083' });
+  const post = (x, z) => { block(g, [P, h - 8, P], [x, 8 + (h - 8) / 2, z], MAT.fence); block(g, [120, 8, 120], [x, 4, z], MAT.fence); };
+  // 沿牆面的長條與網片：axis 'x' 是前後牆（固定 z），'z' 是兩側（固定 x）；u 是沿牆座標
+  const bar = (axis, at, u0, u1, y, t = 30) => axis === 'x' ? block(g, [u1 - u0, t, t], [(u0 + u1) / 2, y, at], MAT.fence) : block(g, [t, t, u1 - u0], [at, y, (u0 + u1) / 2], MAT.fence);
+  const mesh = (axis, at, u0, u1, ya, yb) => {
+    const geo = new THREE.PlaneGeometry(u1 - u0, yb - ya), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (u1 - u0) / 40, uv.getY(i) * (yb - ya) / 40);   // 網目 40 mm（ISO 13857 方孔 ≤ 40 mm）
+    const m = new THREE.Mesh(geo, matFenceMesh); m.name = 'fence mesh';
+    if (axis === 'x') m.position.set((u0 + u1) / 2, (ya + yb) / 2, at); else { m.position.set(at, (ya + yb) / 2, (u0 + u1) / 2); m.rotation.y = Math.PI / 2; }
+    g.add(m); return m;
+  };
+  /** 兩支立柱之間的一片網：上下框＋網片；hole 是 { u: [起, 迄], y: [下, 上] } 的開口（框在開口外側） */
+  const panel = (axis, at, a, b, hole) => {
+    const u0 = a + P / 2, u1 = b - P / 2;
+    bar(axis, at, u0, u1, y0 - 15); bar(axis, at, u0, u1, y1 + 15);
+    if (!hole) { mesh(axis, at, u0, u1, y0, y1); return; }
+    const [h0, h1] = hole.u, [hy0, hy1] = hole.y, f0 = h0 - 30, f1 = h1 + 30;
+    // 開口框：兩支直框（外側）＋上下兩支橫框（夾在直框之間，不互相穿插）
+    for (const u of [h0 - 15, h1 + 15]) axis === 'x' ? block(g, [30, hy1 - hy0 + 60, 30], [u, (hy0 + hy1) / 2, at], MAT.fence) : block(g, [30, hy1 - hy0 + 60, 30], [at, (hy0 + hy1) / 2, u], MAT.fence);
+    bar(axis, at, h0, h1, hy0 - 15); bar(axis, at, h0, h1, hy1 + 15);
+    mesh(axis, at, u0, f0, y0, y1); mesh(axis, at, f1, u1, y0, y1);
+    mesh(axis, at, f0, f1, y0, hy0 - 30); mesh(axis, at, f0, f1, hy1 + 30, y1);
+  };
+  const { x: X, z0: Z0, z1: Z1, door: D } = F, midZ = -350;   // 側邊中間立柱放在開口後方（z −350），不擋輸送
+  for (const x of [-X, 0, X]) post(x, Z0);
+  for (const x of [-X, -D, D, X]) post(x, Z1);
+  for (const x of [-X, X]) post(x, midZ);
+  panel('x', Z0, -X, 0); panel('x', Z0, 0, X);
+  panel('x', Z1, -X, -D); panel('x', Z1, D, X);
+  for (const x of [-X, X]) { panel('z', x, Z0, midZ); panel('z', x, midZ, Z1, { u: F.gap.z, y: F.gap.y }); }
+
+  // 前側雙片橫向滑門：上軌在立柱內側（離立柱 1 mm），門片掛在上軌下方 5 mm；動畫中保持關閉
+  const tz = Z1 - P / 2 - 21;
+  block(g, [2 * X - 32, 40, 40], [0, h - 20, tz], MAT.fence);   // 兩端停在側面上框內側前 1 mm
+  for (const s of [-1, 1]) {
+    const a = s * 2, b = s * (D - 2), xa = Math.min(a, b), xb = Math.max(a, b), top = h - 45;
+    for (const x of [xa + 15, xb - 15]) block(g, [30, top - y0, 30], [x, (y0 + top) / 2, tz], MAT.fence);
+    for (const y of [y0 + 15, (y0 + top) / 2, top - 15]) block(g, [xb - xa - 60, 30, 30], [(xa + xb) / 2, y, tz], MAT.fence);
+    mesh('x', tz, xa + 30, xb - 30, y0 + 30, (y0 + top) / 2 - 15); mesh('x', tz, xa + 30, xb - 30, (y0 + top) / 2 + 15, top - 30);
+  }
+  const sw = doorSwitch.create({ actuator: false }); sw.root.position.set(0, h - 20, Z1 - 15); g.add(sw.root);   // 滑門互鎖（上軌前面，60×22×30）
+  decal(g, 150, 34, [D / 2, 1500, tz + 16], [0, 0, 0], ['維修滑門', '互鎖 · 開門即停機'], { center: true, bg: '#3a2a08', color: '#ffd34d' });
+  decal(g, 260, 56, [-(X + D) / 2, 1600, Z1 + 2], [0, 0, 0], ['⚠ 機器人作業區', '未停機禁止進入'], { center: true, bg: '#f2c230', color: '#1a1a1a' });
+  for (const s of [-1, 1]) decal(g, 230, 22, [s * (X + 17), F.gap.y[1] + 50, (F.gap.z[0] + F.gap.z[1]) / 2], [0, s * Math.PI / 2, 0], '輸送進出口 · 開口縮小（示意）', { center: true, bg: '#3a2a08', color: '#ffd34d' });
+  return g;
 }

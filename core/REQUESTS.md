@@ -16,6 +16,12 @@
 
 ## 待處理
 
+### 網狀護欄（安全圍籬）的共用模型
+- 提出：RobotArmPressSSD（2026-12-09）
+- 暫代：`project-site/RobotArmPressSSD/web/js/cell.js` 的 `createFence`（60 方立柱＋腳座、上下橫框、40 mm 網目格線貼圖的網片、前側雙片橫向滑門＋上軌與門互鎖、側邊輸送通過的開口框）
+- 期望介面：`safetyFence.create({ path: [[x, z]…], closed, height, post, mesh, gaps: [{ at, width, y }], doors: [{ at, width, type: 'slide2'｜'slide'｜'hinge' }] })`（`@core/models/`，網片用共用貼圖材質；`set({ door })` 開關門）
+- 影響：ChemicalTankWashing（`line.js` 的 `fencePath`）、MilitaryGradePC（後側圍籬與光柵）都在站內自己畫；元件庫 P-00083
+
 ### 點雷射位移感測器（可斜裝）與離子風棒的共用模型
 - 提出：shutter assembly（2026-11-30）
 - 暫代：`project-site/shutter assembly/web/js/cell.js` 的 `createCell`：`thickness-sensor`（座＋斜裝感測頭 24 × 30 × 20、投光／受光窗）、`ion-bar-A`／`ion-bar-B`（立柱＋16 × 22 × 200 風棒、一排噴針）

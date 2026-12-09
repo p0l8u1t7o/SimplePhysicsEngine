@@ -110,7 +110,7 @@ function pressFocus() {
 const views = {
   electrical: () => [[0,520,850],[0,420,-500]],
   wiring: () => [[-1200,1850,700],[0,1200,-300]],
-  iso: () => [[-1250, 1650, 1550], [0, 950, -200]], conveyor: () => [[-420, 1180, 820], [st.place.x, 915, st.place.z]], robot: () => [[-950, 1450, 150], [0, 1030, -280]],
+  iso: () => [[-2100, 2250, 2450], [0, 900, -150]], conveyor: () => [[-420, 1180, 820], [st.place.x, 915, st.place.z]], robot: () => [[-950, 1450, 150], [0, 1030, -280]],
   press: () => { const p = pressFocus(); return [p.clone().add(new THREE.Vector3(-150, 60, 90)).toArray(), p.toArray()]; },
   inspect: () => { const p = stationPoint(product.ids[0]); return [p.clone().add(new THREE.Vector3(130, 80, 120)).toArray(), p.clone().add(new THREE.Vector3(20, -5, 10)).toArray()]; },
   top: () => [[st.place.x, 2400, st.place.z + 120], [st.place.x, 900, st.place.z - 150]],
@@ -193,6 +193,8 @@ function drawHud() {
   ui.pipResult.innerHTML = globalView ? (S.station === 1 ? (S.detected > 0 ? `<span class="ok">${recipe.pallet.code}・找到 ${product.ids.length} 顆</span>` : '<span>全局取像中…</span>') : !S.located ? '<span>等待載盤到站</span>' : '<span>手臂未在取像位 · 顯示整盤 USB</span>')
     : last.length ? (S.flashTool > 0 ? '取像中　' : '最近取像　') + last.map(id => { const g = ps.gap[id], ok = g <= recipe.gapLimit; return `<span class="${ok ? 'ok' : 'ng'}">${id} ${g.toFixed(2)} mm ${ok ? 'OK' : 'NG'}</span>`; }).join('　') : '<span>—</span>';
   cell.occluders.visible = ui.showGuards.checked; trail.visible = ui.showPath.checked;
+  // 外圍護欄只在全景顯示：其他視角的相機在護欄外或貼近網片，特寫會被擋住（勾選「顯示外罩／護欄」時才有效）
+  cell.fence.visible = selectedView === 'iso';
   ui.action.textContent = S.action; ui.substep.textContent = S.sub;
   ui.phase.textContent = gate.fault || (T >= total ? 'COMPLETE · 本盤完成' : gate.waiting > 0 ? '等待手臂到位' : player.playing ? 'AUTO · 執行中' : 'HOLD · 暫停'); ui.phase.classList.toggle('fault', !!gate.fault);
   ui.forceBar.style.width = Math.min(100, force / SPEC.forceLimit * 100) + '%'; ui.forceVal.textContent = force.toFixed(1) + ' N';
