@@ -6,7 +6,7 @@ import { unloaderDetails } from './equipment-details.js';
 import { polished } from './finishes.js';
 import { block, cylinder, rod, plate, decal } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
-import { createHSR065 } from '@core/models/robots/denso-hsr065.js';
+import { useLegacyHSR065, createHSR065 } from '@core/models/robots/denso-hsr065.js';
 import { tagPart } from '@core/models/parts.js';
 import { create as createConveyor } from '@core/models/conveyor.js';
 import { stopper } from '@core/models/transport.js';
@@ -15,6 +15,8 @@ import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { lightCurtain } from '@core/models/sensors.js';
 import { LAYOUT, BOX } from './spec.js';
 import { partMesh } from './parts.js';
+// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
+useLegacyHSR065();
 
 const U = LAYOUT.unloader, F = U.frame, CV = U.conveyor;
 export const TOOL = 100;                                   // 法蘭面到吸盤唇的距離

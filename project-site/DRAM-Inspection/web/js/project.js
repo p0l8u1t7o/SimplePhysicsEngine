@@ -11,7 +11,9 @@ import { MAT } from '@core/geom/materials.js';
 import { createBoard, createCarrier, createInterposer, createSocamm, createScrew, createTray, SLOTS, MOD, INT, SOC, SCREW, TRAY, TRAY_SEAT, CARRIER, pocketZ, FIDUCIALS } from './parts.js';
 import { LAY, LIFT, PCB_TOP, INT_Y, SOC_Y, SOC_TOP, CARRIER_D, LOCK, MAG, magRail, buildFrame, buildIndicators, buildConveyor, buildTrayLane, buildStations, buildLocker } from './machine.js';
 import { createRobot, ikWorld, fkWorld, ptpTime, OFF } from './robot.js';
-import { HSR065 } from '@core/models/robots/denso-hsr065.js';
+import { useLegacyHSR065, HSR065 } from '@core/models/robots/denso-hsr065.js';
+// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
+useLegacyHSR065();
 
 export { LAY };
 export const STATIONS = ['載台進站定位', 'Tray 上面檢查', 'interposer 取放', 'SOCAMM 清潔取放', '壓持鎖附', '出站'];

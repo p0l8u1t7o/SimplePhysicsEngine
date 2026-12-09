@@ -8,15 +8,25 @@ import { bevelBox, block, cylinder, decal, screw, tube } from '../../geom/shapes
 const D2R = Math.PI / 180;
 
 /**
- * 機型參數：HSR065 型錄動作範圍 650 mm、Z 行程 200 mm；臂長分配、J1 座高、法蘭高與速度為假設值，需以 DENSO 型錄／CAD 核對。
+ * 機型參數。臂長 375＋275、J1 ±130°、J2 ±150°、Z 行程 200 mm（標準型 *20）、T ±360° 取自 DENSO HSR 系列官網規格表
+ * （https://www.densorobotics.com/products/4-axis/hsr-series，2026-12-09 查核；1.23.0 前誤為 350＋300、±170°、±145°）。
+ * J1 座高、法蘭高、外殼尺寸與速度仍是假設值，需以 DENSO CAD 核對。
  * flange0：Z＝0（最上）時法蘭端面距底座底面的高度。speed：假設型錄最高速度的 50%（rad/s、mm/s）。
  */
 export const HSR065 = {
-  L1: 350, L2: 300, colH: 320, arm1H: 80, arm2H: 70,
+  L1: 375, L2: 275, colH: 320, arm1H: 80, arm2H: 70,
   flange0: 270,
-  limits: { j1: [-170, 170], j2: [-145, 145], d3: [0, 200], j4: [-360, 360] },
+  limits: { j1: [-130, 130], j2: [-150, 150], d3: [0, 200], j4: [-360, 360] },
   speed: { j1: 3.3, j2: 6.1, d3: 850, j4: 21 },
 };
+/**
+ * 過渡用：1.23.0 前的尺寸（350＋300、J1 ±170°、J2 ±145°）。還沒用官方規格重新驗證的站在載入模型前呼叫一次
+ * （改的是本模組共用的 HSR065，每個網頁與每個檢查行程各自一份），驗證完就拿掉這行。待辦見 PENDING。
+ */
+export function useLegacyHSR065() {
+  Object.assign(HSR065, { L1: 350, L2: 300 });
+  HSR065.limits.j1 = [-170, 170]; HSR065.limits.j2 = [-145, 145];
+}
 /** 關節名稱：j1、j2、j4 為 rad，d3 為 Z 下降量 mm（0＝最上） */
 export const JOINTS = ['j1', 'j2', 'd3', 'j4'];
 export const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -76,8 +86,11 @@ export function ik(target, yaw, ref = { j1: 0, j2: 0, d3: 0, j4: 0 }, o = ZERO, 
  *   flange    隨 J4 旋轉的工具法蘭群組（已含法蘭盤，端面在本地 y＝0，工具往 −y 裝）
  *   j1, j2, shaft  各關節群組；armParts 為本體主要外殼（[0] 為基座柱，給間隙檢查用）
  *   setJoints({ j1, j2, d3, j4 })  放到關節值並更新世界矩陣
+ * 選項 zCarrier：true（預設）在第二臂 +x 側畫 Z 軸拖鏈與回線（工具線外掛，往側邊凸出約 140 mm，手臂左右不對稱）；
+ *   false 表示工具線從第二臂內部穿過中空的 Z 軸、由花鍵軸下端出線（DENSO 選配軸頂軸承止擋保護穿軸線材），不畫外掛拖鏈，
+ *   前臂外形內沒有外凸；zHarness 回傳 null。
  */
-export function createHSR065() {
+export function createHSR065({ zCarrier = true } = {}) {
   const { L1, L2, colH, arm1H, arm2H } = HSR065;
   const { arm: matArm, armDark: matArmD, joint: matJoint, shaft: matShaft } = HSR065_MAT;
   const root = new THREE.Group(); root.name = 'HSR065';
@@ -116,19 +129,26 @@ export function createHSR065() {
 
   // ---- 臂上線材與 Z 軸拖鏈 ----
   cable(j1, 'SCARA / upper fixed sleeve', [[0, 88, 60], [0, 104, 115], [0, 104, 200], [0, 88, 250]], { radius: 5, color: CABLE.sleeve });
-  cable(j2, 'SCARA / forearm fixed sleeve', [[0, 70, 60], [0, 94, 95], [0, 94, 140], [0, 70, 165]], { radius: 4, color: CABLE.sleeve, clips: 1 });
-  const zHarness = carrier(j2, 'SCARA / Z service carrier', { origin: [90, 40, L2], axis: [0, 1, 0], rise: [1, 0, 0], min: -440, max: 0, radius: 25, width: 20, pitch: 12 });
-  support(j2, 'SCARA / fixed guide mount', [60, 100, L2], [79, 100, L2], 5);
-  // 線材起點在拖鏈活動端固定座（寬 26 mm）內；背撐軌偏 18 mm，軌與腳座不穿過固定座
-  cable(shaft, 'SCARA / Z return to rotary inlet', [[140, 0, 0], [95, 16, 0], [40, 20, 0], [15, 20, 0]], { radius: 3, color: CABLE.sleeve, backing: { offset: [0, 0, 18], feet: [[0, [15, 30, 0]], [3, [10, 20, 0]]], radius: 4 } });
+  // 前臂護套止於馬達蓋後緣前 10 mm（蓋子後緣在 L2 − 115）；舊尺寸 L2 300 時維持原本的 165
+  const se = Math.min(165, L2 - 125), sp = f => 60 + (se - 60) * f;
+  cable(j2, 'SCARA / forearm fixed sleeve', [[0, 70, 60], [0, 94, sp(35 / 105)], [0, 94, sp(80 / 105)], [0, 70, se]], { radius: 4, color: CABLE.sleeve, clips: 1 });
+  let zHarness = null;
+  if (zCarrier) {
+    zHarness = carrier(j2, 'SCARA / Z service carrier', { origin: [90, 40, L2], axis: [0, 1, 0], rise: [1, 0, 0], min: -440, max: 0, radius: 25, width: 20, pitch: 12 });
+    support(j2, 'SCARA / fixed guide mount', [60, 100, L2], [79, 100, L2], 5);
+    // 線材起點在拖鏈活動端固定座（寬 26 mm）內；背撐軌偏 18 mm，軌與腳座不穿過固定座
+    cable(shaft, 'SCARA / Z return to rotary inlet', [[140, 0, 0], [95, 16, 0], [40, 20, 0], [15, 20, 0]], { radius: 3, color: CABLE.sleeve, backing: { offset: [0, 0, 18], feet: [[0, [15, 30, 0]], [3, [10, 20, 0]]], radius: 4 } });
+  }
 
   // ---- 關節狀態 ----
   const shaft0 = HSR065.flange0 - colH - arm1H;            // Z＝0 時花鍵軸群組相對 J2 群組的高度
   function setJoints(q) {
     j1.rotation.y = q.j1; j2.rotation.y = q.j2;
     shaft.position.y = shaft0 - q.d3;
-    zHarness.group.position.y = 40;                          // 拖鏈固定端在第二臂內（相對 J2 群組）
-    zHarness.set(shaft.position.y - zHarness.group.position.y);
+    if (zHarness) {
+      zHarness.group.position.y = 40;                        // 拖鏈固定端在第二臂內（相對 J2 群組）
+      zHarness.set(shaft.position.y - zHarness.group.position.y);
+    }
     flange.rotation.y = q.j4;
     root.updateMatrixWorld(true);
   }
@@ -138,16 +158,16 @@ export function createHSR065() {
 }
 
 // ---------------------------------------------------------------- 模型目錄
-// 目錄的 J2 範圍刻意比關節限制（±145°）窄：J2 > 120° 深摺時 Z 軸拖鏈（往第二臂 +x 側伸出）會撞基座柱；
+// 目錄的 J2 範圍刻意比關節限制（±150°）窄：J2 > 120° 深摺時 Z 軸拖鏈（zCarrier 預設，往第二臂 +x 側伸出）會撞基座柱；
 // J2 < −140° 且 Z 接近行程底時法蘭盤會碰後方出線管。這兩區是本模型的基座干涉區，專案的作業姿態需避開
-// （J1、Z 全範圍在 −140°～120° 內都不干涉）。
+// （J1、Z 全範圍在 −140°～120° 內都不干涉；J1 全範圍為 ±130°）。
 const S = HSR065.limits;
 export const meta = {
   id: 'denso-hsr065', name: 'DENSO HSR065 SCARA', category: '機械手臂', source: 'shutter assembly',
   params: {},
   states: {
     j1: { value: 0, min: S.j1[0], max: S.j1[1], unit: '°', label: 'J1 第一臂' },
-    j2: { value: 0, min: -140, max: 120, unit: '°', label: 'J2 第二臂（限制 ±145°，兩端為基座干涉區）' },
+    j2: { value: 0, min: -140, max: 120, unit: '°', label: 'J2 第二臂（限制 ±150°，兩端為基座干涉區）' },
     z: { value: 0, min: S.d3[0], max: S.d3[1], unit: 'mm', label: 'J3 花鍵軸下降量' },
     r: { value: 0, min: S.j4[0], max: S.j4[1], unit: '°', label: 'J4 花鍵軸旋轉' },
   },

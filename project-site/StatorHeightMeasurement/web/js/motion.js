@@ -1,9 +1,11 @@
 // SCARA 取放動作：吸盤中心點（pad）的目標 → 關節角（core 的 ik），點與點之間在關節空間內插（五次 S 曲線）。
 // 取放循環寫成時間的純函式（cycle(φ)），倒播、跳播結果相同。
 import * as THREE from 'three';
-import { ik } from '@core/models/robots/denso-hsr065.js';
+import { useLegacyHSR065, ik } from '@core/models/robots/denso-hsr065.js';
 import { smooth } from '@core/anim/track.js';
 import { TOOL, padOffset } from './unloader.js';
+// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
+useLegacyHSR065();
 
 const O = { x: 0, y: -TOOL, z: 0 };
 export const lerpQ = (a, b, e) => ({ j1: a.j1 + (b.j1 - a.j1) * e, j2: a.j2 + (b.j2 - a.j2) * e, d3: a.d3 + (b.d3 - a.d3) * e, j4: a.j4 + (b.j4 - a.j4) * e });

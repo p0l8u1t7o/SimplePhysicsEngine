@@ -15,7 +15,7 @@ import { block, blockBetween, cylinder, rod, plate, decal, D2R } from '@core/geo
 import { MAT, std, finished } from '@core/geom/materials.js';
 import { foot, bolts, motor, sensor, housing } from '@core/geom/hardware.js';
 import { floor } from '@core/geom/environment.js';
-import { createHSR065, HSR065, fk } from '@core/models/robots/denso-hsr065.js';
+import { useLegacyHSR065, createHSR065, HSR065, fk } from '@core/models/robots/denso-hsr065.js';
 import { signalTower, hmi as hmiModel } from '@core/models/indicators.js';
 import { barLight } from '@core/models/lights.js';
 import { beltConveyor } from '@core/models/transport.js';
@@ -28,6 +28,8 @@ import { SURFACE, beltTexture, detailBatch, addDetails, createLightPatch } from 
 import { createFrontLine, RUST, SITE_FRAME } from './frontline.js';
 import { deltaIK } from './delta.js';
 import { bake, sampler } from '@core/physics/physics.js';
+// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
+useLegacyHSR065();
 
 const L = LAYOUT, G = 9810;                          // 重力 mm/s²
 const BELT_MAT = std(0x304b3b, .93, .01);

@@ -5,13 +5,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, cylinder, decal } from '@core/geom/shapes.js';
 import { MAT, std } from '@core/geom/materials.js';
-import { createHSR065, HSR065, JOINTS, withinLimits, wrapPi, fk as armFk } from '@core/models/robots/denso-hsr065.js';
+import { useLegacyHSR065, createHSR065, HSR065, JOINTS, withinLimits, wrapPi, fk as armFk } from '@core/models/robots/denso-hsr065.js';
 import { slideTable } from '@core/models/motion.js';
 import { visionCamera } from '@core/models/vision.js';
 import { tagPart } from '@core/models/parts.js';
 import { MOD } from './parts.js';
 import { LAY } from './machine.js';
 import { REF } from './refs.js';
+// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
+useLegacyHSR065();
 
 const PB = -16;                                     // 轉接板底面
 export const TOOL = {

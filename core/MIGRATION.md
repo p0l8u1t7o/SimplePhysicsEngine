@@ -215,6 +215,15 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-09：core 1.23.0 HSR065 改為 DENSO 官方規格、Z 軸工具線可改穿軸
+
+快門站確認客戶放料配置的手臂行程時，發現 `denso-hsr065` 的臂長與關節範圍和 DENSO 官網規格表不符（[HSR 系列](https://www.densorobotics.com/products/4-axis/hsr-series)，2026-12-09 查核）。使用者拍板「現在修正 core；別站若有不可達或干涉，記進 PENDING，不在這次改別站的配置」。
+
+- **`HSR065`**：臂長 350＋300 → **375＋275**、J1 ±170° → **±130°**、J2 ±145° → **±150°**（Z 200 mm、T ±360° 不變）。J1 座高、法蘭高、外殼尺寸與速度（型錄值的 50%）仍是假設值。前臂固定護套的終點改成跟著前臂長度（止於馬達蓋後緣前 10 mm；舊尺寸算出的座標與原本相同）。目錄頁的 J2 拖拉範圍維持 −140°～120°（基座干涉區）。
+- **`useLegacyHSR065()`**（過渡用）：把共用的 `HSR065` 改回舊尺寸。DRAM-Inspection、RecycleSorter、StatorHeightMeasurement 在 import 後呼叫一次，畫面與檢查和 1.22.0 相同（截圖 34 張 0 張超過門檻、快速檢查全過）；RecycleSorter 用官方尺寸時 J1 ±130° 下有取放點解不出 IK。各站用官方規格重新驗證後拿掉這行（待辦在 `PENDING.md`）。
+- **`createHSR065({ zCarrier })`**：預設 `true` 照舊在第二臂 +x 側畫 Z 軸拖鏈與回線；`false` 表示工具線穿過中空 Z 軸（DENSO 選配「Stopper with Bearing」保護從軸頂軸承孔穿入的線材），不畫外掛拖鏈，`zHarness` 回傳 `null`。外掛拖鏈往側邊凸出約 140 mm、手臂左右不對稱，靠近外罩的配置要注意。
+- 快門站改用官方尺寸與 `zCarrier: false`（截圖 13 張是刻意改變：手臂比例、拿掉外掛拖鏈、節拍 27.97 → 28.17 s 使截圖時間點不同），`coreVersion` 更新為 1.23.0；其他 3 站維持 1.22.0 的驗證紀錄。
+
 ## 2026-11-14：core 1.22.0 站實作規範、規格摘要檢查、新站的 strict BOM
 
 使用者拍板（見根目錄 `AGENTS.md`「站實作規範與 3D工作室的存放位置」）：實作一個站的規則只維護一份，不論 VS Code 的 Claude Code、Codex 或 3D工作室的代理都照它。不影響畫面與場景（沒有截圖回歸）。
@@ -399,6 +408,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.23.0 | 2026-12-09 | `denso-hsr065` 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）、過渡用 `useLegacyHSR065()`、`createHSR065({ zCarrier: false })` 工具線穿 Z 軸 |
 | 1.22.0 | 2026-11-14 | 站實作規範 `SITE-RULES.md`、`structure` 檢查站 `AGENTS.md` 的規格摘要、`project.json` 的 `strict`（新站的 `bom` 落差會擋）、範本帶 `strict` |
 | 1.21.0 | 2026-11-11 | 孿生改為選配外接、孿生用 schema 改讀 AutoSequence/schema（只鎖協定）、聯調回饋 P1～P4（被拒連線 RST、DO OFF 初始狀態、cmd／fault 一律驗證、干涉免重算） |
 | 1.20.4 | 2026-11-08 | `createStage({ envIntensity })`、`drumJaws` 的 `arc`、`MAT.expandedMesh`／`meshPanel`、檢視器依元件朝向聚焦 |
