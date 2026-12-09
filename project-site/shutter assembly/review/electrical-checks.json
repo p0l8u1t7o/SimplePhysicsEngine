@@ -234,7 +234,7 @@
         "report": [
           {
             "scenario": "預設",
-            "samples": 440,
+            "samples": 446,
             "routes": 20,
             "supports": 27,
             "carriers": 0,
@@ -486,7 +486,7 @@
         "report": [
           {
             "scenario": "NG",
-            "samples": 486,
+            "samples": 492,
             "routes": 20,
             "supports": 27,
             "carriers": 0,

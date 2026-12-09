@@ -7,7 +7,7 @@
 //    前一顆依電測結果在成品盤或電測 NG 盤；電測（2.6 V、0.04／0.5 s、6 次）在手臂來取之前就測完並鬆開。
 // 5. 每次取像時被拍物完整在相機視野內。
 // 6. 連續播放（實際限速＋到位等待，每 0.25 秒做一次碰撞檢查）。
-// 7. 全料格手臂掃掠（armSweep）：700 格與電測 NG 盤的取料姿態與往返目的地的關節插值，手臂本體與工具不碰外罩、固定設備、手臂基座；
+// 7. 全料格手臂掃掠（armSweep）：使用中的料格（內側欄留空後 560 格）與電測 NG 盤的取料姿態與往返目的地的關節插值，手臂本體與工具不碰外罩、固定設備、手臂基座；
 //    含反向測試（成品盤前排角落不走經過點時要抓到前板干涉）。
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ import * as THREE from 'three';
 globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const { createStation } = await import('../web/js/station.js');
 const { createSequence, SPEC, nestPose, TEST, testerState, viaUpCam } = await import('../web/js/sequence.js');
-const { TRAYS, pocket, pocketCount, LAYOUT, TESTER_SEAT, NEST_SEAT, ngPocket } = await import('../web/js/cell.js');
+const { TRAYS, pocket, pocketCount, pocketUsed, usedIndex, LAYOUT, TESTER_SEAT, NEST_SEAT, ngPocket } = await import('../web/js/cell.js');
 const { BLADES, PART, WIRE, bladeHoles, drivePin } = await import('../web/js/product.js');
 const { SCARA } = await import('../web/js/robot.js');
 
@@ -104,7 +104,7 @@ for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
   const cv = st.pose('cover'), eCover = Math.hypot(cv.p.x - bp.p.x, cv.p.z - bp.p.z), coverGap = cv.p.y - bp.p.y - PART.cover.t;
   if (eCover > 0.01 || Math.abs(coverGap) > 1e-6 || Math.abs(cv.yaw - bp.yaw) > 0.01 * D2R) failures.push({ mode, cover: { eCover, coverGap } });
   assert(bp.p.distanceTo(new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z)) < 1e-6, `${mode}: product loaded into tester`);
-  const prevHome = eng ? ngPocket(0) : pocket('finished', SPEC.k - 1);
+  const prevHome = eng ? ngPocket(0) : pocket('finished', usedIndex('finished', SPEC.k - 1));
   assert(st.pose('prev').p.distanceTo(prevHome) < 1e-6, `${mode}: previous product in ${eng ? 'NG tray' : 'finished tray'}`);
   assert.equal(st.state.tester.clamp, 1, `${mode}: tester clamped at cycle end`);
   if (ng) assert.equal(st.state.loc.L2x, 'bin', 'NG double blade rejected');
@@ -150,7 +150,7 @@ for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
 }
 
 /**
- * 全料格手臂掃掠：每一格在取料高度與移動高度的姿態，以及往返目的地的 PTP 關節插值（每段 16 等分），
+ * 全料格手臂掃掠：每一個使用中的格在取料高度與移動高度的姿態，以及往返目的地的 PTP 關節插值（每段 16 等分），
  * 手臂本體（J1 以下全部網格：大臂、前臂、馬達蓋、花鍵軸、工具頭與下視相機）不得超出外罩內面（側板、後板，
  * 前板下緣以上），也不得進入固定設備（keepout）、手臂基座柱與後出線管。
  * 路線：本體盤 → 組裝治具；葉片盤、遮光板盤 → 上視相機；電測治具 →（成品盤前排經過上視相機上方）→ 成品盤／電測 NG 盤 → 組裝治具。
@@ -205,7 +205,7 @@ function armSweep({ scene, robot, cell }) {
   const up = { x: LAYOUT.upCam.x, z: LAYOUT.upCam.z }, nest = NEST_SEAT, tester = TESTER_SEAT;
   const route = { base: ['T3', [nest]], small: ['T1', [up]], large: ['T1', [up]], cover: ['T2', [up]] };
   const T = [];
-  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) T.push({ kind, name: `${TRAYS[kind].name} ${d}#${i + 1}`, p: pocket(kind, i, d), el: d === 'A' ? -1 : 1 });
+  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) if (pocketUsed(kind, i, d)) T.push({ kind, name: `${TRAYS[kind].name} ${d}#${i + 1}`, p: pocket(kind, i, d), el: d === 'A' ? -1 : 1 });
   for (let i = 0; i < LAYOUT.ngTray.cols * LAYOUT.ngTray.rows; i++) for (const el of [-1, 1]) T.push({ kind: 'ng', name: `電測 NG 盤 #${i + 1}（J2 ${el < 0 ? '<' : '>'} 0）`, p: ngPocket(i), el });
   let poses = 0, viaCount = 0; const bad = [];
   for (const t of T) {
@@ -238,36 +238,44 @@ function armSweep({ scene, robot, cell }) {
   return { targets: T.length, poses, via: viaCount, failed: bad.length, clearance: Object.fromEntries(Object.entries(clear).map(([k, v]) => [k, +v.toFixed(1)])), closest: where };
 }
 
-// ---- 客戶放料規劃：兩列料盤所有料格、電測 NG 盤與電測治具都搆得到（取料高度與移動高度；yaw 0、±90°、180°） ----
+// ---- 客戶放料規劃：使用中的料格（內側欄留空，cell.js 的 SKIP_INNER）、電測 NG 盤與電測治具都搆得到，且符合保守判定 ----
+// 保守判定（2026-12-10）：料格在 ±10 mm 內任一方向偏移（9 點）、取料高度與移動高度，J1／J2 都離極限 ≥ 10°。
+// 留空的格也算一次，記下其中幾格不符合（留空的理由）。
 {
   const scene = new THREE.Scene(), st = createStation(scene, {}), { robot } = st, tools = { base: 'T3', finished: 'T3', cover: 'T2', small: 'T1', large: 'T1' };
+  const CONS = { joint: 10, tol: 10 }, OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7071, .7071], [.7071, -.7071], [-.7071, .7071], [-.7071, -.7071]];
   const targets = [];
   // A 列用 J2 < 0 的手肘、B 列用鏡像的 J2 > 0；中央的電測 NG 盤與電測治具兩種手肘都要搆得到
-  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) targets.push([`${TRAYS[kind].name} ${d}#${i + 1}`, tools[kind], pocket(kind, i, d), d === 'A' ? [-1] : [1]]);
-  for (let i = 0; i < LAYOUT.ngTray.cols * LAYOUT.ngTray.rows; i++) targets.push([`電測 NG 盤 #${i + 1}`, 'T3', ngPocket(i), [-1, 1]]);
-  targets.push(['電測治具', 'T3', new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), [-1, 1]]);
-  let n = 0, minMargin = Infinity, worstReach = '';
-  const byTray = {};
-  // 三支工具（夾爪、圓吸嘴、四點吸墊）轉 180° 對稱：每格只要 yaw 0 或 180° 其中一個能維持該列手肘就算搆得到
-  // （180° 取放時零件相對工具也轉 180°，放料時一併換算）。另記需要 180° 的格數。
-  const flipYaw = {};
-  for (const [name, tool, p, elbows] of targets) for (const elbow of elbows) for (const y of [p.y, LAYOUT.travel]) {
+  for (const kind of Object.keys(TRAYS)) for (const d of ['A', 'B']) for (let i = 0; i < pocketCount(kind); i++) targets.push([`${TRAYS[kind].name} ${d}#${i + 1}`, tools[kind], pocket(kind, i, d), d === 'A' ? [-1] : [1], pocketUsed(kind, i, d)]);
+  for (let i = 0; i < LAYOUT.ngTray.cols * LAYOUT.ngTray.rows; i++) targets.push([`電測 NG 盤 #${i + 1}`, 'T3', ngPocket(i), [-1, 1], true]);
+  targets.push(['電測治具', 'T3', new THREE.Vector3(TESTER_SEAT.x, TESTER_SEAT.y, TESTER_SEAT.z), [-1, 1], true]);
+  let n = 0, minMargin = Infinity, worstReach = '', used = 0, skipped = 0, skippedBelow = 0;
+  const byTray = {}, flipYaw = {};
+  const margin = c => Math.min(SCARA.limits.j1[1] - Math.abs(c.j1) / D2R, SCARA.limits.j2[1] - Math.abs(c.j2) / D2R);
+  // 三支工具（夾爪、圓吸嘴、四點吸墊）轉 180° 對稱：每格取 yaw 0 或 180° 中餘裕較大的（180° 取放時零件相對工具也轉 180°，放料時一併換算）
+  for (const [name, tool, p, elbows, inUse] of targets) for (const elbow of elbows) {
     robot.setElbow(elbow);
     let best = null, bestYaw = 0;
     for (const yaw of [0, Math.PI]) {
-      const c = robot.ik(tool, new THREE.Vector3(p.x, y, p.z), yaw); n++;
-      if (!c || c.unreachable || Math.sign(c.j2) !== elbow) continue;
-      const m = Math.min(SCARA.limits.j1[1] - Math.abs(c.j1) / D2R, SCARA.limits.j2[1] - Math.abs(c.j2) / D2R, SCARA.limits.d3[1] - c.d3, c.d3);
-      if (!best || m > best) { best = m; bestYaw = yaw; }
+      let m = Infinity;
+      for (const [ox, oz] of OFF) for (const y of [p.y, LAYOUT.travel]) {
+        const c = robot.ik(tool, new THREE.Vector3(p.x + ox * CONS.tol, y, p.z + oz * CONS.tol), yaw); n++;
+        if (!c || c.unreachable || Math.sign(c.j2) !== elbow || c.d3 < 0 || c.d3 > SCARA.limits.d3[1]) { m = -Infinity; break; }
+        m = Math.min(m, margin(c));
+      }
+      if (best === null || m > best) { best = m; bestYaw = yaw; }
     }
-    if (best === null) { failures.push({ reach: name, y, elbow }); continue; }
+    if (!inUse) { skipped++; if (best < CONS.joint) skippedBelow++; continue; }
+    used++;
+    if (best < CONS.joint) { failures.push({ reach: name, elbow, conservativeMargin: best === -Infinity ? 'unreachable' : +best.toFixed(1) }); continue; }
     const tray = name.replace(/#\d+$/, '').trim(); byTray[tray] = Math.min(byTray[tray] ?? Infinity, best);
-    if (bestYaw && y === p.y) flipYaw[tray] = (flipYaw[tray] || 0) + 1;
+    if (bestYaw) flipYaw[tray] = (flipYaw[tray] || 0) + 1;
     if (best < minMargin) { minMargin = best; worstReach = name; }
   }
   robot.setElbow(-1);
   report.push({ armSweep: armSweep({ scene, robot, cell: st.cell }) });
-  report.push({ reachChecks: n, targets: targets.length, minJointMargin: +minMargin.toFixed(1), worstReach, marginByTray: Object.fromEntries(Object.entries(byTray).map(([k, v]) => [k, +v.toFixed(1)])), yaw180: flipYaw });
+  report.push({ reachChecks: n, targets: used, skippedPockets: skipped, skippedBelowConservative: skippedBelow, conservative: CONS, minJointMargin: +minMargin.toFixed(1), worstReach,
+    marginByTray: Object.fromEntries(Object.entries(byTray).map(([k, v]) => [k, +v.toFixed(1)])), yaw180: flipYaw });
 }
 const out = { date: new Date().toISOString().slice(0, 10), report, failures };
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(out, null, 2));

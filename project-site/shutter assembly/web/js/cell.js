@@ -1,6 +1,6 @@
 import {robotController,controllerLeads,electricalDevice} from '@core/electrical/electrical-components.js';
 // 單站組裝設備（客戶放料規劃 2026-12-09）：機台 1200 × 1000（台面 900 mm）、左右兩列料盤（每列本體／小葉片／大葉片／遮光板／成品各一盤，
-// 50 顆一套）、組裝治具、上視遠心相機、電測治具、電測 NG 盤、離子風嘴、疊片 NG 盒、外罩、三色燈、HMI。
+// 內側欄留空後每列 40 套）、組裝治具、上視遠心相機、電測治具、電測 NG 盤、離子風嘴、疊片 NG 盒、外罩、三色燈、HMI。
 // 座標：x 向右、y 向上、z 朝作業員（前方）；手臂在後方中央（離後緣 450、前緣 550）。單位 mm。
 import * as THREE from 'three';
 import {controlPanel,entryGland,panelFeed} from '@core/electrical/electrical-cabinet.js';
@@ -58,6 +58,26 @@ export function pocket(kind, i, drawer = 'A') {
   return new THREE.Vector3(s * T.cx + (c - (T.cols - 1) / 2) * T.px - T.offset.x, PART_TOP[kind], T.cz + (r - (T.rows - 1) / 2) * T.pz - T.offset.z);
 }
 export const pocketCount = kind => TRAYS[kind].cols * TRAYS[kind].rows;
+/**
+ * 盤內使用規則（2026-12-10 拍板 B1）：靠手臂側的內側欄留空不放料。葉片盤內側 4 欄、本體／遮光板／成品盤內側 2 欄，
+ * 每列 5 盤剛好都是 40 套。保守判定（J1／J2 離極限 ≥ 10°、料格 ±10 mm 誤差）下葉片盤內側 1～3 欄取不到；
+ * tools/verify.mjs 對使用中的格逐格檢查這個判定。
+ */
+export const SKIP_INNER = { base: 2, small: 4, large: 4, cover: 2, finished: 2 };
+export const SETS_PER_DRAWER = 40;
+/** 第 i 格從手臂側數來是第幾欄（1＝最內側；列 A 在 −x，欄號大的靠內） */
+export const innerColumn = (kind, i, drawer = 'A') => { const c = i % TRAYS[kind].cols; return drawer === 'A' ? TRAYS[kind].cols - c : c + 1; };
+export const pocketUsed = (kind, i, drawer = 'A') => innerColumn(kind, i, drawer) > SKIP_INNER[kind];
+/** 使用中的第 n 格（0 起，照格號順序）的格號；usedOrder 為反查（不使用的格回傳 −1） */
+export function usedIndex(kind, n, drawer = 'A') {
+  for (let i = 0, m = 0; i < pocketCount(kind); i++) if (pocketUsed(kind, i, drawer) && m++ === n) return i;
+  throw new Error(`${kind} 使用中的格只有 ${usedCount(kind)} 格（要第 ${n + 1} 格）`);
+}
+export function usedOrder(kind, i, drawer = 'A') {
+  if (!pocketUsed(kind, i, drawer)) return -1;
+  let m = 0; for (let j = 0; j < i; j++) if (pocketUsed(kind, j, drawer)) m++; return m;
+}
+export const usedCount = kind => Array.from({ length: pocketCount(kind) }, (_, i) => i).filter(i => pocketUsed(kind, i)).length;
 /** 電測 NG 盤第 i 格的本體中心 */
 export function ngPocket(i) {
   const N = LAYOUT.ngTray, c = i % N.cols, r = Math.floor(i / N.cols);
@@ -321,13 +341,15 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
     for (const [kind, T] of Object.entries(TRAYS)) {
       const centers = Array.from({ length: pocketCount(kind) }, (_, i) => pocket(kind, i, name));
       trayCups(dg, content, `${T.name} ${name}`, centers, T.pocket, T.offset, T.floor, matTrayEdge, `${T.name}（${name}）`);
-      // 料況：列 A 已用到第 k 顆（成品放成品盤 #1～#k−1，第 k 顆在電測治具上），本循環用到的格子由 station 以動態零件表示；列 B 滿料待命
+      // 料況：列 A 已用到第 k 套（成品放在使用中的第 1～k−1 格，第 k 套在電測治具上），本循環用到的格子由 station 以動態零件表示；
+      // 列 B 滿料待命。留空的內側欄（SKIP_INNER）不放料。以下 n 為「使用中的第幾格」（usedOrder）
       const used = name === 'A' ? { base: [k], cover: [k], small: [2 * k, 2 * k + 1], large: ng ? [2 * k, 2 * k + 1, 2 * k + 2] : [2 * k, 2 * k + 1], finished: [k - 1] }[kind] : [];
       centers.forEach((p, i) => {
-        if (used.includes(i)) return;
+        const n = usedOrder(kind, i, name);
+        if (n < 0 || used.includes(n)) return;
         let part = null;
-        if (kind === 'finished') part = name === 'A' && i < k - 1 ? createAssembly() : null;
-        else if (name === 'B' || i > used[used.length - 1]) part = kind === 'base' ? createBase() : kind === 'cover' ? createCover() : createBlade(kind);
+        if (kind === 'finished') part = name === 'A' && n < k - 1 ? createAssembly() : null;
+        else if (name === 'B' || n > used[used.length - 1]) part = kind === 'base' ? createBase() : kind === 'cover' ? createCover() : createBlade(kind);
         if (!part) return;
         const [jx, ja] = T.jitter;
         part.position.set(p.x + jitter(i, 1) * jx, p.y, p.z + jitter(i, 2) * jx); part.rotation.y = jitter(i, 3) * ja;

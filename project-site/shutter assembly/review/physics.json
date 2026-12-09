@@ -9,21 +9,21 @@
     },
     {
       "mode": "OK",
-      "samples": 1537,
+      "samples": 1580,
       "maxCompression": 0.3,
-      "rearPanelGapMm": 78.167
+      "rearPanelGapMm": 116.773
     },
     {
       "mode": "NG",
-      "samples": 1704,
+      "samples": 1740,
       "maxCompression": 0.3,
-      "rearPanelGapMm": 78.167
+      "rearPanelGapMm": 116.773
     },
     {
       "mode": "ENG",
-      "samples": 1525,
+      "samples": 1540,
       "maxCompression": 0.3,
-      "rearPanelGapMm": 78.167
+      "rearPanelGapMm": 116.773
     }
   ],
   "failures": []

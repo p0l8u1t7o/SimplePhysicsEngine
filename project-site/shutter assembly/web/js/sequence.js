@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createStepSequence } from '@core/anim/sequence.js';
 import { smooth, linear } from '@core/anim/track.js';
-import { LAYOUT, NEST_SEAT, TESTER_SEAT, TRAYS, pocket, ngPocket } from './cell.js';
+import { LAYOUT, NEST_SEAT, TESTER_SEAT, TRAYS, pocket, ngPocket, usedIndex } from './cell.js';
 import { PART, BLADES, bladeSeat } from './product.js';
 
 export { smooth };   // 起停速度與加速度為零（main.js 沿用）
@@ -16,7 +16,7 @@ export { smooth };   // 起停速度與加速度為零（main.js 沿用）
 export const viaUpCam = p => p.z > TRAYS.finished.cz + TRAYS.finished.pz / 2;
 export const STATIONS = ['本體上料', '定位取像', '葉片 小A→大A', '葉片 大B→小B', '遮光板', '成品檢查', '電測上下料'];
 export const SPEC = {
-  k: 9,                     // 本循環用到料盤列 A 的第 10 格（前 8 顆已在成品盤，第 9 顆在電測治具上）
+  k: 9,                     // 本循環用到料盤列 A 使用中的第 10 格（前 8 顆已在成品盤，第 9 顆在電測治具上）
   pressForce: 15, forceLimit: 25,               // 遮光板壓平力 N（示意；作業標準書只要求貼平無傾斜，待樣品試壓）
   vFree: 600, vApproach: 30, vContact: 8,        // 直線速度 mm/s
   approach: 2,                                   // 減速接近距離 mm
@@ -95,10 +95,10 @@ const clone = s => JSON.parse(JSON.stringify(s));
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 const fmt = n => (n >= 0 ? '+' : '') + n.toFixed(2);
 
-/** 零件料格（依是否示意疊片 NG 決定大葉片 B 的取料格） */
+/** 零件料格（依是否示意疊片 NG 決定大葉片 B 的取料格）；第 k 套用「使用中的」第 k 格（內側欄留空，見 cell.js 的 SKIP_INNER） */
 export function slots(ng) {
-  const k = SPEC.k;
-  return { base: ['base', k], cover: ['cover', k], S1: ['small', 2 * k], S2: ['small', 2 * k + 1], L1: ['large', 2 * k], L2: ['large', ng ? 2 * k + 2 : 2 * k + 1], L2x: ['large', 2 * k + 1], prev: ['finished', k - 1] };
+  const k = SPEC.k, u = (kind, n) => [kind, usedIndex(kind, n)];
+  return { base: u('base', k), cover: u('cover', k), S1: u('small', 2 * k), S2: u('small', 2 * k + 1), L1: u('large', 2 * k), L2: u('large', ng ? 2 * k + 2 : 2 * k + 1), L2x: u('large', 2 * k + 1), prev: u('finished', k - 1) };
 }
 /** 在治具上（夾緊後）的世界位姿：本體、葉片、遮光板（float=1 為卡勾頂住邊緣、0 為放到底） */
 export function nestPose(id, float = 0) {
@@ -127,7 +127,7 @@ export function createSequence({ robot, apply, ng = false, eng = false }) {
   const P = (tcp, p, yaw = 0) => robot.poseFor(tcp, p, yaw);
   const at = (p, y) => v(p.x, y, p.z);
   const lin = (d, speed) => Math.max(0.04, Math.ceil(1.875 * Math.abs(d) / speed * 100) / 100);
-  let lastPose = P('T3', at(pocket('base', SPEC.k - 1), T)), loc = clone(base.loc);
+  let lastPose = P('T3', at(pocket('base', usedIndex('base', SPEC.k - 1)), T)), loc = clone(base.loc);
   /**
    * 加一步：pose 為該步驟終點的 TCP 目標（null＝不動）。
    * 關節解依步驟順序以前一解為參考求出（逐步規劃，等同整段 robot.plan），
