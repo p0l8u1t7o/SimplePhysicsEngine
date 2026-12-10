@@ -8,6 +8,11 @@ import { barLight } from '@core/models/lights.js';
 import { tagPart } from '@core/models/parts.js';
 import { derive, lightPoints, realCamera } from './optics-plan.js';
 import { PART } from './layout.js';
+import { LIGHT_HW } from './body-optics.js';
+
+// 條形光外形（本體擴充依 LIGHT_HW 的型號：外長 l、寬 w、高 h、發光面 emit × emitW）；沒有型號的沿用估計值
+const barHw = (model, len) => { const H = LIGHT_HW[model]; return H ? { length: H.l, w: H.w, h: H.h, lensW: H.emitW, lensT: 4, lensLength: H.emit } : { length: len, w: 30, h: 26, lensW: 24, lensT: 4 }; };
+const tagBar = (bar, model) => { const code = PART[model] ?? PART.bar; if (code) tagPart(bar, code); };
 
 export const fxMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 // 效果物件（視錐、照射範圍）：不是實體，全場干涉檢查略過
@@ -74,9 +79,14 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
   const vc = !withBody ? null : visionCamera.create({
     name: `camera-${name}`, bodyW: H ? H.cam.w : huge ? 60 : big ? 44 : 30, bodyD: H ? H.cam.h : huge ? 60 : big ? 44 : 30, bodyL, lensR: H ? H.lens.r : huge ? 24 : big ? 19 : 15, lensL,
     ringR: ['lensRing', 'psSide'].includes(cam.light.kind) ? cam.light.r : cam.light.kind === 'rig' ? cam.light.ring || 0 : 0, fov: vfov,
+    // 本體擴充的鏡頭環形光（OPT RI9015）：外殼外徑 90／內孔 46／高 20，從鏡頭前緣往前（濾鏡牙轉接環隔 2 mm）；LED 圈在前端面
+    ...(cam.light.kind === 'rig' && cam.light.ring ? { ring: { r: LIGHT_HW.ring.rLed, tube: 3, at: LIGHT_HW.ring.h + 2,
+      housing: { r: LIGHT_HW.ring.od / 2, bore: LIGHT_HW.ring.id / 2, length: LIGHT_HW.ring.h, at: LIGHT_HW.ring.h / 2 + 2 } } } : {}),
     view: { fov: vfov, aspect: dv.fovW / dv.fovH, near: 5, far: 3000, up: upLocal.toArray() },
   });
-  if (vc) { vc.root.position.copy(realPos); vc.root.quaternion.copy(q); g.add(vc.root); const code = PART[`cam${cam.sensor}`]; if (code) tagPart(vc, code); }
+  // 鏡頭前緣：前主點（realPos）往工件 pp（選型後的鏡頭才有；虛擬相機也放在鏡頭前緣，視角不變）
+  const lensFront = realPos.clone().addScaledVector(realFwd, H?.lens?.pp ?? 0);
+  if (vc) { vc.root.position.copy(lensFront); vc.root.quaternion.copy(q); g.add(vc.root); const code = PART[`cam${cam.sensor}`]; if (code) tagPart(vc, code); }
   if (withBody && mount.style !== 'none') addMount(mounts, `mount-${name}`, realPos, realFwd, lensL + bodyL, mount);   // style 'none'：支架另外畫（本體擴充用 CAD 的 fixtures-data.js）
   // 相機視窗用的虛擬相機：反射鏡相機改用鏡中的虛像相機，近裁切面放在鏡面之後（只看到鏡子映出的內壁）
   let viewCam = vc?.camera ?? null, probeBar = null;
@@ -120,25 +130,28 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     const aim = W([38, 0, cam.target[2]]);
     L.bars.forEach(([a, b], k) => {
       const p = W(a.map((v, i) => (v + b[i]) / 2));
-      const bar = barLight.create({ length: 56, w: 30, h: 26, lensW: 24, lensT: 4 });
-      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, aim, W(b).sub(W(a)), 56);
-      g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
+      const hw = barHw(L.hw, 56), bar = barLight.create(hw);
+      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, aim, W(b).sub(W(a)), hw.length);
+      g.add(bar.root); tagBar(bar, L.hw); lights.push(bar);
       beam(vg, p, aim, 14, 24, 0xfff3c4, .06);
     });
     if (L.aux?.kind === 'radialBar') {
       // 徑向條形光（橫越刀紋的第二道影像）：燈長沿切向（a→b），發光面朝扇區中心
       const A = L.aux, p = W(A.a.map((v, i) => (v + A.b[i]) / 2));
-      const bar = barLight.create({ length: A.length, w: 30, h: 26, lensW: 24, lensT: 4 });
-      bar.root.name = `bar-${cam.id}-${L.bars.length}`; aimBar(bar.root, p, aim, W(A.b).sub(W(A.a)), A.length);
-      g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
+      const hw = barHw(A.hw, A.length), bar = barLight.create(hw);
+      bar.root.name = `bar-${cam.id}-${L.bars.length}`; aimBar(bar.root, p, aim, W(A.b).sub(W(A.a)), hw.length);
+      g.add(bar.root); tagBar(bar, A.hw); lights.push(bar);
       beam(vg, p, aim, 14, 30, 0xfff3c4, .06);
     }
   } else if (L.kind === 'coaxial') {
     const box = new THREE.Group(); box.name = `coaxial-${cam.id}`; g.add(box);
-    const c0 = realPos.clone().addScaledVector(realFwd, 95); box.position.copy(c0); box.quaternion.copy(q);
-    block(box, [120, 110, 120], [0, 0, 0], MAT.black);
-    lights.push(block(box, [104, 3, 104], [0, -56.5, 0], std(0xfff8e0, .3, 0, { emissive: 0xfff3c4, emissiveIntensity: .1 })));
-    beam(vg, c0.clone().addScaledVector(realFwd, 58), target, 50, 48, 0xfff3c4, .08);
+    // OPT CO60（2026-12-10）：本體 60.5 × 58、光軸向 63.6；出光面維持在鏡頭前緣 150 mm（和原設計相同，工件間隙不變）；側面 LED 段 43.5 在本地 −X
+    const C = LIGHT_HW.coax, [ca, ch, cc] = C.box;
+    const c0 = realPos.clone().addScaledVector(realFwd, 150 - ch / 2); box.position.copy(c0); box.quaternion.copy(q);
+    block(box, [ca, ch, cc], [0, 0, 0], MAT.black);
+    block(box, [C.led, ch * .8, cc * .8], [-(ca + C.led) / 2, 0, 0], MAT.black);
+    lights.push(block(box, [C.emit[0], 3, C.emit[1]], [0, -ch / 2 - 1.5, 0], std(0xfff8e0, .3, 0, { emissive: 0xfff3c4, emissiveIntensity: .1 })));
+    beam(vg, c0.clone().addScaledVector(realFwd, ch / 2), target, 26, 48, 0xfff3c4, .08);
   } else if (L.kind === 'lensRing' && !cam.mirror) {
     beam(vg, realPos, target, L.r, dv.fovH / 2, 0xfff3c4, .06);
   }
@@ -150,10 +163,10 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     const along = L.kind === 'bar' ? [lpts[3].clone().sub(lpts[1])] : L.kind === 'rig' ? L.bars.map((b, i) => lpts[n0 + i * 3 + 2].clone().sub(lpts[n0 + i * 3]))
       : [lpts[2].clone().sub(lpts[0]), lpts[5].clone().sub(lpts[3])];
     pts.forEach((p, k) => {
-      const ln = L.kind === 'bar' ? L.length : L.kind === 'rig' ? L.bars[k].length : 70;
-      const bar = barLight.create({ length: ln, w: 30, h: 26, lensW: 24, lensT: 4 });
-      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, target, along[k], ln);
-      g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);
+      const ln = L.kind === 'bar' ? L.length : L.kind === 'rig' ? L.bars[k].length : 70, model = L.kind === 'rig' ? L.bars[k].hw : null;
+      const hw = barHw(model, ln), bar = barLight.create(hw);
+      bar.root.name = `bar-${cam.id}-${k}`; aimBar(bar.root, p, target, along[k], hw.length);
+      g.add(bar.root); tagBar(bar, model); lights.push(bar);
       beam(vg, p, target, 14, L.kind === 'bar' ? 22 : 26, 0xfff3c4, .06);
     });
     if (L.kind === 'psSide') beam(vg, realPos, target, L.r, dv.fovH / 2, 0xfff3c4, .05);

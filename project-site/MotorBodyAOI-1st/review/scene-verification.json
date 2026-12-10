@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 509,
+      "meshes": 512,
       "moving": 226,
       "joints": 44,
       "samples": 881,
@@ -51,7 +51,7 @@
         "mode": "cover"
       },
       "ok": true,
-      "meshes": 509,
+      "meshes": 512,
       "moving": 226,
       "joints": 42,
       "samples": 562,

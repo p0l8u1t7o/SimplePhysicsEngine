@@ -2,20 +2,36 @@
 //   1. 不挖台面：相機全部裝在台面上的支撐架，鏡頭朝上；拍攝高度從 1150 提高到夾持帶中心約 1250，讓出相機與光源的高度。
 //   2. 相機從 7 台減到 4 台：每站一台高解析大視野相機專拍軸向（站 3 同軸杯底、站 4 法蘭面），另一台 12 MP 由手臂換姿態拍其餘各面。
 //   3. 不用 45° 反射鏡探頭：杯內壁改成手臂把工件傾 50°，相機從杯口斜看對側內壁，J6 轉一圈拍滿。
-//   6. 各姿態、各面的照度不同（對焦面深度、入射角不同）：序列式頻閃控制器每張切換亮度（見 brightnessPlan）。
+//   6. 各姿態、各面的照度不同（對焦面深度、入射角不同）：光源控制器（OPT DPA2024E-8 可程式觸發）每張切換亮度（見 brightnessPlan）。
 // 每一個拍攝姿態（shot）用「工件座標」描述相機的位置與視線（同 MotorBodyAOI-2nd 的寫法，覆蓋計算共用 coverage.js）；
 // 實體相機固定在世界座標（RIGS），手臂把工件轉到「該姿態的相機剛好在 RIGS 位置」，所以同一台相機的各姿態視野、焦距、光源都相同。
 // station 決定遮擋計算用哪一種夾爪：'ST2'＝從法蘭側夾（站 3）；'ST1'＝從開口側夾（站 4）。
 import { dirAzTilt, derive } from './optics-plan.js';
 
-// 選型（2026-12-02，使用者指定依 IDS 相機選）：場景、CAD（docs/design/src/mb1-cad.py 經 TEMP/mb1-fx2.mjs）與文件共用這份尺寸
-//   相機 IDS U3-3200SE-M-GL Rev.1.2（uEye SE USB 3.1 Gen 1 外殼；Sony IMX304 1.1″ 4112×3008、3.45 µm、全域快門、黑白；滿解析度 24.4 fps）
-//     外形 寬 44 × 高 34 × 深 47（IDS 外形圖「USB3.1 uEye SE」）：前方 C-mount 凸台 10.8、後方接頭凸出 5.6；
-//     鎖孔只在底面 4 × M3（孔距沿光軸 42 × 橫向 18，對外殼置中；最大鎖入 5 mm、扭力 ≤ 1 N·m）；後面板 USB3.1 Type-C（鎖附）＋8 pin Hirose HR25 I/O（光耦觸發入 1、閃光出 1、GPIO 2）
-//   鏡頭 Kowa FC24M 系列（IDS 商店有售 LM25FC24M，料號 AE00281）：1.1″、2.5 µm 級、F1.8～16、MOD 0.1 m、濾鏡牙 M35.5×0.5、約 200 g
-export const CAMERA_HW = { '12MP': { model: 'IDS U3-3200SE-M-GL Rev.1.2', w: 44, h: 34, l: 47, mount: 10.8, mountR: 16.5, conn: 5.6,
-  holes: { thread: 'M3', depth: 5, along: 42, across: 18 }, usb: [-8, 16], io: [13, 16] } };   // usb／io：後面板接頭中心（相對中心線的橫向偏移、離底面高度），讀自外形圖
-export const LENS_HW = { 25: { model: 'Kowa LM25FC24M', r: 22.5, l: 69.4 }, 16: { model: 'Kowa LM16FC24M', r: 21.5, l: 65.7 } };
+// 選型（2026-12-10 採購定案，取代 2026-12-02 的 IDS＋Kowa）：場景、CAD（docs/design/src/mb1-cad.py 經 TEMP/mb1-fx2.mjs）與文件共用這份尺寸
+//   相機 JAI GO-X GOX-12401M-USB（Sony IMX304 1.1″ 4096×3000、3.45 µm、全域快門、黑白；滿解析度 23 fps @8 bit；內建 Sequencer）
+//     外形 29 × 29 × 41.5＋前方 C-mount 凸台 10（JAI 外形圖與 STEP；後方接頭凸出約 6.3）；
+//     底面 3 × M3 深 3：距 C-mount 前緣 12.5 mm 左右 ±10 各一、36.2 mm 中線一（外形圖判讀，STEP 只畫出後面那顆；到貨後以實品確認）；
+//     後面板 USB3 Micro-B（螺絲鎖附，相機由 USB 供電）＋Hirose HR10A 6 pin（DC＋光耦觸發入＋光耦閃光出）
+//   鏡頭 ICL-OG 系列（新亞洲，1.2″ 25 MP 級、F2.8～16、MOD 0.15 m）：25 mm Ø35 × 44.9～49.5（濾鏡牙 M30.5 × 0.5）、16 mm Ø35 × 54～57.7（無濾鏡牙）；
+//     長度取近對焦端（工作距離約 145 mm，在 MOD 附近）
+export const CAMERA_HW = { '12MP': { model: 'JAI GOX-12401M-USB', w: 29, h: 29, l: 41.5, mount: 10, mountR: 14, conn: 6.3,
+  holes: { thread: 'M3', depth: 3, pts: [[12.5, -10], [12.5, 10], [36.2, 0]] }, usb: [0, 21.5], io: [0, 10] } };   // pts：[距 C-mount 前緣, 橫向]；usb／io：後面板接頭中心（橫向偏移、離底面高度）
+//   pp：前主點在鏡頭前緣後方的距離（由規格表的工作距離－倍率反推：25 mm 約 25、16 mm 約 16）。derive() 的 pos 是前主點，
+//     場景與 CAD 的鏡頭前緣放在 pos 往工件 pp 處（2026-12-10 修正：之前把鏡頭前緣放在主點，實際鏡頭離工件近 16～25 mm）
+export const LENS_HW = { 25: { model: 'ICL-OG2519-2U', r: 17.5, l: 49.5, pp: 25, filter: 'M30.5×0.5' }, 16: { model: 'ICL-OG1619-2U', r: 17.5, l: 57.7, pp: 16, filter: null } };
+// 光源（2026-12-10 採購定案：OPT，皕像科技報價 Q26121009）。條形光外形高度原廠未載明，先沿用 26 mm（待外形圖）
+//   同軸 CO60：本體 60.5 × 63.6（光軸向）× 58＋側面 LED 段 43.5（全長 104）、發光面 52 × 51、相機口 36 × 32、6 × M5
+//   環形 RI9015：外徑 90、內孔 46、高 20、LED 內傾 15°；LED 圈平均半徑約 34（光學模擬用）
+//   條形 LI6132／LI8332：外長 61／83、寬 32、發光面 47／69 × 26
+//   控制器 DPA2024E-8：8 通道定電流（每通道 10 mA～2 A、24 V）、4 路觸發輸入、可程式觸發 32 步（每步設各通道亮度與脈寬）、高亮度觸發脈寬 0.01～5 ms
+export const LIGHT_HW = {
+  coax: { model: 'OPT-CO60-W', box: [60.5, 63.6, 58], led: 43.5, emit: [52, 51], port: 18, watt: 7.5 },
+  ring: { model: 'OPT-RI9015-W', od: 90, id: 46, h: 20, deg: 15, rLed: 34, watt: 6.1 },
+  LI6132: { model: 'OPT-LI6132-W', l: 61, w: 32, h: 26, emit: 47, emitW: 26, watt: 4 },
+  LI8332: { model: 'OPT-LI8332-W', l: 83, w: 32, h: 26, emit: 69, emitW: 26, watt: 5.9 },
+  ctl: { model: 'OPT-DPA2024E-8', ch: 8, trig: 4, steps: 32, qty: 2 },
+};
 
 // 實體相機（4 台，型號示意）：at＝主點的水平位置 [x, z]（世界 mm）、focusY＝對焦點高度；鏡頭一律朝上（世界 +Y）
 //   rot：整組支架（相機＋固定在支架上的光源）繞鏡頭軸的安裝轉角（°），只改手臂接近的方向，工件座標下的光學配置不變
@@ -27,22 +43,22 @@ export const LENS_HW = { 25: { model: 'Kowa LM25FC24M', r: 22.5, l: 69.4 }, 16: 
 //   postDir：主立柱在相機哪一側（世界方向，垂直光軸）；CAD（docs/design/src/mb1-cad.py）依周邊固定設備的靜態間隙挑選後寫回
 //   fps：滿解析度幀率（USB3 設計值）；light：固定在相機支架上的光源（工件換姿態時不動）
 export const RIGS = {
-  'B3-1': { st: 3, sensor: '12MP', postDir: [0, 0, 1], f: 25, fovH: 100, lens: '25 mm 定焦（1.1″）＋同軸光', fps: 23, at: [-670, -479], focusY: 1285,   // 2026-12-02 選型：Kowa 25 mm 鏡頭長 69.4，相機背面要留 45 mm 給直角鎖附式 USB-C／I/O 線，對焦高 1240 → 1285
+  'B3-1': { st: 3, sensor: '12MP', postDir: [0, 0, 1], f: 25, fovH: 100, lens: '25 mm 定焦（1.1″）＋同軸光', fps: 23, at: [-670, -479], focusY: 1285,   // 2026-12-02 抬高（鏡頭與線材空間），2026-12-10 換 ICL 25 mm 後維持 鏡頭長 69.4，相機背面要留 45 mm 給直角鎖附式 USB-C／I/O 線，對焦高 1240 → 1285
     name: '站 3 軸向（杯底）', light: { type: '同軸光（出光口 Ø50）', kind: 'coaxial', aperture: 25, note: '面 10、12 均勻亮場；面 7 在視野外緣、落在暗場' } },
   'B3-2': { st: 3, sensor: '12MP', postDir: [1, 0, 0], f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋左右條形光', fps: 23, at: [-423, -475], focusY: 1230, rot: 0,
     name: '站 3 斜視（杯內壁、Ø28 孔壁、凸緣外側）',
-    light: { type: '鏡頭環形光＋左右條形光（光度立體 3 方向）', kind: 'rig', ring: 40, bars: [{ f: 85, r: -110, u: 0, axis: 'up', length: 70 }, { f: 85, r: 110, u: 0, axis: 'up', length: 70 }],
+    light: { type: '鏡頭環形光＋左右條形光（光度立體 3 方向）', kind: 'rig', ring: 34, bars: [{ f: 85, r: -113, u: 0, axis: 'up', length: 69, hw: 'LI8332' }, { f: 85, r: 113, u: 0, axis: 'up', length: 69, hw: 'LI8332' }],
       note: '光源都固定在相機支架上；杯內壁高反光，環形光照在內凹壁上可能形成亮帶，打樣時用條形光暗場比對' } },
   'B4-1': { st: 4, sensor: '12MP', postDir: [1, 0, 0], f: 16, fovH: 95, lens: '16 mm 定焦（1.1″）', fps: 23, at: [450, -425], focusY: 1265, rot: 0, lean: { deg: 20, to: [450, -150] },
-    // 2026-12-02 選型：Kowa 16 mm 鏡頭長 65.7，相機背面留 45 mm 線材＋傾斜安裝板的支撐柱，對焦高 1215 → 1265
+    // 2026-12-02 抬高（當時 Kowa 16 mm 長 65.7；2026-12-10 換 ICL 16 mm 長 57.7 後維持），相機背面留 45 mm 線材＋傾斜安裝板的支撐柱，對焦高 1215 → 1265
     name: '站 4 軸向（法蘭面＋凸轂端面）',
-    // 2026-12-02 不用分區環形光（使用者）：第二道影像（橫越刀紋）改成扇區外側一支徑向條形光（標準品 P-00270，沿切向擺、光沿半徑往內打），
-    //   半徑 100（原分區環形光 115，收進來讓開後方機架）、法蘭面下方 100 mm；工件旋轉 12 停、每停只用 ±20° 扇區，一支就等於原本 4 區裡實際用到的那一區；長 56 同扇區條形光（同規格）
-    light: { type: '扇區切向條形光 ×2（沿刀紋，主影像）＋徑向條形光 ×1（橫越刀紋，第二道影像）', kind: 'sectorBars', bars: [[[12, 62, -165], [64, 62, -165]], [[12, -62, -165], [64, -62, -165]]],
-      aux: { kind: 'radialBar', a: [100, -28, -165], b: [100, 28, -165], length: 56 }, note: '3 支條形光都在法蘭面下方 100 mm（相機與工件之間）' } },
+    // 2026-12-02 不用分區環形光（使用者）：第二道影像（橫越刀紋）改成扇區外側一支徑向條形光（標準條形光，沿切向擺、光沿半徑往內打），
+    //   半徑 100（原分區環形光 115，收進來讓開後方機架）、法蘭面下方 100 mm；工件旋轉 12 停、每停只用 ±20° 扇區，一支就等於原本 4 區裡實際用到的那一區；2026-12-10 改 OPT LI6132（外長 61、發光 47），三支同規格
+    light: { type: '扇區切向條形光 ×2（沿刀紋，主影像）＋徑向條形光 ×1（橫越刀紋，第二道影像）', kind: 'sectorBars', bars: [[[14.5, 62, -165], [61.5, 62, -165]], [[14.5, -62, -165], [61.5, -62, -165]]], hw: 'LI6132',
+      aux: { kind: 'radialBar', a: [100, -23.5, -165], b: [100, 23.5, -165], length: 47, hw: 'LI6132' }, note: '3 支條形光都在法蘭面下方 100 mm（相機與工件之間）' } },
   'B4-2': { st: 4, sensor: '12MP', postDir: [-0.866, 0, -0.5], f: 25, fovH: 60, lens: '25 mm 定焦（1.1″）＋鏡頭環形光＋上方條形光', fps: 23, at: [665, -450], focusY: 1190, rot: 0,
     name: '站 4 斜視（止口、Ø22 軸孔）',
-    light: { type: '鏡頭環形光＋條形光（相機後側 90 mm）', kind: 'rig', ring: 40, bars: [{ f: 85, r: 0, u: -90, axis: 'right', length: 80 }], note: '止口用條形光（避開刀紋散射），軸孔用鏡頭環形光' } },
+    light: { type: '鏡頭環形光＋條形光（相機後側 90 mm）', kind: 'rig', ring: 34, bars: [{ f: 85, r: 0, u: -90, axis: 'right', length: 69, hw: 'LI8332' }], note: '止口用條形光（避開刀紋散射），軸孔用鏡頭環形光' } },
 };
 
 // 拍攝姿態（依序拍）：faces 負責的面；target 對焦點、toCam 從對焦點指向相機（工件座標）；frames 每圈張數（0＝不轉、只拍靜態）；
@@ -93,15 +109,16 @@ export function segmentTiming(s) {
 }
 
 // 新增清單（網頁面板、成本表與回報共用；舊機既有的 CCD1、CCD2、讀碼器、端蓋檢測模組不在內）
-export const CAMERA_PART = { '12MP': 'P-00335' };      // 全域快門 12.3 MP USB3（2026-12-02 降費，新元件，待詢價）
+export const CAMERA_PART = { '12MP': 'P-00335' };      // JAI GOX-12401M-USB（12.3 MP 全域快門 USB3，2026-12-10 PO）
 export const NEW_CAMERAS = Object.entries(RIGS).map(([id, R]) => {
   const segs = SEGMENTS.filter(s => s.rig === id), dv = derive(BODY_CAMERAS.find(c => c.rig === id));
   return { id, st: R.st, sensor: R.sensor, lens: R.lens, name: R.name, segs: segs.map(s => s.id), faces: segs.flatMap(s => s.faces),
     mmpx: Math.round(dv.mmpx * 1e4) / 1e4, wd: Math.round(dv.wd), fov: [Math.round(dv.fovW), R.fovH], mount: `台面支撐架，主點 (${R.at[0]}, ${R.at[1]})、鏡頭朝上、對焦高 ${R.focusY}` };
 });
 export const NEW_LIGHTS = [
-  { name: '同軸光（出光口 Ø50）', qty: 1, use: 'B3-1：杯底亮場＋面 7 暗場', part: 'P-00251' },
-  { name: '直射環形光（鏡頭前，外徑約 80）', qty: 2, use: 'B3-2、B4-2：各姿態共用', part: 'P-00269' },
-  { name: '條形光（長 56～80、擴散）', qty: 6, use: 'B3-2 左右 2（光度立體）、B4-1 扇區切向 2＋徑向 1（橫越刀紋）、B4-2 上方 1', part: 'P-00270' },
-  { name: '序列式 4 通道頻閃控制器（每張切換亮度）', qty: 3, use: '9 個光源通道（同軸 1、環形 2、條形 6），每個姿態、每張依 brightnessPlan 換亮度', part: 'P-00039' },
+  { name: '同軸光 OPT-CO60-W（發光面 52 × 51）', qty: 1, use: 'B3-1：杯底亮場＋面 7 暗場', part: 'P-00347' },
+  { name: '環形光 OPT-RI9015-W（Ø90／內孔 46、15°）', qty: 2, use: 'B3-2、B4-2：鏡頭前，各姿態共用', part: 'P-00348' },
+  { name: '條形光 OPT-LI6132-W（發光 47 × 26）', qty: 3, use: 'B4-1 扇區切向 2＋徑向 1（橫越刀紋）', part: 'P-00349' },
+  { name: '條形光 OPT-LI8332-W（發光 69 × 26）', qty: 3, use: 'B3-2 左右 2（光度立體）、B4-2 後側 1', part: 'P-00350' },
+  { name: '8 通道定電流控制器 OPT-DPA2024E-8（可程式觸發）', qty: 2, use: '9 個光源通道：站 3 一台（同軸 1、環形 1、條形 2）、站 4 一台（條形 4、環形 1）；可程式觸發依 brightnessPlan 每張換通道與亮度', part: 'P-00351' },
 ];

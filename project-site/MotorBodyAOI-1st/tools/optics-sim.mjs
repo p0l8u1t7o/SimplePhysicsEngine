@@ -226,8 +226,8 @@ const POSE = {
   'P4-3': '把工件傾 40°，從斜下方看 Ø22 軸孔內壁',
 };
 // 元件編號（同 BOM）：鏡頭依焦距、光源依支架
-const LENS_PART = { 25: 'P-00336 Kowa LM25FC24M', 16: 'P-00337 Kowa LM16FC24M' };   // 1.1″ 24 MP 級（2026-12-02 依 IDS 選型）
-const LIGHT_PARTS = { 'B3-1': '同軸光 P-00251', 'B3-2': '鏡頭環形光 P-00269＋條形光 P-00270 ×2', 'B4-1': '條形光 P-00270 ×2（扇區切向）＋×1（徑向，第二道影像）', 'B4-2': '鏡頭環形光 P-00269＋條形光 P-00270' };
+const LENS_PART = { 25: 'P-00336 ICL-OG2519-2U', 16: 'P-00337 ICL-OG1619-2U' };   // 1.2″（2026-12-10 採購定案）
+const LIGHT_PARTS = { 'B3-1': '同軸光 OPT CO60（P-00347）', 'B3-2': '環形光 OPT RI9015（P-00348）＋條形光 OPT LI8332（P-00350）×2', 'B4-1': '條形光 OPT LI6132（P-00349）×2（扇區切向）＋×1（徑向，第二道影像）', 'B4-2': '環形光 OPT RI9015（P-00348）＋條形光 OPT LI8332（P-00350）' };
 const FACE_PAGES = [];
 
 // ---------------------------------------------------------------- 主流程
@@ -338,7 +338,7 @@ const pages = FACE_PAGES.sort((a, b) => a.face - b.face).map(p => {
     camera: `${p.rig}：${SENSORS[c.sensor].label.replace(/（.*$/, '')}（${CAMERA_PART[c.sensor]}）`,
     lens: `${c.f} mm 定焦，F${c.N}（${LENS_PART[c.f]}）`,
     light: `${R.light.type.replace(/（.*?）/g, '')}（${LIGHT_PARTS[p.rig]}）`,
-    strobe: `序列式頻閃控制器 P-00039，這一面亮度 ${br.bright}%` + (own ? `（這個姿態分 ${steps.length} 種亮度拍）` : ''),
+    strobe: `光源控制器 OPT DPA2024E-8（P-00351，可程式觸發），這一面亮度 ${br.bright}%` + (own ? `（這個姿態分 ${steps.length} 種亮度拍）` : ''),
     how: [
       `${robot} ${grip}，${POSE[p.seg]}；${p.rig} 在台面支撐架上、鏡頭朝上。`,
       `${shots}。`,

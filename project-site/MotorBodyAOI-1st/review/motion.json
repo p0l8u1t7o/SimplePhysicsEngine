@@ -127,8 +127,8 @@
     {
       "seg": "P3-2",
       "robot": "R1",
-      "gap": 20.2,
-      "with": "bar-light housing ← bar-B3-2-0",
+      "gap": 20,
+      "with": "ring light ← camera-B3-2",
       "part": "part-1",
       "at": 8.9,
       "self": 20,
@@ -138,8 +138,8 @@
     {
       "seg": "P3-3",
       "robot": "R1",
-      "gap": 28.8,
-      "with": "B3-2-bar-1-tilt-ear-p ← body-camera-mounts",
+      "gap": 20.3,
+      "with": "ring light ← camera-B3-2",
       "part": "part-1",
       "at": 11.2,
       "self": 83.4,
@@ -160,7 +160,7 @@
     {
       "seg": "P4-1",
       "robot": "R2",
-      "gap": 76.9,
+      "gap": 76.4,
       "with": "bar-light lens ← bar-B4-1-1",
       "part": "part-1",
       "at": 37,
@@ -171,10 +171,10 @@
     {
       "seg": "P4-2",
       "robot": "R2",
-      "gap": 70.5,
+      "gap": 68.1,
       "with": "bar-light housing ← bar-B4-1-1",
       "part": "part-1",
-      "at": 39.6,
+      "at": 39.5,
       "self": 49.3,
       "reach": 0.547,
       "j5Margin": 31
@@ -182,10 +182,10 @@
     {
       "seg": "P4-3",
       "robot": "R2",
-      "gap": 61.4,
-      "with": "B4-1-bar-1-tilt-ear-n ← body-camera-mounts",
+      "gap": 57,
+      "with": "ring light ← camera-B4-2",
       "part": "part-1",
-      "at": 42.2,
+      "at": 42,
       "self": 63,
       "reach": 0.592,
       "j5Margin": 37.1
