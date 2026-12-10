@@ -16,7 +16,7 @@ globalThis.document = { createElement: () => ({ width: 1024, height: 512, getCon
 const { createStation } = await import('../web/js/station.js');
 const { createSequence, SPEC, nestPose, TEST, testerState, viaUpCam } = await import('../web/js/sequence.js');
 const { TRAYS, pocket, pocketCount, pocketUsed, usedIndex, LAYOUT, TESTER_SEAT, NEST_SEAT, ngPocket } = await import('../web/js/cell.js');
-const { BLADES, PART, WIRE, bladeHoles, drivePin } = await import('../web/js/product.js');
+const { BLADES, PART, bladeHoles, drivePin } = await import('../web/js/product.js');
 const { SCARA } = await import('../web/js/robot.js');
 
 const failures = [], report = [];
@@ -115,22 +115,24 @@ for (const [ng, eng] of [[false, false], [true, false], [false, true]]) {
   assert.equal(done.clamp, 0, `${mode}: tester released before unload`);
   assert.equal(done.log.length, TEST.n, `${mode}: ${TEST.n} pulses logged`);
   assert.equal(done.log[TEST.n - 1].cmd, '開', `${mode}: window open after last pulse`);
-  // 治具內整線：插合時接頭在導線槽中心、被拉線叉與探針頭夾住（間隙 ≤ 0.15），探針伸入外殼；手臂來取時機構全部退開
-  assert(TEST.free <= unload.start, `${mode}: wire mechanism retracted before unload`);
-  for (const k of ['gather', 'fork', 'pull', 'mate']) assert.equal(done[k], 0, `${mode}: ${k} retracted at unload`);
+  // PIN 治具接電：壓制後兩支彈簧針頂端對準金手指（xz 偏差 ≤ 0.3、間隙 ≤ 0.02），壓制塊壓在金手指座頂面；手臂來取時壓制塊已抬起
+  assert(TEST.free <= unload.start, `${mode}: pin fixture released before unload`);
+  assert.equal(done.press, 0, `${mode}: hold-down raised at unload`);
   seq.sample(TEST.start + 0.05); scene.updateMatrixWorld(true);
-  const wireCheck = (() => {
-    const box = o => new THREE.Box3().setFromObject(o), conn = box(st.parts.prev.getObjectByName('harness-connector'));
-    const fork = [], probe = [];
-    scene.getObjectByName('wire-fork').traverse(m => { if (m.isMesh && m.name === '拉線叉') fork.push(box(m)); });
-    scene.getObjectByName('probe').traverse(m => { if (m.isMesh) probe.push(box(m)); });
-    const head = probe.reduce((a, b) => (b.max.y - b.min.y > a.max.y - a.min.y ? b : a));   // 探針頭本體（最高的那塊）
-    const pinTip = Math.max(...probe.map(b => b.max.x));
-    const seatZ = TESTER_SEAT.z + WIRE.z, cz = (conn.min.z + conn.max.z) / 2;
-    return { forkGap: +(Math.min(...fork.map(b => b.min.x)) - conn.max.x).toFixed(3), probeGap: +(conn.min.x - head.max.x).toFixed(3), pinDepth: +(pinTip - conn.min.x).toFixed(3), zErr: +Math.abs(cz - seatZ).toFixed(3) };
+  const pinCheck = (() => {
+    const box = o => new THREE.Box3().setFromObject(o), pads = [], tips = [];
+    st.parts.prev.traverse(m => { if (m.isMesh && m.name === 'gold-finger') pads.push(box(m)); });
+    scene.getObjectByName('tester').traverse(m => { if (m.isMesh && m.name === '彈簧針') tips.push(box(m)); });
+    const seat = box(st.parts.prev.getObjectByName('gold-finger-seat')), hold = box(scene.getObjectByName('pin-hold').children.find(m => m.name === '壓制塊'));
+    const c = b => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 });
+    const pairs = pads.map(p => tips.reduce((a, t) => (Math.hypot(c(t).x - c(p).x, c(t).z - c(p).z) < Math.hypot(c(a).x - c(p).x, c(a).z - c(p).z) ? t : a)));
+    return { pads: pads.length, pins: tips.length,
+      xzErr: +Math.max(...pads.map((p, i) => Math.hypot(c(pairs[i]).x - c(p).x, c(pairs[i]).z - c(p).z))).toFixed(3),
+      pinGap: +Math.max(...pads.map((p, i) => p.min.y - pairs[i].max.y)).toFixed(3),
+      holdGap: +(hold.min.y - seat.max.y).toFixed(3) };
   })();
-  if (Math.abs(wireCheck.forkGap) > 0.15 || wireCheck.probeGap < 0 || wireCheck.probeGap > 0.15 || wireCheck.pinDepth < 0.8 || wireCheck.zErr > 0.05) failures.push({ mode, wire: wireCheck });
-  const test = { wire: wireCheck, seconds: +(TEST.end - TEST.start).toFixed(2), wireIn: +TEST.start.toFixed(2), free: +TEST.free.toFixed(2), slack: +(unload.start - TEST.free).toFixed(2), log: done.log.map(x => `${x.n}${x.cmd}${Math.round(x.light * 100)}%${x.ok ? '' : ' NG'}`).join(' ') };
+  if (pinCheck.pads !== 2 || pinCheck.pins !== 2 || pinCheck.xzErr > 0.3 || pinCheck.pinGap < 0 || pinCheck.pinGap > 0.02 || pinCheck.holdGap < 0 || pinCheck.holdGap > 0.02) failures.push({ mode, pins: pinCheck });
+  const test = { pins: pinCheck, seconds: +(TEST.end - TEST.start).toFixed(2), contact: +TEST.start.toFixed(2), free: +TEST.free.toFixed(2), slack: +(unload.start - TEST.free).toFixed(2), log: done.log.map(x => `${x.n}${x.cmd}${Math.round(x.light * 100)}%${x.ok ? '' : ' NG'}`).join(' ') };
   report.push({ mode, steps: seq.steps.length, cycle: +seq.total.toFixed(2), maxError: +maxError.toFixed(5), worst, maxForce, placement, blades: result, cover: { centerErr: +eCover.toFixed(5), seatedGap: +coverGap.toFixed(6) }, test, framing });
 
   // ---- 連續播放 ----

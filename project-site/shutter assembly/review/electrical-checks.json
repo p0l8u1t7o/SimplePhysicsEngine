@@ -224,7 +224,7 @@
             55
           ],
           "role": "vacuum",
-          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測探針、受光頭橫移；I/O 線圈控制與氣管分開接入。",
+          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測壓制、受光頭橫移；I/O 線圈控制與氣管分開接入。",
           "source": "IO1",
           "category": "signal",
           "model": "閥島功能包絡；閥數與流量待選型"
@@ -234,7 +234,7 @@
         "report": [
           {
             "scenario": "預設",
-            "samples": 446,
+            "samples": 441,
             "routes": 20,
             "supports": 27,
             "carriers": 0,
@@ -476,7 +476,7 @@
             55
           ],
           "role": "vacuum",
-          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測探針、受光頭橫移；I/O 線圈控制與氣管分開接入。",
+          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測壓制、受光頭橫移；I/O 線圈控制與氣管分開接入。",
           "source": "IO1",
           "category": "signal",
           "model": "閥島功能包絡；閥數與流量待選型"
@@ -486,7 +486,7 @@
         "report": [
           {
             "scenario": "NG",
-            "samples": 492,
+            "samples": 489,
             "routes": 20,
             "supports": 27,
             "carriers": 0,
@@ -728,7 +728,7 @@
             55
           ],
           "role": "vacuum",
-          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測探針、受光頭橫移；I/O 線圈控制與氣管分開接入。",
+          "description": "分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測壓制、受光頭橫移；I/O 線圈控制與氣管分開接入。",
           "source": "IO1",
           "category": "signal",
           "model": "閥島功能包絡；閥數與流量待選型"
@@ -738,7 +738,7 @@
         "report": [
           {
             "scenario": "ENG",
-            "samples": 438,
+            "samples": 437,
             "routes": 20,
             "supports": 27,
             "carriers": 0,

@@ -24,7 +24,7 @@ export const TOOL = {
   T1: { x: 0, z: 0, name: '葉片吸嘴' },               // 多孔吸盤 1.4 × 5 mm，吸葉片長邊中段
   T2: { x: 36, z: 0, name: '遮光板吸盤（含荷重元）' },   // 外框吸盤，壓合時量測力值
   T3: { x: -36, z: 0, name: '本體夾爪' },              // 平行夾爪夾本體前後側面，TCP＝本體頂面
-  cam: { x: 0, z: -46, y: -115, name: '下視相機' },    // 5MP＋20 mm 鏡頭，工作距離 57 mm，視野約 24 × 20 mm
+  cam: { x: 0, z: -46, y: -115, name: '下視相機' },    // 5MP＋16 mm 微距定焦（F5.6），物距 62（鏡頭前緣約 57）mm，倍率 0.35×、視野 24.3 × 20.3 mm、9.9 µm/px、景深約 0.86 mm
   gripZ: PART.base.d / 2, fingerT: 1.5, fingerOpen: 0.9,   // 夾本體 ±z 側面；張開 0.9 mm（客戶料盤格距 24，杯孔 23）
 };
 export const TCP_OFFSET = {
@@ -109,10 +109,10 @@ export function createRobot() {
     const tip = block(f, [6, 26, TOOL.fingerT], [0, -85, 0], matESD); contact.push(tip);
     fingers.push({ group: f, side: f.userData.side });
   }
-  // 下視相機：5MP 相機＋20 mm 鏡頭＋環形光（固定，不伸縮）
+  // 下視相機：5MP 相機＋16 mm 微距定焦＋鏡頭端環形光（固定，不伸縮；光學參數見 README「相機與打光」）
   // 機身、鏡頭、環形光、保護玻璃、閃光與子畫面相機用 core 共用模型（core 1.10.0，參數照 core/migrations/1.10.0-vision.md）。
   // root 在法蘭面，各件的 at 是往工具 −y 的距離：機身 32、鏡頭 52、環形光 58、保護玻璃 58.8（凸出鏡頭端面 1.1 mm）、閃光 60。
-  // 子畫面用相機：IMX264 2/3"（8.45 × 7.07 mm）＋20 mm；光軸朝工具 −y，畫面上方＝工具 −z（原本沒有名稱，所以 name: ''）
+  // 子畫面用相機：IMX264 2/3"（8.45 × 7.07 mm）；針孔近似以 20 mm、距離 57 換算出與 16 mm 薄透鏡（物距 62）相同的視野；光軸朝工具 −y，畫面上方＝工具 −z（原本沒有名稱，所以 name: ''）
   const dcam = visionCamera.create({
     body: { size: [29, 29], length: 29, at: 32, material: matArmD }, lens: { r: 9, length: 12, at: 52, segments: 20, material: matJoint },
     ring: { r: 12, tube: 2.2, at: 58, segments: [10, 36] }, glass: { r: 7, length: .6, at: 58.8, segments: 20, material: matGlass },

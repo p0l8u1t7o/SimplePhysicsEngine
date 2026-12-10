@@ -1,6 +1,6 @@
 import {robotController,controllerLeads,electricalDevice} from '@core/electrical/electrical-components.js';
-// 單站組裝設備（客戶放料規劃 2026-12-09）：機台 1200 × 1000（台面 900 mm）、左右兩列料盤（每列本體／小葉片／大葉片／遮光板／成品各一盤，
-// 內側欄留空後每列 40 套）、組裝治具、上視遠心相機、電測治具、電測 NG 盤、離子風嘴、疊片 NG 盒、外罩、三色燈、HMI。
+// 單站組裝設備（客戶放料規劃 2026-12-09，方案 A 2026-12-10）：機台 1200 × 1000（台面 900 mm）、左右兩列料盤（每列本體／小葉片／大葉片／遮光板／成品各一盤，
+// 抽屜各往外 30 mm、成品盤往後 40 mm，每列 50 套）、組裝治具、上視遠心相機、電測治具、電測 NG 盤、離子風嘴、疊片 NG 盒、外罩、三色燈、HMI。
 // 座標：x 向右、y 向上、z 朝作業員（前方）；手臂在後方中央（離後緣 450、前緣 550）。單位 mm。
 import * as THREE from 'three';
 import {controlPanel,entryGland,panelFeed} from '@core/electrical/electrical-cabinet.js';
@@ -14,7 +14,7 @@ import { visionCamera } from '@core/models/vision.js';
 import { airCylinder, drawerSlide, doorSwitch } from '@core/models/motion.js';
 import { ionizer } from '@core/models/equipment.js';
 import { tagPart } from '@core/models/parts.js';
-import { PART, CONNECTOR, WIRE, createBase, createBlade, createCover, createAssembly, bladeCenter } from './product.js';
+import { PART, GOLD_FINGER, createBase, createBlade, createCover, createAssembly, bladeCenter } from './product.js';
 
 export const LAYOUT = {
   table: 900,
@@ -26,8 +26,8 @@ export const LAYOUT = {
   ngTray: { x: -155, z: 95, cols: 2, rows: 3, px: 26, pz: 26 },   // 電測 NG 盤（組裝位左側，前門可取出）
   ngBin: { x: -150, z: -45, top: 935 },               // 疊片 NG 盒（吹落的葉片）
   thkSensor: { x: 0, z: -52, tilt: 0.56 },            // 料厚感測器：上視相機 −z 側，朝 +z 斜上約 32° 對準吸嘴上的葉片
-  ionBar: { x: 530, z: -342, len: 260, y: 52 },       // 取料區離子風棒：料盤列外側、對準葉片盤（列 A 在 −x）；y 為風棒中心離台面高度
-  drawerX: 345, drawer: { w: 270, z0: -620, z1: 130 },
+  ionBar: { x: 585, z: -260, len: 720, y: 1832 },     // 取料區離子風棒：吊在外罩頂框左右側樑下（2026-12-10 客戶指定位置），斜向對準料盤列中心；y 為風棒中心高度
+  drawerX: 375, drawer: { w: 270, z0: -620, z1: 130 },
   encl: { x: 600, z0: -750, z1: 250, h: 1900 },
 };
 const DZ = 30;   // 電盤與後側配線隨機台縮短（原後緣 −780 → −750）往前移
@@ -37,11 +37,11 @@ const bc = { small: bladeCenter('small'), large: bladeCenter('large') };
  * jitter 為料在格內的自然偏移上限（mm、rad）。本體／成品格點＝本體中心；葉片格點＝外形中心（零件原點是吸取點）。
  */
 export const TRAYS = {
-  base:     { name: '本體盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -344.84, cz: -545.2, pocket: [23.3, 23], offset: { x: -2.46, z: 0 }, floor: 909, jitter: [.18, .015] },
-  small:    { name: '小葉片盤', cols: 20, rows: 5, px: 12, pz: 24, cx: -342.61, cz: -409.42, pocket: [10.6, 16.6], offset: bc.small, floor: 913.5, jitter: [.35, .03] },
-  large:    { name: '大葉片盤', cols: 20, rows: 5, px: 12, pz: 24, cx: -342.25, cz: -274.8, pocket: [11.3, 17.4], offset: bc.large, floor: 913.5, jitter: [.35, .03] },
-  cover:    { name: '遮光板盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -344.85, cz: -140.2, pocket: [19.4, 19.4], offset: { x: 0, z: 0 }, floor: 912, jitter: [.35, .03] },
-  finished: { name: '成品盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -344.84, cz: 59.8, pocket: [23.3, 23], offset: { x: -2.46, z: 0 }, floor: 909, jitter: [.18, .015] },
+  base:     { name: '本體盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -374.84, cz: -545.2, pocket: [23.3, 23], offset: { x: -2.46, z: 0 }, floor: 909, jitter: [.18, .015] },
+  small:    { name: '小葉片盤', cols: 20, rows: 5, px: 12, pz: 24, cx: -372.61, cz: -409.42, pocket: [10.6, 16.6], offset: bc.small, floor: 913.5, jitter: [.35, .03] },
+  large:    { name: '大葉片盤', cols: 20, rows: 5, px: 12, pz: 24, cx: -372.25, cz: -274.8, pocket: [11.3, 17.4], offset: bc.large, floor: 913.5, jitter: [.35, .03] },
+  cover:    { name: '遮光板盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -374.85, cz: -140.2, pocket: [19.4, 19.4], offset: { x: 0, z: 0 }, floor: 912, jitter: [.35, .03] },
+  finished: { name: '成品盤', cols: 10, rows: 5, px: 24, pz: 24, cx: -374.84, cz: 19.8, pocket: [23.3, 23], offset: { x: -2.46, z: 0 }, floor: 909, jitter: [.18, .015] },
 };
 export const TRAY_SIZE = [250, 125];
 export const TRAY_TOP = 915;
@@ -59,12 +59,12 @@ export function pocket(kind, i, drawer = 'A') {
 }
 export const pocketCount = kind => TRAYS[kind].cols * TRAYS[kind].rows;
 /**
- * 盤內使用規則（2026-12-10 拍板 B1）：靠手臂側的內側欄留空不放料。葉片盤內側 4 欄、本體／遮光板／成品盤內側 2 欄，
- * 每列 5 盤剛好都是 40 套。保守判定（J1／J2 離極限 ≥ 10°、料格 ±10 mm 誤差）下葉片盤內側 1～3 欄取不到；
- * tools/verify.mjs 對使用中的格逐格檢查這個判定。
+ * 盤內使用規則：2026-12-10 客戶採用方案 A（兩列抽屜各往外 30 mm、成品盤往後 40 mm），每盤全部使用、每列 50 套。
+ * 保留 SKIP_INNER（靠手臂側的內側欄留空，方案 B 用）以便比較；tools/verify.mjs 對使用中的格逐格做保守判定
+ * （J1／J2 離極限 ≥ 10°、料格 ±10 mm 誤差）。
  */
-export const SKIP_INNER = { base: 2, small: 4, large: 4, cover: 2, finished: 2 };
-export const SETS_PER_DRAWER = 40;
+export const SKIP_INNER = { base: 0, small: 0, large: 0, cover: 0, finished: 0 };
+export const SETS_PER_DRAWER = 50;
 /** 第 i 格從手臂側數來是第幾欄（1＝最內側；列 A 在 −x，欄號大的靠內） */
 export const innerColumn = (kind, i, drawer = 'A') => { const c = i % TRAYS[kind].cols; return drawer === 'A' ? TRAYS[kind].cols - c : c + 1; };
 export const pocketUsed = (kind, i, drawer = 'A') => innerColumn(kind, i, drawer) > SKIP_INNER[kind];
@@ -83,6 +83,21 @@ export function ngPocket(i) {
   const N = LAYOUT.ngTray, c = i % N.cols, r = Math.floor(i / N.cols);
   return new THREE.Vector3(N.x + (c - (N.cols - 1) / 2) * N.px, 909 + PART.base.h, N.z + (r - (N.rows - 1) / 2) * N.pz);
 }
+/** 離子風棒噴口朝料盤列中心的傾角（rad，離垂直；列 A 在 −x） */
+export function ionTilt() { const I = LAYOUT.ionBar; return Math.atan2(I.x - LAYOUT.drawerX, I.y - TRAY_TOP); }
+/**
+ * 離子風棒有效範圍估算（幾何）：噴口吹出的離子氣流以半角 spread 擴散（棒型離子風的常見設計值 25～30°，取 25° 保守），
+ * 料盤面上的涵蓋寬度＝2 × 距離 × tan(spread)；長度方向＝風棒長＋兩端各擴散 距離 × tan(spread)。
+ * 回傳料盤面上的涵蓋矩形（x0～x1、z0～z1，列 A）、到料盤面的距離，以及料盤列是否全部在內。
+ */
+export function ionCoverage(spreadDeg = 25) {
+  const I = LAYOUT.ionBar, t = Math.tan(spreadDeg * Math.PI / 180), dist = Math.hypot(I.x - LAYOUT.drawerX, I.y - TRAY_TOP);
+  const cx = -LAYOUT.drawerX, half = dist * t / Math.cos(ionTilt());
+  const box = { x0: cx - half, x1: cx + half, z0: I.z - I.len / 2 - dist * t, z1: I.z + I.len / 2 + dist * t };
+  const trays = Object.values(TRAYS).map(T => ({ x0: T.cx - TRAY_SIZE[0] / 2, x1: T.cx + TRAY_SIZE[0] / 2, z0: T.cz - TRAY_SIZE[1] / 2, z1: T.cz + TRAY_SIZE[1] / 2 }));
+  const covered = trays.every(r => r.x0 >= box.x0 && r.x1 <= box.x1 && r.z0 >= box.z0 && r.z1 <= box.z1);
+  return { dist: +dist.toFixed(0), tiltDeg: +(ionTilt() * 180 / Math.PI).toFixed(1), spreadDeg, box, covered };
+}
 /** 決定性的擺放偏移（料在格內的自然偏差），顯示用；本循環用到的格子另由 sequence 指定 */
 function jitter(i, k) { const h = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return (h - Math.floor(h)) * 2 - 1; }
 
@@ -96,7 +111,6 @@ const matTrayEdge = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, roughness:
 const matNgEdge = new THREE.MeshStandardMaterial({ color: 0xc8463c, roughness: 0.4, transparent: true, opacity: 0.7 });
 const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
 const matGold = new THREE.MeshStandardMaterial({ color: 0xd4a84a, roughness: 0.25, metalness: 0.9 });
-const matSteel = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.3, metalness: 0.8 });   // 拉線叉、推桿（不鏽鋼）
 
 /**
  * @param k 本循環使用的本體格號（0 起算）；ng 示意疊片時大葉片多用一格；eng 示意前一顆電測 NG
@@ -144,12 +158,12 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   // 墊面仍在 top+1.2；底面埋入台面 0.8 mm，避免與立在台面上的零件底面重合（閃爍）
   portPlate(200,300,top-0.8,2.0,0,50,31,matESDmat).name='esd-optical-port';
 
-  // ---- 組裝治具：精密槽（−x／−z 為基準邊）、側推夾緊、導線槽、夾指避讓槽、真空 ----
+  // ---- 組裝治具：精密槽（−x／−z 為基準邊）、側推夾緊、金手指座避讓槽、夾指避讓槽、真空 ----
   const N = LAYOUT.nest, nest = new THREE.Group(); nest.name = 'nest'; nest.position.set(N.x, 0, N.z); g.add(nest);
   ko(block(nest, [110, N.floor - top - 1.2, 90], [0, (N.floor + top + 1.2) / 2, 0], matAlu), '治具座');
   for(const x of [-43,43]) for(const z of [-32,32]) ko(screw(nest,[x,N.floor+.25,z],2.2),'治具固定螺絲');
   const bw = PART.base.w + 0.3, bd = PART.base.d + 0.3, wallH = N.top - N.floor, wy = (N.floor + N.top) / 2, W = 12;
-  // 槽壁（x 範圍、z 範圍）：−x 側留導線槽（z −8～9.5）、+x 側留推塊孔、±z 側中央留夾指避讓槽
+  // 槽壁（x 範圍、z 範圍）：−x 側留金手指座避讓槽（z −8～9.5）、+x 側留推塊孔、±z 側中央留夾指避讓槽
   const X0 = -bw / 2, X1 = bw / 2, Z0 = -bd / 2, Z1 = bd / 2;
   const wall = (parent, x0, x1, z0w, z1w, name, y0 = N.floor, y1 = N.top) => ko(block(parent, [x1 - x0, y1 - y0, z1w - z0w], [(x0 + x1) / 2, (y0 + y1) / 2, (z0w + z1w) / 2], matNest), name);
   wall(nest, X0 - W, X0, Z0 - W, -8, '治具基準壁 −x'); wall(nest, X0 - W, X0, 9.5, Z1 + W, '治具基準壁 −x');
@@ -172,54 +186,37 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   const vacLed = cylinder(nest, 1.5, 1.2, [-40, N.top + 0.6, -30], new THREE.MeshStandardMaterial({ color: 0x1b4f3d, emissive: 0x32d49b, emissiveIntensity: 0 }));
   decal(nest, 18, 6, [-40, N.top + 0.02, -24], [-Math.PI / 2, 0, 0], 'VAC', { color: '#9fd8ff', center: true });
 
-  // ---- 電測治具：本體槽＋治具內整線接電（撥線梳、拉線叉、水平探針頭）＋透過型光纖（下投光、上受光）量光量 ----
+  // ---- 電測治具（PIN 治具）：本體槽＋座底兩支彈簧針頂住金手指供電＋橫移壓爪＋透過型光纖（下投光、上受光）量光量 ----
+  // SU-1046 不含電源線（2026-12-10 客戶確認，取代原本的治具內整線機構）：本體 −x 側的金手指座底有兩片金手指（GOLD_FINGER），
+  // 放入治具時落在兩支彈簧針上；橫移壓爪蓋上金手指座頂面，確保接觸力（彈簧針行程與接觸力待選型）。
   // 治具座分左右兩塊，中間留光路槽，投光頭在槽內朝上；受光頭裝在 +x 側的橫移氣缸上，放料時退開、測試時移到光圈正上方。
-  // 導線 27 ± 3 mm 是軟線（2026-12-09 拍板在治具內整線）：本體 −x 側是導線區，導線槽中心 z＝WIRE.z。
-  //   撥線梳：兩片梳板由 ±z 兩側的微型氣缸合攏，內面距槽中心 1.5（接頭寬 2.4＋間隙），把導線與接頭收進槽
-  //   拉線叉：槽底開 3 mm 寬的叉槽，叉由槽內升起跨住導線（叉縫 1.4：導線雙芯約 1.1 可過、接頭 2.4 過不了），低推力往 −x 拉
-  //   探針頭：水平氣缸帶 2 支彈簧探針（間距 1.25）由 −x 往 +x 壓上接頭插合面，接頭夾在叉與探針頭之間
   const TT = LAYOUT.tester, tester = new THREE.Group(); tester.name = 'tester'; tester.position.set(TT.x, 0, TT.z); g.add(tester);
-  const F = TT.floor, WZ = WIRE.z, slot = [WZ - 1.5, WZ + 1.5], SX0 = -60;   // 叉槽 z 範圍；左座延伸到 x −60 裝探針氣缸
-  const seatBlock = (x0, x1, z0b, z1b, y0, y1) => ko(block(tester, [x1 - x0, y1 - y0, z1b - z0b], [(x0 + x1) / 2, (y0 + y1) / 2, (z0b + z1b) / 2], matAlu), '電測治具座');
+  const F = TT.floor, GF = GOLD_FINGER, SX0 = -34;
+  const seatBlock = (x0, x1, z0b, z1b, y0, y1, name = '電測治具座', mat = matAlu) => ko(block(tester, [x1 - x0, y1 - y0, z1b - z0b], [(x0 + x1) / 2, (y0 + y1) / 2, (z0b + z1b) / 2], mat), name);
+  // 彈簧針座窗口（金手指正下方）：x PW0～PW1、z PZ0～PZ1，窗口內是 PIN 座，針由 PIN 座頂面伸出
+  const PW0 = GF.x - 1.75, PW1 = GF.x + 1.75, PZ0 = GF.z[0] - 1.35, PZ1 = GF.z[1] + 1.35;
   seatBlock(5, 45, -55, 55, top, F);                                  // +x 座
-  seatBlock(SX0, -5, -55, slot[0], top, F); seatBlock(SX0, -5, slot[1], 55, top, F);   // −x 座（叉槽兩側）
-  seatBlock(SX0, -5, slot[0], slot[1], top, F - 6);                  // 叉槽底
-  seatBlock(-10, -5, slot[0], slot[1], F - 6, F);                    // 叉槽內端
-  seatBlock(SX0, -33.2, slot[0], slot[1], F - 1, F);                 // 叉槽外段頂蓋（接頭停在這段上，不會掉進槽）
-  seatBlock(SX0, -46, slot[0], slot[1], F - 6, F - 1);               // 叉槽外端
-  for (const x of [-38, 38]) for (const z of [-46, 46]) ko(screw(tester, [x, F + .25, z], 2.2), '電測治具固定螺絲');
-  // 本體槽：+x 壁、±z 壁（中央留夾指避讓）；−x 側是導線區
+  seatBlock(SX0, -5, -55, PZ0, top, F); seatBlock(SX0, -5, PZ1, 55, top, F);   // −x 座（窗口兩側）
+  seatBlock(SX0, PW0, PZ0, PZ1, top, F); seatBlock(PW1, -5, PZ0, PZ1, top, F);
+  seatBlock(PW0, PW1, PZ0, PZ1, top, F - .5, 'PIN 座', matPOM);
+  for (const x of [-28, 38]) for (const z of [-46, 46]) ko(screw(tester, [x, F + .25, z], 2.2), '電測治具固定螺絲');
+  // 彈簧針：套筒（PIN 座內）＋針頭，針頭頂端離金手指底面 0.01（實機為彈簧預壓接觸，示意）
+  const pinTip = F + PART.base.h + GF.y - .01;
+  for (const z of GF.z) {
+    cylinder(tester, .45, .4, [GF.x, F - .32, z], matGold, 'y', 12).name = '彈簧針套筒';   // 套筒底埋進 PIN 座 0.02、針頭根部埋進套筒，不留重合面
+    const tip = cylinder(tester, .22, pinTip - (F - .2), [GF.x, (pinTip + F - .2) / 2, z], matGold, 'y', 10); tip.name = '彈簧針';
+  }
+  // 本體槽：+x 壁、±z 壁（中央留夾指避讓）；−x 側是金手指座，不設壁
   wall(tester, X1, X1 + 6, Z0 - 6, Z1 + 6, '電測槽壁 +x', F, TT.top);
   wall(tester, X0, -4, Z0 - 6, Z0, '電測槽壁 −z', F, TT.top); wall(tester, 4, X1, Z0 - 6, Z0, '電測槽壁 −z', F, TT.top);
   wall(tester, X0, -4, Z1, Z1 + 6, '電測槽壁 +z', F, TT.top); wall(tester, 4, X1, Z1, Z1 + 6, '電測槽壁 +z', F, TT.top);
-  const wireTool = o => { o.traverse(m => { m.userData.wireTool = true; }); return o; };
-  // 撥線梳：梳板 x −40～−11、高 3（底面離座面 0.15）；建在合攏位置，setTester 以 gather 打開 18.5 mm
-  const COMB_OPEN = 18.5, combs = [];
-  for (const side of [1, -1]) {
-    const comb = new THREE.Group(); comb.name = side > 0 ? 'comb-a' : 'comb-b'; tester.add(comb); combs.push({ comb, side });
-    ko(block(comb, [29, 3, 1.2], [-25.5, F + 1.65, WZ + side * 2.1], matPOM), '撥線梳');
-    ko(block(comb, [4, 1.5, 19.3], [-25.5, F + 3.9, WZ + side * (2.7 + 9.65)], matAlu), '撥線梳連桿');
-    wireTool(comb);
-    const cyl = airCylinder.create({ w: 10, h: 6, d: 20, rod: false, bodyMaterial: MAT.steelBlue });
-    cyl.root.position.set(-25.5, F + 3, WZ + side * 31); tester.add(cyl.root); ko(cyl.body, '撥線氣缸');
-  }
-  // 拉線叉：建在「槽內降下、最內位置」（叉中心 x −12）；fork 升 2.6、pull 往 −x 走到接頭後端（導線拉直）
-  const FORK_X0 = -12, FORK_X1 = WIRE.rear + .6, FORK_UP = 2.6;
-  const fork = new THREE.Group(); fork.name = 'wire-fork'; tester.add(fork);
-  for (const sz of [-1, 1]) ko(block(fork, [1.2, 2.6, .5], [FORK_X0, F - 1.5, WZ + sz * .95], matSteel), '拉線叉');
-  ko(block(fork, [1.2, 3, 2.6], [FORK_X0, F - 3.0, WZ], matSteel), '拉線叉座');
-  ko(block(fork, [23.4, .6, .8], [FORK_X0 - .6 - 11.7, F - 4.5, WZ], matSteel), '拉線叉推桿');
-  wireTool(fork);
-  ko(block(tester, [10, 4.6, 2.6], [-41, F - 3.5, WZ], MAT.steelBlue), '拉線滑台（槽內）');
-  // 探針頭：建在插合位置（探針頭端面離接頭插合面 0.1，探針伸入外殼 1.1）；mate 0 時退 8 mm
-  const PROBE_BACK = 8, faceX = WIRE.rear - CONNECTOR.l - .1;
-  const probe = new THREE.Group(); probe.name = 'probe'; tester.add(probe);
-  ko(block(probe, [4, 2.2, 4], [faceX - 2, F + 1.2, WZ], matPOM), '探針頭');
-  for (const dz of [-.625, .625]) cylinder(probe, .18, 1.2, [faceX + .6, F + .75, WZ + dz], matGold, 'x', 8);
-  ko(block(probe, [8, 1, 1], [faceX - 8, F + 1.2, WZ], matSteel), '探針頭推桿');
-  wireTool(probe);
-  const cylP = airCylinder.create({ w: 12, h: 6, d: 8, rod: false, bodyMaterial: MAT.steelBlue });
-  cylP.root.position.set(-54, F + 3, WZ); tester.add(cylP.root); ko(cylP.body, '探針氣缸');
+  // 壓爪：橫移氣缸（−x 側）帶壓臂，伸出時壓爪蓋在金手指座頂面（斜面導入，避開遮光板卡勾 z 4.1～6.3）；
+  // press 0 時往 −x 退 PRESS_BACK，讓本體由上方放入時金手指座不會碰到壓爪
+  const PRESS_BACK = 3.2, holdTop = F + PART.base.h - 1.48, hold = new THREE.Group(); hold.name = 'pin-hold'; tester.add(hold);
+  ko(block(hold, [1.1, 1.5, 2.7], [GF.x - .2, holdTop + .76, 2.65], matPOM), '壓制塊');   // 壓下時離金手指座頂面 0.01（實機為接觸壓緊，示意）
+  ko(block(hold, [11.7, 1.5, 2.7], [GF.x - .65 - 5.85, holdTop + .76, 2.65], matAlu), '壓臂');   // 壓臂伸入壓制塊 0.1（同一組件，不留重合面）
+  const cylH = airCylinder.create({ w: 10, h: 6, d: 12, rod: false, bodyMaterial: MAT.steelBlue });
+  cylH.root.position.set(GF.x - .65 - 11.7 - PRESS_BACK - .3 - 5, F + 2.5, 2.65); tester.add(cylH.root); ko(cylH.body, '壓制氣缸');
   // 投光頭（光纖，槽內朝上）
   const emitter = cylinder(tester, 3, 12, [0, top + 9, 0], MAT.black, 'y', 16); emitter.name = '光纖投光頭';
   const emitLens = cylinder(tester, 2.2, .4, [0, top + 15.2, 0], new THREE.MeshStandardMaterial({ color: 0x3b1010, emissive: 0xff3a2a, emissiveIntensity: 0 }), 'y', 16);
@@ -273,20 +270,19 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   cylinder(head, 2.6, 0.6, [0, 31.4, -4], MAT.black, 'y', 16);
   decal(head, 18, 6, [0, 16, 10.8], [0, 0, 0], 'THK', { color: '#2c5f86', center: true });
 
-  // ---- 取料區離子風棒（P-00323，新元件待報價）：兩列葉片盤外側各一支，取料前中和靜電 ----
-  // 裝在台面上、料盤列外側（不隨抽屜拉出），噴口朝內水平吹過葉片盤；core 沒有離子風棒模型，站內暫代（已登記 core/REQUESTS.md）
+  // ---- 取料區離子風棒（P-00323，新元件待報價）：吊在外罩頂框左右側樑下，斜向下吹向料盤列（2026-12-10 客戶指定位置） ----
+  // 風棒長 720 mm 涵蓋整列 5 盤（z −600～+82）；風棒中心離料盤面約 920 mm，噴口朝料盤列中心（x ±375）傾斜約 13°。
+  // 有效範圍估算見 ionCoverage()；衰減時間（1000 → 100 V）依選定型號的型錄曲線確認。core 沒有離子風棒模型，站內暫代（已登記 core/REQUESTS.md）
   for (const [name, s] of [['A', 1], ['B', -1]]) {
-    const I = LAYOUT.ionBar, bar = new THREE.Group(); bar.name = 'ion-bar-' + name; bar.position.set(-s * I.x, top, I.z); g.add(bar);
+    const I = LAYOUT.ionBar, bar = new THREE.Group(); bar.name = 'ion-bar-' + name; bar.position.set(-s * I.x, I.y, I.z); g.add(bar);
     tagPart(bar, 'P-00323');
-    for (const z of [-I.len / 2 + 20, I.len / 2 - 20]) {
-      ko(block(bar, [24, 4, 24], [0, 2, z], matAlu), `離子風棒立柱座 ${name}`);
-      ko(block(bar, [10, I.y - 14, 10], [0, 4 + (I.y - 14) / 2, z], matFrame), `離子風棒立柱 ${name}`);
-    }
-    ko(block(bar, [16, 22, I.len], [0, I.y, 0], MAT.cabinet), `離子風棒 ${name}`);
-    for (let i = 0; i < 9; i++) cylinder(bar, 1.2, 3, [s * 9, I.y, -I.len / 2 + 20 + i * (I.len - 40) / 8], MAT.black, 'x', 8);
-    decal(bar, 60, 9, [0, I.y + 11.8, 0], [-Math.PI / 2, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2], 'ION BAR', { color: '#2c5f86', center: true });
+    // 吊架：由風棒頂面往上伸進頂框側樑 2 mm（側樑底面 h − 40）
+    const railBottom = h - 40 - I.y;
+    for (const z of [-I.len / 2 + 60, I.len / 2 - 60]) ko(block(bar, [12, railBottom - 9, 30], [0, 9 + (railBottom - 9) / 2 + 1, z], matFrame), `離子風棒吊架 ${name}`);
+    const head = new THREE.Group(); head.rotation.z = s * ionTilt(); bar.add(head);   // 噴口朝料盤列中心
+    ko(block(head, [16, 22, I.len], [0, 0, 0], MAT.cabinet), `離子風棒 ${name}`);
+    for (let i = 0; i < 15; i++) cylinder(head, 1.2, 3, [0, -12, -I.len / 2 + 20 + i * (I.len - 40) / 14], MAT.black, 'y', 8);
   }
-
   // ---- 疊片 NG 盒 ----
   const B = LAYOUT.ngBin, bin = new THREE.Group(); bin.name = 'ng-bin'; bin.position.set(B.x, top, B.z); g.add(bin);
   const matRed = new THREE.MeshStandardMaterial({ color: 0xb8322a, roughness: 0.6 });
@@ -398,8 +394,8 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   // 環形光線的穿板接頭在手臂底板（x ±115）外側，不壓在底板下
   cable(g,'UPCAM / ring-light lead',[[28,906,0],[48,906,-5],[62,905,-35],[100,905,-120],[135,920,-208]],{radius:1.5,color:CABLE.power,clips:4});
   cable(g,'FIXTURE / pneumatic service',[[55,918,118],[70,918,128],[80,910,160],[100,915,190],[110,940,210],[110,920,210]],{radius:2,color:CABLE.air,clips:3});
-  // 電測治具：探針、光纖、氣管集中由治具前緣往前走到穿板接頭
-  cable(g,'ETEST / probe, fiber and air',[[TT.x-20,TT.floor+5,TT.z+55],[TT.x-5,TT.floor+3,TT.z+70],[175,912,100],[175,925,120],[175,920,120]],{radius:2,color:CABLE.signal,clips:2});
+  // 電測治具：彈簧針、光纖、氣管集中由治具前緣往前走到穿板接頭
+  cable(g,'ETEST / pins, fiber and air',[[TT.x-20,TT.floor+5,TT.z+55],[TT.x-5,TT.floor+3,TT.z+70],[175,912,100],[175,925,120],[175,920,120]],{radius:2,color:CABLE.signal,clips:2});
   for(const [x,z,hole,wire] of [[0,-650+DZ,16,8],[135,-208,10,1.5],[110,210,12,2],[175,120,8,2]])entryGland(g,'TABLE / bulkhead '+x,{at:[x,top,z],hole,wire,thickness:20});
   cable(g,'CTRL / rear riser',[[0,760,-650+DZ],[0,920,-650+DZ],[0,930,-600+DZ],[0,930,-580+DZ]],{radius:8,color:CABLE.sleeve,clips:3});
   const panel=controlPanel(g,'CTRL / RC8A and machine IO',{center:[0,435,-710+DZ],width:1060,height:620,backZ:z0+4,profile:'shutter'});
@@ -407,10 +403,10 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   panelFeed(g,'CTRL / robot to terminals',[[0,760,-650+DZ],[0,700,-650+DZ],[panel.ports[0][0],700,-650+DZ],panel.ports[0]],{radius:8,color:CABLE.power});
   panelFeed(g,'CTRL / up-camera to terminals',[[100,760,-638+DZ],[100,700,-630+DZ],[panel.ports[5][0],700,-630+DZ],panel.ports[5]],{radius:2.4});
   panelFeed(g,'CTRL / lighting bulkhead to terminals',[[135,920,-208],[135,840,-208],[135,745,-640+DZ],[panel.ports[8][0],745,-640+DZ],panel.ports[8]],{radius:1.5,color:CABLE.power});
-  // 電測：探針、光纖放大器、可程式電源線由穿板接頭往下接到端子台（氣管在閥島）
+  // 電測：彈簧針、光纖放大器、可程式電源線由穿板接頭往下接到端子台（氣管在閥島）
   panelFeed(g,'CTRL / test-station bulkhead to terminals',[[175,920,120],[175,840,120],[175,752,-625+DZ],[panel.ports[9][0],752,-625+DZ],panel.ports[9]],{radius:2});
   // 閥島直接卡在 DIN 軌上（背面貼齊軌唇前緣），不另加背板支架；原本軌道穿入閥島本體
-  const valve=electricalDevice(g,{id:'YV1',kind:'valve',title:'工具／治具電磁閥島',size:[140,50,55],role:'vacuum',description:'分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測探針、受光頭橫移；I/O 線圈控制與氣管分開接入。',source:'IO1',category:'signal',model:'閥島功能包絡；閥數與流量待選型'},[300,620,-697.5+DZ]);
+  const valve=electricalDevice(g,{id:'YV1',kind:'valve',title:'工具／治具電磁閥島',size:[140,50,55],role:'vacuum',description:'分配 T1/T2 真空及破真空、T3 夾爪、工具滑台、治具夾緊與電測壓制、受光頭橫移；I/O 線圈控制與氣管分開接入。',source:'IO1',category:'signal',model:'閥島功能包絡；閥數與流量待選型'},[300,620,-697.5+DZ]);
   valve.children.find(m=>m.name==='mounting shoe').visible=false;
   panelFeed(g,'AIR / bulkhead to valve manifold',[[110,920,210],[110,840,210],[110,760,-590+DZ],[300,700,-655+DZ],[300,646,-655+DZ]],{radius:2,color:CABLE.air});
   panelFeed(g,'IO / valve solenoid',[panel.ports[11],[180,600,-695+DZ],[225,610,-679+DZ],[230,620,-679+DZ]],{radius:1.5});
@@ -422,12 +418,10 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
     setClamp(v) { clampX.position.x = (1 - v) * 3; clampZ.position.z = (1 - v) * 3; },
     setVacuum(on) { vacLed.material.emissiveIntensity = on ? 1.4 : 0; },
     setDrawers(a, b) { statusLamps.A.material.emissive.setHex(a); statusLamps.A.material.emissiveIntensity = 1.2; statusLamps.B.material.emissive.setHex(b); statusLamps.B.material.emissiveIntensity = 1.2; },
-    /** 電測治具：clamp 0～1（探針頂住、受光頭到位）；light 0～1 受光量（投光中才有）；result 1 OK／−1 NG／0 未判定 */
-    setTester({ clamp = 0, gather = 0, fork: up = 0, pull = 0, mate = 0, emit = 0, light = 0, result = 0 } = {}) {
+    /** 電測治具：clamp 0～1（受光頭到位）；press 0～1 壓制塊壓下（彈簧針接觸金手指）；light 0～1 受光量（投光中才有）；result 1 OK／−1 NG／0 未判定 */
+    setTester({ clamp = 0, press = 0, emit = 0, light = 0, result = 0 } = {}) {
       recv.position.x = 24 * (1 - clamp);
-      for (const { comb, side } of combs) comb.position.z = side * COMB_OPEN * (1 - gather);
-      fork.position.set((FORK_X1 - FORK_X0) * pull, FORK_UP * up, 0);
-      probe.position.x = -PROBE_BACK * (1 - mate);
+      hold.position.x = -PRESS_BACK * (1 - press);
       emitLens.material.emissiveIntensity = emit ? 1.6 : 0; recvLens.material.emissiveIntensity = emit ? 1.8 * light : 0;
       testLed.material.emissive.setHex(result < 0 ? 0xff3b3b : 0x3dd68c); testLed.material.emissiveIntensity = result ? 1.6 : 0;
     },

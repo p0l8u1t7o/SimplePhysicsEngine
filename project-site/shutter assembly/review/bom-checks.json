@@ -7,14 +7,14 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 18,
+      "sceneModels": 16,
       "bomLines": 32,
       "matched": 5,
       "sceneOnly": [
         {
           "model": "air-cylinder",
           "partRef": null,
-          "count": 6,
+          "count": 4,
           "paths": [
             "cell/nest/air-cylinder",
             "cell/nest/air-cylinder",
@@ -97,7 +97,7 @@
         }
       ],
       "warnings": [
-        "場景有 air-cylinder ×6（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+        "場景有 air-cylinder ×4（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 vision-camera ×2（cell/up-camera），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 drawer-slide ×2（cell/drawer-A/drawer-slide），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 door-switch ×1（cell/occluders/door-switch），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
@@ -118,14 +118,14 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 18,
+      "sceneModels": 16,
       "bomLines": 32,
       "matched": 5,
       "sceneOnly": [
         {
           "model": "air-cylinder",
           "partRef": null,
-          "count": 6,
+          "count": 4,
           "paths": [
             "cell/nest/air-cylinder",
             "cell/nest/air-cylinder",
@@ -208,7 +208,7 @@
         }
       ],
       "warnings": [
-        "場景有 air-cylinder ×6（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+        "場景有 air-cylinder ×4（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 vision-camera ×2（cell/up-camera），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 drawer-slide ×2（cell/drawer-A/drawer-slide），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 door-switch ×1（cell/occluders/door-switch），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
@@ -229,14 +229,14 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 18,
+      "sceneModels": 16,
       "bomLines": 32,
       "matched": 5,
       "sceneOnly": [
         {
           "model": "air-cylinder",
           "partRef": null,
-          "count": 6,
+          "count": 4,
           "paths": [
             "cell/nest/air-cylinder",
             "cell/nest/air-cylinder",
@@ -319,7 +319,7 @@
         }
       ],
       "warnings": [
-        "場景有 air-cylinder ×6（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+        "場景有 air-cylinder ×4（cell/nest/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 vision-camera ×2（cell/up-camera），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 drawer-slide ×2（cell/drawer-A/drawer-slide），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "場景有 door-switch ×1（cell/occluders/door-switch），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",

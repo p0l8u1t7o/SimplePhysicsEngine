@@ -1,7 +1,7 @@
-// 快門產品：本體（含樞軸銷、撥桿銷、導線）、4 片葉片（小×2、大×2）、遮光板（程式內沿用 cover）。
+// 快門產品（SU-1046，不含電源線）：本體（含樞軸銷、撥桿銷、金手指座）、4 片葉片（小×2、大×2）、遮光板（程式內沿用 cover）。
 // 本體座標：原點在本體頂面中心，x 沿寬、z 沿深（+z 朝作業員）、y 向上。單位 mm。
 // 尺寸依客戶產品工程圖（2026-12-09：17.30 × 17.30 × 3.70、4-φ1.30 角孔、光圈 8.60 × 9.80、4-R0.50）
-// 與放料規劃 DWG 的葉片、遮光板圖塊；銷徑、葉片腔、線圈、卡勾與導線擺法是示意，待樣品確認。
+// 與放料規劃 DWG 的葉片、遮光板圖塊；銷徑、葉片腔、線圈、卡勾與金手指位置是示意，待樣品確認。
 import * as THREE from 'three';
 import { microTexture } from '@core/geom/surfaces.js';
 import { BLADE_OUTLINE } from './blade-outline.js';
@@ -15,7 +15,6 @@ export const PART = {
   blade: { t: 0.06, pitch: 0.08, gap: 0.02, holeR: 0.36, slot: { x: -2.12, z: 0.38 }, pick: { x: -3.75, z: -7.05 } },
   cover: { w: 17.1, d: 17.1, t: 0.2, float: 0.5, notch: 1.15 },   // 遮光板；放上時卡勾頂在本體邊緣，浮高 0.5 mm（卡勾為示意）
   coverPads: { x: [-6.6, 6.6], z: [-2.7, 2.7], w: 1.6, d: 2.4 },  // 避開沖孔的四個真空接觸面
-  wire: { len: 27 },
 };
 /** 電測時葉片的關閉角度（繞樞軸，示意）；開啟＝DWG 圖塊的位置（光圈淨空） */
 export const SHUTTER_CLOSE = -38 * Math.PI / 180;
@@ -37,9 +36,7 @@ const matBladeS = new THREE.MeshStandardMaterial({ color: 0x39413f, roughness: 0
 const matBladeL = new THREE.MeshStandardMaterial({ color: 0x181c20, roughness: 0.64, metalness: 0.28, bumpMap: microTexture('grain'), bumpScale: .0015 });
 const matCover = new THREE.MeshStandardMaterial({ color: 0x161b20, roughness: 0.5, metalness: 0.55, bumpMap: microTexture('brushed'), bumpScale: .002 });
 const matCut = new THREE.MeshStandardMaterial({ color: 0x70777d, roughness: .42, metalness: .8 });
-const matRed = new THREE.MeshStandardMaterial({ color: 0xc8261e, roughness: 0.55 });
-const matBlack = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.55 });
-const matConn = new THREE.MeshStandardMaterial({ color: 0xf1efe6, roughness: 0.6 });
+const matGold = new THREE.MeshStandardMaterial({ color: 0xd9ad4f, roughness: 0.22, metalness: 0.95 });
 export const PART_MATERIALS = { matBladeS, matBladeL };
 
 // ---- 2D 形狀工具（輸入為 (x, z)；擠出方向 +y）----
@@ -160,61 +157,18 @@ export function createBase() {
   for (const x of [-H - 0.01, H + 0.01]) for (const y of [-1.2, -2.9]) {
     const h = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), matFloor); h.position.set(x, y, 0); h.rotation.y = x > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(h);
   }
-  // 線圈座（−x 側）與紅黑導線、白色連接器（WB0812H-2P，導線約 27 mm）
-  // 線圈座頂面在 −1.48：遮光板 −x 側卡勾（底端 −1.45）放到底時從上方經過
-  const terminal = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.82, 5.0), matRotor); terminal.position.set(-H - 0.5, -2.39, 2.8); g.add(terminal);
-  for(const z of [2.2,3.4]) {
-    const pad = new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),matPin);
-    pad.scale.set(.55,.8,1); pad.position.set(-H-1.28,-2.2,z); g.add(pad);
+  // 線圈座（−x 側）＝金手指座：SU-1046 不含電源線（2026-12-10 客戶確認），電測由 PIN 治具的彈簧針頂住座底的兩片金手指供電。
+  // 線圈座頂面在 −1.48：遮光板 −x 側卡勾（底端 −1.45）放到底時從上方經過；座底在 −3.30，比本體底面高 0.40（彈簧針由下方頂上）
+  const F = GOLD_FINGER;
+  const terminal = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.82, 5.0), matRotor); terminal.position.set(F.x, -2.39, 2.8); terminal.name = 'gold-finger-seat'; g.add(terminal);
+  for (const z of F.z) {
+    // 金手指：座底 1.2 × 1.4 鍍金片，露出 0.02（另 0.01 埋進座底，避免與座底面重合；底面在 F.y；示意，實際位置與尺寸待樣品確認）
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(F.w, .03, F.d), matGold); pad.name = 'gold-finger'; pad.position.set(F.x, F.y + .015, z); g.add(pad);
   }
-  // 紅黑導線（27 ± 3 mm，軟線、沒有固定形狀）＋WB0812H-2P 接頭。三種形狀之間內插（userData.setWire(u)）：
-  //   u＝0 鬆放：料盤與組裝治具裡收在本體 −x 側旁的 U 彎（客戶料盤格距 24 mm；實際擺法待樣品確認）
-  //   u＝0.5 收攏：電測治具的撥線梳合攏，導線與接頭被收進導線槽（z 2.8 ± 1.5）
-  //   u＝1 拉直：拉線叉把接頭往外推到導線拉直，接頭插合面朝 −x 等探針頭
-  const W = WIRE, loose = [[-9.85,-2.2,2.8],[-10.9,-2.4,2.8],[-11.3,-2.5,0.5],[-11.3,-2.6,-5.5],[-12.1,-2.6,-7.0],[-12.9,-2.6,-5.5],[-12.9,-2.6,2.5],[-12.4,-2.7,5.2]];
-  const gathered = loose.map(([x,y,z],i) => [i < 2 ? x : x - 1.2 - i * 0.9, y, W.z + (z - W.z) * 0.1]);
-  const straight = loose.map(([x,y],i) => [i < 2 ? [-9.85,-10.9][i] : -10.9 + (W.rear + 10.9) * (i - 1) / (loose.length - 2), i < 2 ? y : -2.75, W.z]);
-  const tubeOf = (pts, side) => {
-    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-    const off = Array.from({length:65},(_,n)=>{ const t=n/64,p=c.getPoint(t),d=c.getTangent(t); return p.add(new THREE.Vector3(-d.z,0,d.x).normalize().multiplyScalar(side)); });
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(off),96,.22,8,false);
-  };
-  const strands = [matRed,matBlack].map((mat,i) => {
-    const side = i ? -.32 : .32, shapes = [loose, gathered, straight].map(pts => tubeOf(pts, side));
-    const m = new THREE.Mesh(shapes[0].clone(), mat); m.name = 'harness-' + i; m.castShadow = true; g.add(m);
-    m.userData.shapes = shapes.map(geo => ({ pos: geo.attributes.position.array.slice(), nor: geo.attributes.normal.array.slice() }));
-    return m;
-  });
-  const conn = new THREE.Group(); conn.name = 'harness-connector'; g.add(conn);
-  const housing = new THREE.Mesh(new THREE.BoxGeometry(CONNECTOR.w, CONNECTOR.h, CONNECTOR.l), matConn); housing.name = 'harness-connector'; conn.add(housing);
-  for (const x of [-.4, .4]) {
-    const socket = new THREE.Mesh(new THREE.PlaneGeometry(.5,.8),matBlack);
-    socket.position.set(x, 0, CONNECTOR.l / 2 + .015); conn.add(socket);   // 插合面（本地 +z），離外殼端面 0.015 mm，不重合
-  }
-  // 接頭三種姿態：鬆放時插合面朝 +z；收攏、拉直時沿導線槽、插合面朝 −x（繞 y 轉 −90°）
-  const cPose = [
-    { p: CONNECTOR.center, yaw: 0 },
-    { p: [gathered.at(-1)[0] - CONNECTOR.l / 2, -2.95, W.z], yaw: -Math.PI / 2 },
-    { p: [W.rear - CONNECTOR.l / 2, -2.95, W.z], yaw: -Math.PI / 2 },
-  ];
-  const lerp3 = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
-  g.userData.setWire = u => {
-    u = Math.min(1, Math.max(0, u)); const k = u < .5 ? 0 : 1, t = u < .5 ? u * 2 : (u - .5) * 2;
-    for (const m of strands) {
-      const A = m.userData.shapes[k], B = m.userData.shapes[k + 1], pos = m.geometry.attributes.position, nor = m.geometry.attributes.normal;
-      for (let j = 0; j < pos.array.length; j++) { pos.array[j] = A.pos[j] + (B.pos[j] - A.pos[j]) * t; nor.array[j] = A.nor[j] + (B.nor[j] - A.nor[j]) * t; }
-      pos.needsUpdate = nor.needsUpdate = true; m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
-    }
-    conn.position.set(...lerp3(cPose[k].p, cPose[k + 1].p, t)); conn.rotation.y = cPose[k].yaw + (cPose[k + 1].yaw - cPose[k].yaw) * t;
-    g.userData.wire = u;
-  };
-  g.userData.setWire(0);
   return g;
 }
-/** 連接器（本體座標，鬆放時）：中心、插合面（+z 面）、外殼寬 w（插合面寬）、高 h、長 l（沿導線） */
-export const CONNECTOR = { center: [-12.4, -2.7, 6.7], face: 8.2, w: 2.4, h: 1.4, l: 3.0 };
-/** 導線（本體座標）：長 27 ± 3 mm（本體邊到接頭外端）；電測治具導線槽中心 z、拉直時接頭後端（導線側）x */
-export const WIRE = { len: 27, z: 2.8, rear: -(17.3 / 2) - 27 + 3.0 };
+/** 金手指（本體座標）：中心 x、兩片的 z、底面 y、寬（x）與長（z）。PIN 治具的彈簧針對準這兩點 */
+export const GOLD_FINGER = { x: -(17.3 / 2) - 0.5, z: [1.95, 3.65], y: -3.32, w: 1.2, d: 1.4 };
 
 const bladeGeoCache = {};
 function bladeShape(kind) { return toShape(BLADE_OUTLINE[kind].outline); }
@@ -288,6 +242,5 @@ export function createAssembly({ blades = true, cover = true } = {}) {
   }
   if (cover) { const c = createCover(); c.position.y = PART.cover.t; g.add(c); }
   g.userData.setShutter = c => { for (const h of hinges) h.hinge.rotation.y = h.yaw + c * SHUTTER_CLOSE; };
-  g.userData.setWire = u => g.children[0].userData.setWire(u);
   return g;
 }
