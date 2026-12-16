@@ -1,0 +1,174 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": false
+    },
+    {
+      "variant": "v2",
+      "params": {
+        "layout": "v2"
+      },
+      "ok": true,
+      "applicable": true,
+      "rows": [
+        {
+          "group": "VS-068（取像）",
+          "name": "J1 峰值扭矩",
+          "ok": true,
+          "value": 19.61,
+          "note": "10% of 200 N·m（上限為估計值）@ t=26.56 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J2 峰值扭矩",
+          "ok": true,
+          "value": 62.74,
+          "note": "22% of 280 N·m（上限為估計值）@ t=2.48 s；靜止保持最大 47.4 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J3 峰值扭矩",
+          "ok": true,
+          "value": 22.43,
+          "note": "16% of 140 N·m（上限為估計值）@ t=0.08 s；靜止保持最大 19.3 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J4 峰值扭矩",
+          "ok": true,
+          "value": 1.68,
+          "note": "4% of 40 N·m（上限為估計值）@ t=26.55 s；靜止保持最大 0.7 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J5 峰值扭矩",
+          "ok": true,
+          "value": 2.09,
+          "note": "5% of 40 N·m（上限為估計值）@ t=0.09 s；靜止保持最大 1.5 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J6 峰值扭矩",
+          "ok": true,
+          "value": 0.66,
+          "note": "3% of 24 N·m（上限為估計值）@ t=19.37 s；靜止保持最大 0.0 N·m",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "負載質量",
+          "ok": true,
+          "value": 0.8,
+          "note": "型錄最大可搬重量 7 kg",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J4 負載力矩",
+          "ok": true,
+          "value": 1.18,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J4 負載慣量",
+          "ok": true,
+          "value": 0.0181,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J5 負載力矩",
+          "ok": true,
+          "value": 1.18,
+          "note": "容許 16.6 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J5 負載慣量",
+          "ok": true,
+          "value": 0.0181,
+          "note": "容許 0.47 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J6 負載力矩",
+          "ok": true,
+          "value": 0,
+          "note": "容許 9.4 N·m（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "J6 負載慣量",
+          "ok": true,
+          "value": 0.0001,
+          "note": "容許 0.15 kg·m²（型錄，需核對）",
+          "warn": false
+        },
+        {
+          "group": "VS-068（取像）",
+          "name": "關節軌跡連續",
+          "ok": true,
+          "value": 0,
+          "note": "取樣 3785 點",
+          "warn": false
+        }
+      ],
+      "arms": [
+        {
+          "name": "VS-068（取像）",
+          "samples": 3785,
+          "hash": "3a36f29b",
+          "peak": {
+            "j1": {
+              "tau": 19.61,
+              "t": 26.56,
+              "ratio": 0.098
+            },
+            "j2": {
+              "tau": 62.74,
+              "t": 2.48,
+              "ratio": 0.224
+            },
+            "j3": {
+              "tau": 22.43,
+              "t": 0.08,
+              "ratio": 0.16
+            },
+            "j4": {
+              "tau": 1.68,
+              "t": 26.55,
+              "ratio": 0.042
+            },
+            "j5": {
+              "tau": 2.09,
+              "t": 0.09,
+              "ratio": 0.052
+            },
+            "j6": {
+              "tau": 0.66,
+              "t": 19.37,
+              "ratio": 0.027
+            }
+          }
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    }
+  ]
+}

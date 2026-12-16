@@ -12,12 +12,35 @@ import { L2, slotY, nestTrayY, TRAY_TO_PRODUCT } from './cell.js';
 import { WD } from './robot.js';
 
 const H = L2.handler, D2R = Math.PI / 180;
-// 驅動規格（示意）：X 軸 1000 mm/s、3000 mm/s²；Z 軸 600 mm/s、2500 mm/s²；伸縮叉 800 mm/s、3000 mm/s²
-const axisTime = (d, v, a) => { d = Math.abs(d); if (d < 1e-6) return 0; return d < v * v / a ? 2 * Math.sqrt(d / a) : d / v + v / a; };
-const xTime = d => axisTime(d, 1000, 3000), yTime = d => axisTime(d, 600, 2500), forkTime = d => axisTime(d, 800, 3000);
+// 驅動規格（示意，待選型）：X 軸 1000 mm/s、3000 mm/s²；Z 軸 600 mm/s、2500 mm/s²；伸縮叉 800 mm/s、3000 mm/s²；
+// 轉台 2.5 rad/s、8 rad/s²（中空旋轉平台＋伺服，托盤由四角定位擋塊限位）
+export const DRIVE = { x: { v: 1000, a: 3000 }, y: { v: 600, a: 2500 }, fork: { v: 800, a: 3000 }, table: { v: 2.5, a: 8 } };
+const AXIS_OF = { x: DRIVE.x, y: DRIVE.y, fu: DRIVE.fork, fl: DRIVE.fork };
+const axisTime = (d, v, a) => { d = Math.abs(d); if (d < 1e-9) return 0; return d < v * v / a ? 2 * Math.sqrt(d / a) : d / v + v / a; };
+// 多軸同步梯形速度：所有軸用同一條正規化曲線（加速段比例 r）同時起停。
+// 先取最慢軸的梯形時間，再取最大的加速段（加速度最小）使每軸峰值速度 ≤ v、加速度 ≤ a；不滿足就把時間拉長
+export function syncTrap(moves, tMin = 0) {
+  const live = moves.filter(m => m.d > 1e-9);
+  let T = Math.max(tMin, ...live.map(m => axisTime(m.d, m.v, m.a)), 1e-6);
+  for (let k = 0; k < 400; k++, T *= 1.005) {
+    let ta = T / 2;
+    for (const m of live) ta = Math.min(ta, T - m.d / m.v);
+    if (ta > 1e-9 && live.every(m => m.d / (ta * (T - ta)) <= m.a * (1 + 1e-9))) return { T, r: ta / T };
+  }
+  throw new Error('syncTrap: 找不到可行的梯形曲線');
+}
+// 正規化梯形速度的位置曲線（u、s 都是 0～1）：加速段 r、等速段、減速段 r
+const easeCache = new Map();
+export function trapEase(r) {
+  const key = r.toFixed(9); if (easeCache.has(key)) return easeCache.get(key);
+  const vp = 1 / (1 - r);
+  const f = u => u <= 0 ? 0 : u >= 1 ? 1 : u < r ? vp * u * u / (2 * r) : u > 1 - r ? 1 - vp * (1 - u) * (1 - u) / (2 * r) : vp * (u - r / 2);
+  easeCache.set(key, f); return f;
+}
 const MIN_STEP = .3;
-// 取像：每張穩定 0.3 s ＋曝光 0.1 s；取像門擴散光 0.4 s ＋四向光 4 × 0.2 s；轉台 90° 1.0 s
-export const SHOT = .4, GATE_DIFFUSE = .4, GATE_PS = .8, TABLE_90 = 1.0;
+// 取像：每張穩定 0.3 s ＋曝光 0.1 s；取像門擴散光 0.4 s ＋四向光 4 × 0.2 s；轉台 90° 依梯形曲線（約 0.94 s）
+const TABLE_PROFILE = syncTrap([{ d: Math.PI / 2, ...DRIVE.table }]);
+export const SHOT = .4, GATE_DIFFUSE = .4, GATE_PS = .8, TABLE_90 = TABLE_PROFILE.T;
 // 托盤離支撐面的間隙（叉齒進出時）
 const GAP = 15;
 // 料車 A 的三格：N−1 放回 5、N 原本在 6、N+1 在 7
@@ -36,9 +59,10 @@ export { FACES };
 // 每一面的取像清單：u 是沿面的位置（產品座標，L/R 面是 z、B/F 面是 x）、y 是高度（產品座標）、
 // d 是保護玻璃到面的距離（150 ＝ 工作距離；總覽拉遠）、pitch 由上往下俯角、yaw 左右斜拍
 function shotsOf(face, doors) {
-  // 總覽由上方 30° 俯拍、玻璃離面 260 mm（視野寬約 286 mm）：水平拉遠會太靠近手臂基座（內側死區）
-  const list = [{ name: `${face.label} 總覽`, u: 0, y: 18, d: 260, pitch: 30, yaw: 0 }];
-  if (face.id === 'F') for (const u of [-75, 75]) list.push({ name: `${face.label} ${u < 0 ? '左' : '右'}半近拍`, u, y: 18, d: 220, pitch: 15, yaw: 0 });
+  // 總覽：12 mm 鏡頭＋IMX226（7.4 × 5.55 mm）的視野寬 ≈ 0.617 × 距離。由上方 30° 俯拍（水平拉遠會太靠近手臂基座、進內側死區），
+  // B／F 面（長 300）玻璃離面 260 mm（視野寬約 160 mm）拍左右兩張、L／R 面（長 210）離面 200 mm（約 123 mm）拍前後兩張，相鄰重疊 ≥ 20 mm
+  const long = face.id === 'B' || face.id === 'F', d = long ? 260 : 200, u = long ? 75 : 50;
+  const list = [-u, u].map(x => ({ name: `${face.label} 總覽 ${x < 0 ? 1 : 2}／2`, u: x, y: 18, d, pitch: 30, yaw: 0 }));
   for (const d of doors.filter(d => d.side === face.id)) {
     list.push({ name: `${d.id} ${d.sealed || d.id === 'HDD' ? '外觀／封印' : '連接器正視'}`, u: d.u, y: 14.5, d: WD, pitch: 15, yaw: 0, door: d.id });
     if (!d.sealed && d.id !== 'HDD') for (const yaw of [25, -25]) list.push({ name: `${d.id} 連接器斜拍 ${yaw > 0 ? '+' : '−'}25°`, u: d.u, y: 14.5, d: WD, pitch: 15, yaw, door: d.id });
@@ -73,12 +97,17 @@ export function createSequenceV2({ robot, doors }) {
 
   // 取放軸的動作：同時動 X 與 Z 的移動、伸縮叉、升降（含歸屬切換）
   let cur = { ...hd.base };
-  const add = (dur, values, o) => { const s = hd.add(Math.max(MIN_STEP, dur), values, o); cur = { ...cur, ...values }; return s; };
-  const move = (x, y, o) => add(Math.max(xTime(x - cur.x), yTime(y - cur.y)), { x, y }, o);
-  const fork = (key, z, o) => add(forkTime(z - cur[key]), { [key]: z }, o);
+  // 每一步依同步梯形曲線決定時間與緩動（至少 MIN_STEP）
+  const add = (values, o = {}) => {
+    const moves = Object.entries(values).filter(([k]) => AXIS_OF[k]).map(([k, v]) => ({ d: Math.abs(v - cur[k]), ...AXIS_OF[k] }));
+    const { T, r } = syncTrap(moves, MIN_STEP);
+    const s = hd.add(T, values, { ...o, ease: trapEase(r) }); cur = { ...cur, ...values }; return s;
+  };
+  const move = (x, y, o) => add({ x, y }, o);
+  const fork = (key, z, o) => add({ [key]: z }, o);
   const lift = (dy, change, o) => {   // 先移動 GAP 貼齊、切換歸屬、再移動 GAP
-    add(yTime(GAP), { y: cur.y + Math.sign(dy) * GAP }, o);
-    add(yTime(GAP), { y: cur.y + Math.sign(dy) * GAP, ...change }, { ...o, action: '' });
+    add({ y: cur.y + Math.sign(dy) * GAP }, o);
+    add({ y: cur.y + Math.sign(dy) * GAP, ...change }, { ...o, action: '' });
   };
   const cartX = L2.cartX[0];
   // 1. N−1 放回料車 A 第 5 格（下層叉）
@@ -115,13 +144,13 @@ export function createSequenceV2({ robot, doors }) {
     if (i > 0) {
       // 退到待命位後轉台才轉
       go(READY_POSE, { action: '手臂退到待命位', station: 2 });
-      table.add(TABLE_90, { theta: face.theta * D2R }, { at: arm.t, action: `轉台轉到 ${face.theta}°：${face.label}朝向手臂`, station: 2 });
+      table.add(TABLE_90, { theta: face.theta * D2R }, { at: arm.t, ease: trapEase(TABLE_PROFILE.r), action: `轉台轉到 ${face.theta}°：${face.label}朝向手臂`, station: 2 });
       arm.hold(table.t);
     }
     for (const p of poses) { go(p, { action: p.name, sub: `${face.label} · 移動`, station: 2 }); shoot(p, { action: '', sub: `${face.label} · 取像` }); }
   });
   go(READY_POSE, { action: '手臂退到待命位', station: 2 });
-  table.add(TABLE_90, { theta: 2 * Math.PI }, { at: arm.t, action: '轉台回到 0°（換盤方向）', station: 2 });
+  table.add(TABLE_90, { theta: 2 * Math.PI }, { at: arm.t, ease: trapEase(TABLE_PROFILE.r), action: '轉台回到 0°（換盤方向）', station: 2 });
   const inspected = table.t;
 
   // ---- 5. 換盤：等轉台回正、手臂退開 ----

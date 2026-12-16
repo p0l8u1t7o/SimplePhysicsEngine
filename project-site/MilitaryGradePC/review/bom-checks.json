@@ -130,10 +130,21 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@MilitaryGradePC）",
-      "sceneModels": 18,
+      "sceneModels": 26,
       "bomLines": 81,
-      "matched": 18,
-      "sceneOnly": [],
+      "matched": 19,
+      "sceneOnly": [
+        {
+          "model": "sensor-led",
+          "partRef": null,
+          "count": 7,
+          "paths": [
+            "cell/handler/handler X carriage/handler fork carriage/lower fork/tray presence sensor",
+            "cell/handler/handler X carriage/handler fork carriage/upper fork/tray presence sensor",
+            "cell/nest/turntable home sensor"
+          ]
+        }
+      ],
       "bomOnly": [
         {
           "line": "1-01",
@@ -158,12 +169,6 @@
           "code": "P-00047",
           "model": "laser-profiler",
           "name": "3D 線雷射輪廓儀"
-        },
-        {
-          "line": "2-14",
-          "code": "P-00048",
-          "model": "code-reader",
-          "name": "S0 SN 讀碼器"
         },
         {
           "line": "3-01",
@@ -209,11 +214,11 @@
         }
       ],
       "warnings": [
+        "場景有 sensor-led ×7（cell/handler/handler X carriage/handler fork carriage/lower fork/tray presence sensor），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "成本表 1-01 P-00027 六軸手臂＋控制器＋教導器（模型 denso-vm60b1）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 1-06 P-00032 六軸力覺感測器（模型 ft-sensor）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 2-03 P-00037 S1 穹頂光（模型 dome-light）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 2-13 P-00047 3D 線雷射輪廓儀（模型 laser-profiler）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
-        "成本表 2-14 P-00048 S0 SN 讀碼器（模型 code-reader）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 3-01 P-00052 雙帶載具輸送線（模型 edge-belt-conveyor）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 5-04 P-00064 翻轉夾爪（模型 parallel-gripper）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 6-04 P-00068 伺服 1 kW（滑軌）（模型 motor）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",

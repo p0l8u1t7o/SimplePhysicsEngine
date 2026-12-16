@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { createNotebook, NB, selectSku, SKUS } from '../notebook.js';
 import { createCellV2, createTray, createStandIn, L2, slotY, nestTrayY } from './cell.js';
-import { createRobotV2 } from './robot.js';
+import { createRobotV2, TOOL_PAYLOAD } from './robot.js';
 import { createSequenceV2, SLOTS, READY_POSE } from './sequence.js';
 
 const SKU = 'V110-STND';
@@ -12,8 +12,11 @@ const FOOT = 3.25;   // notebook root 在腳墊底面上 3.25 mm
 
 export function createProjectV2({ scene, headless = false } = {}) {
   selectSku(SKU);
-  const cell = createCellV2(scene);
+  // 先排程（手臂位姿規劃不需要場景），再建設備（HMI 顯示模擬節拍）
   const robot = createRobotV2({ position: new THREE.Vector3(L2.nestX, 0, L2.robotZ) });
+  const seq = createSequenceV2({ robot, doors: SKUS[SKU] });
+  const { tl } = seq;
+  const cell = createCellV2(scene, { takt: seq.total });
   scene.add(robot.root);
 
   // ---------------------------------------------------------------- 托盤與產品
@@ -32,9 +35,6 @@ export function createProjectV2({ scene, headless = false } = {}) {
   const busy = new Set(Object.values(SLOTS));
   for (let i = 0; i < L2.cart.slots; i++) if (!busy.has(i)) standIn(traysGroup, L2.cartX[0], slotY(i), L2.cart.z, `cart A tray ${i + 1}`);
   for (let i = 0; i < L2.cart.slots; i++) standIn(traysGroup, L2.cartX[1], slotY(i), L2.cart.z, `cart B tray ${i + 1}`);
-
-  const seq = createSequenceV2({ robot, doors: SKUS[SKU] });
-  const { tl } = seq;
 
   // ---------------------------------------------------------------- 狀態 → 場景
   const H = L2.handler, nestY = nestTrayY;
@@ -110,6 +110,8 @@ export function createProjectV2({ scene, headless = false } = {}) {
       // 托盤落在導軌／支柱、腳墊落在 PU 墊、壓條 PU 條壓住護蓋都是貼齊（穿插 < 0.2 mm），不需要放行規則
       allow: [],
       envelope: ['robot'],
+      // VS-068 逆動力學（MuJoCo）：關節軌跡由排程取樣，末端負載見 robot.js 的 TOOL_PAYLOAD
+      dynamics: { arms: [{ name: 'VS-068（取像）', spec: 'denso-vs068', payload: TOOL_PAYLOAD, sample: t => robot.jointsAt(tl.sample(t).robot) }] },
     },
   };
 }

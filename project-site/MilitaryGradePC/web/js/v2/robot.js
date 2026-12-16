@@ -13,6 +13,11 @@ const D2R = Math.PI / 180;
 export const ARM_Y = 700;
 // 取像頭：鏡頭前緣在法蘭面前 121 mm，工作距離 150 mm → TCP 在法蘭面前 271 mm
 export const LENS_FRONT = 121, WD = 150, TCP_Z = LENS_FRONT + WD;
+// 手臂相機：IDS GV-5890FA（IMX226，4000 × 3000、1.85 µm、7.4 × 5.55 mm）＋12 mm 鏡頭 → 垂直視角 26.0°、4:3；
+// 工作距離 150 mm 的視野約 92 × 69 mm（0.023 mm/px）
+export const ARM_CAM = { sensor: [7.4, 5.55], px: 1.85e-3, res: [4000, 3000], focal: 12, wd: WD, vfov: 2 * Math.atan(5.55 / 2 / 12) * 180 / Math.PI, aspect: 4 / 3 };
+// 末端負載（示意）：轉接板 0.15 kg ＋相機 0.09 kg ＋ 12 mm 鏡頭 0.12 kg ＋環形光 0.25 kg ＋線材 0.15 kg，取 0.8 kg、重心在法蘭前 70 mm
+export const TOOL_PAYLOAD = { mass: .8, com: [0, 0, 70] };
 // 關節速度取型錄值的 50%（共用模型的 JOINT_SPEED）；加減速以梯形速度、平均係數 1.6 估算
 const ACCEL_FACTOR = 1.6, MIN_MOVE = .5;
 
@@ -35,7 +40,7 @@ export function createRobotV2({ position }) {
   const cam = visionCamera.create({
     axis: '+z', body: { size: [44, 44], length: 60, at: LENS_FRONT - 50 - 30 }, lens: { r: 16, length: 50, at: LENS_FRONT - 25 },
     glass: { r: 12, length: 1, at: LENS_FRONT + .5 }, ring: { r: 40, tube: 8, at: LENS_FRONT - 6, segments: [10, 48], on: .65 },
-    spot: { distance: 600, at: LENS_FRONT - 6, target: 400, power: 360 }, view: { fov: 2 * Math.atan(8.8 / 24) / D2R, near: .3, at: LENS_FRONT + 1.1 },
+    spot: { distance: 600, at: LENS_FRONT - 6, target: 400, power: 360 }, view: { fov: ARM_CAM.vfov, aspect: ARM_CAM.aspect, near: .3, at: LENS_FRONT + 1.1 },
   });
   tool.add(cam.root); tagPart(cam, 'P-00040');
   const tcp = new THREE.Object3D(); tcp.position.z = TCP_Z; tool.add(tcp);
@@ -112,7 +117,12 @@ export function createRobotV2({ position }) {
     arm.apply();
   }
   function setPose(p) { const c = solve(p); for (const n of JOINTS) q[n] = c[n]; arm.apply(); }
+  // 時間軸的手臂狀態 → 關節角（不動場景；給動力學檢查與速度檢查用）
+  function jointsAt(r) {
+    const jb = solve(r.to); if (r.from === r.to) return Object.fromEntries(JOINTS.map(n => [n, jb[n]]));
+    const ja = solve(r.from); return Object.fromEntries(JOINTS.map(n => [n, ja[n] + (jb[n] - ja[n]) * r.u]));
+  }
 
   return { root, arm, q, tool, tcp, cam, inspectionCam: cam.camera, toolParts, armParts: arm.parts, riser,
-    quaternionOf, solve, plan, moveTime, setBetween, setPose, setFlash: on => cam.set(!!on) };
+    quaternionOf, solve, plan, moveTime, setBetween, setPose, jointsAt, setFlash: on => cam.set(!!on) };
 }

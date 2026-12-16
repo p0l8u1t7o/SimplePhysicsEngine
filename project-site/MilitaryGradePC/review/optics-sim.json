@@ -1,0 +1,4057 @@
+{
+ "note": "幾何光學近似（射線渲染＋鏡面瓣，無多次反射）；黑色件反射率為估計值，試拍時用實品校正",
+ "glOk": 25,
+ "glWarn": 12,
+ "noise": 0.01,
+ "surfaces": {
+  "case": {
+   "label": "黑色霧面機殼",
+   "kd": 0.07,
+   "ks": 0.035,
+   "lobe": 18
+  },
+  "lid": {
+   "label": "上蓋（深灰霧面塗裝）",
+   "kd": 0.1,
+   "ks": 0.05,
+   "lobe": 14
+  },
+  "door": {
+   "label": "護蓋（黑色霧面）",
+   "kd": 0.07,
+   "ks": 0.035,
+   "lobe": 18
+  },
+  "rubber": {
+   "label": "橡膠護角／腳墊",
+   "kd": 0.035,
+   "ks": 0.012,
+   "lobe": 30
+  },
+  "insul": {
+   "label": "連接器絕緣座（黑）",
+   "kd": 0.05,
+   "ks": 0.06,
+   "lobe": 10
+  },
+  "blue": {
+   "label": "USB 3 絕緣片（藍）",
+   "kd": 0.25,
+   "ks": 0.06,
+   "lobe": 10
+  },
+  "metal": {
+   "label": "金屬殼、螺絲",
+   "kd": 0.25,
+   "ks": 0.65,
+   "lobe": 6
+  },
+  "gold": {
+   "label": "鍍金端子",
+   "kd": 0.35,
+   "ks": 0.6,
+   "lobe": 5
+  },
+  "tray": {
+   "label": "托盤（陽極鋁）",
+   "kd": 0.45,
+   "ks": 0.25,
+   "lobe": 12
+  },
+  "steel": {
+   "label": "叉齒、轉台（鋼／鋁）",
+   "kd": 0.3,
+   "ks": 0.4,
+   "lobe": 10
+  },
+  "pu": {
+   "label": "PU 墊",
+   "kd": 0.4,
+   "ks": 0.05,
+   "lobe": 25
+  },
+  "other": {
+   "label": "其他",
+   "kd": 0.2,
+   "ks": 0.1,
+   "lobe": 15
+  }
+ },
+ "cameras": {
+  "gate": {
+   "part": "IDS 20MP 彩色（IMX183）＋16 mm 鏡頭",
+   "fNumber": 5.6,
+   "wd": 600,
+   "res": [
+    5472,
+    3648
+   ],
+   "pixelUm": 2.4,
+   "fov": [
+    479.35,
+    319.56
+   ],
+   "mmpx": 0.0876,
+   "dof": 73.58,
+   "blurPxFWHM": 1.66,
+   "l1": [
+    {
+     "key": "magnification",
+     "label": "光學倍率",
+     "value": 0.027,
+     "unit": "×",
+     "status": "info",
+     "note": "薄透鏡 f / (WD − f)，焦距 16 mm、工作距離 600 mm"
+    },
+    {
+     "key": "fov",
+     "label": "視野",
+     "value": "479.35 × 319.56",
+     "unit": "mm",
+     "status": "info",
+     "note": ""
+    },
+    {
+     "key": "resolution",
+     "label": "每像素對應",
+     "value": 87.6,
+     "unit": "µm",
+     "status": "info",
+     "note": "= 像素尺寸 2.4 µm ÷ 倍率"
+    },
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 1.142,
+     "unit": "px",
+     "status": "fail",
+     "note": "0.1 mm 的缺陷；判定至少要 3 px"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 73.584,
+     "unit": "mm",
+     "status": "info",
+     "note": "光圈 F5.6、容許模糊 2 px"
+    }
+   ]
+  },
+  "arm": {
+   "part": "IDS GV-5890FA-C-HQ（IMX226，彩色）＋12 mm 鏡頭",
+   "fNumber": 8,
+   "wd": 150,
+   "res": [
+    4000,
+    3000
+   ],
+   "pixelUm": 1.85,
+   "fov": [
+    85.1,
+    63.83
+   ],
+   "mmpx": 0.0213,
+   "dof": 8.51,
+   "blurPxFWHM": 2.65,
+   "l1": [
+    {
+     "key": "magnification",
+     "label": "光學倍率",
+     "value": 0.087,
+     "unit": "×",
+     "status": "info",
+     "note": "薄透鏡 f / (WD − f)，焦距 12 mm、工作距離 150 mm"
+    },
+    {
+     "key": "fov",
+     "label": "視野",
+     "value": "85.1 × 63.83",
+     "unit": "mm",
+     "status": "info",
+     "note": ""
+    },
+    {
+     "key": "resolution",
+     "label": "每像素對應",
+     "value": 21.275,
+     "unit": "µm",
+     "status": "info",
+     "note": "= 像素尺寸 1.85 µm ÷ 倍率"
+    },
+    {
+     "key": "defect",
+     "label": "最小缺陷佔的像素",
+     "value": 4.7,
+     "unit": "px",
+     "status": "ok",
+     "note": "0.1 mm 的缺陷；判定至少要 3 px"
+    },
+    {
+     "key": "dof",
+     "label": "景深",
+     "value": 8.51,
+     "unit": "mm",
+     "status": "info",
+     "note": "光圈 F8、容許模糊 2 px"
+    }
+   ]
+  }
+ },
+ "scenarios": [
+  {
+   "id": "gate-top",
+   "name": "取像門頂視",
+   "focal": 16,
+   "mmpxCenter": 0.09,
+   "camera": "gate",
+   "target": [
+    "上蓋（深灰霧面塗裝）"
+   ],
+   "light": "擴散環光＋四向低角度條光（光度立體）",
+   "gains": {
+    "擴散光": 17.55,
+    "四向光": 10.25,
+    "條光 +x": 10.25,
+    "條光 −x": 10.25,
+    "條光 +z": 10.25,
+    "條光 −z": 10.25
+   },
+   "defects": [
+    {
+     "id": "gate-top-01",
+     "defect": "異物 0.1 mm（白）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 29,
+       "bgGL": 216,
+       "cnr": 11.29,
+       "px": 1.11,
+       "area": 13,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 77,
+       "bgGL": 99,
+       "cnr": 30.01,
+       "px": 1.11,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.82,
+      "noise": 0.35,
+      "cnr": 5.22,
+      "area": 6,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-01-0.png"
+     }
+    },
+    {
+     "id": "gate-top-02",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 20,
+       "bgGL": 216,
+       "cnr": 7.97,
+       "px": 1.11,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 28,
+       "bgGL": 99,
+       "cnr": 11.01,
+       "px": 1.11,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.56,
+      "noise": 0.35,
+      "cnr": 4.49,
+      "area": 5,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-02-0.png"
+     }
+    },
+    {
+     "id": "gate-top-03",
+     "defect": "異物 0.1 mm（黑）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 18,
+       "bgGL": 216,
+       "cnr": 7.11,
+       "px": 1.11,
+       "area": 9,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 12,
+       "bgGL": 85,
+       "cnr": 4.51,
+       "px": 1.11,
+       "area": 1,
+       "polarity": "暗",
+       "verdict": "fail",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 1.56,
+      "noise": 0.35,
+      "cnr": 4.47,
+      "area": 4,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-03-0.png"
+     }
+    },
+    {
+     "id": "gate-top-04",
+     "defect": "異物 0.2 mm（白）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 34,
+       "bgGL": 216,
+       "cnr": 13.18,
+       "px": 2.22,
+       "area": 25,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 90,
+       "bgGL": 85,
+       "cnr": 35.44,
+       "px": 2.22,
+       "area": 21,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 3.04,
+      "noise": 0.35,
+      "cnr": 8.75,
+      "area": 19,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-top-04-0.png"
+     }
+    },
+    {
+     "id": "gate-top-05",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 23,
+       "bgGL": 216,
+       "cnr": 9.03,
+       "px": 2.22,
+       "area": 20,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 55,
+       "bgGL": 99,
+       "cnr": 21.44,
+       "px": 2.22,
+       "area": 18,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.71,
+      "noise": 0.35,
+      "cnr": 7.8,
+      "area": 17,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-top-05-0.png"
+     }
+    },
+    {
+     "id": "gate-top-06",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 32,
+       "bgGL": 216,
+       "cnr": 12.36,
+       "px": 2.22,
+       "area": 21,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 19,
+       "bgGL": 85,
+       "cnr": 7.46,
+       "px": 2.22,
+       "area": 7,
+       "polarity": "暗",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 1.87,
+      "noise": 0.35,
+      "cnr": 5.41,
+      "area": 7,
+      "verdict": "fail"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-top-06-0.png"
+     }
+    },
+    {
+     "id": "gate-top-07",
+     "defect": "異物 0.3 mm（白）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 30,
+       "bgGL": 216,
+       "cnr": 11.92,
+       "px": 3.33,
+       "area": 32,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 96,
+       "bgGL": 53,
+       "cnr": 37.72,
+       "px": 3.33,
+       "area": 26,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 3.31,
+      "noise": 0.35,
+      "cnr": 9.5,
+      "area": 27,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-07-0.png"
+     }
+    },
+    {
+     "id": "gate-top-08",
+     "defect": "異物 0.3 mm（灰）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 30,
+       "bgGL": 216,
+       "cnr": 11.7,
+       "px": 3.33,
+       "area": 23,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 77,
+       "bgGL": 85,
+       "cnr": 30.05,
+       "px": 3.33,
+       "area": 20,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 3.42,
+      "noise": 0.35,
+      "cnr": 9.81,
+      "area": 28,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-08-0.png"
+     }
+    },
+    {
+     "id": "gate-top-09",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 53,
+       "bgGL": 216,
+       "cnr": 20.86,
+       "px": 3.33,
+       "area": 25,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 24,
+       "bgGL": 99,
+       "cnr": 9.61,
+       "px": 3.33,
+       "area": 17,
+       "polarity": "暗",
+       "verdict": "warn",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.75,
+      "noise": 0.35,
+      "cnr": 7.83,
+      "area": 13,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-09-0.png"
+     }
+    },
+    {
+     "id": "gate-top-10",
+     "defect": "異物 0.5 mm（白）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 34,
+       "bgGL": 216,
+       "cnr": 13.39,
+       "px": 5.56,
+       "area": 61,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 106,
+       "bgGL": 53,
+       "cnr": 41.6,
+       "px": 5.56,
+       "area": 52,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 4.91,
+      "noise": 0.35,
+      "cnr": 13.89,
+      "area": 53,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-10-0.png"
+     }
+    },
+    {
+     "id": "gate-top-11",
+     "defect": "異物 0.5 mm（灰）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 31,
+       "bgGL": 216,
+       "cnr": 12.03,
+       "px": 5.56,
+       "area": 47,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 78,
+       "bgGL": 53,
+       "cnr": 30.65,
+       "px": 5.56,
+       "area": 46,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 5.64,
+      "noise": 0.35,
+      "cnr": 15.91,
+      "area": 53,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-11-0.png"
+     }
+    },
+    {
+     "id": "gate-top-12",
+     "defect": "異物 0.5 mm（黑）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 71,
+       "bgGL": 216,
+       "cnr": 27.86,
+       "px": 5.56,
+       "area": 57,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 34,
+       "bgGL": 99,
+       "cnr": 13.47,
+       "px": 5.56,
+       "area": 39,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 5.32,
+      "noise": 0.35,
+      "cnr": 15.17,
+      "area": 36,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-12-0.png"
+     }
+    },
+    {
+     "id": "gate-top-13",
+     "defect": "異物 1 mm（白）",
+     "kind": "異物",
+     "size": 1,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 36,
+       "bgGL": 216,
+       "cnr": 13.96,
+       "px": 11.12,
+       "area": 163,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 117,
+       "bgGL": 53,
+       "cnr": 45.86,
+       "px": 11.12,
+       "area": 151,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 6.9,
+      "noise": 0.35,
+      "cnr": 19.74,
+      "area": 144,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-13-0.png"
+     }
+    },
+    {
+     "id": "gate-top-14",
+     "defect": "異物 1 mm（灰）",
+     "kind": "異物",
+     "size": 1,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 32,
+       "bgGL": 216,
+       "cnr": 12.73,
+       "px": 11.12,
+       "area": 138,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 95,
+       "bgGL": 53,
+       "cnr": 37.27,
+       "px": 11.12,
+       "area": 138,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 8.17,
+      "noise": 0.35,
+      "cnr": 23.11,
+      "area": 145,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-14-0.png"
+     }
+    },
+    {
+     "id": "gate-top-15",
+     "defect": "異物 1 mm（黑）",
+     "kind": "異物",
+     "size": 1,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 114,
+       "bgGL": 216,
+       "cnr": 44.87,
+       "px": 11.12,
+       "area": 145,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 47,
+       "bgGL": 99,
+       "cnr": 18.54,
+       "px": 11.12,
+       "area": 124,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 9.56,
+      "noise": 0.35,
+      "cnr": 27.17,
+      "area": 117,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-15-0.png"
+     }
+    },
+    {
+     "id": "gate-top-16",
+     "defect": "刮傷 寬 0.1 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.1,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 10,
+       "bgGL": 216,
+       "cnr": 4,
+       "px": 1.11,
+       "area": 129,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 39,
+       "bgGL": 99,
+       "cnr": 15.24,
+       "px": 1.11,
+       "area": 129,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.58,
+      "noise": 0.35,
+      "cnr": 4.53,
+      "area": 5,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-16-0.png"
+     }
+    },
+    {
+     "id": "gate-top-17",
+     "defect": "刮傷 寬 0.2 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.2,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 43,
+     "rows": {
+      "擴散光": {
+       "dGL": 18,
+       "bgGL": 216,
+       "cnr": 7.2,
+       "px": 2.22,
+       "area": 129,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 64,
+       "bgGL": 99,
+       "cnr": 25.17,
+       "px": 2.22,
+       "area": 172,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 3.37,
+      "noise": 0.35,
+      "cnr": 9.62,
+      "area": 108,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-top-17-0.png"
+     }
+    },
+    {
+     "id": "gate-top-18",
+     "defect": "凹痕 Ø3 深 0.2 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.2,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 107,
+     "rows": {
+      "擴散光": {
+       "dGL": 13,
+       "bgGL": 216,
+       "cnr": 5,
+       "px": 33.35,
+       "area": 383,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 34,
+       "bgGL": 85,
+       "cnr": 13.23,
+       "px": 33.35,
+       "area": 881,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 5.47,
+      "noise": 0.36,
+      "cnr": 15.3,
+      "area": 826,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-18-0.png"
+     }
+    },
+    {
+     "id": "gate-top-19",
+     "defect": "凹痕 Ø3 深 0.4 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.4,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 107,
+     "rows": {
+      "擴散光": {
+       "dGL": 26,
+       "bgGL": 216,
+       "cnr": 10.38,
+       "px": 33.35,
+       "area": 842,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 57,
+       "bgGL": 85,
+       "cnr": 22.46,
+       "px": 33.35,
+       "area": 937,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 9.53,
+      "noise": 0.36,
+      "cnr": 26.57,
+      "area": 924,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-19-0.png"
+     }
+    },
+    {
+     "id": "gate-top-20",
+     "defect": "凹痕 Ø3 深 0.6 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.6,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 107,
+     "rows": {
+      "擴散光": {
+       "dGL": 41,
+       "bgGL": 216,
+       "cnr": 16.23,
+       "px": 33.35,
+       "area": 918,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 73,
+       "bgGL": 85,
+       "cnr": 28.51,
+       "px": 33.35,
+       "area": 947,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 11.34,
+      "noise": 0.36,
+      "cnr": 31.64,
+      "area": 941,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-20-0.png"
+     }
+    },
+    {
+     "id": "gate-top-21",
+     "defect": "髒污 Ø3 mm（淺色膜）",
+     "kind": "髒污",
+     "size": 3,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 107,
+     "rows": {
+      "擴散光": {
+       "dGL": 36,
+       "bgGL": 216,
+       "cnr": 14.29,
+       "px": 33.35,
+       "area": 1013,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 54,
+       "bgGL": 99,
+       "cnr": 18.05,
+       "px": 33.35,
+       "area": 973,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 0,
+      "noise": 0.36,
+      "cnr": 0,
+      "area": 0,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-21-0.png"
+     }
+    },
+    {
+     "id": "gate-top-22",
+     "defect": "油污指紋 Ø6 mm",
+     "kind": "油污",
+     "size": 6,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.09,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 0,
+       "bgGL": 216,
+       "cnr": 0,
+       "px": 66.69,
+       "area": 0,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 5,
+       "bgGL": 97,
+       "cnr": 0.7,
+       "px": 66.69,
+       "area": 40,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.87,
+      "noise": 0.59,
+      "cnr": 3.14,
+      "area": 57,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-22-0.png"
+     }
+    },
+    {
+     "id": "gate-top-23",
+     "defect": "螺絲浮高 0.2 mm（Ø3.0）",
+     "kind": "螺絲浮高",
+     "size": 3,
+     "depth": 0.2,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0898,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 27,
+       "bgGL": 203,
+       "cnr": 2.79,
+       "px": 33.41,
+       "area": 462,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 23,
+       "bgGL": 17,
+       "cnr": 5.7,
+       "px": 33.41,
+       "area": 180,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.32,
+      "noise": 1.59,
+      "cnr": 1.46,
+      "area": 948,
+      "verdict": "fail"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-top-23-0.png"
+     }
+    },
+    {
+     "id": "gate-top-24",
+     "defect": "螺絲浮高 0.4 mm（Ø3.0）",
+     "kind": "螺絲浮高",
+     "size": 3,
+     "depth": 0.4,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0898,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 34,
+       "bgGL": 203,
+       "cnr": 3.68,
+       "px": 33.41,
+       "area": 662,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 22,
+       "bgGL": 17,
+       "cnr": 5.53,
+       "px": 33.41,
+       "area": 370,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.48,
+      "noise": 1.63,
+      "cnr": 1.53,
+      "area": 2012,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-24-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25",
+     "defect": "螺絲浮高 0.6 mm（Ø3.0）",
+     "kind": "螺絲浮高",
+     "size": 3,
+     "depth": 0.6,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0898,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 38,
+       "bgGL": 203,
+       "cnr": 4.25,
+       "px": 33.41,
+       "area": 932,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 30,
+       "bgGL": 17,
+       "cnr": 7.46,
+       "px": 33.41,
+       "area": 426,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.6,
+      "noise": 1.67,
+      "cnr": 1.56,
+      "area": 2771,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25-0.png"
+     }
+    },
+    {
+     "id": "gate-top-26",
+     "defect": "螺絲缺件（孔 Ø3 mm）",
+     "kind": "螺絲缺件",
+     "size": 3,
+     "surface": "螺絲孔與周圍",
+     "mmpx": 0.0899,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 171,
+       "bgGL": 203,
+       "cnr": 17.98,
+       "px": 33.37,
+       "area": 1106,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 26,
+       "bgGL": 17,
+       "cnr": 6.44,
+       "px": 33.37,
+       "area": 1354,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.28,
+      "noise": 1.52,
+      "cnr": 1.5,
+      "area": 842,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-26-0.png"
+     }
+    }
+   ],
+   "images": {
+    "diffuse": "gate-top-diffuse.png",
+    "ps": [
+     "gate-top-ps0.png",
+     "gate-top-ps1.png",
+     "gate-top-ps2.png",
+     "gate-top-ps3.png"
+    ],
+    "tilt": "gate-top-tilt.png",
+    "marked": "gate-top-diffuse-marked.png"
+   },
+   "saturationPct": {
+    "擴散光": 89.11,
+    "note": "金屬件（螺絲、端子）過曝比例；受檢材質曝光到 85%"
+   },
+   "visibleFraction": 1,
+   "blockedBy": {},
+   "screws": {
+    "onFace": 16,
+    "visible": 16,
+    "note": "",
+    "at": [
+     -127,
+     36.2,
+     0
+    ]
+   },
+   "defectAt": {
+    "u": 3392.64,
+    "v": 2188.8,
+    "surface": "上蓋（深灰霧面塗裝）"
+   }
+  },
+  {
+   "id": "gate-bottom",
+   "name": "取像門底視",
+   "focal": 16,
+   "mmpxCenter": 0.0942,
+   "camera": "gate",
+   "target": [
+    "黑色霧面機殼"
+   ],
+   "light": "擴散環光＋四向低角度條光（光度立體）",
+   "gains": {
+    "擴散光": 25.68,
+    "四向光": 11.99,
+    "條光 +x": 11.99,
+    "條光 −x": 11.99,
+    "條光 +z": 11.99,
+    "條光 −z": 11.99
+   },
+   "defects": [
+    {
+     "id": "gate-bottom-01",
+     "defect": "異物 0.1 mm（白）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 32,
+       "bgGL": 213,
+       "cnr": 12.39,
+       "px": 1.06,
+       "area": 13,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 66,
+       "bgGL": 80,
+       "cnr": 25.92,
+       "px": 1.06,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.85,
+      "noise": 0.5,
+      "cnr": 3.69,
+      "area": 104,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-bottom-01-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-02",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 31,
+       "bgGL": 213,
+       "cnr": 12.06,
+       "px": 1.06,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 36,
+       "bgGL": 115,
+       "cnr": 14.02,
+       "px": 1.06,
+       "area": 9,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.78,
+      "noise": 0.5,
+      "cnr": 3.55,
+      "area": 102,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-bottom-02-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-03",
+     "defect": "異物 0.1 mm（黑）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 16,
+       "bgGL": 213,
+       "cnr": 6.26,
+       "px": 1.06,
+       "area": 9,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 9,
+       "bgGL": 115,
+       "cnr": 3.43,
+       "px": 1.06,
+       "area": 5,
+       "polarity": "暗",
+       "verdict": "fail",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.78,
+      "noise": 0.5,
+      "cnr": 3.57,
+      "area": 103,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-bottom-03-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-04",
+     "defect": "異物 0.2 mm（白）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 37,
+       "bgGL": 213,
+       "cnr": 14.65,
+       "px": 2.12,
+       "area": 25,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 88,
+       "bgGL": 102,
+       "cnr": 34.46,
+       "px": 2.12,
+       "area": 23,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.41,
+      "noise": 0.5,
+      "cnr": 4.82,
+      "area": 125,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-04-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-05",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 29,
+       "bgGL": 213,
+       "cnr": 11.35,
+       "px": 2.12,
+       "area": 21,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 59,
+       "bgGL": 102,
+       "cnr": 23.2,
+       "px": 2.12,
+       "area": 19,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.2,
+      "noise": 0.5,
+      "cnr": 4.41,
+      "area": 123,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-05-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-06",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 28,
+       "bgGL": 213,
+       "cnr": 10.86,
+       "px": 2.12,
+       "area": 21,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 15,
+       "bgGL": 115,
+       "cnr": 6,
+       "px": 2.12,
+       "area": 15,
+       "polarity": "暗",
+       "verdict": "warn",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.83,
+      "noise": 0.5,
+      "cnr": 3.65,
+      "area": 109,
+      "verdict": "fail"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-06-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-07",
+     "defect": "異物 0.3 mm（白）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 31,
+       "bgGL": 213,
+       "cnr": 12.14,
+       "px": 3.18,
+       "area": 37,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 102,
+       "bgGL": 38,
+       "cnr": 39.91,
+       "px": 3.18,
+       "area": 24,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.48,
+      "noise": 0.5,
+      "cnr": 4.92,
+      "area": 123,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-07-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-08",
+     "defect": "異物 0.3 mm（灰）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 37,
+       "bgGL": 213,
+       "cnr": 14.39,
+       "px": 3.18,
+       "area": 25,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 72,
+       "bgGL": 102,
+       "cnr": 28.3,
+       "px": 3.18,
+       "area": 23,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.5,
+      "noise": 0.5,
+      "cnr": 4.99,
+      "area": 123,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-08-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-09",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 46,
+       "bgGL": 213,
+       "cnr": 18.23,
+       "px": 3.18,
+       "area": 25,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 27,
+       "bgGL": 115,
+       "cnr": 10.7,
+       "px": 3.18,
+       "area": 17,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.08,
+      "noise": 0.5,
+      "cnr": 4.18,
+      "area": 118,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-09-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-10",
+     "defect": "異物 0.5 mm（白）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 34,
+       "bgGL": 213,
+       "cnr": 13.28,
+       "px": 5.31,
+       "area": 61,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 110,
+       "bgGL": 38,
+       "cnr": 43.28,
+       "px": 5.31,
+       "area": 46,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 3,
+      "noise": 0.51,
+      "cnr": 5.93,
+      "area": 146,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-10-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-11",
+     "defect": "異物 0.5 mm（灰）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 38,
+       "bgGL": 213,
+       "cnr": 14.97,
+       "px": 5.31,
+       "area": 45,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 83,
+       "bgGL": 38,
+       "cnr": 32.39,
+       "px": 5.31,
+       "area": 37,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 3.42,
+      "noise": 0.5,
+      "cnr": 6.78,
+      "area": 138,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-11-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-12",
+     "defect": "異物 0.5 mm（黑）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 71,
+       "bgGL": 213,
+       "cnr": 27.9,
+       "px": 5.31,
+       "area": 45,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 38,
+       "bgGL": 115,
+       "cnr": 14.73,
+       "px": 5.31,
+       "area": 35,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 3,
+      "noise": 0.51,
+      "cnr": 5.94,
+      "area": 134,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-12-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-13",
+     "defect": "異物 1 mm（白）",
+     "kind": "異物",
+     "size": 1,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 38,
+       "bgGL": 213,
+       "cnr": 14.92,
+       "px": 10.61,
+       "area": 161,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 122,
+       "bgGL": 38,
+       "cnr": 47.93,
+       "px": 10.61,
+       "area": 137,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 5.15,
+      "noise": 0.5,
+      "cnr": 10.24,
+      "area": 232,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-13-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-14",
+     "defect": "異物 1 mm（灰）",
+     "kind": "異物",
+     "size": 1,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 37,
+       "bgGL": 213,
+       "cnr": 14.55,
+       "px": 10.61,
+       "area": 144,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 95,
+       "bgGL": 80,
+       "cnr": 37.12,
+       "px": 10.61,
+       "area": 136,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 6.22,
+      "noise": 0.51,
+      "cnr": 12.3,
+      "area": 231,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-14-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-15",
+     "defect": "異物 1 mm（黑）",
+     "kind": "異物",
+     "size": 1,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 94,
+       "bgGL": 213,
+       "cnr": 36.75,
+       "px": 10.61,
+       "area": 141,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 49,
+       "bgGL": 115,
+       "cnr": 19.21,
+       "px": 10.61,
+       "area": 118,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 7.3,
+      "noise": 0.51,
+      "cnr": 14.41,
+      "area": 209,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-15-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-16",
+     "defect": "刮傷 寬 0.1 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.1,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 12,
+       "bgGL": 213,
+       "cnr": 4.66,
+       "px": 1.06,
+       "area": 123,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 26,
+       "bgGL": 115,
+       "cnr": 10.15,
+       "px": 1.06,
+       "area": 123,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.79,
+      "noise": 0.5,
+      "cnr": 3.58,
+      "area": 101,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-bottom-16-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-17",
+     "defect": "刮傷 寬 0.2 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.2,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 41,
+     "rows": {
+      "擴散光": {
+       "dGL": 21,
+       "bgGL": 213,
+       "cnr": 8.38,
+       "px": 2.12,
+       "area": 123,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 42,
+       "bgGL": 115,
+       "cnr": 16.44,
+       "px": 2.12,
+       "area": 205,
+       "polarity": "亮",
+       "verdict": "warn",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 4.18,
+      "noise": 0.5,
+      "cnr": 8.43,
+      "area": 256,
+      "verdict": "warn"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-17-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-18",
+     "defect": "凹痕 Ø3 深 0.2 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.2,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 102,
+     "rows": {
+      "擴散光": {
+       "dGL": 7,
+       "bgGL": 213,
+       "cnr": 2.7,
+       "px": 31.84,
+       "area": 220,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 27,
+       "bgGL": 115,
+       "cnr": 10.65,
+       "px": 31.84,
+       "area": 784,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 4.47,
+      "noise": 0.51,
+      "cnr": 8.85,
+      "area": 1099,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-18-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-19",
+     "defect": "凹痕 Ø3 深 0.4 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.4,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 102,
+     "rows": {
+      "擴散光": {
+       "dGL": 20,
+       "bgGL": 213,
+       "cnr": 7.83,
+       "px": 31.84,
+       "area": 738,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 53,
+       "bgGL": 115,
+       "cnr": 20.68,
+       "px": 31.84,
+       "area": 858,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 7.61,
+      "noise": 0.51,
+      "cnr": 15.01,
+      "area": 1208,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-19-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-20",
+     "defect": "凹痕 Ø3 深 0.6 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.6,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 102,
+     "rows": {
+      "擴散光": {
+       "dGL": 37,
+       "bgGL": 213,
+       "cnr": 14.33,
+       "px": 31.84,
+       "area": 833,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 67,
+       "bgGL": 115,
+       "cnr": 26.16,
+       "px": 31.84,
+       "area": 881,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 10.31,
+      "noise": 0.51,
+      "cnr": 20.36,
+      "area": 1252,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-20-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-21",
+     "defect": "髒污 Ø3 mm（淺色膜）",
+     "kind": "髒污",
+     "size": 3,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 102,
+     "rows": {
+      "擴散光": {
+       "dGL": 39,
+       "bgGL": 213,
+       "cnr": 15.22,
+       "px": 31.84,
+       "area": 936,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 61,
+       "bgGL": 115,
+       "cnr": 24.07,
+       "px": 31.84,
+       "area": 896,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.91,
+      "noise": 0.5,
+      "cnr": 3.83,
+      "area": 386,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-21-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-22",
+     "defect": "油污指紋 Ø6 mm",
+     "kind": "油污",
+     "size": 6,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0942,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 6,
+       "bgGL": 213,
+       "cnr": 2.26,
+       "px": 63.69,
+       "area": 2939,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 5,
+       "bgGL": 115,
+       "cnr": 2.01,
+       "px": 63.69,
+       "area": 2967,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 1.81,
+      "noise": 0.52,
+      "cnr": 3.45,
+      "area": 766,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-bottom-22-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-23",
+     "defect": "螺絲浮高 0.2 mm（Ø2.8）",
+     "kind": "螺絲浮高",
+     "size": 2.8,
+     "depth": 0.2,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0939,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 14,
+       "bgGL": 207,
+       "cnr": 1.42,
+       "px": 29.82,
+       "area": 470,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 19,
+       "bgGL": 82,
+       "cnr": 2.14,
+       "px": 29.82,
+       "area": 751,
+       "polarity": "暗",
+       "verdict": "warn",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.86,
+      "noise": 3.08,
+      "cnr": 0.93,
+      "area": 2122,
+      "verdict": "fail"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-23-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-24",
+     "defect": "螺絲浮高 0.4 mm（Ø2.8）",
+     "kind": "螺絲浮高",
+     "size": 2.8,
+     "depth": 0.4,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0939,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 21,
+       "bgGL": 207,
+       "cnr": 2.21,
+       "px": 29.82,
+       "area": 702,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 28,
+       "bgGL": 106,
+       "cnr": 2.91,
+       "px": 29.82,
+       "area": 881,
+       "polarity": "暗",
+       "verdict": "warn",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 3.67,
+      "noise": 3.11,
+      "cnr": 1.18,
+      "area": 3019,
+      "verdict": "fail"
+     },
+     "best": "warn",
+     "files": {
+      "擴散光": "crops/gate-bottom-24-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-25",
+     "defect": "螺絲浮高 0.6 mm（Ø2.8）",
+     "kind": "螺絲浮高",
+     "size": 2.8,
+     "depth": 0.6,
+     "surface": "螺絲頭（金屬）與周圍",
+     "mmpx": 0.0939,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 21,
+       "bgGL": 207,
+       "cnr": 2.35,
+       "px": 29.82,
+       "area": 1125,
+       "polarity": "暗",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 31,
+       "bgGL": 106,
+       "cnr": 3.24,
+       "px": 29.82,
+       "area": 1146,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 4.02,
+      "noise": 3.11,
+      "cnr": 1.29,
+      "area": 3925,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-25-0.png"
+     }
+    },
+    {
+     "id": "gate-bottom-26",
+     "defect": "螺絲缺件（孔 Ø2.8 mm）",
+     "kind": "螺絲缺件",
+     "size": 2.8,
+     "surface": "螺絲孔與周圍",
+     "mmpx": 0.094,
+     "cropPx": 150,
+     "rows": {
+      "擴散光": {
+       "dGL": 158,
+       "bgGL": 207,
+       "cnr": 16.41,
+       "px": 29.78,
+       "area": 984,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 99,
+       "bgGL": 79,
+       "cnr": 14.14,
+       "px": 29.78,
+       "area": 1386,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 2.51,
+      "noise": 2.93,
+      "cnr": 0.86,
+      "area": 1589,
+      "verdict": "fail"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-bottom-26-0.png"
+     }
+    }
+   ],
+   "images": {
+    "diffuse": "gate-bottom-diffuse.png",
+    "ps": [
+     "gate-bottom-ps0.png",
+     "gate-bottom-ps1.png",
+     "gate-bottom-ps2.png",
+     "gate-bottom-ps3.png"
+    ],
+    "tilt": "gate-bottom-tilt.png",
+    "marked": "gate-bottom-diffuse-marked.png"
+   },
+   "saturationPct": {
+    "擴散光": 89.47,
+    "note": "金屬件（螺絲、端子）過曝比例；受檢材質曝光到 85%"
+   },
+   "visibleFraction": 0.97,
+   "blockedBy": {
+    "tray corner bracket": 0.03
+   },
+   "screws": {
+    "onFace": 19,
+    "visible": 19,
+    "note": "",
+    "at": [
+     -33,
+     -2.1,
+     6
+    ]
+   },
+   "defectAt": {
+    "u": 3392.64,
+    "v": 2188.8,
+    "surface": "黑色霧面機殼"
+   }
+  },
+  {
+   "id": "gate-top-25mm",
+   "name": "取像門頂視（25 mm 鏡頭試算）",
+   "focal": 25,
+   "mmpxCenter": 0.0576,
+   "camera": "gate",
+   "target": [
+    "上蓋（深灰霧面塗裝）"
+   ],
+   "light": "擴散環光＋四向低角度條光（光度立體）",
+   "gains": {
+    "擴散光": 17.55,
+    "四向光": 10.31,
+    "條光 +x": 10.31,
+    "條光 −x": 10.31,
+    "條光 +z": 10.31,
+    "條光 −z": 10.31
+   },
+   "defects": [
+    {
+     "id": "gate-top-25mm-01",
+     "defect": "異物 0.1 mm（白）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 30,
+       "bgGL": 216,
+       "cnr": 11.88,
+       "px": 1.74,
+       "area": 21,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 84,
+       "bgGL": 90,
+       "cnr": 33.11,
+       "px": 1.74,
+       "area": 19,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.9,
+      "noise": 0.36,
+      "cnr": 8.12,
+      "area": 24,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-01-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-02",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 26,
+       "bgGL": 216,
+       "cnr": 10.07,
+       "px": 1.74,
+       "area": 12,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 45,
+       "bgGL": 90,
+       "cnr": 17.65,
+       "px": 1.74,
+       "area": 16,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.46,
+      "noise": 0.36,
+      "cnr": 6.89,
+      "area": 20,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-02-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-03",
+     "defect": "異物 0.1 mm（黑）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 37,
+       "bgGL": 216,
+       "cnr": 14.42,
+       "px": 1.74,
+       "area": 13,
+       "polarity": "暗",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 14,
+       "bgGL": 70,
+       "cnr": 5.39,
+       "px": 1.74,
+       "area": 6,
+       "polarity": "暗",
+       "verdict": "fail",
+       "light": "條光 +x"
+      }
+     },
+     "ps": {
+      "dTilt": 1.95,
+      "noise": 0.36,
+      "cnr": 5.47,
+      "area": 11,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-03-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-04",
+     "defect": "異物 0.2 mm（白）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 29,
+       "bgGL": 216,
+       "cnr": 11.54,
+       "px": 3.47,
+       "area": 34,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 100,
+       "bgGL": 37,
+       "cnr": 39.22,
+       "px": 3.47,
+       "area": 23,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 4.16,
+      "noise": 0.36,
+      "cnr": 11.62,
+      "area": 32,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-04-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-05",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 31,
+       "bgGL": 216,
+       "cnr": 11.97,
+       "px": 3.47,
+       "area": 24,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 77,
+       "bgGL": 90,
+       "cnr": 30.14,
+       "px": 3.47,
+       "area": 20,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 3.98,
+      "noise": 0.36,
+      "cnr": 11.15,
+      "area": 33,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-05-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-06",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 52,
+       "bgGL": 216,
+       "cnr": 20.5,
+       "px": 3.47,
+       "area": 25,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 25,
+       "bgGL": 90,
+       "cnr": 9.99,
+       "px": 3.47,
+       "area": 14,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 2.65,
+      "noise": 0.36,
+      "cnr": 7.41,
+      "area": 22,
+      "verdict": "warn"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-06-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-07",
+     "defect": "異物 0.3 mm（白）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "白",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 32,
+       "bgGL": 216,
+       "cnr": 12.45,
+       "px": 5.21,
+       "area": 59,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 104,
+       "bgGL": 37,
+       "cnr": 40.89,
+       "px": 5.21,
+       "area": 47,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −x"
+      }
+     },
+     "ps": {
+      "dTilt": 5.43,
+      "noise": 0.36,
+      "cnr": 15.04,
+      "area": 59,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-07-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-08",
+     "defect": "異物 0.3 mm（灰）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "灰",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 30,
+       "bgGL": 216,
+       "cnr": 11.69,
+       "px": 5.21,
+       "area": 45,
+       "polarity": "亮",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 82,
+       "bgGL": 61,
+       "cnr": 32.04,
+       "px": 5.21,
+       "area": 42,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 −z"
+      }
+     },
+     "ps": {
+      "dTilt": 6.29,
+      "noise": 0.36,
+      "cnr": 17.43,
+      "area": 55,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-08-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-09",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 82,
+       "bgGL": 216,
+       "cnr": 32.2,
+       "px": 5.21,
+       "area": 45,
+       "polarity": "暗",
+       "verdict": "ok"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 31,
+       "bgGL": 90,
+       "cnr": 12.08,
+       "px": 5.21,
+       "area": 36,
+       "polarity": "暗",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 5.81,
+      "noise": 0.36,
+      "cnr": 16.12,
+      "area": 38,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-09-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-10",
+     "defect": "刮傷 寬 0.1 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.1,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 20,
+       "bgGL": 216,
+       "cnr": 7.97,
+       "px": 1.74,
+       "area": 201,
+       "polarity": "亮",
+       "verdict": "fail"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 61,
+       "bgGL": 90,
+       "cnr": 23.75,
+       "px": 1.74,
+       "area": 268,
+       "polarity": "亮",
+       "verdict": "fail",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 3.68,
+      "noise": 0.36,
+      "cnr": 10.33,
+      "area": 211,
+      "verdict": "fail"
+     },
+     "best": "fail",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-10-0.png"
+     }
+    },
+    {
+     "id": "gate-top-25mm-11",
+     "defect": "刮傷 寬 0.2 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.2,
+     "surface": "上蓋（深灰霧面塗裝）",
+     "mmpx": 0.0576,
+     "cropPx": 67,
+     "rows": {
+      "擴散光": {
+       "dGL": 21,
+       "bgGL": 216,
+       "cnr": 8.08,
+       "px": 3.47,
+       "area": 335,
+       "polarity": "亮",
+       "verdict": "warn"
+      },
+      "四向光單張（最佳）": {
+       "dGL": 77,
+       "bgGL": 90,
+       "cnr": 30.14,
+       "px": 3.47,
+       "area": 335,
+       "polarity": "亮",
+       "verdict": "ok",
+       "light": "條光 +z"
+      }
+     },
+     "ps": {
+      "dTilt": 6.16,
+      "noise": 0.36,
+      "cnr": 17.2,
+      "area": 267,
+      "verdict": "ok"
+     },
+     "best": "ok",
+     "files": {
+      "擴散光": "crops/gate-top-25mm-11-0.png"
+     }
+    }
+   ],
+   "images": {
+    "diffuse": "gate-top-25mm-diffuse.png",
+    "ps": [
+     "gate-top-25mm-ps0.png",
+     "gate-top-25mm-ps1.png",
+     "gate-top-25mm-ps2.png",
+     "gate-top-25mm-ps3.png"
+    ],
+    "tilt": "gate-top-25mm-tilt.png"
+   },
+   "saturationPct": {
+    "擴散光": 95.45,
+    "note": "金屬件（螺絲、端子）過曝比例；受檢材質曝光到 85%"
+   },
+   "visibleFraction": 1,
+   "blockedBy": {}
+  },
+  {
+   "id": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "camera": "arm",
+   "pose": {
+    "target": [
+     175,
+     992.25,
+     -820.76
+    ],
+    "dir": [
+     0,
+     -0.5,
+     0.87
+    ]
+   },
+   "light": "環形光（鏡頭同軸附近，明場）",
+   "target": "黑色霧面機殼、護蓋（黑色霧面）",
+   "centerSurface": "連接器絕緣座（黑）",
+   "gains": {
+    "環形光": 11.04
+   },
+   "defects": [
+    {
+     "id": "arm-b-overview-01",
+     "defect": "異物 0.1 mm（白）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "白",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 86,
+       "bgGL": 89,
+       "cnr": 33.54,
+       "px": 2.49,
+       "area": 72,
+       "polarity": "亮",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-01-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-02",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 30,
+       "bgGL": 89,
+       "cnr": 11.63,
+       "px": 2.49,
+       "area": 58,
+       "polarity": "亮",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-02-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-03",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 92,
+       "bgGL": 89,
+       "cnr": 36.11,
+       "px": 4.98,
+       "area": 114,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-b-overview-03-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-04",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 20,
+       "bgGL": 89,
+       "cnr": 8.01,
+       "px": 4.98,
+       "area": 94,
+       "polarity": "暗",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-04-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-05",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 24,
+       "bgGL": 89,
+       "cnr": 9.26,
+       "px": 7.47,
+       "area": 137,
+       "polarity": "暗",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-05-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-06",
+     "defect": "異物 0.5 mm（黑）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "黑",
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 36,
+       "bgGL": 89,
+       "cnr": 14.06,
+       "px": 12.45,
+       "area": 209,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-b-overview-06-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-07",
+     "defect": "刮傷 寬 0.05 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.05,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 14,
+       "bgGL": 89,
+       "cnr": 5.54,
+       "px": 1.25,
+       "area": 240,
+       "polarity": "亮",
+       "verdict": "fail"
+      }
+     },
+     "ps": null,
+     "best": "fail",
+     "files": {
+      "環形光": "crops/arm-b-overview-07-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-08",
+     "defect": "刮傷 寬 0.1 × 長 5 mm",
+     "kind": "刮傷",
+     "size": 0.1,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 48,
+     "rows": {
+      "環形光": {
+       "dGL": 128,
+       "bgGL": 89,
+       "cnr": 50.2,
+       "px": 2.49,
+       "area": 624,
+       "polarity": "亮",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-08-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-09",
+     "defect": "凹痕 Ø3 深 0.2 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.2,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 150,
+     "rows": {
+      "環形光": {
+       "dGL": 24,
+       "bgGL": 89,
+       "cnr": 9.29,
+       "px": 74.73,
+       "area": 2851,
+       "polarity": "亮",
+       "verdict": "warn"
+      }
+     },
+     "ps": null,
+     "best": "warn",
+     "files": {
+      "環形光": "crops/arm-b-overview-09-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-10",
+     "defect": "凹痕 Ø3 深 0.4 mm",
+     "kind": "凹痕",
+     "size": 3,
+     "depth": 0.4,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 150,
+     "rows": {
+      "環形光": {
+       "dGL": 33,
+       "bgGL": 89,
+       "cnr": 12.82,
+       "px": 74.73,
+       "area": 2977,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-b-overview-10-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-11",
+     "defect": "髒污 Ø3 mm（淺色膜）",
+     "kind": "髒污",
+     "size": 3,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 150,
+     "rows": {
+      "環形光": {
+       "dGL": 68,
+       "bgGL": 89,
+       "cnr": 26.67,
+       "px": 74.73,
+       "area": 3611,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-b-overview-11-0.png"
+     },
+     "at": "黑色霧面機殼"
+    },
+    {
+     "id": "arm-b-overview-12",
+     "defect": "油污指紋 Ø6 mm",
+     "kind": "油污",
+     "size": 6,
+     "surface": "黑色霧面機殼",
+     "mmpx": 0.0401,
+     "cropPx": 150,
+     "rows": {
+      "環形光": {
+       "dGL": 11,
+       "bgGL": 89,
+       "cnr": 4.32,
+       "px": 149.46,
+       "area": 8559,
+       "polarity": "亮",
+       "verdict": "fail"
+      }
+     },
+     "ps": null,
+     "best": "fail",
+     "files": {
+      "環形光": "crops/arm-b-overview-12-0.png"
+     },
+     "at": "黑色霧面機殼"
+    }
+   ],
+   "images": {
+    "full": "arm-b-overview.png"
+   },
+   "saturationPct": {
+    "環形光": 91.59
+   }
+  },
+  {
+   "id": "arm-d3-straight",
+   "name": "D3 連接器正視",
+   "camera": "arm",
+   "pose": {
+    "target": [
+     245,
+     933.75,
+     -770.5
+    ],
+    "dir": [
+     0,
+     -0.26,
+     0.97
+    ]
+   },
+   "light": "環形光（鏡頭同軸附近，明場）",
+   "target": "連接器絕緣座（黑）",
+   "centerSurface": "連接器絕緣座（黑）",
+   "gains": {
+    "環形光": 4.24
+   },
+   "defects": [
+    {
+     "id": "arm-d3-straight-01",
+     "defect": "異物 0.1 mm（白）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "白",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 45,
+       "bgGL": 194,
+       "cnr": 15.68,
+       "px": 4.26,
+       "area": 76,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-01-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-straight-02",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 44,
+       "bgGL": 194,
+       "cnr": 15.51,
+       "px": 4.26,
+       "area": 56,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-02-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-straight-03",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 47,
+       "bgGL": 194,
+       "cnr": 13.51,
+       "px": 8.51,
+       "area": 128,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-03-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-straight-04",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 48,
+       "bgGL": 194,
+       "cnr": 13.83,
+       "px": 8.51,
+       "area": 116,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-04-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-straight-05",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 61,
+       "bgGL": 194,
+       "cnr": 15.44,
+       "px": 12.77,
+       "area": 216,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-05-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-straight-06",
+     "defect": "異物 0.5 mm（黑）",
+     "kind": "異物",
+     "size": 0.5,
+     "color": "黑",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 76,
+       "bgGL": 194,
+       "cnr": 16,
+       "px": 21.28,
+       "area": 486,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-straight-06-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    }
+   ],
+   "images": {
+    "full": "arm-d3-straight.png"
+   },
+   "saturationPct": {
+    "環形光": 70.77
+   }
+  },
+  {
+   "id": "arm-d3-oblique",
+   "name": "D3 連接器斜拍 +25°",
+   "camera": "arm",
+   "pose": {
+    "target": [
+     245,
+     933.75,
+     -770.5
+    ],
+    "dir": [
+     0.41,
+     -0.26,
+     0.88
+    ]
+   },
+   "light": "環形光（鏡頭同軸附近，明場）",
+   "target": "連接器絕緣座（黑）",
+   "centerSurface": "金屬殼、螺絲",
+   "gains": {
+    "環形光": 4.28
+   },
+   "defects": [
+    {
+     "id": "arm-d3-oblique-01",
+     "defect": "異物 0.1 mm（灰）",
+     "kind": "異物",
+     "size": 0.1,
+     "color": "灰",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 55,
+       "bgGL": 166,
+       "cnr": 10.38,
+       "px": 4.25,
+       "area": 56,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-oblique-01-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-oblique-02",
+     "defect": "異物 0.2 mm（灰）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "灰",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 66,
+       "bgGL": 166,
+       "cnr": 10.79,
+       "px": 8.5,
+       "area": 113,
+       "polarity": "亮",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-oblique-02-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-oblique-03",
+     "defect": "異物 0.2 mm（黑）",
+     "kind": "異物",
+     "size": 0.2,
+     "color": "黑",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 40,
+       "bgGL": 166,
+       "cnr": 6.53,
+       "px": 8.5,
+       "area": 104,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-oblique-03-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    },
+    {
+     "id": "arm-d3-oblique-04",
+     "defect": "異物 0.3 mm（黑）",
+     "kind": "異物",
+     "size": 0.3,
+     "color": "黑",
+     "surface": "連接器絕緣座（黑）",
+     "mmpx": 0.0235,
+     "cropPx": 82,
+     "rows": {
+      "環形光": {
+       "dGL": 50,
+       "bgGL": 166,
+       "cnr": 7.53,
+       "px": 12.75,
+       "area": 186,
+       "polarity": "暗",
+       "verdict": "ok"
+      }
+     },
+     "ps": null,
+     "best": "ok",
+     "files": {
+      "環形光": "crops/arm-d3-oblique-04-0.png"
+     },
+     "at": "連接器絕緣座（黑）"
+    }
+   ],
+   "images": {
+    "full": "arm-d3-oblique.png"
+   },
+   "saturationPct": {
+    "環形光": 90.24
+   }
+  }
+ ],
+ "summary": [
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "異物（白）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "異物（灰）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "異物（黑）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "刮傷",
+   "okMin": null,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "凹痕",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.4,
+    0.6
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "髒污",
+   "okMin": 3,
+   "warnMin": 3,
+   "tested": [
+    3
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "油污",
+   "okMin": null,
+   "warnMin": null,
+   "tested": [
+    6
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "螺絲浮高",
+   "okMin": 0.4,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.4,
+    0.6
+   ]
+  },
+  {
+   "scenario": "gate-top",
+   "name": "取像門頂視",
+   "defect": "螺絲缺件",
+   "okMin": 3,
+   "warnMin": 3,
+   "tested": [
+    3
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "異物（白）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "異物（灰）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "異物（黑）",
+   "okMin": 0.3,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3,
+    0.5,
+    1
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "刮傷",
+   "okMin": null,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "凹痕",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.4,
+    0.6
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "髒污",
+   "okMin": 3,
+   "warnMin": 3,
+   "tested": [
+    3
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "油污",
+   "okMin": null,
+   "warnMin": null,
+   "tested": [
+    6
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "螺絲浮高",
+   "okMin": 0.6,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.4,
+    0.6
+   ]
+  },
+  {
+   "scenario": "gate-bottom",
+   "name": "取像門底視",
+   "defect": "螺絲缺件",
+   "okMin": 2.8,
+   "warnMin": 2.8,
+   "tested": [
+    2.8
+   ]
+  },
+  {
+   "scenario": "gate-top-25mm",
+   "name": "取像門頂視（25 mm 鏡頭試算）",
+   "defect": "異物（白）",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3
+   ]
+  },
+  {
+   "scenario": "gate-top-25mm",
+   "name": "取像門頂視（25 mm 鏡頭試算）",
+   "defect": "異物（灰）",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3
+   ]
+  },
+  {
+   "scenario": "gate-top-25mm",
+   "name": "取像門頂視（25 mm 鏡頭試算）",
+   "defect": "異物（黑）",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2,
+    0.3
+   ]
+  },
+  {
+   "scenario": "gate-top-25mm",
+   "name": "取像門頂視（25 mm 鏡頭試算）",
+   "defect": "刮傷",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "異物（白）",
+   "okMin": null,
+   "warnMin": 0.1,
+   "tested": [
+    0.1
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "異物（灰）",
+   "okMin": 0.2,
+   "warnMin": 0.1,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "異物（黑）",
+   "okMin": 0.5,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.3,
+    0.5
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "刮傷",
+   "okMin": null,
+   "warnMin": 0.1,
+   "tested": [
+    0.05,
+    0.1
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "凹痕",
+   "okMin": 0.4,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.4
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "髒污",
+   "okMin": 3,
+   "warnMin": 3,
+   "tested": [
+    3
+   ]
+  },
+  {
+   "scenario": "arm-b-overview",
+   "name": "後側 B 面 總覽 1／2",
+   "defect": "油污",
+   "okMin": null,
+   "warnMin": null,
+   "tested": [
+    6
+   ]
+  },
+  {
+   "scenario": "arm-d3-straight",
+   "name": "D3 連接器正視",
+   "defect": "異物（白）",
+   "okMin": 0.1,
+   "warnMin": 0.1,
+   "tested": [
+    0.1
+   ]
+  },
+  {
+   "scenario": "arm-d3-straight",
+   "name": "D3 連接器正視",
+   "defect": "異物（灰）",
+   "okMin": 0.1,
+   "warnMin": 0.1,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "arm-d3-straight",
+   "name": "D3 連接器正視",
+   "defect": "異物（黑）",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.3,
+    0.5
+   ]
+  },
+  {
+   "scenario": "arm-d3-oblique",
+   "name": "D3 連接器斜拍 +25°",
+   "defect": "異物（灰）",
+   "okMin": 0.1,
+   "warnMin": 0.1,
+   "tested": [
+    0.1,
+    0.2
+   ]
+  },
+  {
+   "scenario": "arm-d3-oblique",
+   "name": "D3 連接器斜拍 +25°",
+   "defect": "異物（黑）",
+   "okMin": 0.2,
+   "warnMin": 0.2,
+   "tested": [
+    0.2,
+    0.3
+   ]
+  }
+ ]
+}

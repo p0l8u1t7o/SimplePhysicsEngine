@@ -2,24 +2,91 @@
   "ok": true,
   "report": {
     "reach": {
-      "poses": 29,
+      "poses": 31,
       "worst": {
-        "position": 0.07499255150057468,
-        "angle": 0.004875497339346827,
-        "name": "D5 連接器正視"
+        "position": 0.06146152887726451,
+        "angle": 0.002994801255929407,
+        "name": "D1 連接器斜拍 +25°"
       }
     },
     "cycle": {
-      "takt": 35.89,
-      "inspected": 30.08,
+      "takt": 37.85,
+      "inspected": 32.04,
       "handlerReady": 12.45,
-      "shots": 24
+      "shots": 26
     },
     "handoffs": 4,
     "optics": {
-      "minGap": 25.8,
-      "at": "D3 連接器斜拍 −25°",
+      "minGap": 25.6,
+      "at": "D4 連接器斜拍 +25°",
       "maxCenterOffset": 0.001
+    },
+    "physics": {
+      "drive": {
+        "x": {
+          "v": 1000,
+          "a": 3000,
+          "spec": {
+            "v": 1000,
+            "a": 3000
+          }
+        },
+        "y": {
+          "v": 544.7,
+          "a": 2500,
+          "spec": {
+            "v": 600,
+            "a": 2500
+          }
+        },
+        "fu": {
+          "v": 800,
+          "a": 3000,
+          "spec": {
+            "v": 800,
+            "a": 3000
+          }
+        },
+        "fl": {
+          "v": 800,
+          "a": 3000,
+          "spec": {
+            "v": 800,
+            "a": 3000
+          }
+        }
+      },
+      "table": {
+        "w": 2.5,
+        "a": 8,
+        "spec": {
+          "v": 2.5,
+          "a": 8
+        },
+        "productCornerAcc": 1.85,
+        "trayCornerAcc": 3.39,
+        "locatorForceN": 19.7
+      },
+      "trayOnFork": {
+        "acc": 3,
+        "slipLimit": 3.92,
+        "safety": 1.96,
+        "t": 33.95
+      },
+      "forkDeflection": {
+        "mm": 1.44,
+        "loadN": 28.4,
+        "reach": 620,
+        "stageT": 12
+      },
+      "armJointSpeedRatio": {
+        "j1": 0.35,
+        "j2": 0.586,
+        "j3": 0.17,
+        "j4": 0.586,
+        "j5": 0.361,
+        "j6": 0.408
+      }
     }
   },
   "failures": []
