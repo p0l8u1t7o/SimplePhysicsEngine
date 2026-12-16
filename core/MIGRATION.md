@@ -215,6 +215,15 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-16：core 1.23.1 用戶名稱檢查改為英文整字比對、行內豁免
+
+軍規站收到客戶回覆簡報後，把客戶的英文名、廠區代號與中文名加進本機名單，舊的「不分大小寫子字串」比對在全庫誤判 52 處（three.js 的 `getActive…` 識別字、base64 模型資料、studio 的本機紀錄）。使用者拍板（選項對話）改成整字比對，產品外觀上的品牌字樣保留不改。不影響畫面與場景（沒有截圖回歸）。
+
+- **`core/tools/check-names.mjs`**：全由英文字母、數字組成的名稱改用整字比對（前後不是英文字母或數字才算，仍不分大小寫）；中文等其他名稱維持子字串比對。新增 `matcher(name)` 匯出。
+- **行內豁免**：同一行寫了 `names-allow: <原因>` 就不算，原因不得空白。只給使用者拍板保留的內容用（目前只有軍規站產品模型的上蓋 Logo 與底面印刷，AOI 檢測對象）。
+- 測試：`studio/test/names.test.mjs` 加整字比對與豁免的案例（用虛構名稱）。
+- 各站不必改程式；`coreVersion` 等之後各站驗證時再更新。
+
 ## 2026-12-09：core 1.23.0 HSR065 改為 DENSO 官方規格、Z 軸工具線可改穿軸
 
 快門站確認客戶放料配置的手臂行程時，發現 `denso-hsr065` 的臂長與關節範圍和 DENSO 官網規格表不符（[HSR 系列](https://www.densorobotics.com/products/4-axis/hsr-series)，2026-12-09 查核）。使用者拍板「現在修正 core；別站若有不可達或干涉，記進 PENDING，不在這次改別站的配置」。
@@ -408,6 +417,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.23.1 | 2026-12-16 | `check-names` 英文名稱改整字比對、行內豁免 `names-allow: <原因>` |
 | 1.23.0 | 2026-12-09 | `denso-hsr065` 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）、過渡用 `useLegacyHSR065()`、`createHSR065({ zCarrier: false })` 工具線穿 Z 軸 |
 | 1.22.0 | 2026-11-14 | 站實作規範 `SITE-RULES.md`、`structure` 檢查站 `AGENTS.md` 的規格摘要、`project.json` 的 `strict`（新站的 `bom` 落差會擋）、範本帶 `strict` |
 | 1.21.0 | 2026-11-11 | 孿生改為選配外接、孿生用 schema 改讀 AutoSequence/schema（只鎖協定）、聯調回饋 P1～P4（被拒連線 RST、DO OFF 初始狀態、cmd／fault 一律驗證、干涉免重算） |

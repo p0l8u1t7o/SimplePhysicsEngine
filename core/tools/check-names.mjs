@@ -28,18 +28,31 @@ function* walk(p) {
   for (const d of readdirSync(p, { withFileTypes: true })) if (!SKIP.has(d.name) && !siteDocs(p, d.name)) yield* walk(join(p, d.name));
 }
 
-// 回傳 [{ file, line, name }]；檔名本身含名稱也算。英文字母不分大小寫（全大寫、全小寫的寫法也要擋）
+// 比對規則（1.23.1 起）：
+//   - 全由英文字母、數字組成的名稱（例如英文公司名、廠區代號）改用整字比對：前後不是英文字母或數字才算，
+//     避免短名稱撞到程式識別字（getActive…）與 base64 資料；不分大小寫（全大寫、全小寫的寫法也要擋）
+//   - 其他名稱（中文等）維持子字串比對
+//   - 行內豁免：同一行寫了「names-allow: <原因>」就不算（只給使用者拍板保留的內容用，例如產品外觀上的品牌字樣），原因不得空白
+const ASCII = /^[A-Za-z0-9]+$/;
+const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function matcher(name) {
+  if (!ASCII.test(name)) { const k = name.toLowerCase(); return s => s.toLowerCase().includes(k); }
+  const re = new RegExp(`(?<![A-Za-z0-9])${escape(name)}(?![A-Za-z0-9])`, 'i');
+  return s => re.test(s);
+}
+const ALLOW = /names-allow:\s*\S/;
+
+// 回傳 [{ file, line, name }]；檔名本身含名稱也算
 export function scan(paths, names = clientNames(), readText = f => readFileSync(f, 'utf8')) {
   const hits = [];
   if (!names.length) return hits;
-  const lower = names.map(n => [n, n.toLowerCase()]);
+  const tests = names.map(n => [n, matcher(n)]);
   for (const f of paths) {
-    const fl = f.toLowerCase();
-    for (const [n, k] of lower) if (fl.includes(k)) hits.push({ file: f, line: 0, name: n });
+    for (const [n, t] of tests) if (t(f)) hits.push({ file: f, line: 0, name: n });
     if (BINARY.test(f)) continue;
     let text; try { text = readText(f); } catch { continue; }
     if (text == null) continue;
-    text.split('\n').forEach((l, i) => { const ll = l.toLowerCase(); for (const [n, k] of lower) if (ll.includes(k)) hits.push({ file: f, line: i + 1, name: n }); });
+    text.split('\n').forEach((l, i) => { if (ALLOW.test(l)) return; for (const [n, t] of tests) if (t(l)) hits.push({ file: f, line: i + 1, name: n }); });
   }
   return hits;
 }

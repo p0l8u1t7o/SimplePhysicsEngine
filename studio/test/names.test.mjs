@@ -29,3 +29,21 @@ test('用戶名稱：check-names 掃內容與檔名', () => {
     assert.deepEqual(scan([a], []), []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('用戶名稱：英文名稱整字比對、行內豁免', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-scan-'));
+  try {
+    const a = join(dir, 'a.js');
+    writeFileSync(a, [
+      'const v = new THREE.Vector3();',         // 1：英文名稱是識別字的一部分，不算
+      "const data = 'xQaBcDeQRSz9';",           // 2：base64 裡的子字串，不算
+      'decal(root, "ACME", {});',               // 3：整字，算
+      '// acme-line 與 QRS 廠',                  // 4：大小寫不同、前後是標點與空白，都算
+      'decal(root, "ACME"); // names-allow: 產品外觀',   // 5：有豁免與原因，不算
+      'decal(root, "ACME"); // names-allow:',   // 6：豁免沒寫原因，仍算
+      '甲公司的設備',                              // 7：中文維持子字串比對
+    ].join('\n'));
+    const hits = scan([a], ['ACME', 'QRS', 'vec', '甲']);
+    assert.deepEqual(hits.map(h => [h.line, h.name]), [[3, 'ACME'], [4, 'ACME'], [4, 'QRS'], [6, 'ACME'], [7, '甲']]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

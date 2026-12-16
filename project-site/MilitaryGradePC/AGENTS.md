@@ -33,4 +33,5 @@ DENSO VM-60B1 搭配第七軸，完成軍規筆電的翻轉、接口取像與檢
 - 第一階段只做閉合、未接電產品的可見外觀、側邊護蓋與翻面底部檢查；工單的其他項目由其他工位負責。
 - 標準配方不含 RF／GPS；HDD 只開門取像不拔除；電池保持封印、只檢外觀與封印。
 - 底面 Docking 是外露接點（照片確認），不畫護蓋、不做開蓋動作。
+- 產品模型上蓋 Logo 與底面印刷保留原本的品牌字樣（產品外觀是 AOI 檢測對象，2026-12-16 拍板）：`notebook.js` 那兩行標 `names-allow`，其他地方一律不得出現用戶名稱。
 - 本站是 AutoSequence 數位孿生的示範站（2026-10-21；2026-11-11 起 SPE 孿生是 AutoSequence 的選配外接後端）：孿生用的 MD 是 Automation-Schema 範例的原樣複本（`twin/`，從 tag 取出、不得手改，與 AutoSequence/schema 的同名範例內容相同，來源記在 `twin/SOURCE.md`）；場景綁定用 MD 的邏輯路徑，由 `web/js/twin-binding.js` 對照；`act-S3-PCLAMP` 維持 unbound。改 `cell.js`、`project.js` 的狀態或物件時，要同時跑 `tools/verify-twin.mjs`（快速檢查已列入）。

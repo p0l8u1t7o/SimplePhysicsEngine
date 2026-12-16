@@ -97,7 +97,7 @@ export function createNotebook(){
   for(const sign of [-1,1])profile(root,[[-128,-80],[-80,-80],[-71,-70],[-78,70],[-92,81],[-127,81],[-104,60],[-99,-34],[-127,-46]].map(([x,z])=>[x*sign,z]),35.4,.65,lid);
   profile(root,[[-31,-66],[31,-66],[40,-55],[40,-18],[29,-8],[-29,-8],[-40,-18],[-40,-55]],35.4,.65,lid);
   profile(root,[[-42,33],[42,33],[52,42],[52,78],[39,90],[-39,90],[-52,78],[-52,42]],35.4,.65,lid);
-  decal(root,54,17,[0,36.7,14],[-Math.PI/2,0,Math.PI],'Getac',{center:true,bold:true});
+  decal(root,54,17,[0,36.7,14],[-Math.PI/2,0,Math.PI],'Getac',{center:true,bold:true});  // names-allow: 產品外觀上的品牌字樣，AOI 檢測對象，使用者 2026-12-16 拍板保留
   for(const sx of [-1,1])for(const sz of [-1,1]){
     rounded(root,25,29,38,6,[sx*139,-1,sz*94],rubber).name='corner guard';
     for(let k=0;k<3;k++)block(root,[26,1.2,1],[sx*139,7+k*6,sz*109.25],doorMat);
@@ -115,7 +115,7 @@ export function createNotebook(){
   profile(root,[[-22,-10],[90,-10],[103,1],[103,56],[92,68],[28,68],[10,84],[-28,84],[-40,72],[-40,4]],-1.55,.35,body,.3);
   [[-33,6],[46,-4],[97,5],[97,56],[42,66],[-30,70],[4,80]].forEach(([x,z])=>bottomScrews.push(screw(root,x,-1.9,z,1.4)));
   const printing=new THREE.Group();root.add(printing);
-  decal(printing,103,46,[66,-1.1,-55],[Math.PI/2,0,0],['Getac     V110','MODEL / INPUT : SEE WORK ORDER','REGULATORY MARKING','CE   FCC   UL   EAC','REFERENCE RECONSTRUCTION'],{color:'#c8cbc5'});
+  decal(printing,103,46,[66,-1.1,-55],[Math.PI/2,0,0],['Getac     V110','MODEL / INPUT : SEE WORK ORDER','REGULATORY MARKING','CE   FCC   UL   EAC','REFERENCE RECONSTRUCTION'],{color:'#c8cbc5'});  // names-allow: 產品底面印刷，AOI 檢測對象，使用者 2026-12-16 拍板保留
   decal(printing,74,14,[-47,-1.1,-79],[Math.PI/2,0,0],['V110 SERIES','WHITE INK INSPECTION']);
   const labels={safety:printing.children[0]};
   labels.sn=decal(root,45,15,[61,-1.8,-31],[Math.PI/2,0,0],['','SN: DEMO-0001'],{bg:'#d7e4da',color:'#151a1b',barcode:true});
