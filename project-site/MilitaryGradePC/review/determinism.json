@@ -1,8 +1,23 @@
 {
-  "variant": "預設",
-  "params": {},
   "ok": true,
-  "objects": 6236,
-  "samples": 40,
-  "failures": []
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "objects": 6236,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "v2",
+      "params": {
+        "layout": "v2"
+      },
+      "ok": true,
+      "objects": 3039,
+      "samples": 40,
+      "failures": []
+    }
+  ]
 }

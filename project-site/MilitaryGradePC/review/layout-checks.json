@@ -1,37 +1,88 @@
 {
-  "variant": "預設",
-  "params": {},
   "ok": true,
-  "count": 4,
-  "failures": [],
-  "rows": [
+  "variants": [
     {
-      "group": "堆料架",
-      "name": "堆疊柱與托叉 z 間隙",
+      "variant": "預設",
+      "params": {},
       "ok": true,
-      "value": 3,
-      "note": "mm，托叉伸出時"
+      "count": 4,
+      "failures": [],
+      "rows": [
+        {
+          "group": "堆料架",
+          "name": "堆疊柱與托叉 z 間隙",
+          "ok": true,
+          "value": 3,
+          "note": "mm，托叉伸出時"
+        },
+        {
+          "group": "堆料架",
+          "name": "平台與托叉 z 間隙",
+          "ok": true,
+          "value": 5,
+          "note": "mm"
+        },
+        {
+          "group": "S3",
+          "name": "龍門立柱與線槽間隙",
+          "ok": true,
+          "value": 3,
+          "note": "mm"
+        },
+        {
+          "group": "圍籬",
+          "name": "後圍籬與手臂掃掠間隙",
+          "ok": true,
+          "value": 139.9,
+          "note": "mm，手臂外框取樣（保守）"
+        }
+      ]
     },
     {
-      "group": "堆料架",
-      "name": "平台與托叉 z 間隙",
+      "variant": "v2",
+      "params": {
+        "layout": "v2"
+      },
       "ok": true,
-      "value": 5,
-      "note": "mm"
-    },
-    {
-      "group": "S3",
-      "name": "龍門立柱與線槽間隙",
-      "ok": true,
-      "value": 3,
-      "note": "mm"
-    },
-    {
-      "group": "圍籬",
-      "name": "後圍籬與手臂掃掠間隙",
-      "ok": true,
-      "value": 139.9,
-      "note": "mm，手臂外框取樣（保守）"
+      "count": 5,
+      "failures": [],
+      "rows": [
+        {
+          "group": "取放軸",
+          "name": "縮回叉齒與取像門前緣 z 間隙",
+          "ok": true,
+          "value": 25,
+          "note": "mm，叉子縮回時"
+        },
+        {
+          "group": "取放軸",
+          "name": "縮回叉齒與轉台座 z 間隙",
+          "ok": true,
+          "value": 60,
+          "note": "mm"
+        },
+        {
+          "group": "手臂",
+          "name": "拍照位姿可達（29 個）最大誤差",
+          "ok": true,
+          "value": 0.1,
+          "note": "mm（姿態 0.01°）"
+        },
+        {
+          "group": "圍籬",
+          "name": "後圍籬與手臂掃掠間隙",
+          "ok": true,
+          "value": 204.7,
+          "note": "mm，手臂外框取樣"
+        },
+        {
+          "group": "節拍",
+          "name": "模擬節拍（N 放上轉台 → N+1 放上轉台）",
+          "ok": true,
+          "value": 35.9,
+          "note": "s，設計目標 ≤ 75 s"
+        }
+      ]
     }
   ]
 }

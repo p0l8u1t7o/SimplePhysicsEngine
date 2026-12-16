@@ -355,6 +355,15 @@
         "failures": []
       },
       "failures": []
+    },
+    {
+      "variant": "v2",
+      "params": {
+        "layout": "v2"
+      },
+      "ok": true,
+      "applicable": false,
+      "failures": []
     }
   ]
 }

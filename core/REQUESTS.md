@@ -16,6 +16,19 @@
 
 ## 待處理
 
+### 伺服轉台（中空旋轉平台）的共用模型
+- 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）
+- 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）
+- 期望介面：`rotaryTable.create({ r, height, plate: [w, d], motor: 'side'|'below', hollow })` ＋ `set({ angle })`，`root.userData.partRef` 可標元件編號
+- 影響：之後要轉動工件取像、分度組裝的站（AOI、鎖付、點膠）
+
+### 截圖與 UI 檢查支援網址參數（情境）
+- 提出：MilitaryGradePC（2026-12-16，v2 情境用 `?layout=v2` 切換）
+- 現象：`snap.mjs`、`shots.mjs`、`ui-check.mjs` 固定開 `/<站>/?pause`；`project.json` 的 `variants` 只給 Node 端的檢查用，網頁的情境畫面沒有工具拍
+- 暫代：手動用暫存腳本（複製 `snap.mjs`、網址加 `&layout=v2`）
+- 期望介面：三個工具加 `--query layout=v2`；或 `project.json` 的 `variants[].query`，`shots.mjs` 不指定時把每個情境都拍一輪
+- 影響：有方案切換或 SKU 情境的站（MilitaryGradePC、StatorHeightMeasurement 的量測方案、ParkingEMS 的場型）
+
 ### 網狀護欄（安全圍籬）的共用模型
 - 提出：RobotArmPressSSD（2026-12-09）
 - 暫代：`project-site/RobotArmPressSSD/web/js/cell.js` 的 `createFence`（60 方立柱＋腳座、上下橫框、40 mm 網目格線貼圖的網片、前側雙片橫向滑門＋上軌與門互鎖、側邊輸送通過的開口框）

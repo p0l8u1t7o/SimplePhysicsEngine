@@ -20,6 +20,16 @@
 
 畫面預覽：[護蓋與連接器](review/screenshots/door-inspection.jpg)、[底面翻轉取像](review/screenshots/bottom-inspection.jpg)。
 
+## 修訂方案 v2（2026-12-16）
+
+客戶回覆第一階段需求後的修訂配置，做成 `project.json` 的情境 `v2`（網頁 `?layout=v2`，頂列右側的方案選單可切換；現行五站載具線保留，數位孿生示範仍用它）。規劃書在本機 `docs/OQA第一階段_修訂方案規劃書_2026-12-16.md`。
+
+- 流程：人員在機外開側蓋、托盤壓條把回彈的側蓋壓到全開止點、掃 SN、裝進料車 → 取放軸（X＋Z＋雙層伸縮叉）從料車取盤 → 取像門頂視＋底視（擴散光、四向光；托盤中央開孔，不翻面）→ 伺服轉台 0／90／180／270° 讓四個側面依序朝向手臂 → DENSO VS-068（固定座，相機末端）近拍連接器與封印 → 雙層叉換盤（下層取出、上層放入）→ 送回原格 → 人員在機外關蓋、掃 SN 確認。
+- 模擬節拍 35.9 s／台（手臂 24 張＋取像門 2 組；關節速度取型錄 50%、每張穩定＋曝光 0.4 s）；取放軸 12.5 s 就備好下一盤，瓶頸在手臂＋轉台（30.1 s）。規劃書的設計目標 ≤ 75 s。
+- 佔地：圍籬 2.66 × 2.78 m（電控櫃在圍籬外右側；機外兩張工作台與備用料車另計）。
+- 手臂可達：29 個位姿全部解得到（誤差 ≤ 0.1 mm）；總覽改由上方 30° 俯拍，水平拉遠會進手臂內側死區。鏡頭與托盤、產品的最小淨空 25.8 mm。
+- 尺寸都是示意值（托盤 520 × 420、料車 15 格節距 85 mm、伸縮叉前 560／後 620 mm、轉台柱頂 870 mm），待機構設計；電控、配線（第二段）還沒做。
+
 ## 啟動
 
 ```powershell
@@ -83,6 +93,9 @@ node ../../core/tools/serve.mjs MilitaryGradePC --no-open
 | `tools/verify-twin.mjs` | 孿生檢查：綁定解析（33 個實體、unbound `act-S3-PCLAMP`）、mdHash、applyState 等價、photoEye、手臂位姿指令（`review/twin-checks.json`） |
 | `tools/verify-camera.mjs` | 手臂相機光軸與接口取景 |
 | `tools/verify-clearance.mjs` | 護蓋與接口間隙、電控櫃落地與輸送線支撐 |
+| `web/js/boot.js` | 網頁進入點：依 `?layout` 載入 `main.js`（現行方案）或 `v2/main.js`，並加上方案選單 |
+| `web/js/v2/` | 修訂方案 v2：`cell.js`（托盤與護蓋壓條、料車、取放軸、取像門、轉台、NG 料格、圍籬與工作台）、`robot.js`（VS-068 立座與相機末端、位姿快取、關節插值與移動時間）、`sequence.js`（取放軸／取像門／轉台／手臂四條時間軌、拍照位姿）、`project.js`（`createProjectV2`，由 `project.js` 在 `layout: 'v2'` 時呼叫）、`main.js`（頂列、側欄與播放） |
+| `tools/verify-v2.mjs` | v2 檢查：位姿可達、節拍 ≤ 75 s、托盤交接不跳動、換盤與轉台的先後條件、取像時鏡頭淨空與取景（`review/verify-v2.json`） |
 | `tools/verify-self-clearance.mjs` | 末端工具對手臂、光學機殼對筆電、工具對翻轉治具的淨空，寫入 `review/self-clearance.json` |
 
 ## 驗證

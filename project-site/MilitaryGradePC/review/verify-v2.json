@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "report": {
+    "reach": {
+      "poses": 29,
+      "worst": {
+        "position": 0.07499255150057468,
+        "angle": 0.004875497339346827,
+        "name": "D5 連接器正視"
+      }
+    },
+    "cycle": {
+      "takt": 35.89,
+      "inspected": 30.08,
+      "handlerReady": 12.45,
+      "shots": 24
+    },
+    "handoffs": 4,
+    "optics": {
+      "minGap": 25.8,
+      "at": "D3 連接器斜拍 −25°",
+      "maxCenterOffset": 0.001
+    }
+  },
+  "failures": []
+}

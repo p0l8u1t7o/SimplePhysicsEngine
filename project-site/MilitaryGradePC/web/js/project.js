@@ -7,14 +7,17 @@ import { createCell, createPallet, LAYOUT } from './cell.js';
 import { createSequence, smooth } from './sequence.js';
 import { stepTimes } from '@core/anim/sampling.js';
 import { solidMeshes as meshList } from '@core/electrical/cable-routing.js';
+import { createProjectV2 } from './v2/project.js';
 
 export const DEFAULT_SKU = 'V110-STND';
 
 // 配線動態檢查的取樣間隔（秒）：每個步驟各自取樣，步驟交界會重複取樣
 const CABLE_INTERVAL = 0.1;
 
-// 參數（與 core project.json 的 variants.params 相同，直接展開在第一層）：sku = 'V110-STND'（預設）或 'V110-RF'
-export function createProject({ scene, headless = false, sku: wanted } = {}) {
+// 參數（與 core project.json 的 variants.params 相同，直接展開在第一層）：sku = 'V110-STND'（預設）或 'V110-RF'；
+// layout = 'v2'：2026-12-16 修訂方案（雙料車＋取放軸＋取像門＋轉台＋VS-068，見 v2/project.js）
+export function createProject({ scene, headless = false, sku: wanted, layout } = {}) {
+  if (layout === 'v2') return createProjectV2({ scene, headless });
   // SKU 決定護蓋配置；必須在建立任何筆電模型之前選定
   const sku = wanted && SKUS[wanted] ? wanted : DEFAULT_SKU;
   selectSku(sku);
