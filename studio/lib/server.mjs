@@ -25,13 +25,17 @@
 //   GET /api/trash；DELETE /api/trash/:項目；POST /api/trash/purge { days }   回收桶（刪除的專案；只有管理者）
 //   GET  /files/:id/<路徑>           專案內的 TEMP/、docs/、.studio/plan|reviews|render/ 檔案（截圖、對照頁）
 //   GET｜PUT /api/projects/:id/members   專案成員（依專案分權限；改成員要擁有者或管理者）
+//   GET｜POST /api/auth/tokens；DELETE /api/auth/tokens/:id   自己的個人 API 權杖（外部代理用；建立與撤銷要用介面登入，不能用權杖本身）
+//   POST /mcp                        外部代理介面（MCP，Streamable HTTP；lib/mcp.mjs）：Authorization: Bearer <權杖>
+//   GET  /dl/:代碼                   MCP 給的下載連結（10 分鐘內、只能用一次；以建立連結的帳號重新檢查權限）
 // 3D 預覽與模型目錄：core 的 serve.mjs 只聽本機，對外由 previewProxy 轉送（另一個 port；有帳號時要登入，HTTPS 時一起加密）。
 import { createServer, request as httpRequest } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import { join, dirname, extname, normalize, basename, resolve, relative, sep, isAbsolute } from 'node:path';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
+import { Readable, Writable } from 'node:stream';
 import { hostname, networkInterfaces } from 'node:os';
 import { STUDIO, readJson, writeJson, readText, inside, freePort, findFfmpeg } from './util.mjs';
 import { paths, projectPaths, initWorkspace, deleteProject, listTrash, purgeTrash, readClientNames, redactNames, touchProject } from './workspace.mjs';
@@ -53,6 +57,7 @@ import { authStatus, authMode, AUTH_MODES } from './agent-auth.mjs';
 import { setKey, keyInfo, PROVIDERS } from './secrets.mjs';
 import { edition, subscriptionAllowed } from './edition.mjs';
 import { systemDefaults } from './settings.mjs';
+import { createMcp } from './mcp.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -69,6 +74,43 @@ const runAsync = (cmd, args, timeoutMs) => new Promise(done => {
   child.on('error', () => { clearTimeout(timer); done(null); });
   child.on('close', code => { clearTimeout(timer); done(code); });
 });
+
+// 行程內呼叫自己的處理函式（MCP 的工具、下載連結）：假的請求只帶 Host 與 Authorization（沒有 Origin、cookie），
+//   回應收進記憶體（fakeRes）或直接寫到真的回應（下載連結）
+function fakeReq({ method = 'GET', path, headers = {}, body }) {
+  const data = body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))];
+  return Object.assign(Readable.from(data), { method, url: path, headers: { ...headers, ...(data.length ? { 'content-type': 'application/json' } : {}) }, socket: { remoteAddress: 'mcp' } });
+}
+function fakeRes() {
+  const chunks = [], head = {}; let status = 200;
+  const w = new Writable({ write(c, e, cb) { chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c, e)); cb(); } });
+  w.headersSent = false;
+  w.writeHead = (code, h = {}) => { status = code; for (const [k, v] of Object.entries(h)) head[k.toLowerCase()] = v; w.headersSent = true; return w; };
+  w.setHeader = (k, v) => { head[k.toLowerCase()] = v; };
+  w.getHeader = k => head[k.toLowerCase()];
+  w.result = new Promise(ok => w.on('finish', () => {
+    const body = Buffer.concat(chunks); let json = null;
+    if (/json/.test(head['content-type'] || '')) try { json = JSON.parse(body.toString('utf8')); } catch { /* 不是 JSON */ }
+    ok({ status, headers: head, body, json });
+  }));
+  return w;
+}
+// 可以下載的成品（MCP 的 list_outputs／download 與專案頁）：評估簡報與成本表、電路圖冊與 I/O 表、匯出的網站與影片；隱藏檔不算
+const OUTPUT_PLACES = [['docs/assessment', 1, /\.(pptx|xlsx|pdf|md)$/i], ['docs', 0, /^circuit-diagrams\.(pdf|md)$/i], ['docs/electrical', 0, /\.xlsx$/i], ['TEMP/exports', 1, /\.(zip|html|mp4)$/i]];
+function listOutputs(dir) {
+  const out = [];
+  const walk = (rel, depth, re) => {
+    const d = join(dir, ...rel.split('/')); if (!existsSync(d)) return;
+    for (const n of readdirSync(d)) {
+      if (n.startsWith('.')) continue;
+      const p = `${rel}/${n}`; let st; try { st = statSync(join(d, n)); } catch { continue; }
+      if (st.isDirectory()) { if (depth > 0) walk(p, depth - 1, re); }
+      else if (re.test(n)) out.push({ path: p, size: st.size, at: new Date(st.mtimeMs).toISOString() });
+    }
+  };
+  for (const [rel, depth, re] of OUTPUT_PLACES) walk(rel, depth, re);
+  return out.sort((x, y) => y.at.localeCompare(x.at));
+}
 
 // Host 標頭 → 主機名稱（小寫、去掉 port 與 IPv6 的中括號、結尾的點）
 export function hostName(header) {
@@ -201,7 +243,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
       // Office 抽取資料夾列出它的 text.md（資料夾本身不能開）
       docs: existsSync(J.docs) ? readdirSync(J.docs).map(f => f.endsWith('.extract') && existsSync(join(J.docs, f, 'text.md')) ? `${f}/text.md` : f) : [], shots: shots.map(f => rel(join(shotDir, f))),
       compare: existsSync(join(J.temp, 'render-compare', 'index.html')) ? 'TEMP/render-compare/index.html' : null,
-      exports: listExports(J), log: runner.history(id), previewUrl: `http://127.0.0.1:${loc(id).repo ? repoPort : previewPort}/${encodeURIComponent(loc(id).name)}/`,
+      exports: listExports(J), outputs: listOutputs(J.dir), log: runner.history(id), previewUrl: `http://127.0.0.1:${loc(id).repo ? repoPort : previewPort}/${encodeURIComponent(loc(id).name)}/`,
     };
   };
   // 元件資料庫：第一次用到才載入（node:sqlite 需要 Node.js 22.13 以上，舊版本其他功能照常）
@@ -241,6 +283,21 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   // 問題都回答完就排入續跑（已經在佇列裡就不重複排）
   const resumeIfReady = (id, by) => { const J = Jof(id); if (!busyWith(id) && !loadQuestions(J).list.some(q => !q.answered)) start('resume', id, [], by); };
 
+  // 外部代理介面（MCP，lib/mcp.mjs）：工具呼叫用同一個 handler 在行程內執行，帶原請求的 Host 與 Authorization
+  const mcp = createMcp({ version: readJson(join(STUDIO, '..', 'version.json'), null)?.version || 'dev' });
+  const links = new Map();      // 下載連結：代碼 → { headers, path, until }（10 分鐘、用一次）
+  const LINK_MS = 10 * 60e3;
+  // 工程試算：另開 node 跑 core/tools/eng.mjs（本庫模式用本庫的 core），最多 60 秒
+  const engCore = repo ? join(repo, 'core') : P.core;
+  const eng = (tool, input) => new Promise((ok, no) => {
+    const child = spawn(process.execPath, [join(engCore, 'tools', 'eng.mjs'), tool, ...(tool === 'robots' ? [] : ['-'])], { windowsHide: true });
+    let out = '', err = ''; const timer = setTimeout(() => { child.kill(); no(new Error('工程試算超過 60 秒')); }, 60e3);
+    child.stdout.on('data', c => { out += c; }); child.stderr.on('data', c => { err += c; });
+    child.on('error', e => { clearTimeout(timer); no(e); });
+    child.on('close', () => { clearTimeout(timer); try { ok(JSON.parse(out)); } catch { no(new Error((err || out).trim().split('\n').slice(-2).join(' ') || '工程試算沒有結果')); } });
+    child.stdin.end(tool === 'robots' ? '' : JSON.stringify(input));
+  });
+
   const handler = async (req, res) => {
     if (hostDenied(req, allowed, res)) return;
     // 壞掉的 %xx 不能讓 decodeURIComponent 在 try 外面丟例外（async 處理函式沒接住的 rejection 會讓行程結束）：換成 NUL，之後一律找不到
@@ -249,7 +306,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     const user = auth.fromRequest(req);
     const json = (code, v, headers = {}) => {
       // 操作紀錄：登入的人做了會改東西的請求
-      if (user && req.method !== 'GET' && seg[0] === 'api' && seg[1] !== 'auth') auth.audit({ user: user.name, method: req.method, path: url.pathname, status: code });
+      if (user && req.method !== 'GET' && seg[0] === 'api' && seg[1] !== 'auth') auth.audit({ user: user.name, ...(user.via ? { via: user.via } : {}), method: req.method, path: url.pathname, status: code });
       res.writeHead(code, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store', ...headers }); res.end(JSON.stringify(v));
     };
     // limit：位元組上限；先看 Content-Length，再邊讀邊數，超過就停（回應後關掉連線，不讀完剩下的內容）
@@ -284,17 +341,47 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             const v = await jbody(); auth.setup(v); const r = auth.login(v.name, v.password);
             auth.audit({ user: r.user.name, action: '建立第一個管理者' }); return json(200, { user: r.user }, set(r.token));
           }
+          // 個人 API 權杖（外部代理用）：只管自己的；建立與撤銷要用介面登入（權杖不能再生權杖）
+          if (act === 'tokens') {
+            if (!auth.enabled()) return json(400, { error: '還沒有帳號（單機模式）：本機的 MCP 不需要權杖' });
+            if (!user) return json(401, { error: '請先登入' });
+            if (req.method === 'GET') return json(200, { tokens: auth.tokens(user.name) });
+            if (user.via === 'token') return json(403, { error: '權杖不能建立或撤銷權杖，請在介面登入後操作' });
+            if (post && !seg[3]) { const v = await jbody(), t = auth.createToken(user.name, { label: v.label, days: v.days ?? undefined }); auth.audit({ user: user.name, action: `建立 API 權杖「${t.label}」` }); return json(200, t); }
+            if (req.method === 'DELETE' && seg[3]) { const r = auth.revokeToken(user.name, seg[3]); auth.audit({ user: user.name, action: `撤銷 API 權杖 ${seg[3]}` }); return json(200, r); }
+          }
           if (act === 'password' && post) {
             if (!user) return json(401, { error: '請先登入' });
+            if (user.via === 'token') return json(403, { error: '權杖不能改密碼' });
             const v = await jbody(); auth.login(user.name, v.current); auth.update(user.name, { password: v.password });
             auth.audit({ user: user.name, action: '改密碼' }); return json(200, { ok: true }, set(auth.login(user.name, v.password).token));
           }
         } catch (e) { if (e instanceof AuthError) return json(e.status === 401 && act === 'password' ? 400 : e.status, { error: act === 'password' && e.status === 401 ? '目前的密碼不對' : e.message }); throw e; }
         return json(404, { error: '未知的 API' });
       }
+      // 外部代理介面（MCP）：有帳號之後要帶權杖（Authorization: Bearer）；工具呼叫以同一個帳號在行程內走一般 API
+      if (seg[0] === 'mcp' && seg.length === 1) {
+        if (auth.enabled() && !user) return json(401, { error: '要帶個人 API 權杖：Authorization: Bearer <權杖>（在介面「帳號」頁建立）' }, { 'WWW-Authenticate': 'Bearer realm="vs3d"' });
+        const headers = { host: req.headers.host, ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}) };
+        const call = async (method, path, b) => { const r = fakeRes(); await handler(fakeReq({ method, path, headers, body: b }), r); return r.result; };
+        const link = path => {
+          const now = Date.now(); for (const [k, v] of links) if (v.until < now) links.delete(k);
+          const key = randomBytes(18).toString('base64url'); links.set(key, { headers, path, until: now + LINK_MS });
+          return `${tls ? 'https' : 'http'}://${req.headers.host}/dl/${key}`;
+        };
+        return mcp.handle(req, res, { user, call, link, eng });
+      }
+      // MCP 給的下載連結：代碼本身就是憑證（用一次就作廢）；以建立連結的帳號重新走一次 API（權限、專案成員、操作紀錄照常）
+      if (seg[0] === 'dl' && seg[1] && req.method === 'GET') {
+        const l = links.get(seg[1]); links.delete(seg[1]);
+        if (!l || l.until < Date.now()) { res.writeHead(404, { 'Content-Type': MIME['.txt'], 'Cache-Control': 'no-store' }); res.end('下載連結不存在、已經用過或過期了（10 分鐘內、只能用一次），請重新取得'); return; }
+        return handler(fakeReq({ path: l.path, headers: l.headers }), res);
+      }
       // 有帳號之後：API 與專案檔案都要登入；再看角色能不能做這個請求
       if (auth.enabled() && !user && (seg[0] === 'api' || seg[0] === 'files')) return json(401, { error: '請先登入' });
       if (user && seg[0] === 'api') { const why = denied(user.role, req.method, seg.slice(1)); if (why) return json(403, { error: why }); }
+      // 權杖（外部代理）不能碰帳號、API 金鑰、備份與回收桶：外流時的影響限縮在專案與元件
+      if (user?.via === 'token' && seg[0] === 'api' && ['users', 'secrets', 'backups', 'trash'].includes(seg[1])) return json(403, { error: '權杖不能管理帳號、API 金鑰、備份與回收桶，請在介面登入後操作' });
       if (seg[0] === 'api') {
         const [, a, id, b] = seg;
         if (a === 'users') {

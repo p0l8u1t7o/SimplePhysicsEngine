@@ -43,7 +43,7 @@
 //                                                                 （PFX 的密碼放環境變數 VS3D_PFX_PASS；--insecure-http 只在測試時跳過 HTTPS）
 //                                                                 防 DNS rebinding：網址的主機名稱只接受本機、這台電腦的名稱與網卡位址；區網 DNS 的別名用 --allow-host 加入
 //   node studio/vs3d.mjs edition                                  版本別（開發機／部署版）；部署版檢查沒有訂閱帳號的程式（lib/subscription.mjs）
-//   node studio/vs3d.mjs users [add <帳號> --level admin|editor|viewer --password <密碼>｜passwd <帳號> --password <密碼>｜remove <帳號>]   介面的登入帳號（忘記密碼時從這裡重設）
+//   node studio/vs3d.mjs users [add <帳號> --level admin|editor|viewer --password <密碼>｜passwd <帳號> --password <密碼>｜remove <帳號>｜token <帳號> --label <名稱> [--days 90]｜tokens｜revoke]   介面的登入帳號（忘記密碼時從這裡重設）與外部代理（MCP）的個人 API 權杖
 //   node studio/vs3d.mjs parts [search <關鍵字…>] [--category 類別] [--project 專案] [--json]   查元件資料庫（選型、單價、哪些專案用過）
 //   node studio/vs3d.mjs parts show <id> [--json]                 單一元件的規格、價格紀錄、使用紀錄
 //   node studio/vs3d.mjs parts seed [--dry-run]                   從各站 docs/ 的成本表匯入採購品項（可重複執行，已匯入的列會跳過）
@@ -78,7 +78,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label']);
+const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label', '--days']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -615,7 +615,11 @@ switch (cmd) {
       } else if (name === 'add') { const u = auth.create({ name: rest[0], role: o.level || 'editor', password: o.password }); console.log(`已建立 ${u.name}（${ROLE_LABEL[u.role]}）`); }
       else if (name === 'passwd') { if (!o.password) fail('請用 --password 給新密碼'); auth.update(rest[0], { password: o.password }); console.log(`已重設 ${rest[0]} 的密碼`); }
       else if (name === 'remove') { auth.remove(rest[0]); console.log(`已刪除 ${rest[0]}`); }
-      else fail('用法：vs3d users [list｜add <帳號> --level admin|editor|viewer --password <密碼>｜passwd <帳號> --password <密碼>｜remove <帳號>]');
+      // 個人 API 權杖（外部代理經 MCP 連 /mcp 用）：完整字串只顯示這一次
+      else if (name === 'token') { const t = auth.createToken(rest[0], { label: o.label, days: o.days ? Number(o.days) : undefined }); console.log(t.token); console.error(`已建立 ${rest[0]} 的權杖「${t.label}」（${t.id}），到期 ${t.expiresAt.slice(0, 10)}；只顯示這一次。\n用法：claude mcp add --transport http studio https://<主機>:<port>/mcp --header "Authorization: Bearer <權杖>"`); }
+      else if (name === 'tokens') { const list = auth.tokens(rest[0]); for (const t of list) console.log(`${t.id}  ${t.label}  建立 ${t.createdAt.slice(0, 10)}  到期 ${t.expiresAt.slice(0, 10)}  最後使用 ${t.lastUsedAt ? t.lastUsedAt.slice(0, 16).replace('T', ' ') : '—'}`); console.log(`${list.length} 個權杖`); }
+      else if (name === 'revoke') { auth.revokeToken(rest[0], rest[1]); console.log(`已撤銷 ${rest[0]} 的權杖 ${rest[1]}`); }
+      else fail('用法：vs3d users [list｜add <帳號> --level admin|editor|viewer --password <密碼>｜passwd <帳號> --password <密碼>｜remove <帳號>｜token <帳號> --label <名稱> [--days 90]｜tokens <帳號>｜revoke <帳號> <權杖 id>]');
     } catch (e) { if (e instanceof AuthError) fail(e.message); throw e; }
     break;
   }

@@ -52,6 +52,39 @@ export function ChangePassword({ onClose }) {
   );
 }
 
+// 個人 API 權杖：同事在自己的 Claude Code 經 MCP 連到 /mcp 用（建案、回答問題、下載評估簡報）；完整字串只在建立時顯示一次
+export function ApiTokens() {
+  const [list, setList] = useState(null), [label, setLabel] = useState(''), [days, setDays] = useState(90), [made, setMade] = useState(null), [error, setError] = useState('');
+  const load = useCallback(() => api.tokens().then(d => { setList(d.tokens); setError(''); }).catch(e => setError(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  const act = async fn => { setError(''); try { await fn(); await load(); } catch (e) { setError(e.message); } };
+  const url = `${location.origin}/mcp`;
+  const cmd = t => `claude mcp add --transport http studio ${url} --header "Authorization: Bearer ${t}"`;
+  return (
+    <section className="card form">
+      <h3>API 權杖（外部代理）{list && <span className="chip">{list.length}</span>}</h3>
+      <p className="mute hint">在自己的 Claude Code 用 MCP 連到這台主機：建案、回答問題、查進度、下載評估簡報與成本表。權杖的權限和你的帳號相同（不能管帳號與 API 金鑰）；外流時請馬上撤銷。</p>
+      {error && <div className="bad">{error}</div>}
+      {made && <div className="notice">
+        <div><b>已建立「{made.label}」</b>：權杖只顯示這一次，請現在複製。</div>
+        <div className="bar"><code style={{ wordBreak: 'break-all' }}>{made.token}</code><button type="button" onClick={() => navigator.clipboard?.writeText(made.token)}>複製權杖</button></div>
+        <div className="bar"><code style={{ wordBreak: 'break-all' }}>{cmd(made.token)}</code><button type="button" onClick={() => navigator.clipboard?.writeText(cmd(made.token))}>複製指令</button></div>
+        <button type="button" onClick={() => setMade(null)}>我已經存好了</button>
+      </div>}
+      <form className="bar" onSubmit={e => { e.preventDefault(); act(async () => { setMade(await api.createToken({ label, days: Number(days) })); setLabel(''); }); }}>
+        <input value={label} onChange={e => setLabel(e.target.value)} placeholder="名稱，例如「我的 Claude Code」" maxLength={40} style={{ width: 280 }} />
+        <label className="check">有效 <input type="number" min={1} max={365} value={days} onChange={e => setDays(e.target.value)} style={{ width: 70 }} /> 天</label>
+        <button className="primary" disabled={!label.trim()}>建立權杖</button>
+      </form>
+      {list?.length > 0 && <div className="scroll"><table className="data"><thead><tr><th>名稱</th><th>建立</th><th>到期</th><th>最後使用</th><th /></tr></thead><tbody>
+        {list.map(t => <tr key={t.id}><td><b>{t.label}</b> <span className="mute">{t.id}</span></td><td className="mute nowrap">{t.createdAt.slice(0, 10)}</td>
+          <td className={`nowrap ${Date.parse(t.expiresAt) < Date.now() ? 'bad' : 'mute'}`}>{t.expiresAt.slice(0, 10)}</td><td className="mute nowrap">{t.lastUsedAt ? when(t.lastUsedAt) : '—'}</td>
+          <td className="ops"><ConfirmButton label="撤銷" confirmLabel="確定撤銷？" onConfirm={() => act(() => api.revokeToken(t.id))} /></td></tr>)}
+      </tbody></table></div>}
+    </section>
+  );
+}
+
 export function Accounts({ me, onAuthChange }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -114,6 +147,7 @@ export function Accounts({ me, onAuthChange }) {
       </section>
 
       {me && <ChangePassword />}
+      {me && <ApiTokens />}
 
       {!first && <section className="card">
         <h3>操作紀錄<span className="chip">最近 {data.audit.length} 筆</span></h3>

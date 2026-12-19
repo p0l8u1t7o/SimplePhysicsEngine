@@ -11,7 +11,7 @@ import { Parts } from './Parts.jsx';
 import { Optics } from './Optics.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import { Stations } from './Stations.jsx';
-import { Login, Accounts, ChangePassword } from './Accounts.jsx';
+import { Login, Accounts, ChangePassword, ApiTokens } from './Accounts.jsx';
 import { Icon, Logo } from './icons.jsx';
 
 const readHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h.startsWith('p/') ? { view: 'project', id: h.slice(2) } : { view: h || 'home' }; };
@@ -112,7 +112,7 @@ function Shell({ me, onAuthChange }) {
               <button className="round avatar" title={`${user.display}（${me.roles[user.role]}）`} aria-expanded={menu} onClick={() => setMenu(m => !m)}>{user.display.slice(0, 1).toUpperCase()}</button>
               {menu && <div className="user-menu" onMouseLeave={() => setMenu(false)}>
                 <div className="u-name"><b>{user.display}</b><span className="mute">{user.name} · {me.roles[user.role]}</span></div>
-                <button onClick={() => { setMenu(false); go({ view: 'accounts' }); }}>{user.role === 'admin' ? '帳號管理' : '改密碼'}</button>
+                <button onClick={() => { setMenu(false); go({ view: 'accounts' }); }}>{user.role === 'admin' ? '帳號管理' : '我的帳號'}</button>
                 <button onClick={() => api.logout().then(onAuthChange)}>登出</button>
               </div>}
             </div>}
@@ -123,7 +123,7 @@ function Shell({ me, onAuthChange }) {
         {route.view === 'stations' && <Stations projects={projects} query={query} go={go} />}
         {route.view === 'new' && <fieldset className="plain" disabled={readOnly}><NewProject info={info} running={running} onCreated={id => { refresh(); go({ view: 'project', id }); }} /></fieldset>}
         {route.view === 'settings' && <Settings info={info} user={user} />}
-        {route.view === 'accounts' && (!user || user.role === 'admin' ? <Accounts me={user} onAuthChange={onAuthChange} /> : <div className="page narrow"><h2>我的帳號</h2><p className="sub">{user.display}（{user.name}）· {me.roles[user.role]}</p><ChangePassword /></div>)}
+        {route.view === 'accounts' && (!user || user.role === 'admin' ? <Accounts me={user} onAuthChange={onAuthChange} /> : <div className="page narrow"><h2>我的帳號</h2><p className="sub">{user.display}（{user.name}）· {me.roles[user.role]}</p><ChangePassword /><ApiTokens /></div>)}
         {route.view === 'optics' && <OpticsPage projects={projects} />}
         {route.view === 'parts' && <Parts projectNames={stations.map(p => p.name)} readOnly={readOnly} isAdmin={!user || user.role === 'admin'} />}
         {route.view === 'project' && <ProjectView key={route.id} id={route.id} tick={tick} running={running} queue={queue} onChange={refresh} onDeleted={() => { refresh(); go({ view: 'home' }); }} />}

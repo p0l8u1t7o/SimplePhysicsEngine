@@ -5,9 +5,11 @@
 // - 登入狀態是簽章過的 cookie（帳號、到期時間、帳號的版本號）；改密碼、改角色、停用、刪除帳號都會讓舊的 cookie 失效。
 // - 登入失敗次數限制（2026-10-06）：同一個帳號或同一個來源 IP 在 15 分鐘內錯 5 次，鎖 15 分鐘（記在記憶體，重開伺服器就清掉）。
 // - 依專案分權限（2026-10-06）：專案有成員（擁有者、成員）時，只有成員與管理者能執行與修改；還沒有成員的專案（舊的、本庫的站）所有一般帳號都能動。
+// - 個人 API 權杖（2026-12-19，內部產品化 C2）：給外部代理（同事自己的 Claude Code 經 MCP）用，請求帶 Authorization: Bearer vs3d_<id>_<密碼>；
+//   權限跟著帳號目前的角色走；檔案只存密碼的 SHA-256；帳號停用或刪除就失效；權杖本身不能再建立權杖（要用介面登入的狀態）。
 import { existsSync, readFileSync, appendFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, createHmac, createHash, timingSafeEqual } from 'node:crypto';
 import { dataDir, readJson, writeJson, now } from './util.mjs';
 
 export const ROLE_LABEL = { admin: '管理者', editor: '一般', viewer: '唯讀' };
@@ -20,6 +22,10 @@ const hash = (password, salt) => scryptSync(String(password), salt, 32).toString
 const same = (a, b) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 const b64 = s => Buffer.from(s, 'utf8').toString('base64url');
 const pub = u => ({ name: u.name, display: u.display || u.name, role: u.role, disabled: !!u.disabled, createdAt: u.createdAt });
+const sha = s => createHash('sha256').update(String(s)).digest('hex');
+const TOKEN_RE = /^vs3d_([a-f0-9]{12})_([\w-]{32})$/;
+export const TOKEN_LIMIT = { perUser: 10, maxDays: 365, defaultDays: 90 };
+const pubToken = t => ({ id: t.id, label: t.label, createdAt: t.createdAt, expiresAt: t.expiresAt, lastUsedAt: t.lastUsedAt || null });
 
 export const MEMBER_LABEL = { owner: '擁有者', member: '成員' };
 // 專案權限：user 是登入的人（沒有帳號的單機模式是 null），members 是 [{ user, role }]
@@ -141,9 +147,45 @@ export function createAuth({ file = process.env.VS3D_USERS || join(dataDir(), 'u
       const u = find(Buffer.from(m[1], 'base64url').toString('utf8'));
       return u && !u.disabled && u.ver === +m[3] ? pub(u) : null;
     },
+    // Authorization: Bearer 有帶就只認權杖（不再看 cookie）；回傳的帳號多一個 via: 'token'
     fromRequest(req) {
+      const b = String(req.headers.authorization || '').match(/^Bearer\s+(\S+)\s*$/i);
+      if (b) return this.verifyToken(b[1]);
       const m = String(req.headers.cookie || '').match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
       return m ? this.verify(m[1]) : null;
+    },
+    // 個人 API 權杖：只在建立時回傳一次完整字串
+    createToken(name, { label = '', days = TOKEN_LIMIT.defaultDays } = {}) {
+      fresh();
+      const u = find(name) || bad('找不到帳號', 404);
+      label = String(label || '').trim();
+      if (!label || label.length > 40) bad('權杖名稱要 1～40 個字（例如「我的 Claude Code」）');
+      days = Number(days);
+      if (!Number.isInteger(days) || days < 1 || days > TOKEN_LIMIT.maxDays) bad(`有效天數要是 1～${TOKEN_LIMIT.maxDays} 的整數`);
+      u.tokens = (u.tokens || []).filter(t => Date.parse(t.expiresAt) > clock());       // 過期的順便清掉
+      if (u.tokens.length >= TOKEN_LIMIT.perUser) bad(`每個帳號最多 ${TOKEN_LIMIT.perUser} 個權杖，先撤銷用不到的`);
+      const id = randomBytes(6).toString('hex'), secret = randomBytes(24).toString('base64url');
+      const t = { id, label, hash: sha(secret), createdAt: now(), expiresAt: new Date(clock() + days * 864e5).toISOString(), lastUsedAt: null };
+      u.tokens.push(t); save();
+      return { token: `vs3d_${id}_${secret}`, ...pubToken(t) };
+    },
+    tokens(name) { fresh(); return (find(name)?.tokens || []).map(pubToken); },
+    revokeToken(name, id) {
+      fresh();
+      const u = find(name) || bad('找不到帳號', 404);
+      if (!(u.tokens || []).some(t => t.id === id)) bad('找不到這個權杖', 404);
+      u.tokens = u.tokens.filter(t => t.id !== id); save();
+      return { revoked: id };
+    },
+    verifyToken(token) {
+      const m = String(token || '').match(TOKEN_RE);
+      if (!m) return null;
+      fresh();
+      const u = data.users.find(x => (x.tokens || []).some(t => t.id === m[1])), t = u?.tokens.find(x => x.id === m[1]);
+      if (!t || u.disabled || !same(sha(m[2]), t.hash) || !(Date.parse(t.expiresAt) > clock())) return null;
+      // 最後使用時間：一小時最多寫一次檔（不要每個請求都寫）
+      if (!t.lastUsedAt || clock() - Date.parse(t.lastUsedAt) > 3600e3) { t.lastUsedAt = new Date(clock()).toISOString(); try { save(); } catch { /* 寫不了不影響驗證 */ } }
+      return { ...pub(u), via: 'token', tokenId: t.id };
     },
     cookie: token => `${COOKIE}=${token || ''}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${token ? DAYS * 86400 : 0}${secure ? '; Secure' : ''}`,
     // 給專案成員的選單：可以登入的帳號（不含停用的）

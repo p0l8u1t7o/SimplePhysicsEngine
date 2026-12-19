@@ -227,6 +227,7 @@ node studio/vs3d.mjs users                                              # 列出
 node studio/vs3d.mjs users add amy --level editor --password <密碼>      # --level admin｜editor｜viewer
 node studio/vs3d.mjs users passwd boss --password <新密碼>
 node studio/vs3d.mjs users remove amy
+node studio/vs3d.mjs users token amy --label "筆電的 Claude Code"   # 個人 API 權杖（外部代理經 MCP 用；見「外部代理介面（C2）」）
 ```
 
 - **唯讀帳號**：介面上會改東西的按鈕與輸入框先停用（新建專案、執行流程、回答問題、元件的新增與編輯），伺服器也會拒絕。
@@ -336,6 +337,23 @@ node studio/vs3d.mjs users remove amy
 
 - 新增「02 技術評估」一節（`lib/deck.mjs` 的 `techData`＋`tools/assessment_deck.py` 的 `tech_pages`，有內容的頁才出）：可行性分析「技術評估」章節的各子系統條列、選用 AOI 方案的平台檢查摘要、節拍分項（取 `evidence` 裡 `motion` 的每步秒數，附 3D 排程回填的每件節拍與瓶頸；沒有工具依據時用「節拍核算」章節）、物理適用性表（用的項目顯示回填的模擬數字）、工程計算依據（主題、計算、結論、判定）、模擬與實機的界線（固定說明＋依這個專案用到的計算補上）。原本的「可行性與風險」「成本分析」改為 03、04。
 - 成本表有沒有單價的行時：封面、結論卡片與總計頁改標「已知項小計」並註明「另有 N 行待詢價，未計入」，估價範圍標「（已知項）」，附錄明細的小計寫「待詢價」。
+
+### 外部代理介面（C2，MCP）
+
+同事在自己的 Claude Code 裡完成「建案 → 回答問題 → 下載評估簡報」，不必開瀏覽器。
+
+- **端點**：`vs3d ui` 的 `/mcp`（MCP Streamable HTTP，只回 JSON、不開伺服器推播；協定 2025-06-18／2025-03-26／2024-11-05）。程式在 `lib/mcp.mjs`。
+- **權杖**：介面「帳號」頁（一般帳號是選單的「我的帳號」）的「API 權杖」建立，完整字串只顯示一次，同時給出 `claude mcp add` 指令；有效 1～365 天（預設 90），每個帳號最多 10 個，可以撤銷。命令列：`vs3d users token <帳號> --label <名稱> [--days 90]`、`users tokens <帳號>`、`users revoke <帳號> <id>`。檔案只存雜湊；權限跟著帳號目前的角色，帳號停用或刪除就失效。權杖不能再建立權杖、不能改密碼、不能碰帳號、API 金鑰、備份與回收桶（外流時影響限縮在專案與元件）。還沒有帳號的單機模式不需要權杖（伺服器只聽本機）。
+- **連線**（同事的電腦）：
+
+```powershell
+claude mcp add --transport http studio https://studio-host:8780/mcp --header "Authorization: Bearer vs3d_…"
+```
+
+  中央主機用自簽憑證時，Claude Code（Node）要信任它：把憑證匯出成 PEM，設環境變數 `NODE_EXTRA_CA_CERTS=<憑證.pem>` 再啟動 Claude Code。區網 DNS 別名要加進 `--allow-host`。
+- **工具**：`list_projects`、`get_project`（階段、待回答的問題與選項 index、最近輸出、成品、下一步提示）、`create_project`、`answer_question`、`run_project`（resume、stage2、review、render、export、assess、change、check）、`list_outputs`（`docs/assessment/` 的簡報與成本表、電路圖冊與 I/O 表、`TEMP/exports/`）、`download`（成品或即時產生的評估報告 PDF／HTML、成本表 xlsx；`report-md` 直接回文字）、`search_parts`、`engineering_tool`（`core/tools/eng.mjs`）。
+- **做法**：工具呼叫在伺服器行程內轉成一般 API（同一個處理函式），權限、專案成員、操作紀錄都和介面一樣；經權杖的修改在操作紀錄多記 `via: token`。下載給的是 `/dl/<代碼>`：10 分鐘內、只能用一次，以建立連結的帳號重新檢查權限（代理用 `curl -o` 存檔）。
+- 測試：`node --test studio/test/mcp.test.mjs`（假代理建案到提問、回答、成品與一次性連結、權限）。用公司 API 金鑰的真代理全流程，排在 2027-01 一起實測。
 
 ## 評估平台 Q1～Q10 對照（2026-10-06）
 
