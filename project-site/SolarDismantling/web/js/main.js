@@ -109,7 +109,8 @@ let shown = '';
 function updatePanels(T) {
   const { step } = seq.sample(T), done = T >= project.total - 1e-6, pr = project.presentation;
   const bays = Object.entries(pr.bays).map(([k, b]) => [`${k.startsWith('in') ? '入料' : '出料'} ${k.slice(-1)}`, `${b.n} 片・${BAY_TEXT[b.state]}`, BAY_COLOR[b.state]]);
-  const key = step.action + '|' + bays.map(b => b[1]).join('|') + '|' + pr.signals.map(s => +s.on).join('') + done;
+  // down()／up() 會排出動作相同、副標題不同的連續步驟，副標題與工位都要進 key
+  const key = step.action + '|' + (step.sub || '') + '|' + step.station + '|' + bays.map(b => b[1]).join('|') + '|' + pr.signals.map(s => +s.on).join('') + done;
   if (key === shown) return; shown = key;
   ui.action.textContent = done ? '完成：兩片拆框完成，回等待位' : step.action;
   ui.substep.textContent = step.sub || '';
