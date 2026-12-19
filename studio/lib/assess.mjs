@@ -6,6 +6,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { readJson, readText, writeJson, writeText } from './util.mjs';
+import { readPhysicsTable, checkPhysicsTable, normalizePhysics, writePhysicsTable } from './physics-fit.mjs';
 
 export const COMPONENTS = { assess: '評估＋成本', '3d': '3D 動畫', aoi: 'AOI' };
 export const DEFAULT_COMPONENTS = ['3d'];          // 沒寫 components 的舊專案
@@ -242,6 +243,8 @@ export function checkPlanFiles(J, db) {
   const f = readPlanFiles(J), errors = [];
   const fe = checkFeasibility(f.feasibility.md, f.feasibility.data, { loadEvidence: planEvidenceLoader(J) });
   errors.push(...fe.errors);
+  // 物理適用性表（B3）：新站（project.json 的 strict）必填
+  if (readJson(join(J.dir, 'project.json'), {}).strict === true) errors.push(...checkPhysicsTable(readPhysicsTable(J), { required: true }).errors);
   if (!f.bom) errors.push('沒有 .studio/plan/bom.json');
   else errors.push(...checkBomJson(f.bom, { findByCode: db ? c => db.findByCode(c) : null }).errors);
   return errors;
@@ -253,6 +256,8 @@ export function importAssessment(db, project, J, { by = '', redact = s => s, not
   if (text(f.feasibility.md)) {
     // 依據檔的結果摘要嵌進資料庫（工作區刪掉後仍看得到計算依據）
     const data = { ...(f.feasibility.data || {}) }, load = planEvidenceLoader(J);
+    const phys = readPhysicsTable(J);
+    if (isArr(phys)) data.physics = normalizePhysics(phys);       // 物理適用性表併進可行性分析（B3）
     if (isArr(data.evidence)) data.evidence = data.evidence.map(e => { const r = text(e?.file) ? evidenceDigest(load(text(e.file))) : null; return r ? { ...e, result: r } : e; });
     out.feasibility = db.assess.save(project, 'feasibility', { content: redact(f.feasibility.md), data: JSON.parse(redact(JSON.stringify(data))), by, note }).version;
   }
@@ -263,7 +268,7 @@ export function importAssessment(db, project, J, { by = '', redact = s => s, not
 export function writePlanFiles(db, project, J) {
   const p = db.assess.latest(project, 'proposal'), fe = db.assess.latest(project, 'feasibility');
   if (p) writeText(join(J.plan, 'proposal.md'), p.content);
-  if (fe) { writeText(join(J.plan, 'feasibility.md'), fe.content); writeJson(join(J.plan, 'feasibility.json'), fe.data); }
+  if (fe) { writeText(join(J.plan, 'feasibility.md'), fe.content); writeJson(join(J.plan, 'feasibility.json'), fe.data); if (isArr(fe.data?.physics)) writePhysicsTable(J, fe.data.physics); }
   if (db.bom.get(project)) writeJson(join(J.plan, 'bom.json'), bomToJson(db, project));
 }
 
@@ -296,7 +301,13 @@ function checkAssess(db, project, { scheduleTotal }) {
   const fe = db.assess.latest(project, 'feasibility');
   if (!fe) out.push({ check: 'feasibility', ok: false, level: 'fail', note: '還沒有可行性分析', detail: [] });
   else { const r = checkFeasibility(fe.content, fe.data, { scheduleTotal: scheduleTotal ?? fe.data?.cycle?.schedule ?? null });
-    out.push({ check: 'feasibility', ok: r.ok, level: r.ok ? (r.warnings.length ? 'warn' : 'ok') : 'fail', note: r.ok ? `第 ${fe.version} 版，結論「${fe.verdict}」` : `${r.errors.length} 個問題`, detail: [...r.errors, ...r.warnings] }); }
+    out.push({ check: 'feasibility', ok: r.ok, level: r.ok ? (r.warnings.length ? 'warn' : 'ok') : 'fail', note: r.ok ? `第 ${fe.version} 版，結論「${fe.verdict}」` : `${r.errors.length} 個問題`, detail: [...r.errors, ...r.warnings] });
+    // 物理適用性表（B3）：有表的專案才看（舊站不補）；宣告要用但 3D 沒做到的只警告
+    if (isArr(fe.data?.physics)) {
+      const t = fe.data.physics, p = checkPhysicsTable(t), used = t.filter(x => x.use), miss = t.filter(x => x.use && /沒有對應/.test(x.result || ''));
+      out.push({ check: 'physics', ok: p.ok, level: !p.ok ? 'fail' : p.warnings.length || miss.length ? 'warn' : 'ok', note: `用 ${used.length} 項${used.length ? `（${used.map(x => x.item).join('、')}）` : ''}、不用 ${t.length - used.length} 項`,
+        detail: [...p.errors, ...p.warnings, ...miss.map(x => `${x.item}：宣告要用，但 3D 沒有對應的烘焙或檢查宣告`)] });
+    } }
   const b = db.bom.get(project);
   if (!b) { out.push({ check: 'bom', ok: false, level: 'fail', note: '還沒有 BOM', detail: [] }); return out; }
   const bad = b.lines.filter(l => !l.code && !l.labor && !CUSTOM_OK.test(`${l.section} ${l.name} ${l.spec}`)).map(l => `${l.line}「${l.name}」沒有引用元件，也不像加工件、治具或機架`);

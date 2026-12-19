@@ -291,6 +291,14 @@ node studio/vs3d.mjs users remove amy
 - 平台檢查（`lib/assess.mjs`）：提案確認前核對依據檔在 `.studio/plan/` 底下、是該工具的輸出（錯了會退回）；有估算節拍但沒有 `motion`、有手臂但沒有 `reach` 時只提醒；計算結果不通過時提醒要說明對策。提案確認匯入資料庫時，每個依據的結果摘要（`evidenceDigest`）嵌進可行性分析的 `result`，工作區刪掉後仍看得到。審查角色也核對依據與 feasibility.md 的數字一致。
 - C2（MCP 伺服器，讓代理直接呼叫這些工具）排在 B2 之後，見 `PENDING.md`。
 
+### 物理適用性表（B3）
+
+- 2026-12-19 拍板：**新站必填、舊站不補**。規劃角色在第一段提案時寫 `.studio/plan/physics.json`：物料流、掉落、堆積、夾持滑移、懸垂線、液體、手臂扭矩七項，每項 `{ item, use, reason }`（格式與檢查在 `lib/physics-fit.mjs`）。
+- 新站（`project.json` 的 `"strict": true`）提案時缺表或缺項，app 退回給規劃角色補寫（最多 3 次，之後停下）；`vs3d assess <站> --repo import` 也檢查。七項都不用時提醒，審查角色核對每項原因與 3D 是否做到。
+- 開發角色：標「用」的項目要接上 `core/physics` 的烘焙（`createProject` 回傳 `physics`）或 `verify.dynamics`。
+- 第一段完成後，app 讀站的 `review/physics-checks.json`、`dynamics-checks.json` 回填每項的 `result`（比照排程節拍回填）：有評估＋成本的存成可行性分析的新一版（`data.physics`，內文附「物理結果回填」），沒有的寫回 `physics.json`；宣告要用但 3D 沒做到的標出來，`assess check` 的 `physics` 列會警告。
+- `core/tools/check.mjs` 跑完在最後列出每站「略過的物理與工程計算」（`physics`、`dynamics`、`solar` 沒宣告而略過的）。
+
 ## 評估平台 Q1～Q10 對照（2026-10-06）
 
 評估平台的計畫書把工作分成 Q1～Q10，程式與測試的註解用這些編號。各項在本檔的位置：

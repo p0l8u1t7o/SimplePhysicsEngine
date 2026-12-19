@@ -12,7 +12,7 @@ API 的寫法以 [`core/README.md`](README.md) 為準，本檔只寫做事的步
 1. 站的 `AGENTS.md`：規格摘要、已拍板事項（使用者決定的事，不要改，也不要重問）。
 2. 本檔。
 3. [`core/README.md`](README.md)：目錄、`project.json`、`project.js` 介面、共用模型、舞台、「統一寫法」、檢查。
-4. 依需要再讀：第二段（電控、電盤、配線、相機）讀 [`examples/segment2/README.md`](examples/segment2/README.md)；物理讀 [`physics/README.md`](physics/README.md)；光學讀 [`optics/README.md`](optics/README.md)；換用 core 模型讀 [`migrations/`](migrations/)。
+4. 依需要再讀：第二段（電控、電盤、配線、相機）讀 [`examples/segment2/README.md`](examples/segment2/README.md)；物理讀 [`physics/README.md`](physics/README.md)（新站先填物理適用性表，見完成定義第 10 項）；光學讀 [`optics/README.md`](optics/README.md)；換用 core 模型讀 [`migrations/`](migrations/)。
 5. 站的 `docs/`：使用者給的圖面、照片、規格（只留本機）。Office、DXF、STEP 檔看同資料夾的 `<檔名>.extract/`（`text.md`＋圖片；DXF 有預覽圖與尺寸、文字清單，STEP 有外形與零件尺寸）。還沒抽取的用 `node studio/vs3d.mjs extract "<站>" --repo` 產生。
 
 ## 開工（每次動手前）
@@ -72,13 +72,14 @@ API 的寫法以 [`core/README.md`](README.md) 為準，本檔只寫做事的步
 | 7 | 評估簡報與成本表（新站） | 見下一節；開發機會把檔案寫到站的 `docs/assessment/` |
 | 8 | review JSON 已整理 | 只有時間戳、`seconds`、`generated` 改變的先還原，有實質變化的才提交 |
 | 9 | 待辦已記錄 | 沒做完、待使用者提供或待現場確認的事，寫進根目錄 `PENDING.md`「各站待確認」 |
-| 10 | 結束回報 | 用幾行條列：做了什麼、做了哪些假設、還有什麼沒做 |
+| 10 | 物理適用性表（新站） | `.studio/plan/physics.json` 七項（物料流、掉落、堆積、夾持滑移、懸垂線、液體、手臂扭矩）每項寫用不用與原因（格式見 `studio/lib/physics-fit.mjs`）；標「用」的項目接上 `physics` 烘焙或 `verify.dynamics`，`check.mjs` 摘要的「略過的物理與工程計算」不能有這些項目。`vs3d assess "<站>" --repo import` 會檢查，3D工作室在提案時檢查、第一段完成後回填數字 |
+| 11 | 結束回報 | 用幾行條列：做了什麼、做了哪些假設、還有什麼沒做 |
 
 ## 評估簡報與成本表（新站）
 
 2026-11-14 起，新站除了 3D 動畫，還要有可行性評估與成本分析。
 
-1. 規劃時寫出 `.studio/plan/proposal.md`（配置提案）、`feasibility.md`＋`feasibility.json`（可行性分析）、`bom.json`（成本表）。格式和 3D工作室的規劃角色相同，章節與欄位見 `studio/lib/prompts.mjs` 的規劃任務；`node studio/vs3d.mjs assess "<站>" --repo check` 會檢查。
+1. 規劃時寫出 `.studio/plan/proposal.md`（配置提案）、`feasibility.md`＋`feasibility.json`（可行性分析）、`bom.json`（成本表）、`physics.json`（物理適用性表）。節拍、可達、負載、物料流的數字先用 `node core/tools/eng.mjs` 算（結果放 `.studio/plan/evidence/`，在 feasibility.json 的 `evidence` 引用）。格式和 3D工作室的規劃角色相同，章節與欄位見 `studio/lib/prompts.mjs` 的規劃任務；`node studio/vs3d.mjs assess "<站>" --repo check` 會檢查。
 2. 匯入元件庫：`node studio/vs3d.mjs assess "<站>" --repo import`。提案、可行性分析各存一版，BOM 匯入成本表，新元件標「待確認」。
 3. 3D 完成、截圖拍好後產生：`node studio/vs3d.mjs assess "<站>" --repo deck`。輸出到 `docs/assessment/`：
    - `<站>-評估簡報-<日期>.pptx`：公司簡報樣板，內容依序是封面、結論與關鍵數字、需求與範圍、配置與 3D 截圖、節拍、可行性與風險、成本摘要（圖表）、AOI（有的話）、待拍板與 POC，附錄放 BOM 明細與假設值；

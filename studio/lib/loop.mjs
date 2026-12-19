@@ -29,6 +29,7 @@ import { webTools, webLeaks, isWebEvent, planWebPolicy } from './web-policy.mjs'
 import { systemDefaults } from './settings.mjs';
 import { isDeploy } from './edition.mjs';
 import { overBudget, grantExtra } from './budget.mjs';
+import { readPhysicsTable, checkPhysicsTable, physicsResults, backfillPhysics, writePhysicsTable, PHYSICS_PROMPT } from './physics-fit.mjs';
 import { readRounds } from './dashboard.mjs';
 import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
@@ -397,6 +398,17 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               await round('plan', '請補寫 `.studio/plan/spec-summary.md`：規格摘要，8～20 行條列（資料來源、製程流程、主要設備與選型含元件編號、節拍、關鍵尺寸、假設值標「示意」）；寫完就結束這一輪。', { resume: true });
               break;
             }
+            // 物理適用性表（B3，2026-12-19 拍板：新站必填、舊站不補）：新站（project.json 的 strict）第一段的提案要附 physics.json
+            if (seg() === 1 && !state.proposalApproved && readJson(join(J.dir, 'project.json'), {}).strict === true) {
+              const pt = checkPhysicsTable(readPhysicsTable(J), { required: true });
+              if (!pt.ok) {
+                state.physicsTries = (state.physicsTries || 0) + 1;
+                if (state.physicsTries > 3) throw new Stop(`規劃角色沒有寫好物理適用性表（.studio/plan/physics.json）：${pt.errors[0]}`);
+                log(`  物理適用性表要補：${pt.errors.join('；')}`);
+                await round('plan', `物理適用性表（\`.studio/plan/physics.json\`）要修正：\n\n${pt.errors.map(e => `- ${e}`).join('\n')}\n\n${PHYSICS_PROMPT}\n寫完就結束這一輪。`, { resume: true });
+                break;
+              }
+            }
             if (state.proposalApproved || override.autoApprove) {
               await importParts();
               if (seg() === 1 && writeSpecSummary(J, readClientNames(ws))) log('  規格摘要已填進 AGENTS.md');
@@ -683,6 +695,25 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${cy.bottleneck}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
             }).catch(e => log(`  ! 節拍沒有回填：${e.message}`));
             else log(`  ! 節拍分析失敗，沒有回填：${String(cy.error || '').split('\n')[0]}`);
+          }
+          // 物理適用性表（B3）：第一段完成後，把 physics／dynamics 檢查的數字回填到表格（有評估的存成可行性分析的新版，沒有的寫回 physics.json）
+          if (seg() === 1 && has('3d') && state.buildStarted && !state.physicsBackfilled) {
+            state.physicsBackfilled = true;
+            const results = physicsResults(J.dir);
+            const note = (filled, missing) => `物理結果回填：${filled.length ? `有數字 ${filled.join('、')}` : '沒有要用的項目'}${missing.length ? `；宣告要用但 3D 沒做到：${missing.join('、')}` : ''}`;
+            if (has('assess')) await withDb(db => {
+              const fe = db.assess.latest(pkey, 'feasibility'); if (!fe || !Array.isArray(fe.data?.physics)) return;
+              const { table, filled, missing } = backfillPhysics(fe.data.physics, results);
+              const lines = table.filter(x => x.use).map(x => `> - ${x.item}：${x.result}`);
+              const md = `${fe.content.trimEnd()}\n\n> 物理結果回填（${now().slice(0, 10)}）：${lines.length ? '' : '物理適用性表沒有要用的項目。'}\n${lines.join('\n')}\n`;
+              db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, physics: table }, source: 'agent', note: '3D 完成：物理結果回填', by: 'vs3d' });
+              writePhysicsTable(J, table);
+              log(`  ${note(filled, missing)}`);
+            }).catch(e => log(`  ! 物理結果沒有回填：${e.message}`));
+            else {
+              const t = readPhysicsTable(J);
+              if (Array.isArray(t)) { const { table, filled, missing } = backfillPhysics(t, results); writePhysicsTable(J, table); log(`  ${note(filled, missing)}`); }
+            }
           }
           // 新站（project.json 的 strict）的評估簡報與成本表（core/SITE-RULES.md）：開發機在第一段完成後寫到 docs/assessment/（不進版控）；
           //   部署版維持下載時才產生。有新的截圖（第一段、審查或補強之後）才重產；失敗只記錄、不擋流程

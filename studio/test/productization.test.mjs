@@ -197,3 +197,59 @@ test('B2 可行性的依據：檔案要在、工具要符合；沒有依據時�
     assert.ok(back.ok);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// ---------------------------------------------------------------- B3 物理適用性表
+import { checkPhysicsTable, physicsResults, backfillPhysics, PHYSICS_ITEMS } from '../lib/physics-fit.mjs';
+const SEVEN = PHYSICS_ITEMS.map(([, item], i) => ({ item, use: i === 0 || i === 6, reason: '原因' }));
+
+test('B3 表格：新站缺表或缺項退回、舊站只提醒；七項都不用要提醒', () => {
+  assert.equal(checkPhysicsTable(SEVEN, { required: true }).ok, true);
+  assert.match(checkPhysicsTable(null, { required: true }).errors[0], /沒有物理適用性表/);
+  const old = checkPhysicsTable(null);
+  assert.ok(old.ok && /沒有物理適用性表/.test(old.warnings[0]));
+  const r = checkPhysicsTable([...SEVEN.slice(0, 5), { item: '重力', use: true, reason: 'x' }, { item: '物料流', use: 'yes', reason: '' }], { required: true });
+  assert.ok(r.errors.some(e => /item 只能是/.test(e)) && r.errors.some(e => /重複/.test(e)) && r.errors.some(e => /use 要是/.test(e)) && r.errors.some(e => /缺少：液體、手臂扭矩/.test(e)));
+  assert.ok(checkPhysicsTable(SEVEN.map(x => ({ ...x, use: false }))).warnings.some(w => /七項都不用/.test(w)));
+  assert.equal(checkPhysicsTable({ items: 1 }).ok, false);
+});
+
+test('B3 回填：讀 physics／dynamics 檢查結果，有數字的填 result，宣告要用但沒做的標出來', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-b3-'));
+  try {
+    mkdirSync(join(dir, 'review'));
+    writeFileSync(join(dir, 'review', 'physics-checks.json'), JSON.stringify({ ok: true, applicable: true, rows: [{ name: '收料箱', kind: 'rigid', bodies: 12, rest: 0.4 }, { name: '懸垂線', kind: 'rope', stretch: 0.012 }] }));
+    writeFileSync(join(dir, 'review', 'dynamics-checks.json'), JSON.stringify({ ok: true, variants: [{ variant: '預設', applicable: false }, { variant: 'v2', applicable: true, rows: [
+      { group: 'VS-068', name: 'J2 峰值扭矩', ok: true, value: 62.7, note: '22% of 280 N·m' }, { group: 'VS-068', name: 'J3 峰值扭矩', ok: true, value: 30, note: '21% of 140 N·m' }, { name: 'J5 負載力矩', ok: true, value: 3 }] }] }));
+    const res = physicsResults(dir);
+    assert.match(res.flow, /收料箱：12 個物體/);
+    assert.match(res.cable, /最大伸長 1\.2%/);
+    assert.match(res.torque, /\[v2\] VS-068 J2 峰值扭矩 62\.7 N·m（額定的 22%）；手腕負載力矩都在容許內/);
+    assert.equal(res.fluid, undefined);
+    const t = SEVEN.map(x => x.item === '液體' ? { ...x, use: true } : x);
+    const { table, filled, missing } = backfillPhysics(t, res);
+    assert.deepEqual(filled, ['物料流', '手臂扭矩']);
+    assert.deepEqual(missing, ['液體']);
+    assert.match(table.find(x => x.item === '液體').result, /沒有對應/);
+    assert.equal(table.find(x => x.item === '掉落').result.startsWith('剛體烘焙'), true);   // 沒用的項目有數字也附上（審查參考）
+    assert.deepEqual(physicsResults(join(dir, 'nothing')), {});
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('B3 流程：新站提案沒有物理適用性表就退回補寫；第一段完成後回填', async () => {
+  await createProject(ws, { id: 'Phys', title: '物理表測試', prompt: '輸送帶' });
+  const J = projectPaths(ws, 'Phys'), logs = [];
+  const opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, review: false, render: false, stage2: false, log: s => logs.push(s) };
+  process.env.FAKE_NO_PHYSICS = '1';
+  try {
+    let r = await runProject(ws, 'Phys', opts);
+    assert.equal(r.status, 'waiting');
+    recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
+    r = await runProject(ws, 'Phys', opts);
+    assert.equal(r.status, 'done', logs.join('\n'));
+    assert.ok(logs.some(l => /物理適用性表要補：沒有物理適用性表/.test(l)), logs.join('\n'));
+    const t = JSON.parse(readFileSync(join(J.plan, 'physics.json'), 'utf8'));
+    assert.equal(t.length, 7);
+    assert.match(t[0].result, /沒有對應/);         // 假代理宣告物料流要用，但沒做烘焙
+    assert.ok(logs.some(l => /物理結果回填：沒有要用的項目；宣告要用但 3D 沒做到：物料流/.test(l)) || logs.some(l => /宣告要用但 3D 沒做到：物料流/.test(l)), logs.join('\n'));
+  } finally { delete process.env.FAKE_NO_PHYSICS; }
+});

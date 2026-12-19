@@ -172,9 +172,12 @@ test('評估＋3D（假代理）：第一段完成後把排程節拍回填到可
     const db = openPartsDb(dbFile);
     try {
       const fe = db.assess.latest('Both', 'feasibility');
-      assert.equal(fe.version, 2); assert.equal(fe.note, '3D 完成：排程節拍回填');
+      // v2 排程節拍回填、v3 物理結果回填（B3：物理適用性表併進可行性分析，宣告要用但沒做到的標出來）
+      assert.equal(fe.version, 3); assert.equal(fe.note, '3D 完成：物理結果回填');
       assert.ok(Number.isFinite(fe.data.cycle.schedule) && fe.data.cycle.schedule > 0);
       assert.match(fe.content, /3D 排程回填/);
+      assert.match(fe.content, /物理結果回填（[\d-]+）：\n> - 物料流：宣告要用/);
+      assert.equal(fe.data.physics.length, 7);
     } finally { db.close(); }
   } finally { delete process.env.FAKE_ASSESS_OK; }
 });

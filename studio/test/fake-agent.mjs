@@ -113,10 +113,13 @@ if (/任務：自我檢查/.test(prompt)) {
   text = '已修改評估';
 } else if (/的可行性分析與 BOM，發現下列問題/.test(prompt)) {
   writeAssess(cwd, true); text = '已修正格式';
+} else if (/物理適用性表（`\.studio\/plan\/physics\.json`）要修正/.test(prompt)) {
+  writePhysics(cwd); text = '已補物理適用性表';
 } else if (/^使用者回答了你的問題/.test(prompt) || /要求修改/.test(prompt)) {
   w(join(cwd, '.studio/plan/proposal.md'), '# 配置提案\n\n輸送帶在' + (/左邊/.test(prompt) ? '左邊' : '右邊') + '\n');
   w(join(cwd, '.studio/plan/spec-summary.md'), '- 資料來源：使用者的需求原文（測試用假資料）\n- 製程流程：入料輸送 → 工作站加工 → 出料\n- 主要設備：輸送帶一條、工作台一座（示意尺寸）\n- 節拍：示意 10 秒一件\n');
   // 有「評估＋成本」的專案另外寫可行性分析與 BOM；第一次故意把市購的相機標成客製件（測試退回）
+  if (!process.env.FAKE_NO_PHYSICS) writePhysics(cwd);     // FAKE_NO_PHYSICS：第一次不寫物理適用性表（測試新站退回）
   if (JSON.parse(readFileSync(join(cwd, 'studio.json'), 'utf8')).components?.includes('assess')) writeAssess(cwd, !!process.env.FAKE_ASSESS_OK);
   text = '提案完成';
 } else if (/任務：第一段開發/.test(prompt)) {
@@ -135,6 +138,12 @@ say({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
 // FAKE_COST：每輪回報的費用（US$，測試費用上限）
 say({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: sid, num_turns: 1, usage: {}, ...(process.env.FAKE_COST ? { total_cost_usd: Number(process.env.FAKE_COST) } : {}) });
 if (existsSync(join(cwd, 'NEVER'))) process.exit(1);
+
+// 物理適用性表（B3）：七項，物料流用（輸送帶）、其他不用
+function writePhysics(cwd) {
+  const items = ['物料流', '掉落', '堆積', '夾持滑移', '懸垂線', '液體', '手臂扭矩'];
+  w(join(cwd, '.studio/plan/physics.json'), JSON.stringify(items.map((item, i) => ({ item, use: i === 0, reason: i === 0 ? '輸送帶上的工件間距（測試用）' : '測試用假資料：這個製程沒有' + item }))));
+}
 
 // 可行性分析與 BOM（評估＋成本）；ok = false 時把市購的相機標成客製件，平台要退回
 function writeAssess(cwd, ok) {

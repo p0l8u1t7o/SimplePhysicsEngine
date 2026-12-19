@@ -215,7 +215,7 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
-## 2026-12-19：core 1.25.0 工程計算工具（3D工作室內部產品化 B2）
+## 2026-12-19：core 1.25.0 工程計算工具、物理適用性（3D工作室內部產品化 B2、B3）
 
 3D工作室內部產品化（`studio/PLAN-productization.md`，拍板在 `core/DECISIONS.md`）的 B2：規劃角色寫可行性分析前先算數字，不再只憑經驗估節拍與可達。
 
@@ -225,7 +225,8 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
   - `payload`：手腕負載力矩與慣量（`payloadWrist`）對型錄值，給了 `path` 再沿 PTP 軌跡跑 MuJoCo 逆動力學；目前只有 VS-068 有參數。
   - `physics`：`physics.js` 的 bake spec，函式欄位改成關鍵格（`kinematics`／`grippers` 的 `keys: [{ t, pos, rot }]`），加 `analyze`（flow、settle、landings、pile、slip）。
 - 3D工作室用 `vs3d tool …` 轉呼叫；規劃角色把結果放進 `.studio/plan/evidence/`、在 feasibility.json 的 `evidence` 引用，平台核對檔案與工具，匯入時把摘要嵌進資料庫。
-- 只新增工具檔，不改任何模組與渲染，各站不需要重新驗證；`coreVersion` 照常在下一次驗證時更新。
+- **物理適用性（B3，拍板：新站必填、舊站不補）**：`check.mjs` 跑完在最後列出每站「略過的物理與工程計算」（`physics`、`dynamics`、`solar` 沒宣告而略過的，部分方案略過會註明幾個方案）；結果檔的那幾列多了 `skipped: "all"|"some"`。範本 `project.js` 加了接上 `physics` 與 `verify.dynamics` 的註解；`SITE-RULES.md` 完成定義新增第 10 項「物理適用性表（新站）」（`.studio/plan/physics.json` 七項），原第 10 項改為第 11 項。
+- 只新增工具檔、檢查摘要與範本註解，不改任何模組與渲染，各站不需要重新驗證；`coreVersion` 照常在下一次驗證時更新。
 
 ## 2026-12-19：core 1.24.0 全庫巡檢的修正、各站模組收進 core、檢查合併行程
 
@@ -450,7 +451,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
-| 1.25.0 | 2026-12-19 | `tools/eng.mjs` 工程計算工具（reach、motion、payload、physics，JSON 進出、決定性；3D工作室 `vs3d tool` 與可行性分析的計算依據） |
+| 1.25.0 | 2026-12-19 | `tools/eng.mjs` 工程計算工具（reach、motion、payload、physics，JSON 進出、決定性；3D工作室 `vs3d tool` 與可行性分析的計算依據）、check 摘要列出略過的物理與工程計算、完成定義的物理適用性表（新站） |
 | 1.24.0 | 2026-12-19 | 巡檢修正（scene 比對之後才出現的固定件、`sampleTimes` 檢查參數）、`optics/raycast`／`specular`／`coverage`、`geom/codec`、`robot/motion`（計時、`tagArm`、`RATING.speed`）、`motion` 檢查、`ringLight`／`coaxLight`／`operator`、`tools/step-mesh`、`tools/ci-check`、check 合併行程與 `--jobs` |
 | 1.23.1 | 2026-12-16 | `check-names` 英文名稱改整字比對、行內豁免 `names-allow: <原因>` |
 | 1.23.0 | 2026-12-09 | `denso-hsr065` 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）、過渡用 `useLegacyHSR065()`、`createHSR065({ zCarrier: false })` 工具線穿 Z 軸 |

@@ -200,6 +200,20 @@ else {
 // --only 打錯名稱時一項都沒跑：不能當成通過，也不要覆寫上一次的結果檔
 // --core-only 又指定站名時也一樣（站被排除、core 層也沒跑）
 if (!results.length) { console.log(`\n${only ? `--only ${only.join(',')} 沒有對到任何檢查項目` : '參數組合沒有對到任何專案或檢查（例如 --core-only 不能和站名一起用）'}，沒有執行任何檢查`); process.exit(2); }
+// 物理與工程計算略過的項目（core 1.25.0，3D工作室內部產品化 B3）：沒宣告就略過的檢查不算「驗過」，摘要列出來，評估時確認這些站確實不需要
+const SKIPPABLE = ['physics', 'dynamics', 'solar'];
+const skipped = new Map();
+for (const r of results) {
+  if (r.project === 'core' || !SKIPPABLE.includes(r.check) || !r.ok) continue;
+  const parts = String(r.note || '').split(' ／ '), n = parts.filter(s => /略過/.test(s)).length;
+  if (!n) continue;
+  r.skipped = n === parts.length ? 'all' : 'some';
+  skipped.set(r.project, [...(skipped.get(r.project) || []), r.check + (r.skipped === 'some' ? `（${n}/${parts.length} 個方案）` : '')]);
+}
+if (skipped.size) {
+  console.log('\n略過的物理與工程計算（沒有宣告，等於沒驗；新站的可行性分析要在物理適用性表寫明不用的原因）：');
+  for (const [p, list] of skipped) console.log(`  ${p}：${list.join('、')}`);
+}
 const failed = results.filter(r => !r.ok);
 // 工作區模式只檢查單一專案時，結果寫在該專案的 TEMP/（代理的沙箱只能寫自己的專案資料夾）
 const tempDir = WORKSPACE && projects.length === 1 ? join(projects[0].dir, 'TEMP') : join(REPO, 'TEMP');

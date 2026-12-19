@@ -82,6 +82,10 @@ export function createProject({ scene }) {
       { group: '範例', name: '取放位在龍門行程內', ok: [L.pick.x, L.place.x, g.cx - g.span / 2 + 100].every(x => Math.abs(x - g.cx) <= g.span / 2), value: `±${g.span / 2} mm` },
       { group: '範例', name: '安全高度：夾持工件底面高於輸送線與出料台 100 mm', ok: g.safeY - ph / 2 - Math.max(c.top, L.place.top) >= 100, value: `${g.safeY - ph / 2 - Math.max(c.top, L.place.top)} mm` },
     ],
+    // 物理適用性表（.studio/plan/physics.json，新站必填）標「用」的項目要在這裡接上，檢查才看得到數字（第一段完成後回填到可行性分析）：
+    //   physics: baked,                       物料流、掉落、堆積、夾持滑移、懸垂線、液體：core/physics 的烘焙結果（可以是陣列；createProject 改成 async，見 core/physics/README.md）
+    //   verify.dynamics: { arms: [...] }      手臂扭矩：MuJoCo 逆動力學（見 core/README.md 的 dynamics 檢查；目前只有 VS-068 有參數）
+    // 沒有接上的項目，check.mjs 的摘要會列在「略過的物理與工程計算」。
     verify: {
       allow: [
         { why: '工件被輸送帶承載、被夾爪夾持或放在出料台上', test: (a, b, ctx) => [a, b].some(m => ctx.moduleOf(m) === 'part') },
