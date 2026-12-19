@@ -7,7 +7,7 @@
 import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { rng } from '@core/physics/physics.js';
+import { bake, rng } from '@core/physics/physics.js';
 import { speedAt, landings } from '@core/physics/analysis.js';
 import { createProject, PHYS_GAP } from '../web/js/project.js';
 import { MACHINE, SCRAP, PANEL } from '../web/js/layout.js';
@@ -100,7 +100,7 @@ const spilled = (x, s) => { const c = P.CONTAINERS[P.containerOf(idx(x.id).i)]; 
 async function capacity({ name, keep, period, count, wall }) {
   const spec = jitter(P.frameDropSpec({ name, releases: Array.from({ length: count }, (_, k) => k * period), duration: count * period + .5 }), 11);
   spec.drops = spec.drops.filter(d => keep.includes(idx(d.id).i));
-  const t0 = Date.now(), b = await P.bakeFrames(spec), ms = Date.now() - t0;
+  const t0 = Date.now(), b = await bake(spec), ms = Date.now() - t0;
   const keys = [...new Set(keep.map(P.containerOf))], perCycle = [];
   let full = null, warn = null, spill = null;
   for (let k = 0; k < count; k++) {

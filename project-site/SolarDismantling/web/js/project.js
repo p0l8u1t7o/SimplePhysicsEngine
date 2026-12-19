@@ -4,7 +4,7 @@
 // 情境：createProject({ scene, fault: true }) 示範拆框機故障（project.json 的 variants）。
 // 鋁框落料（承板退開 → 翻落 → 長邊經輸送帶進料車、短邊進抽屜料箱）用 core/physics 烘焙（scrap-physics.js），載入時烘焙一次，apply(t) 只取樣。
 import * as THREE from 'three';
-import { sampler } from '@core/physics/physics.js';
+import { bake, sampler } from '@core/physics/physics.js';
 import { createCell, FULL_BEAM_Y } from './cell.js';
 import { createDismantler, CHUTE } from './machine.js';
 import { createTransfer } from './transfer.js';
@@ -13,7 +13,7 @@ import { createRobot, RATING } from './robot.js';
 import { createPanelParts, placeParts, FRAME_OUT } from './panel.js';
 import { createSequence, linPose, STATIONS, CYCLES, PLAN } from './sequence.js';
 import { evaluate } from './selection.js';
-import { frameDropSpec, bakeFrames, releaseTime, FRAME_OFFSET, frameId, BELT_V, VISUAL_LIFT, VISUAL_LIFT_RAMP } from './scrap-physics.js';
+import { frameDropSpec, releaseTime, FRAME_OFFSET, frameId, BELT_V, VISUAL_LIFT, VISUAL_LIFT_RAMP } from './scrap-physics.js';
 import { PANEL, MACHINE, GRIP, BAYS, TABLE, LOADER, GLASS_Y, FENCE, SCRAP, IN_MAX, OUT_MAX, OUT_WARN, inGlassY, outGlassY } from './layout.js';
 
 export { STATIONS };
@@ -40,7 +40,7 @@ export async function createProject({ scene, fault = false }) {
   // 每片在「壓指翻開、承板退開」中、承板內緣退過鋁框重心的那一刻交給物理；畫面上的長框輸送帶從那一刻跑到「長邊鋁框落入料車」結束
   const release = seq.steps.filter(s => s.action === '壓指翻開、承板退開').map(releaseTime);
   const beltEnd = seq.steps.filter(s => s.action === '長邊鋁框落入料車').map(s => s.start + s.dur);
-  const physics = await bakeFrames(frameDropSpec({ name: '鋁框落料', releases: release.map((_, k) => k * PHYS_GAP), duration: (release.length - 1) * PHYS_GAP + PHYS_TAIL }));
+  const physics = await bake(frameDropSpec({ name: '鋁框落料', releases: release.map((_, k) => k * PHYS_GAP), duration: (release.length - 1) * PHYS_GAP + PHYS_TAIL }));
   const physAt = sampler(physics), physDt = 1 / physics.hz;
   const physTime = t => {                         // 排程時間 → 烘焙時間（兩片之間的靜止期壓掉）
     let k = -1; while (k + 1 < release.length && t >= release[k + 1] - 1e-9) k++;

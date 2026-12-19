@@ -10,9 +10,9 @@
 //     翻轉、反彈、落點由模擬決定。承板當成停在那個位置的固定邊緣（原因見 shelfLedges 的說明）；鋁框沒有跟著承板外移（假設有壓指或擋塊擋住）。
 //   - 輸送帶是 core 的定速皮帶（摩擦帶動）；畫面上的皮帶只在落料到入料車這段跑（沒有鋁框在上面時停不停看不出差別）。
 //   - 固定物：輸送帶擋邊、機台東西端樑（鋁框從下方 5 mm 穿過）、夾爪無桿缸、抽屜料箱與料車（薄壁往外加厚到 20 mm，內面位置不變）。
-//   - 接觸預測距離改成 2 mm（站內暫代，見 bakeFrames）。
+//   - 接觸預測距離改成 2 mm（spec.prediction，見 PREDICTION）。
 // 時間函式只用多項式（smooth）與二分法，沒有 Math.sin／Math.random（決定性：Node 與瀏覽器雜湊相同）。
-import { bake, loadRapier } from '@core/physics/physics.js';
+import { yHalfExtent } from '@core/physics/analysis.js';
 import { smooth } from '@core/anim/track.js';
 import { PANEL, MACHINE, SCRAP } from './layout.js';
 
@@ -105,31 +105,17 @@ export const frameId = (k, i) => `p${k} frame ${i}`;
 export const DT = 1 / 480;
 // 一份落料模擬：releases = 每片投入（翻落開始）的時間（模擬時間）
 export function frameDropSpec({ name, releases, duration }) {
-  return { name, duration, dt: DT, seed: 1, iterations: 8, statics: [...scrapStatics(), ...shelfLedges()], conveyors: scrapConveyors(), drops: releases.flatMap((t, k) => frameDrops(k, t)) };
+  return { name, duration, dt: DT, seed: 1, iterations: 8, prediction: PREDICTION, statics: [...scrapStatics(), ...shelfLedges()], conveyors: scrapConveyors(), drops: releases.flatMap((t, k) => frameDrops(k, t)) };
 }
 
-// 烘焙：Rapier 預設的接觸預測距離是 20 mm（normalizedPredictionDistance 0.02 × lengthUnit 1 m），只平移、不轉的滑動接觸會一直沿用
-// 第一次算出的接觸點與法向；長框從端樑下方 5 mm 穿過時，斜向的舊接觸把鋁框卡在端樑前（實測 d = 7 mm 仍擋住）。改成 2 mm 後正常穿過。
-// core 的 bake(spec) 還不能設這個值（已在回報建議加 spec.prediction），先在本站把 World 的 timestep 設定順便改掉預測距離：
-// 同一個行程（網頁、check 的重烘）都經過這裡，所以雜湊一致。只影響載入了本模組的行程。
+// 接觸預測距離：Rapier 預設 20 mm（normalizedPredictionDistance 0.02 × lengthUnit 1 m），只平移、不轉的滑動接觸會一直沿用
+// 第一次算出的接觸點與法向；長框從端樑下方 5 mm 穿過時，斜向的舊接觸把鋁框卡在端樑前（實測 d = 7 mm 仍擋住）。改成 2 mm 後正常穿過
+// （core 1.27.0 起是 spec.prediction；之前在本站改 Rapier 的 World 原型暫代）。
 export const PREDICTION = 2;                   // mm
-let patched = false;
-async function usePrediction() {
-  if (patched) return;
-  const R = await loadRapier(), d = Object.getOwnPropertyDescriptor(R.World.prototype, 'timestep');
-  if (d?.set) Object.defineProperty(R.World.prototype, 'timestep', { ...d, set(v) { d.set.call(this, v); this.integrationParameters.normalizedPredictionDistance = PREDICTION / 1000; } });
-  patched = true;
-}
-export async function bakeFrames(spec) { await usePrediction(); return bake(spec); }
 
 // ---------------------------------------------------------------- 分析：每支鋁框的落點、反彈、翻轉、靜止時間；容器內堆高
 // 方塊在世界 y 的半高（依姿態）
-export function halfHeight(size, q) {
-  const [x, y, z, w] = q;
-  // 旋轉矩陣第二列（世界 y 分量）
-  const r10 = 2 * (x * y + w * z), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - w * x);
-  return (Math.abs(r10) * size[0] + Math.abs(r11) * size[1] + Math.abs(r12) * size[2]) / 2;
-}
+export const halfHeight = (size, q) => yHalfExtent({ shape: 'box', size }, q);   // core 1.27.0 的 yHalfExtent
 // 方塊八個角的世界座標
 export function corners(size, p, q) {
   const [x, y, z, w] = q, out = [];
