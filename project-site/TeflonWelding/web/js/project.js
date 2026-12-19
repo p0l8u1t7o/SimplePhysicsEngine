@@ -496,10 +496,9 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
       physics: { stretchTol: 0.03, budgetMs: 8000 },
       // 管線與線夾（cable() 的走線五金）不進全場干涉：數量多、全掛在會動的手臂上，會讓檢查慢到 CI 逾時；
       // 桶內與人孔頸的管線間隙由 tools/verify.mjs 逐頂點檢查（含手臂上的管束）
-      // 焊接管束（hose.js，core/physics 烘焙）也不進：網格形狀每格都在變，scene 只用 t=0 的形狀當固定件，手臂一動就和這個殘影穿插；
-      // 而且 createRopeView 的 userData.cable 是 true（沒有端點），會讓線材端點規則當掉。管束的動態間隙（襯裡、人孔頸、焊道區、熱風口、
-      // 夾到與壓進手臂）由 tools/verify-hose.mjs 逐節點檢查，原本的靜態管線同樣是走線五金、不進全場干涉
-      skip: o => !!o.userData.routingHardware || (o.userData.module === 'hose' && !!o.userData.physics),
+      // 焊接管束（hose.js，core/physics 烘焙）的網格每格都在變，core 1.27.0 起標 userData.deforming，全場檢查自動不拿它比對；
+      // 管束的動態間隙（襯裡、人孔頸、焊道區、熱風口、夾到與壓進手臂）由 tools/verify-hose.mjs 逐節點檢查
+      skip: o => !!o.userData.routingHardware,
       moduleOf: m => { for (let p = m; p; p = p.parent) if (p.userData.module) return p.userData.module; return 'misc'; },
       allow: [
         { why: '工具貼著襯裡與焊道作業（壓靴、刀具、壓輪接觸面）；桶內間隙由 tools/verify.mjs 的頂點半徑檢查負責', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return (ma === 'tools' && mb === 'tank') || (mb === 'tools' && ma === 'tank'); } },
