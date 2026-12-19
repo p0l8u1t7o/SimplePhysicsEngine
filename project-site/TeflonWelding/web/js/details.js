@@ -179,36 +179,9 @@ export function addGantryDetails({ gantry, cross, ram, H, xs, zs }) {
 
 export function addArmServices(arm, compact = false) {
   const j = arm.j, L = arm.L;
-  const shoulderZ = compact ? 74 : 118, elbowZ = compact ? 86 : 80, foreZ = compact ? 65 : 100;
-  const upperX = compact ? 42 : -22;
-  // 關節內部以接頭表示；外部固定段跟著各連桿，沒有跨關節拉直的假軟管。
-  const upperRoute = [[upperX, compact ? 105 : 20, compact ? shoulderZ : shoulderZ - 13], [upperX, compact ? 140 : 70, shoulderZ], [upperX, L.upper - (compact ? 90 : 50), shoulderZ], [upperX, L.upper - 10, elbowZ]];
-  if (compact) {
-    // 管夾支架改形狀、保留原局部基準框架；指紋追蹤的原框架不隨幾何重配而改動。
-    const before = new Set(j.j2.children);
-    const old = cable(j.j2, 'hot-air upper', [[-22, 20, 59], [-22, 70, 72], [-22, L.upper - 50, 72], [-22, L.upper - 10, 55]], { radius: 8, color: CABLE.air, clips: 2 });
-    const refs = j.j2.children.filter(o => !before.has(o) && o !== old);
-    for (const o of [old, ...refs]) j.j2.remove(o);
-    const start = new Set(j.j2.children);
-    cable(j.j2, 'hot-air upper', upperRoute, { radius: 8, color: CABLE.air, clips: 2 });
-    j.j2.children.filter(o => !start.has(o) && o.isMesh).forEach((o, i) => {
-      const ref = refs[i]; if (!ref) return;
-      o.updateMatrix(); ref.updateMatrix();
-      const reshape = ref.matrix.clone().invert().multiply(o.matrix);
-      o.geometry.applyMatrix4(reshape);
-      for (const key of ['a', 'b']) o.userData.support[key] = new THREE.Vector3(...o.userData.support[key]).applyMatrix4(reshape).toArray();
-      o.position.copy(ref.position); o.quaternion.copy(ref.quaternion); o.scale.copy(ref.scale);
-    });
-    for (const o of [old, ...refs]) o.traverse(m => { if (m.isMesh) m.geometry.dispose(); });
-  } else cable(j.j2, 'hot-air upper', upperRoute, { radius: 8, color: CABLE.air, clips: 2 });
-  cable(j.j3, 'hot-air forearm', [[20, L.foreOffset, foreZ - 15], [55, L.foreOffset, foreZ], [L.fore - L.wrist1 - 20, L.foreOffset, foreZ]], { radius: 8, color: CABLE.air, clips: 2 });
-  // 電源與光纖沿同一束管外側配置，接頭處保留關節活動餘量。
-  for (const [name, offset, radius, color] of [['power', 14, 3, CABLE.power], ['fiber', 23, 2.6, 0x9a72c4]]) {
-    const x = compact ? upperX - offset : upperX + offset;
-    cable(j.j2, name + '-upper', [[x, compact ? 105 : 20, compact ? shoulderZ : shoulderZ - 13], [x, compact ? 140 : 70, shoulderZ], [x, L.upper - (compact ? 90 : 50), shoulderZ], [x, L.upper - 10, elbowZ]], { radius, color, clips: 0 });
-    cable(j.j3, name + '-forearm', [[20, L.foreOffset + offset, foreZ - 15], [55, L.foreOffset + offset, foreZ], [L.fore - L.wrist1 - 20, L.foreOffset + offset, foreZ]], { radius, color, clips: 0 });
-  }
-  cable(arm.tool || arm.mount, 'wrist service', [[-55, 35, -30], [-55, 50, 10], [-30, 50, 30]], { radius: 6, color: CABLE.sleeve, clips: 1 });
+  // 焊接管束（熱風管＋電源＋光纖）沿上臂、前臂與跨肘、跨手腕的自由彎改由 hose.js 用 core/physics/rope.js 烘焙（B5 物理示範）；
+  // 這裡只留跟著工具座的手腕段（管束尾端接到快換盤）、吸屑管、旋轉接頭與基座段。
+  cable(arm.tool || arm.mount, 'wrist service', [[-55, 35, -30], [-55, 50, 10], [-30, 50, 30]], { radius: 11, color: CABLE.sleeve, clips: 1 });
   // 吸屑管配置於連桿另一側，避開熱風與光纖。關節使用旋轉管接頭示意，未假定無限扭轉軟管。
   const suctionZ = compact ? -80 : -120;
   detailCable(j.j2, 'chip-suction-upper', [[32, 110, suctionZ], [32, L.upper - 90, suctionZ], [32, L.upper - 15, suctionZ - 10]], { radius: 12, color: CABLE.sleeve, clips: 2 });

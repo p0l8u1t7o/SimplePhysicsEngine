@@ -1,0 +1,114 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "bakes": 1,
+      "bodies": 1,
+      "rest": 0,
+      "rows": [
+        {
+          "name": "焊接管束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 17167,
+          "rest": 0,
+          "peak": 0,
+          "hash": "6aff9258",
+          "nodes": 39,
+          "stretch": 0.0029
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "A2 並排雙工位＋雙臂",
+      "params": {
+        "plan": "dual"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 2,
+      "rest": 0,
+      "rows": [
+        {
+          "name": "焊接管束（第 1 線）",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 20788,
+          "rest": 0,
+          "peak": 0,
+          "hash": "7db82987",
+          "nodes": 39,
+          "stretch": 0.0029
+        },
+        {
+          "name": "焊接管束（第 2 線）",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 20788,
+          "rest": 0,
+          "peak": 0,
+          "hash": "b1a4b93e",
+          "nodes": 39,
+          "stretch": 0.0023
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "B 立式轉台＋升降柱",
+      "params": {
+        "plan": "turntable"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 1,
+      "bodies": 1,
+      "rest": 0,
+      "rows": [
+        {
+          "name": "焊接管束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 19670,
+          "rest": 0,
+          "peak": 0,
+          "hash": "815cd343",
+          "nodes": 42,
+          "stretch": 0.004
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "C 移動門架＋協作臂",
+      "params": {
+        "plan": "cobot"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 1,
+      "bodies": 1,
+      "rest": 0,
+      "rows": [
+        {
+          "name": "焊接管束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 19977,
+          "rest": 0,
+          "peak": 0,
+          "hash": "7f51db11",
+          "nodes": 44,
+          "stretch": 0.0025
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

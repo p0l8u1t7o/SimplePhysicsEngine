@@ -17,6 +17,7 @@ import { MAT, std } from '@core/geom/materials.js';
 import { block, cylinder } from '@core/geom/shapes.js';
 import { addArmServices, addPeripheryDetails, addExtraction } from './details.js';
 import { estimatePayload, combinePayloads } from '@core/robot/payload.js';
+import { createHoses } from './hose.js';
 
 export { PLANS };
 export const STATIONS = ['上料定位', ...PROCESS.map(p => p.name), 'NG 補修與複檢', '卸料'];
@@ -355,6 +356,9 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
     }
   }
 
+  // 焊接管束（core/physics/rope.js，XPBD）：排程排好後依手臂姿態取樣錨點、整段循環烘焙一次（hose.js）
+  const hoses = createHoses({ scene, cells, total: tl.total, key: JSON.stringify([meta.key, layout, handoffKey]), compact: meta.key === 'cobot' });
+
   // 小零件（外接球半徑 < 120 mm：螺栓、接頭、感測器、管夾）不投影：陰影貼圖每個投影網格多一次 draw call，手機幀率吃不消
   scene.updateMatrixWorld(true);
   const ws = new THREE.Vector3();
@@ -394,6 +398,7 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
       cell.updateExtraction(s('load').k);
     }
     if (shuttle) plan.setShuttle(st.shuttle.z);
+    hoses.apply(time);
     updatePeriphery(hmiState(st));
     scene.updateMatrixWorld(true);
     for (const [key, tool] of Object.entries(toolsObj)) {
@@ -484,11 +489,17 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
   return {
     total, timeline: tl, seams: SEAMS, layout, apply, thzAt, rodMonitor, stationStart, STATIONS, meta, plan, cells, dual, handoff: handoffKey,
     tank: C0.tank, arm: C0.W, tools: toolsObj, poses: C0.poses, slots: C0.slots, sOut: C0.sOut, sMid: C0.sMid, focus, setCut, setLook,
-    layoutChecks,
+    layoutChecks, hoses,
+    physics: hoses.bakes,
     verify: {
+      // 焊接管束的烘焙：線長夠不夠（伸長 ≤ 3%）；整段循環約 5～6 分鐘，每條烘焙約 1 s
+      physics: { stretchTol: 0.03, budgetMs: 8000 },
       // 管線與線夾（cable() 的走線五金）不進全場干涉：數量多、全掛在會動的手臂上，會讓檢查慢到 CI 逾時；
       // 桶內與人孔頸的管線間隙由 tools/verify.mjs 逐頂點檢查（含手臂上的管束）
-      skip: o => !!o.userData.routingHardware,
+      // 焊接管束（hose.js，core/physics 烘焙）也不進：網格形狀每格都在變，scene 只用 t=0 的形狀當固定件，手臂一動就和這個殘影穿插；
+      // 而且 createRopeView 的 userData.cable 是 true（沒有端點），會讓線材端點規則當掉。管束的動態間隙（襯裡、人孔頸、焊道區、熱風口、
+      // 夾到與壓進手臂）由 tools/verify-hose.mjs 逐節點檢查，原本的靜態管線同樣是走線五金、不進全場干涉
+      skip: o => !!o.userData.routingHardware || (o.userData.module === 'hose' && !!o.userData.physics),
       moduleOf: m => { for (let p = m; p; p = p.parent) if (p.userData.module) return p.userData.module; return 'misc'; },
       allow: [
         { why: '工具貼著襯裡與焊道作業（壓靴、刀具、壓輪接觸面）；桶內間隙由 tools/verify.mjs 的頂點半徑檢查負責', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return (ma === 'tools' && mb === 'tank') || (mb === 'tools' && ma === 'tank'); } },

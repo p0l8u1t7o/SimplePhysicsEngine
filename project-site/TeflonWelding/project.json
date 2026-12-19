@@ -6,7 +6,8 @@
   "checks": {
     "quick": [
       "tools/verify.mjs",
-      "tools/verify-details.mjs"
+      "tools/verify-details.mjs",
+      "tools/verify-hose.mjs"
     ],
     "full": [
       "tools/verify-extreme.mjs"
