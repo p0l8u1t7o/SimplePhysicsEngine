@@ -7,8 +7,8 @@ import { block, floorText } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
 import { createTimeline, smooth, clamp01 } from '@core/anim/track.js';
 import { LAYOUT, PARTS, PLANS, RATE, BOX, CYCLE, capacity, slot, heightOf, isNG, ngList, plateSize } from './spec.js';
-import { createPress, createPit, laneX } from './press.js';
-import { createUnloader, SENSOR } from './unloader.js';
+import { createPress, createPit } from './press.js';
+import { createUnloader, SENSOR, TOOL, padOffset } from './unloader.js';
 import { createBox, createCart, createOperator } from './boxes.js';
 import { createQcRoom } from './qc-common.js';
 import { createBoxStation, QB } from './qc-box.js';
@@ -16,6 +16,9 @@ import { createPieceStation, QP } from './qc-piece.js';
 import { solve, atHeight, padAt, evalSegs, pickPlace } from './motion.js';
 import { partMesh } from './parts.js';
 import { createMeasurementEffects } from './measurement-effects.js';
+import { TILT, PIN, escapement, pusherX } from './lane.js';
+import { bakeLane, bakeBox, laneStats, boxStats, bodySampler, CLIP, WIN, tauOf } from './physics.js';
+import { sin as dsin, cos as dcos } from '@core/math/dmath.js';
 
 export { LAYOUT, PLANS, PARTS };
 export const STATIONS_BOX = ['沖壓出料・SCARA 擺盒', '換盒', '人員搬盒到品檢區', '翻盒到基準板', '高度量測', '剔除 NG・翻回鐵盒', '放行'];
@@ -23,7 +26,7 @@ export const STATIONS_PIECE = ['沖壓出料・SCARA 擺盒', '換盒', '人員�
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const U = LAYOUT.unloader, CV = U.conveyor, S = LAYOUT.qc.station;
 
-export function createProject({ scene, plan: planKey = 'box-laser', part: partKey = 'stator' } = {}) {
+export async function createProject({ scene, plan: planKey = 'box-laser', part: partKey = 'stator' } = {}) {
   const plan = PLANS[planKey] || PLANS['box-laser'], part = PARTS[partKey] || PARTS.stator, cap = capacity(part);
   const STATIONS = plan.mode === 'box' ? STATIONS_BOX : STATIONS_PIECE;
   // 基準板離盒壁的最小間隙（每邊，盒子標稱內尺寸）、同列工件間隙（交錯擺放時軛與齒靴錯開）
@@ -76,8 +79,9 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
   let mWall = null;
   function uCycle(n) {
     if (uCache.has(n)) return uCache.get(n);
-    const k = laneOf(n), pc = press.pickPoint(k), ref = n === 0 ? home0 : n === 12 ? mWall.ref : uCycle(n - 1).ref;
-    const pick = solve(ubase, padAt(part, V(pc.x, LAYOUT.lane.y, pc.z), 0), 0, ref);
+    const k = laneOf(n), ref = n === 0 ? home0 : n === 12 ? mWall.ref : uCycle(n - 1).ref;
+    // 定位座的工件隨斜面傾 10°、推靠西側基準壁；吸盤對準工件頂面（浮動吸盤吃掉傾角）
+    const pick = solve(ubase, press.pickPad(k, padOffset(part)), 0, ref);
     const from = n === 0 ? atHeight(pick, ubase, uTravel) : n === 12 ? mWall.last : uCycle(n - 1).last;
     // 放在格位上方 1 mm 釋放（吸盤浮動緩衝，不壓到盒底）
     const s = slot(part, fillSlot(n).i), c = V(boxFill + s.x, CV.top + BOX.bottom + 1, CV.z + s.z);
@@ -103,6 +107,47 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
   })();
   for (let n = 12; n < 40; n++) uCycle(n);   // 預先算好（排程與檢查都只取樣）
   const lastPick = t => { let n = -1; while (n + 1 < 40 && tp(n + 1) <= t) n++; return n; };
+  const tGrip = n => uCycle(n).t + uCycle(n).marks.grip, tLift = n => uCycle(n).t + uCycle(n).marks.lifted, tRel = n => uCycle(n).t + uCycle(n).marks.release;
+
+  // ---------------------------------------------------------------- core/physics：滑道落料（一個補料週期的片段）與擺盒（40 顆）
+  // 作法與數字見 physics.js 開頭與 README「物理模擬」。烘焙一次、apply 只取樣。
+  const laneBake = await bakeLane(part), lanePhys = laneStats(laneBake, part);
+  const oB = [boxFill, CV.top, CV.z], oC = [boxFill + 2000, CV.top, CV.z];   // 盒 C 烘焙時放在旁邊（顯示時掛在盒 C 底下，用本地座標）
+  const atSlot = (o, i) => { const s = slot(part, i); return { c: [o[0] + s.x, o[1] + BOX.bottom, o[2] + s.z], yaw: s.rot }; };
+  const placements = Array.from({ length: 40 }, (_, n) => { const f = fillSlot(n), o = f.box === 'B' ? oB : oC; return { id: `P${n + 1}`, box: f.box, i: f.i, ...atSlot(o, f.i) }; });
+  const preB = [];
+  for (let i = 0; i < START_FILL; i++) { const o = atSlot(oB, i); if (placements.some(p => p.box === 'B' && Math.hypot(p.c[0] - o.c[0], p.c[2] - o.c[2]) < 80)) preB.push({ ...o, box: 'B', i }); }
+  const boxBake = await bakeBox(part, { placements, statics: preB, boxes: [oB, oC] }), boxPhys = boxStats(boxBake, part, { placements, statics: preB });
+  const physStats = { lane: lanePhys, box: boxPhys };
+  // 顯示：網格原點在工件底面中心，物理的位置是形心 → 扣掉 R·(0, h/2, 0)
+  const half = V(0, part.h / 2, 0), tmpQ = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+  // 轉子在物理裡是圓柱，繞自身軸的轉角沒有意義（實物的鉚接孔由出模方向決定）：顯示時拿掉這個轉角（swing–twist 分解只留 swing）
+  const twistInv = new THREE.Quaternion();
+  const showBody = (m, s, origin) => {
+    m.visible = s.visible; if (!s.visible) return;
+    tmpQ.set(...s.quat);
+    if (part.key === 'rotor') { const [, y, , w] = s.quat, l = Math.hypot(y, w) || 1; tmpQ.multiply(twistInv.set(0, -y / l, 0, w / l)); }
+    m.quaternion.copy(tmpQ);
+    m.position.set(s.pos[0] - origin[0], s.pos[1] - origin[1], s.pos[2] - origin[2]).sub(tmpV.copy(half).applyQuaternion(tmpQ));
+  };
+  const laneGroup = new THREE.Group(); laneGroup.name = 'lane parts (physics)'; laneGroup.userData.physics = true; scene.add(laneGroup);
+  const laneMeshes = Array.from({ length: LAYOUT.lane.n }, (_, k) => ({
+    nest: partMesh(part, `lane ${k + 1} nest part`), queue: partMesh(part, `lane ${k + 1} queue part`),
+    B: bodySampler(laneBake, `L${k + 1}-B`), C: bodySampler(laneBake, `L${k + 1}-C`),
+  }));
+  laneMeshes.forEach(o => laneGroup.add(o.nest, o.queue));
+  const placedMeshes = placements.map(p => {
+    const m = partMesh(part, `placed ${p.id}`), box = boxes[p.box]; m.userData.at = bodySampler(boxBake, p.id);
+    let g = box.root.getObjectByName('placed parts (physics)');
+    if (!g) { g = new THREE.Group(); g.name = 'placed parts (physics)'; g.userData.physics = true; box.root.add(g); }
+    g.add(m); return m;
+  });
+  // 某一列在 t 的片段時間：最近一次吸起（lifted）之後的時間，片段播完就停在結尾；還沒取過料時等於上一個片段的結尾
+  function laneClip(k, t) {
+    let m = -1, next = -1;
+    for (let j = k; j < 40; j += LAYOUT.lane.n) { if (tLift(j) <= t) m = j; else { next = j; break; } }
+    return { u: m < 0 ? CLIP.end : Math.min(t - tLift(m), CLIP.end), nestOn: next < 0 || t < tGrip(next) };
+  }
 
   // ---------------------------------------------------------------- 時間軸（作業員、鐵盒、推車、量測站）
   const tl = createTimeline();
@@ -324,29 +369,36 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
       const b = mWall.beams.find(b => t - XM0 >= b.t0 && t - XM0 < b.t1); beam = b ? b.len : 0;
     }
     un.arm.setJoints(q); un.tool.set({ hold, beam });
-    // 滑道與整列單元：每列已取走的顆數、已送進定位座的顆數（取走後擋銷放下、下一顆滑進定位座、側推缸夾靠）
+    // 吸起的工件：從定位座的 10° 傾角，在上升與平移前半段擺平（吸盤浮動）
+    if (hold && n >= 0) {
+      const th = TILT * Math.PI / 180 * (1 - smooth(clamp01((t - tGrip(n)) / .38))), cz = -padOffset(part), cy = -part.h, c = dcos(th), s = dsin(th);
+      un.tool.carried.rotation.x = th; un.tool.carried.position.set(0, -TOOL + c * cy - s * cz, s * cy + c * cz);
+    }
+    // 滑道與整列單元：每列重播物理片段（擋銷放下 → 等待件滑進定位座 → 側推 → 新的一顆從滑道頭滑下排到擋銷前）
     const AL = press.aligner; let flash = false;
     for (let k = 0; k < LAYOUT.lane.n; k++) {
-      let picked = 0, fed = 1, pinDown = false, release = false;
-      for (let m = k; m <= n; m += LAYOUT.lane.n) {
-        const c = uCycle(m), tg = c.t + c.marks.grip, tf = c.t + c.marks.lifted + .05;
-        if (t >= tg) picked++;
-        fed += smooth(clamp01((t - tf) / .4));
-        if (t >= tf - .05 && t < tf + .45) pinDown = true;
-        if (t >= tg - .15 && t < tf + .55) release = true;
-        if (t >= tf + .45 && t < tf + .6) flash = true;
+      const c = laneClip(k, t), M = laneMeshes[k];
+      showBody(M.nest, M.B(c.u), [0, 0, 0]); if (!c.nestOn) M.nest.visible = false;
+      showBody(M.queue, M.C(c.u), [0, 0, 0]);
+      let pin = 0, retract = 0;
+      for (let j = k; j < 40; j += LAYOUT.lane.n) {
+        const e = escapement(t, tGrip(j), tLift(j)); pin += e.pin; retract += e.retract;
+        const tf = tLift(j) + PIN.open + .25; if (t >= tf && t < tf + .15) flash = true;   // 側推夾好後相機確認
       }
-      press.setLane(k, picked, fed);
-      AL.pins[k].position.y = LAYOUT.lane.y + (pinDown ? -12 : 9);
-      const P = AL.pushers[k]; P.pad.position.x = P.x0 + (release ? 6 : -6 + (part.channel - part.w) / 2);
-      AL.leds[k].material.emissiveIntensity = release ? .05 : .9;
+      // 畫面上擋銷與側推墊只取兩個端點（物理裡是 0.05／0.1 s 的斜坡）：中間位置的端面會和底板、通道壁的面重合（scene 的重合面檢查）
+      AL.pins[k].position.y = pin >= .5 ? PIN.down : PIN.up;
+      AL.pushers[k].pad.position.x = pusherX(part, k, retract >= .5 ? 1 : 0);
+      AL.leds[k].material.emissiveIntensity = retract > .5 ? .05 : .9;
     }
     AL.cam.set(flash ? 1 : 0); AL.bar.set({ light: flash ? 1 : .35 });
-    // 下料區鐵盒：擺盒數量與輸送位置
-    let placedB = START_FILL, placedC = 0;
-    for (let m = 0; m <= n; m++) { const c = uCycle(m); if (t >= c.t + c.marks.release) { if (fillSlot(m).box === 'B') placedB++; else placedC++; } }
+    // 下料區鐵盒：預先擺好的格位用整盒網格，這 40 顆用擺盒烘焙（釋放後 0.55 s 的物理，之後停在落定姿態）
+    for (let m = 0; m < 40; m++) {
+      const pm = placedMeshes[m], tr = tRel(m);
+      if (t < tr) { pm.visible = false; continue; }
+      showBody(pm, pm.userData.at(tauOf(m) + Math.min(t - tr, WIN - .05)), placements[m].box === 'B' ? oB : oC);
+    }
     const roll = smooth(clamp01((t - XS - .3) / 3.2)), pitch = U.slots[1] - U.slots[0];
-    boxes.B.load.set({ to: placedB }); boxes.C.load.set({ to: placedC }); boxes.D.load.set({ to: 0 });
+    boxes.B.load.set({ to: START_FILL }); boxes.C.load.set({ to: 0 }); boxes.D.load.set({ to: 0 });
     placeBox(boxes.B, { x: U.slots[2] + roll * pitch, y: CV.top, z: CV.z });
     placeBox(boxes.C, { x: U.slots[1] + roll * pitch, y: CV.top, z: CV.z });
     placeBox(boxes.D, { x: U.slots[0] + roll * pitch, y: CV.top, z: CV.z });
@@ -460,6 +512,7 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
   const stationStart = STATIONS.map((_, k) => Math.min(...tl.events.filter(e => e.station === k).map(e => e.start), total));
   const results = Array.from({ length: cap }, (_, i) => ({ i, h: heightOf(part, i), ng: isNG(part, heightOf(part, i)) }));
   const cycleQc = plan.mode === 'box' ? qcEnd - t0 : cap * CYCLE.piece[plan.sensor];
+  const LP = lanePhys, BP = boxPhys;
   function layoutChecks() {
     const F = U.frame, P = LAYOUT.pit, [gx0, gx1, gz0, gz1] = P.grate;
     const feet = [];
@@ -480,6 +533,13 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
       { group: '整列', name: '相機架立柱在手臂掃過範圍外（> 650＋工具半徑）', ok: Math.hypot(press.aligner.post.x, U.scara.z - press.aligner.post.z) > 690, value: `${Math.hypot(press.aligner.post.x, U.scara.z - press.aligner.post.z).toFixed(0)} mm` },
       { group: '擺盒', name: '同列間隙 ≥ 1.5 mm（大於盒子定位後的殘差）', ok: gapRow >= 1.5 - 1e-6, value: `${gapRow.toFixed(1)} mm` },
       { group: '翻盒', name: '基準板離盒壁 ≥ 13 mm（折板盒公差 ±3＋浮動）', ok: gapPlate() >= 13, value: `${gapPlate().toFixed(1)} mm／邊` },
+      // core/physics 量到的數字（physics.js；門檻是本站的設計條件）
+      { group: '物理', name: '滑道：放下擋銷後等待件滑進定位座 < 擋銷放下時間', ok: LP.allSeated && LP.feed < PIN.open, value: `${LP.feed.toFixed(2)} s／${PIN.open} s` },
+      { group: '物理', name: '滑道：新的一顆在同一列下次取料前排到擋銷前', ok: LP.allQueued && LP.queued < LAYOUT.lane.n * C - CLIP.drop, value: `出模後 ${LP.queued.toFixed(2)} s（同列每 ${(LAYOUT.lane.n * C).toFixed(1)} s 取一顆）` },
+      { group: '物理', name: '滑道：沒有翻倒（落定後傾角 < 20°）', ok: LP.flipped === 0, value: `撞擋銷時最大搖擺 ${LP.maxTilt.toFixed(1)}°、落定後 ${LP.endTilt.toFixed(1)}°` },
+      { group: '物理', name: '擺盒：釋放後位移 < 同列間隙的一半', ok: BP.maxDisp < 1.5 / 2, value: `${BP.maxDisp.toFixed(2)} mm` },
+      { group: '物理', name: '擺盒：落定後不碰鄰件、不傾倒', ok: BP.minGap > 0 && BP.minRowGap > 0 && BP.maxTilt < 5, value: `最小間隙 ${BP.minGap.toFixed(2)} mm、傾角 ${BP.maxTilt.toFixed(2)}°` },
+      { group: '物理', name: '擺盒：釋放後 0.55 s 內靜止（下一顆 3.33 s 後才放）', ok: BP.settle < WIN - .05, value: `${BP.settle.toFixed(3)} s` },
     ];
   }
 
@@ -503,11 +563,13 @@ export function createProject({ scene, plan: planKey = 'box-laser', part: partKe
   return {
     total, timeline: tl, apply, stationStart, STATIONS, plan, part, results, ngs, cap, cycleQc, t0, tOut, measured,
     press, unloader: un, station: st, boxes, cart, operator: op, layoutChecks,
+    physics: [laneBake, boxBake], physStats, placements, unloaderCycle: uCycle,
     focus: t => (t < 24 ? boxes.A.root.position.clone().add(V(0, 120, 0)) : V(S.x, 1050, S.z)),
     verify: {
       skip: o => o.userData?.operatorProxy || o.name === 'walkway marking' || o.name === 'floor',
       allow: [],
       envelope: ['unloader'],
+      physics: { restTol: 8, budgetMs: 4000 },        // 兩份烘焙在開發機各約 0.15～0.3 s
     },
   };
 }

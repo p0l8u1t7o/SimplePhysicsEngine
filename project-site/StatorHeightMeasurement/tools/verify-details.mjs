@@ -11,7 +11,7 @@ let assertions = 0;
 const check = (ok, message) => { assertions++; if (!ok) failures.push(message); };
 const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) for (const part of ['stator', 'rotor']) {
-  const scene = new THREE.Scene(), p = createProject({ scene, plan, part }), tag = `${plan}/${part}`;
+  const scene = new THREE.Scene(), p = await createProject({ scene, plan, part }), tag = `${plan}/${part}`;
   const times = [0, p.total];
   for (let t = 0; t <= p.total; t += .1) if (p.measured(t).current >= 0 && (times.length < 4 || t - times.at(-1) > 1)) times.push(+t.toFixed(3));
   times.sort((a, b) => a - b);

@@ -1,0 +1,164 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 52,
+      "rest": 1.317,
+      "rows": [
+        {
+          "name": "滑道落料與整列",
+          "kind": "rigid",
+          "bodies": 12,
+          "steps": 1200,
+          "rest": 1.317,
+          "peak": 1.694,
+          "hash": "b02e1216"
+        },
+        {
+          "name": "擺盒（離底 1 mm 釋放）",
+          "kind": "rigid",
+          "bodies": 40,
+          "steps": 5808,
+          "rest": 0,
+          "peak": 0,
+          "hash": "4c97fdea"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "整盒視覺",
+      "params": {
+        "plan": "box-vision"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 52,
+      "rest": 1.317,
+      "rows": [
+        {
+          "name": "滑道落料與整列",
+          "kind": "rigid",
+          "bodies": 12,
+          "steps": 1200,
+          "rest": 1.317,
+          "peak": 1.694,
+          "hash": "b02e1216"
+        },
+        {
+          "name": "擺盒（離底 1 mm 釋放）",
+          "kind": "rigid",
+          "bodies": 40,
+          "steps": 5808,
+          "rest": 0,
+          "peak": 0,
+          "hash": "4c97fdea"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "逐顆雷射",
+      "params": {
+        "plan": "piece-laser"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 52,
+      "rest": 1.317,
+      "rows": [
+        {
+          "name": "滑道落料與整列",
+          "kind": "rigid",
+          "bodies": 12,
+          "steps": 1200,
+          "rest": 1.317,
+          "peak": 1.694,
+          "hash": "b02e1216"
+        },
+        {
+          "name": "擺盒（離底 1 mm 釋放）",
+          "kind": "rigid",
+          "bodies": 40,
+          "steps": 5808,
+          "rest": 0,
+          "peak": 0,
+          "hash": "4c97fdea"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "逐顆視覺",
+      "params": {
+        "plan": "piece-vision"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 52,
+      "rest": 1.317,
+      "rows": [
+        {
+          "name": "滑道落料與整列",
+          "kind": "rigid",
+          "bodies": 12,
+          "steps": 1200,
+          "rest": 1.317,
+          "peak": 1.694,
+          "hash": "b02e1216"
+        },
+        {
+          "name": "擺盒（離底 1 mm 釋放）",
+          "kind": "rigid",
+          "bodies": 40,
+          "steps": 5808,
+          "rest": 0,
+          "peak": 0,
+          "hash": "4c97fdea"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "整盒雷射・轉子",
+      "params": {
+        "plan": "box-laser",
+        "part": "rotor"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 2,
+      "bodies": 52,
+      "rest": 2.018,
+      "rows": [
+        {
+          "name": "滑道落料與整列",
+          "kind": "rigid",
+          "bodies": 12,
+          "steps": 1200,
+          "rest": 2.018,
+          "peak": 7.963,
+          "hash": "f6d08bb5"
+        },
+        {
+          "name": "擺盒（離底 1 mm 釋放）",
+          "kind": "rigid",
+          "bodies": 40,
+          "steps": 5808,
+          "rest": 0.115,
+          "peak": 0.115,
+          "hash": "fa0acf09"
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

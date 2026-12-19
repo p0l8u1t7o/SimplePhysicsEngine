@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 1031,
+      "objects": 1083,
       "samples": 40,
       "failures": []
     },
@@ -15,7 +15,7 @@
         "plan": "box-vision"
       },
       "ok": true,
-      "objects": 1100,
+      "objects": 1152,
       "samples": 40,
       "failures": []
     },
@@ -25,7 +25,7 @@
         "plan": "piece-laser"
       },
       "ok": true,
-      "objects": 1036,
+      "objects": 1088,
       "samples": 40,
       "failures": []
     },
@@ -35,7 +35,7 @@
         "plan": "piece-vision"
       },
       "ok": true,
-      "objects": 1048,
+      "objects": 1100,
       "samples": 40,
       "failures": []
     },
@@ -46,7 +46,7 @@
         "part": "rotor"
       },
       "ok": true,
-      "objects": 998,
+      "objects": 1050,
       "samples": 40,
       "failures": []
     }

@@ -4,13 +4,17 @@ import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { createProject } from '../web/js/project.js';
-import { RATE, BOX, LAYOUT, slot, capacity } from '../web/js/spec.js';
+import { RATE, BOX, LAYOUT, PARTS, slot, capacity } from '../web/js/spec.js';
 import { QB } from '../web/js/qc-box.js';
+import { padOffset } from '../web/js/unloader.js';
+import { bakeLane, laneStats } from '../web/js/physics.js';
+import { PIN } from '../web/js/lane.js';
 
-const failures = [], rows = [];
+const failures = [], rows = [], physics = {};
+const r3 = v => typeof v === 'number' ? +v.toFixed(3) : v;
 const W = o => o.getWorldPosition(new THREE.Vector3());
 for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) for (const partKey of ['stator', 'rotor']) {
-  const scene = new THREE.Scene(), p = createProject({ scene, plan, part: partKey }), part = p.part, tag = `${plan}/${partKey}`;
+  const scene = new THREE.Scene(), p = await createProject({ scene, plan, part: partKey }), part = p.part, tag = `${plan}/${partKey}`;
   const fail = m => failures.push(`${tag}：${m}`);
   // 1. 下料：每顆取放 ≤ 沖壓節拍；放下那一刻吸住的工件中心＝鐵盒格位上方 1 mm（±0.1 mm）
   const un = p.unloader, U = LAYOUT.unloader;
@@ -25,9 +29,38 @@ for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) f
     maxErr = Math.max(maxErr, W(un.tool.carried).distanceTo(want));
   }
   if (maxErr > .1) fail(`下料放置誤差 ${maxErr.toFixed(2)} mm`);
-  // 1b. 整列單元：手臂取料點＝定位座中心
-  const pk = p.press.pickPoint(0);
-  if (Math.abs(pk.z - p.press.aligner.pickZ) > .01) fail('取料點不在定位座中心');
+  // 1b. 整列單元：手臂吸盤對準物理落定的定位座工件（頂面吸盤點差 ≤ 1 mm）；吸起那一刻顯示的工件不跳（位置 ≤ 1.5 mm、角度 ≤ 2°）
+  const lane = p.physics[0], f1 = lane.frames - 1;
+  let padErr = 0, jump = 0, turn = 0;
+  for (let k = 0; k < LAYOUT.lane.n; k++) {
+    const B = lane.bodies.find(o => o.id === `L${k + 1}-B`), F = B.frames.subarray(f1 * 7, f1 * 7 + 7);
+    const q = new THREE.Quaternion(F[3], F[4], F[5], F[6]), l = Math.hypot(F[4], F[6]);
+    if (part.key === 'rotor') q.multiply(new THREE.Quaternion(0, -F[4] / l, 0, F[6] / l));   // 轉子是圓柱：繞自身軸的轉角不算（同 project.js 顯示）
+    const pad = new THREE.Vector3(0, part.h / 2, padOffset(part)).applyQuaternion(q).add(new THREE.Vector3(F[0], F[1], F[2]));
+    padErr = Math.max(padErr, pad.distanceTo(p.press.pickPad(k, padOffset(part))));
+  }
+  if (padErr > 1) fail(`取料點離定位座工件的吸盤點 ${padErr.toFixed(2)} mm`);
+  for (let n = 6; n < 12; n++) {
+    const c = p.unloaderCycle(n), tg = c.t + c.marks.grip, nest = scene.getObjectByName(`lane ${n % LAYOUT.lane.n + 1} nest part`);
+    p.apply(tg - .002); scene.updateMatrixWorld(true);
+    if (!nest.visible) { fail(`第 ${n} 顆吸起前定位座沒有工件`); continue; }
+    const a = W(nest), qa = nest.getWorldQuaternion(new THREE.Quaternion());
+    p.apply(tg + .002); scene.updateMatrixWorld(true);
+    if (nest.visible || !un.tool.carried.visible) { fail(`第 ${n} 顆吸起時定位座與吸盤的工件交接不對`); continue; }
+    jump = Math.max(jump, W(un.tool.carried).distanceTo(a)); turn = Math.max(turn, un.tool.carried.getWorldQuaternion(new THREE.Quaternion()).angleTo(qa) * 180 / Math.PI);
+  }
+  if (jump > 1.5 || turn > 2) fail(`吸起時工件跳動 ${jump.toFixed(2)} mm／${turn.toFixed(2)}°`);
+  // 1c. 物理檢核（layoutChecks 的「物理」組）全部通過；數字寫進 review（工件相同的方案只記一次）
+  for (const c of p.layoutChecks().filter(c => c.group === '物理')) if (!c.ok) fail(`物理：${c.name}（${c.value}）`);
+  if (!physics[partKey]) {
+    const L = p.physStats.lane, Bx = p.physStats.box;
+    physics[partKey] = {
+      bakeMs: p.physics.map(b => Math.round(b.stats.ms)), maxPenetration: p.physics.map(b => r3(b.stats.maxPenetration)), hash: p.physics.map(b => b.stats.hash),
+      lane: { exitSpeed: L.exitSpeed.map(r3), exitDx: L.exitDx.map(r3), exitYaw: r3(L.exitYaw), impact: r3(L.impact), feed: r3(L.feed), queued: r3(L.queued), maxTilt: r3(L.maxTilt), endTilt: r3(L.endTilt), endYaw: r3(L.endYaw), flipped: L.flipped, allQueued: L.allQueued, allSeated: L.allSeated },
+      box: { maxDisp: r3(Bx.maxDisp), finalDisp: r3(Bx.finalDisp), maxTilt: r3(Bx.maxTilt), settle: r3(Bx.settle), minGap: r3(Bx.minGap), minRowGap: r3(Bx.minRowGap), pre: p.physics[1].bodies.length },
+      pickPadErr: r3(padErr), pickJump: r3(jump), pickTurn: r3(turn),
+    };
+  }
   // 2. 量測產能 ≥ 沖壓產出
   const rate = 60 / (p.cycleQc / p.cap);
   if (rate < RATE.perMin) fail(`量測產能 ${rate.toFixed(1)} 顆／分 < ${RATE.perMin}`);
@@ -50,7 +83,14 @@ for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) f
   rows.push({ plan, part: partKey, total: +p.total.toFixed(1), qcPerBox: +(p.cycleQc / 60).toFixed(2), rate: +rate.toFixed(1), ng: p.ngs.length, placeErr: +maxErr.toFixed(3) });
 }
 
-const result = { ok: !failures.length, rows, failures };
+// 5. 物理敏感度（只記錄，不擋）：摩擦與出模速度改變時，滑道還能不能補料、會不會翻倒
+const cases = [];
+for (const partKey of ['stator', 'rotor']) for (const o of [{ mu: .08 }, { mu: .15 }, { mu: .18 }, { v0: 400 }]) {
+  const L = laneStats(await bakeLane(PARTS[partKey], o), PARTS[partKey]);
+  cases.push({ part: partKey, ...o, feed: L.allSeated ? r3(L.feed) : null, seatedOk: L.allSeated && L.feed < PIN.open, queued: L.allQueued ? r3(L.queued) : null, impact: r3(L.impact), maxTilt: r3(L.maxTilt), flipped: L.flipped });
+}
+
+const result = { ok: !failures.length, rows, physics, physicsCases: cases, failures };
 mkdirSync(new URL('../review/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(result, null, 2) + '\n');
 console.log(JSON.stringify(result));

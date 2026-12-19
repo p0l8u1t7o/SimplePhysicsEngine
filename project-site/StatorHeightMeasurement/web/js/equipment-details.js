@@ -33,8 +33,8 @@ export function pressDetails(root, slide) {
 }
 
 export function alignerDetails(aligner, part) {
-  const g = aligner.root, P = LAYOUT.press, L = LAYOUT.lane;
-  // 每列配管留在氣缸外側與底板下方，避開通道、擋銷與側推墊的行程。
+  const root = aligner.root, g = aligner.tilt, P = LAYOUT.press, L = LAYOUT.lane;
+  // 每列配管留在氣缸外側與底板下方，避開通道、擋銷與側推墊的行程（隨整列機構在斜面群組裡）。
   for (let k = 0; k < L.n; k++) {
     const x = P.x + (k - 2.5) * L.pitch, px = x + part.channel / 2 + 19;
     cylinder(g, 3, 6, [px, L.y + 28, aligner.pickZ], polished, 'y', 8);
@@ -46,10 +46,10 @@ export function alignerDetails(aligner, part) {
       tube(g, [[fx - 5, L.y + 12, aligner.pickZ + dz], [fx - 10, L.y + 5, aligner.pickZ + dz], [fx - 10, L.y - 70, aligner.pickZ + dz]], 1, hoseMat, 8);
     }
   }
-  tube(g, [[P.x + 25, 1800, aligner.pickZ], [P.x + 55, 1840, 560], [P.x + 665, 1840, 560], [P.x + 665, 500, 560]], 4, hoseMat, 18);
+  tube(root, [[P.x + 25, 1800, aligner.pickZ], [P.x + 55, 1840, 560], [P.x + 665, 1840, 560], [P.x + 665, 500, 560]], 4, hoseMat, 18);
   for (const s of [-1, 1]) {
-    block(g, [8, 90, 90], [P.x + s * 665, 1800, 560], MAT.steelDark);
-    for (const dx of [-36, 36]) for (const dz of [-55, 55]) cylinder(g, 6, 6, [P.x + s * 700 + dx, 27, 560 + dz], polished, 'y', 6);
+    block(root, [8, 90, 90], [P.x + s * 665, 1800, 560], MAT.steelDark);
+    for (const dx of [-36, 36]) for (const dz of [-55, 55]) cylinder(root, 6, 6, [P.x + s * 700 + dx, 27, 560 + dz], polished, 'y', 6);
   }
 }
 

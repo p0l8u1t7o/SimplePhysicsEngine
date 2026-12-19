@@ -74,5 +74,181 @@
       "placeErr": 0
     }
   ],
+  "physics": {
+    "stator": {
+      "bakeMs": [
+        147,
+        190
+      ],
+      "maxPenetration": [
+        1.317,
+        0
+      ],
+      "hash": [
+        "b02e1216",
+        "4c97fdea"
+      ],
+      "lane": {
+        "exitSpeed": [
+          835.585,
+          835.946
+        ],
+        "exitDx": [
+          -19.489,
+          19.087
+        ],
+        "exitYaw": 7.009,
+        "impact": 911.582,
+        "feed": 0.383,
+        "queued": 1.717,
+        "maxTilt": 16.011,
+        "endTilt": 0.052,
+        "endYaw": 1.06,
+        "flipped": 0,
+        "allQueued": true,
+        "allSeated": true
+      },
+      "box": {
+        "maxDisp": 0.167,
+        "finalDisp": 0.487,
+        "maxTilt": 0.055,
+        "settle": 0.033,
+        "minGap": 0.975,
+        "minRowGap": 7.644,
+        "pre": 40
+      },
+      "pickPadErr": 0.397,
+      "pickJump": 0.394,
+      "pickTurn": 0.068
+    },
+    "rotor": {
+      "bakeMs": [
+        134,
+        127
+      ],
+      "maxPenetration": [
+        2.018,
+        0.115
+      ],
+      "hash": [
+        "f6d08bb5",
+        "fa0acf09"
+      ],
+      "lane": {
+        "exitSpeed": [
+          806.841,
+          836.285
+        ],
+        "exitDx": [
+          -9.463,
+          9.397
+        ],
+        "exitYaw": 6.343,
+        "impact": 897.565,
+        "feed": 0.55,
+        "queued": 1.733,
+        "maxTilt": 24.762,
+        "endTilt": 0.054,
+        "endYaw": 10.669,
+        "flipped": 0,
+        "allQueued": true,
+        "allSeated": true
+      },
+      "box": {
+        "maxDisp": 0.21,
+        "finalDisp": 0.584,
+        "maxTilt": 0.372,
+        "settle": 0.033,
+        "minGap": 3.556,
+        "minRowGap": 3.542,
+        "pre": 40
+      },
+      "pickPadErr": 0.205,
+      "pickJump": 0.202,
+      "pickTurn": 0.022
+    }
+  },
+  "physicsCases": [
+    {
+      "part": "stator",
+      "mu": 0.08,
+      "feed": 0.533,
+      "seatedOk": true,
+      "queued": null,
+      "impact": 1223.862,
+      "maxTilt": 18.516,
+      "flipped": 0
+    },
+    {
+      "part": "stator",
+      "mu": 0.15,
+      "feed": 0.533,
+      "seatedOk": true,
+      "queued": 2.633,
+      "impact": 654.201,
+      "maxTilt": 10.801,
+      "flipped": 0
+    },
+    {
+      "part": "stator",
+      "mu": 0.18,
+      "feed": null,
+      "seatedOk": false,
+      "queued": null,
+      "impact": 158.101,
+      "maxTilt": 1.263,
+      "flipped": 0
+    },
+    {
+      "part": "stator",
+      "v0": 400,
+      "feed": 0.383,
+      "seatedOk": true,
+      "queued": 1.45,
+      "impact": 1015.414,
+      "maxTilt": 16.452,
+      "flipped": 0
+    },
+    {
+      "part": "rotor",
+      "mu": 0.08,
+      "feed": 0.417,
+      "seatedOk": true,
+      "queued": 1.5,
+      "impact": 1183.97,
+      "maxTilt": 29.607,
+      "flipped": 0
+    },
+    {
+      "part": "rotor",
+      "mu": 0.15,
+      "feed": null,
+      "seatedOk": false,
+      "queued": 2.05,
+      "impact": 619.596,
+      "maxTilt": 23.573,
+      "flipped": 0
+    },
+    {
+      "part": "rotor",
+      "mu": 0.18,
+      "feed": null,
+      "seatedOk": false,
+      "queued": null,
+      "impact": 171.175,
+      "maxTilt": 0.485,
+      "flipped": 0
+    },
+    {
+      "part": "rotor",
+      "v0": 400,
+      "feed": 0.55,
+      "seatedOk": true,
+      "queued": 1.367,
+      "impact": 968.834,
+      "maxTilt": 24.226,
+      "flipped": 0
+    }
+  ],
   "failures": []
 }

@@ -21,7 +21,7 @@ const stage = createStage({
   camera: { near: 10, far: 60000 }, controls: { minDistance: 300, maxDistance: 26000 },
 });
 const { renderer, scene, camera, controls } = stage;
-const project = createProject({ scene, plan: planKey, part: partKey });
+const project = await createProject({ scene, plan: planKey, part: partKey });   // 滑道落料與擺盒先用 core/physics 烘焙（約 1 s）
 const { timeline, stationStart, STATIONS, plan, part, cap } = project;
 const S = LAYOUT.qc.station, U = LAYOUT.unloader;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
