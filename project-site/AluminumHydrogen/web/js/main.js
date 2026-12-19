@@ -169,15 +169,20 @@ function updatePanels(T, st) {
       <div class="kv"><span>緩衝桶</span><b>${v.buf.P2.toFixed(2)} barg</b><span>氫氣流量</span><b>${st.fc.h2.toFixed(0)} L/min</b>
       <span>燃料電池</span><b class="${st.fc.kw > .1 ? 'g' : ''}">${st.fc.kw.toFixed(2)} kW</b><span>UPS 承擔</span><b class="${ups > .1 ? 'r' : ''}">${ups.toFixed(1)} kW</b>
       <span>市電</span><b class="${st.grid.mains === 'on' ? 'g' : 'r'}">${st.grid.mains === 'on' ? '正常' : '中斷'}</b><span>廢液桶</span><b>${Math.round(st.ibc.level * 1000)} L</b></div>`;
-    updatePid(st);
   }
+  // P&ID 用到泵、閥的 on 旗標，不在上面的 vk 裡，每格比對自己的 key
+  updatePid(st);
   drawTrend(T);
   // 槽內相機跟著運轉中的槽
   const k = st.B.out && !st.A.out ? 'B' : 'A'; if (k !== camKey) { camKey = k; aimTankCam(k); }
 }
 // 簡化 P&ID：流動中的管線亮起
+let pidKey = '';
 function updatePid(st) {
   const on = { A: st.A.out && st.A.rate > .02, B: st.B.out && st.B.rate > .02, fc: st.fc.h2 > .5, vac: st.vacPump.on > .5, vent: (st.A.vent && st.A.P > .03) || (st.B.vent && st.B.P > .03), water: st.peri.on > .5, drain: st.drainPump.on > .5, pw: st.fc.kw > .05 };
+  const key = Object.values(on).map(v => (v ? 1 : 0)).join('') + '|' + st.A.lamp + '|' + st.B.lamp;
+  if (key === pidKey) return;
+  pidKey = key;
   for (const [id, v] of Object.entries(on)) document.querySelectorAll(`#pid [data-f="${id}"]`).forEach(e => e.classList.toggle('on', !!v));
   document.querySelectorAll('#pid [data-lamp]').forEach(e => { e.dataset.state = st[e.dataset.lamp].lamp; });
 }

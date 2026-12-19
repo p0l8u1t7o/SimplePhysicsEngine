@@ -141,7 +141,8 @@ export function createPowerRack(scene) {
     cool1.dots.set(t, s.state !== 'off', { speed: 260 }); cool2.dots.set(t, s.state !== 'off', { speed: 260 });
     pflow.set(t, s.kw > .05, { speed: 160 + 80 * s.kw }); lflow.set(t, s.kw > .05, { speed: 160 + 80 * s.kw });
     const amps = s.kw * 1000 / FC.vNom;
-    hmi.draw(`${s.state}|${s.kw.toFixed(2)}|${s.code}`, (x, W, Hh) => {
+    // 快取 key 涵蓋畫面上所有顯示值（含電流與氫氣流量）
+    hmi.draw(`${s.state}|${s.kw.toFixed(2)}|${amps.toFixed(1)}|${s.h2.toFixed(0)}|${s.code}`, (x, W, Hh) => {
       x.fillStyle = '#0d1b26'; x.fillRect(0, 0, W, Hh);
       x.fillStyle = '#5fd0ff'; x.font = 'bold 30px Arial'; x.fillText('hiPOWER  5 kW', 16, 38);
       x.fillStyle = s.state === 'run' ? '#3dff9a' : s.state === 'start' ? '#ffd34d' : '#8a98a6'; x.font = 'bold 20px Arial';
@@ -152,7 +153,7 @@ export function createPowerRack(scene) {
       x.fillText(`H2 ${s.h2.toFixed(0)} L/min  FAULT ${s.code}`, 16, 214);
       x.fillStyle = '#244055'; x.fillRect(16, 232, W - 32, 14); x.fillStyle = '#3dff9a'; x.fillRect(16, 232, (W - 32) * Math.min(1, s.kw / FC.kwPeak), 14);
     });
-    loadScr.draw(`${s.kw.toFixed(2)}`, (x, W, Hh) => {
+    loadScr.draw(`${s.kw.toFixed(3)}|${amps.toFixed(2)}`, (x, W, Hh) => {
       x.fillStyle = '#0a1a10'; x.fillRect(0, 0, W, Hh); x.fillStyle = '#7dff9d'; x.font = 'bold 40px Consolas,monospace';
       x.fillText(`${s.kw > .01 ? FC.vNom.toFixed(2) : '0.00'}V`, 12, 48); x.fillText(`${amps.toFixed(2)}A`, 12, 98);
       x.fillStyle = '#ffd36b'; x.fillText(`${s.kw.toFixed(3)}kW`, 12, 146); x.font = '22px Arial'; x.fillStyle = '#9ac'; x.fillText('CP  REGEN', 200, 146);

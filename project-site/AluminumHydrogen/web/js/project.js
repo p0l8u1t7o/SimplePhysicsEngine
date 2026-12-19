@@ -12,7 +12,8 @@ import { createReactor } from './reactor.js';
 import { createCartridge } from './cartridge.js';
 import { createPlant } from './plant.js';
 import { createPowerRack } from './power.js';
-import { createIbc, createCartDolly, createOperator } from './outside.js';
+import { createIbc, createCartDolly } from './outside.js';
+import { operator } from '@core/models/people.js';
 import { createElectrical } from './electrical.js';
 import { createFieldWiring } from './field-wiring.js';
 import { solidMeshes } from '@core/electrical/cable-routing.js';
@@ -31,7 +32,7 @@ export function createProject({ scene }) {
   const rack = createPowerRack(scene);
   const ibc = createIbc(scene);
   const dolly = createCartDolly(scene);
-  const op = createOperator(scene);
+  const op = operator.create(); scene.add(op.root);   // core 作業員（1.24.0 從本站 outside.js 收進 core）
   const elec = createElectrical(scene, skid);
   const fieldWiring = createFieldWiring(skid, R, plant);
   // 燃料匣：A 槽原匣、A 槽新匣（在台車上）、B 槽匣
@@ -283,7 +284,8 @@ export function createProject({ scene }) {
     const mode = st.plc.mode;
     if (mode === 'check') { const k = Math.floor((t - T0 - 1) / .35) % 3; elec.tower.set(['red', 'yellow', 'green'][k]); }
     else if (mode === 'standby') elec.tower.set('yellow');
-    else elec.tower.setLamps({ green: true, yellow: st.A.lamp === 'redBlink' || st.op.hold !== '' || st.doors.uA > .01 });
+    // 三節都列出：setLamps 對沒列的燈節保持原狀，從自檢段跳播過來時紅燈會殘留
+    else elec.tower.setLamps({ red: false, green: true, yellow: st.A.lamp === 'redBlink' || st.op.hold !== '' || st.doors.uA > .01 });
     // ---- 作業員：手伸到目標
     const o = st.op;
     const handTargets = pose => {
