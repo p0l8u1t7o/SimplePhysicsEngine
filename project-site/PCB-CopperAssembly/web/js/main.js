@@ -117,7 +117,7 @@ label('龍門 A（4 吸嘴）', [0, 1350, 360], 1); label('龍門 B（4 吸嘴�
 // ---------------------------------------------------------------- 相機子畫面
 let T = 0, info = null, player = null;
 function pipSource() {
-  const sel = ui.pipSel.value; if (sel !== 'auto') return sel;
+  const sel = ui.pipSel.value; if (sel !== 'auto' && Object.hasOwn(pipCams, sel)) return sel;
   const a = plan.heads.A.tr.active(T), b = plan.heads.B.tr.active(T);
   if (a?.flyby) return 'upA';
   if (b?.flyby) return 'upB';
@@ -209,7 +209,8 @@ function tick(dt) {
   // 舞台接著畫總覽：等同 workspace.renderOverview（跟隨焦點時隱藏護罩；drawHud 每格會依勾選還原）
   mainViewport(); if (workspace.following) M.occluders.visible = false;
 }
-if (qp.has('pip')) ui.pipSel.value = qp.get('pip');
+// 只接受有對應相機的值，其他（含空字串）一律回自動，避免 pipCams[''] 每格丟錯
+if (qp.has('pip')) ui.pipSel.value = Object.hasOwn(pipCams, qp.get('pip')) ? qp.get('pip') : 'auto';
 stage.resize(); setView(qp.get('view') || 'iso', true);
 exposeSim({ plan, seekTo, get T() { return player.T; }, setView, views: Object.keys(views), total, play: player.play, pause: player.pause, project,
   events: plan.events, stationStart: plan.stationStart, player, camera, controls, focusPoint,

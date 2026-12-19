@@ -1,9 +1,9 @@
 import * as THREE from 'three';
+import '../../../core/verify/dom-stub.mjs';
 import assert from 'node:assert/strict';
 import {createSim} from '../web/js/sim.js';
 import {RECIPES,setRecipe} from '../web/js/layout.js';
 import {routeIntersectsBox} from '@core/electrical/cable-routing.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 for(const recipe of Object.keys(RECIPES)){
  setRecipe(recipe);const scene=new THREE.Scene(),sim=createSim(scene),heads=sim.machine.heads;
  const parts=H=>{const a=[];heads[H].beam.traverse(m=>{if(m.isMesh&&!m.material.transparent)a.push({m,b:new THREE.Box3()});});return a;};

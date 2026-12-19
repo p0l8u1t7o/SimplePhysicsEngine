@@ -2,10 +2,10 @@
 // 放下瞬間銅片中心與角度等於目標、精度 ≤ ±6 mil、S1／S3 涵蓋全部孔、取樣與歷史無關，以及整台場景可套用。
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '../../../core/verify/dom-stub.mjs';
 import { buildPlan } from '../web/js/plan.js';
 import { createSim } from '../web/js/sim.js';
 import { LAYOUT, PRODUCT, RECIPES, setRecipe, COIN_SEAT_TOP } from '../web/js/layout.js';
-globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const failures = [], reports = [];
 for (const recipe of Object.keys(RECIPES)) {
 setRecipe(recipe);
