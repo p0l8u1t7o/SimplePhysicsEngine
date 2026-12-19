@@ -1,0 +1,210 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "samples": 566,
+      "dt": 0.05,
+      "rows": [
+        {
+          "group": "robot",
+          "name": "速度與範圍",
+          "ok": true,
+          "warn": false,
+          "value": "最高 J1 99%",
+          "note": "都在額定速度與可動範圍內"
+        }
+      ],
+      "arms": [
+        {
+          "name": "robot",
+          "model": "denso-hsr065",
+          "peak": {
+            "j1": {
+              "v": 188,
+              "t": 6.25,
+              "ratio": 0.994
+            },
+            "j2": {
+              "v": 134,
+              "t": 10.55,
+              "ratio": 0.383
+            },
+            "d3": {
+              "v": 571.1,
+              "t": 25.9,
+              "ratio": 0.672
+            },
+            "j4": {
+              "v": 1152.2,
+              "t": 11.4,
+              "ratio": 0.958
+            }
+          },
+          "range": {
+            "j1": [
+              -98.9,
+              72.7
+            ],
+            "j2": [
+              -135.6,
+              -105.5
+            ],
+            "d3": [
+              75,
+              150.3
+            ],
+            "j4": [
+              -301,
+              112
+            ]
+          },
+          "jumps": {}
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    },
+    {
+      "variant": "NG",
+      "params": {
+        "ng": true
+      },
+      "ok": true,
+      "applicable": true,
+      "samples": 628,
+      "dt": 0.05,
+      "rows": [
+        {
+          "group": "robot",
+          "name": "速度與範圍",
+          "ok": true,
+          "warn": false,
+          "value": "最高 J1 99%",
+          "note": "都在額定速度與可動範圍內"
+        }
+      ],
+      "arms": [
+        {
+          "name": "robot",
+          "model": "denso-hsr065",
+          "peak": {
+            "j1": {
+              "v": 188,
+              "t": 6.25,
+              "ratio": 0.994
+            },
+            "j2": {
+              "v": 134,
+              "t": 10.55,
+              "ratio": 0.383
+            },
+            "d3": {
+              "v": 570.9,
+              "t": 29,
+              "ratio": 0.672
+            },
+            "j4": {
+              "v": 1152.2,
+              "t": 11.4,
+              "ratio": 0.958
+            }
+          },
+          "range": {
+            "j1": [
+              -98.9,
+              72.7
+            ],
+            "j2": [
+              -135.6,
+              -83.6
+            ],
+            "d3": [
+              75,
+              150.3
+            ],
+            "j4": [
+              -301,
+              112
+            ]
+          },
+          "jumps": {}
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    },
+    {
+      "variant": "ENG",
+      "params": {
+        "eng": true
+      },
+      "ok": true,
+      "applicable": true,
+      "samples": 558,
+      "dt": 0.05,
+      "rows": [
+        {
+          "group": "robot",
+          "name": "速度與範圍",
+          "ok": true,
+          "warn": false,
+          "value": "最高 J1 99%",
+          "note": "都在額定速度與可動範圍內"
+        }
+      ],
+      "arms": [
+        {
+          "name": "robot",
+          "model": "denso-hsr065",
+          "peak": {
+            "j1": {
+              "v": 188,
+              "t": 6.25,
+              "ratio": 0.994
+            },
+            "j2": {
+              "v": 134,
+              "t": 10.55,
+              "ratio": 0.383
+            },
+            "d3": {
+              "v": 571.1,
+              "t": 25.7,
+              "ratio": 0.672
+            },
+            "j4": {
+              "v": 1152.2,
+              "t": 11.4,
+              "ratio": 0.958
+            }
+          },
+          "range": {
+            "j1": [
+              -98.9,
+              72.7
+            ],
+            "j2": [
+              -135.6,
+              -105.5
+            ],
+            "d3": [
+              75,
+              150.3
+            ],
+            "j4": [
+              -301,
+              85.4
+            ]
+          },
+          "jumps": {}
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    }
+  ]
+}

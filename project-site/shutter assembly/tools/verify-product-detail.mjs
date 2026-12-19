@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
+import '../../../core/verify/dom-stub.mjs';   // product.js 不碰 DOM，提早載入不影響前段的產品檢查
 import { createBase, createBlade, createCover, PART, BLADES, bladeSeat, bladeHoles, COVER_HOLES } from '../web/js/product.js';
 
 const ray = new THREE.Raycaster(), down = new THREE.Vector3(0,-1,0);
@@ -44,7 +45,6 @@ for(const name of ['actuator-winding-0','actuator-winding-1']) {
   windingGap=Math.min(windingGap,lowestBladeBottom-bounds.max.y);
 }
 assert(windingGap>.1,'Windings interfere with the blade stack');
-globalThis.document = { createElement: () => ({ width:1024,height:512,getContext:()=>({fillRect(){},fillText(){}}) }) };
 const { createStation }=await import('../web/js/station.js');
 const { createSequence }=await import('../web/js/sequence.js');
 let opticalSamples=0;

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { meshBounds, separatingGap, sampleTimes } from '../../../tools/geometry-clearance.mjs';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+import { meshBounds, separatingGap, sampleTimes } from '../../../core/verify/clearance.mjs';
+import '../../../core/verify/dom-stub.mjs';
 const {createStation}=await import('../web/js/station.js');
 const {createSequence}=await import('../web/js/sequence.js');
 const {TRAYS,pocket,LAYOUT}=await import('../web/js/cell.js');

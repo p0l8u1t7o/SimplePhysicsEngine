@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
+import '../../../core/verify/dom-stub.mjs';
 const { createStation } = await import('../web/js/station.js');
 const { createSequence, SPEC, nestPose, TEST, testerState, viaUpCam } = await import('../web/js/sequence.js');
 const { TRAYS, pocket, pocketCount, pocketUsed, usedIndex, LAYOUT, TESTER_SEAT, NEST_SEAT, ngPocket } = await import('../web/js/cell.js');
