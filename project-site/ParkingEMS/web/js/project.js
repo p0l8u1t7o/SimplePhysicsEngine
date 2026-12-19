@@ -22,6 +22,9 @@ const under = re => m => { for (let p = m; p; p = p.parent) if (re.test(p.name))
 const pair = (a, b, f, g) => (f(a) && g(b)) || (f(b) && g(a));
 const carRoot = m => { for (let p = m; p; p = p.parent) if (/^(ev |hero car)/.test(p.name) && p.parent?.name === 'cars') return p; return null; };
 const isCar = under(/^(ev |hero car)/), isCable = under(/^ev cable/), isHook = under(/^crane hook$/);
+const isTrench = m => m.name === 'trench cut section';
+const _ba = new THREE.Box3(), _bb = new THREE.Box3();
+const grounded = (m, strip) => _ba.setFromObject(m).min.y < _bb.setFromObject(strip).max.y;   // 零件底面低於示意帶頂面＝落地穿過
 const isCharger = under(/^charger /), isLifted = under(/^(carport (column|beam) \d+|bess \d+|msb|transformer|charger DC\d)$/);
 export const fmtHour = h => { const m = Math.round((((h % 24) + 24) % 24) * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
@@ -50,7 +53,8 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
     carport.columns.forEach((g, i) => add(`column${i}`, g));
     carport.beams.forEach((g, i) => add(`beam${i}`, g));
     carport.bays.forEach((g, i) => add(`bay${i}`, g));
-    inverter = createInverter('pv inverter'); inverter.root.position.set(site.carport.cols[3], 1800, site.carport.zLine + 150); carport.root.add(inverter.root);
+    // 同一根立柱下方掛 AC 充電樁（外殼頂 1460）：逆變器中心 1860、底 1510，留 50 mm 間隙（原 1800 時兩者疊 10 mm）
+    inverter = createInverter('pv inverter'); inverter.root.position.set(site.carport.cols[3], 1860, site.carport.zLine + 150); carport.root.add(inverter.root);
     add('inverter', inverter.root);
   }
 
@@ -231,9 +235,11 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
     const op = t >= seq.opStart, seg = segmentAt(seq, t), ses = op ? S.sessionAt(h) : {};
     const r = S.at(h);
     const expandBuilt = site.chargers.filter(c => c.expand).every(c => reg[c.id] && t >= (seq.builds.find(b => b.key === c.id)?.t1 ?? 0));
+    // 客戶示範場次只在客戶情境時段內由客戶車輛呈現；全天調度段照一般場次畫車、亮樁
+    const H = seq.hero, onHero = t >= H.t0 && t <= H.t1, isHero = s => !!s && !!s.s.hero && onHero;
     for (const k of evCars) {
       const s = ses[k.c.id], car = k.car, cab = cableOf[k.c.id];
-      let vis = !!s && !s.s.hero && (!k.c.expand || expandBuilt), drive = 1;
+      let vis = !!s && !isHero(s) && (!k.c.expand || expandBuilt), drive = 1;
       if (vis && seg) {
         if (s.s.a >= seg.h0) { const ta = timeOfHour(seg, s.s.a); drive = clamp01((t - ta) / DRIVE); }
         if (s.s.d <= seg.h1) { const td = timeOfHour(seg, s.s.d); drive = Math.min(drive, clamp01((td - t) / DRIVE)); }
@@ -250,7 +256,6 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
       car.setDetail({distance:k.path.length * ease(drive),night:1-daylight(h),moving:drive<1,side:cab.side,open:plugged});
     }
     // 客戶車輛
-    const H = seq.hero, onHero = t >= H.t0 && t <= H.t1;
     hero.root.visible = onHero; const hc = cableOf[H.chId];
     if (onHero) {
       const p = legsAt(H.legs, t);
@@ -267,8 +272,8 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
     // 充電樁燈號與畫面
     for (const k of chargers) {
       const built = reg[k.c.id].obj.visible;
-      const s = ses[k.c.id], hs = s && s.s.hero;
-      const occupied = s && (hs ? onHero && t >= H.tPark : evCars.find(e => e.c === k.c).car.root.visible);
+      const s = ses[k.c.id], hs = isHero(s);
+      const occupied = s && (hs ? t >= H.tPark : evCars.find(e => e.c === k.c).car.root.visible);
       const plugged = s && (hs ? t >= H.plugT + 1.05 && t < H.unplugT : cableOf[k.c.id].mesh.visible);
       const state = !built || !op ? (t >= (seq.builds.find(b => b.key === 'test')?.t0 ?? Infinity) && built ? 'idle' : 'off') : plugged ? (s.p > .05 ? (r.limited && s.p < k.c.kw - .3 ? 'limit' : 'charging') : s.frac >= .995 ? 'idle' : 'wait') : 'idle';
       k.m.set(state);
@@ -446,6 +451,9 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
         // 全天調度把 24 h 壓成 36 s，充電格的進出車只示意占用時段，車道上的會車不做路權模擬；停妥的車之間仍然檢查
         { why: '縮時段充電格車輛進出時的會車（示意）', test: (a, b) => { const A = carRoot(a), B = carRoot(b); return !!A && !!B && A !== B && (A.userData.driving === true || B.userData.driving === true); } },
         { why: '吊車鋼索穿過吊鉤（同一組吊具）', test: (a, b) => isHook(a) && isHook(b) },
+        // 管溝剖面只在配管施工時顯示，是貼地 8 mm 的示意帶（實際管溝在地面下）；配管路線的起訖點就在電桿、設備基座、車棚基座，
+        // 沿途經過分隔島緣石，施工中的吊車輪胎與支腿墊也壓在路面上。只放行「一路落到地面、穿過示意帶」的零件，離地的零件照常檢查
+        { why: '施工期管溝剖面（貼地示意帶）與落地的基座、緣石、電桿、吊車輪胎／支腿墊', test: (a, b) => isTrench(a) ? grounded(b, a) : isTrench(b) && grounded(a, b) },
       ],
       dt: .1,
     },

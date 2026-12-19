@@ -125,20 +125,17 @@ const STATE = { charging: '充電中', limit: '限功率', wait: '排程等待',
 const CUSTOMER_ACTION = {exit:'開門下車',enter:'回座並關門','walk to charger':'步行至充電樁','take connector':'從槍座取槍','carry connector':'持槍走向車輛','insert connector':'對準充電口並插槍',authorize:'確認費率與啟動授權','return to car':'走回車門','walk to port':'步行至充電口','remove connector':'停止充電並解鎖','withdraw connector':'拔槍並退出充電口','return connector':'持槍返回充電樁','holster connector':'將充電槍放回槍座'};
 const kw = v => `${v >= 0 ? '' : '−'}${Math.abs(v).toFixed(0)} kW`;
 let shown = '';
+// 先算出面板上實際要顯示的字串，再以這些字串當 key：全天調度段 1 格（0.25 s）約 10 分鐘，
+// 只用時間量化當 key 會讓時鐘、kW、SOC、客戶動作停在舊值
 function updatePanels(T) {
   const pr = project.presentation, e = pr.energy, act = project.timeline.activity(T), done = T >= project.total - 1e-6;
   const last = events.filter(x => x.start <= T + 1e-6).at(-1), station = last?.station ?? 0;
-  const key = [Math.round(T * 4), act.map(s => s.action).join(), station].join('|');
-  if (key === shown) return; shown = key;
-  ui.action.textContent = done ? `完成：${SITE.name}全流程` : (pr.hero&&CUSTOMER_ACTION[project.details.state.phase]) || act.map(s => s.action).join('、') || last?.action || '待命';
-  ui.substep.textContent = act.map(s => s.sub).filter(Boolean).join('、');
-  ui.stationName.textContent = `S${station + 1} ${project.stations[station]}`;
-  ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || done); });
-  $('hour').textContent = pr.op ? fmtHour(pr.hour) + (pr.hour >= 24 ? '（隔日）' : '') : '施工期';
-  $('period').textContent = pr.op ? PERIOD_NAME[pr.period] : '上線前';
-  $('period').className = 'period ' + (pr.op ? pr.period : '');
+  const action = done ? `完成：${SITE.name}全流程` : (pr.hero&&CUSTOMER_ACTION[project.details.state.phase]) || act.map(s => s.action).join('、') || last?.action || '待命';
+  const substep = act.map(s => s.sub).filter(Boolean).join('、');
+  const hour = pr.op ? fmtHour(pr.hour) + (pr.hour >= 24 ? '（隔日）' : '') : '施工期';
+  const period = pr.op ? PERIOD_NAME[pr.period] : '上線前', periodCls = 'period ' + (pr.op ? pr.period : '');
   const soc = Math.round(e.soc * 100), gridPct = Math.min(100, Math.max(0, e.grid / e.contract * 100));
-  $('energy').innerHTML = (pr.op ? [
+  const energy = (pr.op ? [
     ...(e.kwp ? [['光電', `${e.pv.toFixed(0)} kW`, `<i class="bar pv" style="width:${e.pv / e.kwp * 100}%"></i>`]] : []),
     ['充電負載', `${e.ev.toFixed(0)} kW · ${e.active}/${e.total} 支`, ''],
     ['儲能', e.dis > .5 ? `放電 ${e.dis.toFixed(0)} kW` : e.chg > .5 ? `充電 ${e.chg.toFixed(0)} kW${e.chgPv > .5 ? '（光電）' : ''}` : '待機', ''],
@@ -146,17 +143,34 @@ function updatePanels(T) {
     ['市電', `${kw(e.grid)}／契約 ${e.contract} kW`, `<i class="bar grid" style="width:${gridPct}%"></i>`],
   ] : [['儲能', `${e.P} kW／${e.E} kWh`, ''], ['契約容量', `${e.contract} kW（假設）`, ''], ...(e.kwp ? [['光電', `${e.kwp} kWp`, '']] : []), ['充電樁', chargerSummary, '']])
     .map(([a, b, c]) => `<dt>${a}</dt><dd>${b}${c ? `<span class="track">${c}</span>` : ''}</dd>`).join('');
-  $('alert').textContent = pr.op && e.limited ? '⚠ 儲能功率或 SOC 不足：依公告規則降低充電功率' : pr.op && e.export > .5 ? '光電剩餘：依策略輸出或限發' : '';
-  $('alert').className = 'alert' + (pr.op && e.limited ? ' warn' : '');
-  const h = pr.hero; $('heroCard').hidden = !h;
+  const alert = pr.op && e.limited ? '⚠ 儲能功率或 SOC 不足：依公告規則降低充電功率' : pr.op && e.export > .5 ? '光電剩餘：依策略輸出或限發' : '';
+  const alertCls = 'alert' + (pr.op && e.limited ? ' warn' : '');
+  const h = pr.hero;
+  let heroHint = '', heroHtml = '';
   if (h) {
-    $('heroHint').textContent = `${h.ch.id} · ${h.ch.type} ${h.ch.kw} kW`;
+    heroHint = `${h.ch.id} · ${h.ch.type} ${h.ch.kw} kW`;
     const stateText = ['確認費率（示意）','授權','啟動成功'].includes(h.transaction) ? h.transaction : { in: '進場中', park: '停妥', charge: h.limited ? '充電中（限功率）' : h.wait ? '排程等待離峰' : h.p > .05 ? '充電中' : '已充滿、待機', unplug: '拔槍與歸槍', out: '結算離場' }[h.phase];
-    $('hero').innerHTML = [['車牌', 'EVA-0588（示意）'], ['狀態', stateText], ['功率', `${h.p.toFixed(1)} kW`], ['已充電量', `${h.kwh.toFixed(1)} ／ ${h.need.toFixed(0)} kWh`], ['帳單', h.phase === 'out' ? '停車＋充電合併結算 ✓' : '離場時合併結算']]
+    heroHtml = [['車牌', 'EVA-0588（示意）'], ['狀態', stateText], ['功率', `${h.p.toFixed(1)} kW`], ['已充電量', `${h.kwh.toFixed(1)} ／ ${h.need.toFixed(0)} kWh`], ['帳單', h.phase === 'out' ? '停車＋充電合併結算 ✓' : '離場時合併結算']]
       .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
-  $('chargerHint').textContent = pr.op ? `使用中 ${e.active}／${e.total}` : '';
-  $('chargerList').innerHTML = pr.chargers.filter(c => c.built).map(c => `<li class="${c.state}"><b>${c.id}</b><span>${c.type} ${c.kw} kW</span><em>${STATE[c.state] || ''}${c.p > .05 ? ' ' + c.p.toFixed(0) + ' kW' : ''}</em></li>`).join('') || '<li class="off">尚未安裝</li>';
+  const chargerHint = pr.op ? `使用中 ${e.active}／${e.total}` : '';
+  const chargerList = pr.chargers.filter(c => c.built).map(c => `<li class="${c.state}"><b>${c.id}</b><span>${c.type} ${c.kw} kW</span><em>${STATE[c.state] || ''}${c.p > .05 ? ' ' + c.p.toFixed(0) + ' kW' : ''}</em></li>`).join('') || '<li class="off">尚未安裝</li>';
+  const key = [action, substep, station, done, hour, period, periodCls, energy, alert, alertCls, !!h, heroHint, heroHtml, chargerHint, chargerList].join('\u0001');
+  if (key === shown) return; shown = key;
+  ui.action.textContent = action;
+  ui.substep.textContent = substep;
+  ui.stationName.textContent = `S${station + 1} ${project.stations[station]}`;
+  ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || done); });
+  $('hour').textContent = hour;
+  $('period').textContent = period;
+  $('period').className = periodCls;
+  $('energy').innerHTML = energy;
+  $('alert').textContent = alert;
+  $('alert').className = alertCls;
+  $('heroCard').hidden = !h;
+  if (h) { $('heroHint').textContent = heroHint; $('hero').innerHTML = heroHtml; }
+  $('chargerHint').textContent = chargerHint;
+  $('chargerList').innerHTML = chargerList;
 }
 
 // ---------------------------------------------------------------- 日照：太陽方位、亮度、背景與霧
