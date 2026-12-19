@@ -71,6 +71,8 @@ export function createStepSequence({ base = {}, apply = () => { }, discrete = []
     return lo;
   }
   function sample(T) {
+    // 還沒有任何步驟（新站剛開工）時回傳起始狀態，不要讀 steps[0] 當掉
+    if (!steps.length) return { state: copy(base), step: null, index: -1, u: 1, e: 1, time: 0 };
     T = Number.isFinite(T) ? Math.min(Math.max(T, 0), time) : 0;
     const index = indexAt(T), step = steps[index];
     const u = step.dur > 0 ? Math.min(1, Math.max(0, (T - step.start) / step.dur)) : 1;

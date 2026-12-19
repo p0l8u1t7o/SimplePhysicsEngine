@@ -16,7 +16,7 @@ import * as densoVm60b1 from './robots/denso-vm60b1.js';
 import * as abbIrb360 from './robots/abb-irb360.js';
 import { signalTower, hmi, estop } from './indicators.js';
 import { boxSensor, lightCurtain, ftSensor } from './sensors.js';
-import { barLight, domeLight } from './lights.js';
+import { barLight, domeLight, ringLight, coaxLight } from './lights.js';
 import { visionCamera, codeReader, laserProfiler } from './vision.js';
 import { airCylinder, pivotCylinder, slideTable, linearAxis, zThetaSpindle, nutrunner, parallelGripper,
   vacuumEjector, solenoidValve, floatRod, suctionCup, frl, rotaryEncoder, drawerSlide, doorSwitch, loadCell } from './motion.js';
@@ -27,6 +27,7 @@ import { analyticalBalance, autosampler, titrator, pipetteModule, pipetteTip, wa
 import { labeler, upender, weighIndicator, airKnife, sprayLance, hotAirBlower, vacuumPump, storageTank,
   centrifugalPump, diaphragmPump, valve, transferCoupling } from './equipment-process.js';
 import { pvModule, stringInverter } from './pv.js';
+import { operator } from './people.js';
 import { pvFixedRack, pvTracker } from '../structure/build.js';
 
 export const MODELS = [
@@ -37,7 +38,7 @@ export const MODELS = [
   // 搬運、物流、工件
   gantry, pallet, shuttleCar, shuttleRack, jibCrane, dolly, agvCharger, agvForklift, drum200l,
   // 視覺
-  camera, visionCamera, codeReader, laserProfiler, barLight, domeLight,
+  camera, visionCamera, codeReader, laserProfiler, barLight, domeLight, ringLight, coaxLight,
   // 運動、夾持
   linearAxis, zThetaSpindle, nutrunner, drawerSlide, parallelGripper,
   // 氣動、氣動與公用
@@ -58,4 +59,6 @@ export const MODELS = [
   centrifugalPump, diaphragmPump, valve, transferCoupling, ionizer,
   // 光伏（支架是 core/structure 的參數化鋼構；大量板片用 pv.js 的 pvArray）
   pvModule, pvFixedRack, pvTracker, stringInverter,
+  // 人物（示意）
+  operator,
 ];

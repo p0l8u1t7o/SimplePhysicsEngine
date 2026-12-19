@@ -8,7 +8,8 @@ import { slug } from './check-scope.mjs';
 
 const [id, title, summary = ''] = process.argv.slice(2);
 if (!id || !title) { console.log('用法：node core/tools/new-project.mjs <資料夾名稱> "<中文標題>" ["首頁一句說明"]'); process.exit(2); }
-if (!/^[\w][\w .-]*$/.test(id)) throw new Error('資料夾名稱請用英數、空白、- 或 _');
+// Windows 會自動去掉資料夾名稱結尾的空白和點，實際名稱就和 project.json 等檔案裡的 id 對不上
+if (!/^[\w][\w .-]*$/.test(id) || /[ .]$/.test(id)) throw new Error('資料夾名稱請用英數、空白、- 或 _，而且不能以空白或 . 結尾');
 const dest = join(ROOT, id);
 if (existsSync(dest)) throw new Error(`已存在：${dest}`);
 

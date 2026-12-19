@@ -9,15 +9,15 @@
 | 路徑 | 內容 |
 |---|---|
 | `vendor/` | three.js r187（`three.module.js`＋`three.core.js`，r171 起拆成兩個檔，`three.module.js` 以相對路徑引用 `three.core.js`）與 addons（含 3D Tiles 用的 GLTF、DRACO、KTX2、meshopt 解碼器，清單見 `vendor/addons/README.md`），全站只有這一份；`rapier/`：Rapier 決定性版 0.21.0（剛體動力學，WebAssembly 內嵌，只由 `physics/` 引用）；`mujoco/`：MuJoCo 4.0.0（手臂動力學，wasm 瘦身後 gzip 內嵌，只由 `robot/dynamics.js` 引用）；`3d-tiles-renderer/`：0.5.3（3D Tiles 串流載入，只由 `geo/tiles.js` 引用）；`laz-perf/`：0.0.7（LAZ 點雲解壓，只由 `geo/laz.js` 引用）。各資料夾的 README 記來源、版本與更新步驟 |
-| `geom/` | `shapes.js`（統一形狀：block／blockBetween／cylinder／rod／tube／pipe／profile／rounded／bevelBox／screw／decal／plate／floorText／meshPanel 擴張網護板）、`materials.js`（共用材質表 MAT，含 `MAT.expandedMesh`）、`hardware.js`（倒角外殼、螺栓、腳座、馬達、感測器…）、`environment.js`（地面 `floor()`）、`finish.js`、`surfaces.js`、`perforated.js` |
-| `robot/` | `kinematics.js`：6 軸阻尼最小平方 IK（參數可調）；`reach.js`：手臂可達檢查（IK 或工作空間包絡，回傳 layoutChecks 的列）；`dynamics.js`：MuJoCo 逆動力學（沿關節軌跡算各軸扭矩、負載的手腕力矩與慣量、對上限的比例，回傳 layoutChecks 的列；參數在 `dynamics/<手臂>.js`，目前有 VS-068，質量與扭矩上限是估計值）；`payload.js`：從 3D 工具模型估負載（`estimatePayload`、`combinePayloads`，給 `verify.dynamics` 用） |
-| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 85 個，清單見下方「共用模型」 |
+| `geom/` | `shapes.js`（統一形狀：block／blockBetween／cylinder／rod／tube／pipe／profile／rounded／bevelBox／screw／decal／plate／floorText／meshPanel 擴張網護板）、`materials.js`（共用材質表 MAT，含 `MAT.expandedMesh`）、`hardware.js`（倒角外殼、螺栓、腳座、馬達、感測器…）、`environment.js`（地面 `floor()`）、`finish.js`、`surfaces.js`、`perforated.js`、`codec.js`（typed array ⇄ base64 字串：匯入的 CAD 網格、逐面資料存成 JS 模組，1.24.0） |
+| `robot/` | `kinematics.js`：6 軸阻尼最小平方 IK（參數可調）；`reach.js`：手臂可達檢查（IK 或工作空間包絡，回傳 layoutChecks 的列）；`dynamics.js`：MuJoCo 逆動力學（沿關節軌跡算各軸扭矩、負載的手腕力矩與慣量、對上限的比例，回傳 layoutChecks 的列；參數在 `dynamics/<手臂>.js`，目前有 VS-068，質量與扭矩上限是估計值）；`payload.js`：從 3D 工具模型估負載（`estimatePayload`、`combinePayloads`，給 `verify.dynamics` 用）；`motion.js`：移動計時（S 曲線 `sCurveTime`、點到點 `ptpTime`、直線 `linTime`、梯形 `trapezoid`／`trapEase`）與手臂標記 `tagArm`（core 手臂模型建立時寫入 `userData.robot`：關節、可動範圍、額定速度、`read()` 讀回目前關節值，給 `motion` 檢查用；1.24.0） |
+| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 88 個，清單見下方「共用模型」 |
 | `migrations/` | 各版共用模型的換用對照（各站把自己畫的零件換成共用模型時照著改）：`1.10.0-vision.md`、`1.10.0-motion.md`、`1.10.0-equipment.md`、`1.10.0-transport.md`；1.9.0 的對照表在 `MIGRATION.md` |
 | `catalog/` | 模型目錄頁（發布在 Pages） |
 | `anim/` | `sampling.js`：取樣時間（網頁與檢查共用，不依賴 three）；`cycle.js`：節拍分析（各站佔用、稼動率、瓶頸）；`track.js`：時間軌與時間軸（`createTimeline`、`Track`、`smooth`），狀態只由時間決定；`sequence.js`：單一手臂的步驟序列；`arrival.js`：手臂到位閘門（播放時等手臂到位、逾時故障） |
 | `electrical/` | `cable-routing.js`（線材 `cable`、拖鏈 `carrier`、`solidMeshes`）、`electrical-cabinet.js`（電盤櫃、背板、穿板接頭）、`electrical-components.js`（電控元件、`component()` 元件表、`robotController`）、`electrical-inspector.js`／`.css`（電控檢視器） |
 | `examples/` | `segment2/`：第二段（電控、電盤、配線、相機子畫面、視覺疊圖）的完整範例與說明，跟著 core 一起檢查；新專案照 `examples/segment2/README.md` 做。`physics/`：剛體動力學四種用途（物料流、掉落與滑槽、料箱堆積、夾取穩定）與線材、布料、流體的範例頁與檢查（共七個情境）。`dynamics/`：手臂動力學的自我檢查。`structure/`：起伏地形上的固定式與追日支架、清洗水管（1D 水力）、電纜槽（電壓降），地形走 core/geo 的 DSM 流程，追日依太陽轉（SPA、回溯）並和固定式、地形一起算遮陰，電纜槽終點是組串式變流器（`?h=8&d=12,21&bt=0`）。`solar/`：追日陣列的日照遮陰（SPA、回溯、BVH 逐片遮陰、晴空日射；`?h=10&d=12,21&bt=1` 指定時間、日期、回溯）。`tiles/`：3D Tiles 放進案場座標（合成的地形＋建物，紅色標竿驗證轉換）。`cfd/`：外部 CFD 結果檢視（切面、流線、箭頭、障礙物表面 Cp、風力表；預設讀解析式假流場 `demo.cfdpack.gz`，`?pack=` 指定真的結果）。`weather/`：天候（大雪後放晴：10° 與 35° 的積雪、滑落、發電損失與雪載重；午後雷雨：雨絲、板面逕流、風載重；日射接 `core/solar`；`?sc=snow&h=38`） |
-| `optics/` | 機器視覺的光學計算（純函式：L1 視野、倍率、每像素、最小缺陷、景深、運動模糊、行頻、像圈、接口、頻寬、打光；L2 `lighting.js` 明暗場、缺陷對比、遮擋、近似模擬影像）與 3D 配置檢視頁 `optics/view.html`；studio 的光學工作台、`vs3d optics eval`、相機模型共用，說明在 `optics/README.md` |
+| `optics/` | 機器視覺的光學計算（純函式：L1 視野、倍率、每像素、最小缺陷、景深、運動模糊、行頻、像圈、接口、頻寬、打光；L2 `lighting.js` 明暗場、缺陷對比、遮擋、近似模擬影像；`raycast.js` 三角網格 BVH 射線、`specular.js` 鏡面反射與刀紋眩光、`coverage.js` 逐面覆蓋（視角、解析度、景深、模糊、夾爪遮擋、鏡面）——手臂取像 AOI 站用 STEP 網格算覆蓋率，1.24.0 從 MotorBodyAOI 收進來）與 3D 配置檢視頁 `optics/view.html`；studio 的光學工作台、`vs3d optics eval`、相機模型共用，說明在 `optics/README.md` |
 | `physics/` | 剛體動力學（Rapier 決定性版）：`physics.js` 預先烘焙軌跡（輸送帶、投料、移除區、治具、吸附、力控制兩指夾爪），`apply(t)` 只取樣、可以倒著拖；`analysis.js` 物料流、靜止時間、落點、料箱堆積與可抓取件、夾取滑移。`cloth.js` 布料與薄膜（XPBD，釘點可移動、可放開、側風）；`fluid.js` 粒子流體（PBF，噴嘴與流量、開口方槽與圓桶、靜置後休眠，畫面用，不是 CFD）；`collide.js` 兩者共用的碰撞形狀；`rope.js` 線材、軟管的 XPBD（錨點跟著時間動、會垂下與擺動，檢查線長夠不夠；1.17.0）。範例 `/core/examples/physics/`，說明在 `physics/README.md` |
 | `structure/` | 光伏支架鋼構（2026-11-07）：固定式與單軸追日，依地形 `height(x, z)` 算每支構件的位置、切長、角度、重量與基樁埋深，`bom()` 彙總；`pvFixedRack`／`pvTracker` 三維模型（每種構件一個 InstancedMesh）；風、雪載重只做估算；`structureChecks()` 回傳 layoutChecks 的列；`solarFrame()` 和 `core/solar` 的座標對齊（追日 φ = θ）。說明在 `structure/README.md` |
 | `piping/` | 管線管路（2026-11-07）：`routePipe` 把折線倒角成直管＋彎頭（依管徑的最小彎曲半徑），切長、配件、坡度、對地淨空；`solveNetwork` 1D 管網水力（Darcy–Weisbach、K 值、高程、泵揚程）；直流／交流電壓降；`createPipeBatch`、電纜槽幾何；檢查列。說明在 `piping/README.md` |
@@ -29,9 +29,9 @@
 | `twin/` | AutoSequence 數位孿生的 SPE 端（Twin Protocol v2 server，選配外接後端）：`session.js`（握手、鎖步、cmd、故障、增量 state，純模組、決定性）、`framing.js`、`binding.js`、`md.js`（MD 索引）、`dynamics/`（軸、致動器、機器人）、`sensors.js`、`geometry.js`（photoEye 射線）、`collisions.js`（即時干涉）、`workpieces.js`（工件持有權轉移）、`view.js`（網頁孿生觀看）、`automation-schema.lock.json`（要求的孿生用 schema 版本：AutoSequence/schema 的 release 與協定 schema 雜湊）；命令列 `tools/twin.mjs`。說明在 `twin/README.md` |
 | `movie/` | 錄影程式（4K 取樣 1080p、絕對時間取樣、追焦運鏡），各專案以 `?movie` 呼叫 |
 | `ui/` | `stage.js`（renderer／場景／相機／燈光／3D 標籤／視角轉場／畫面迴圈／`exposeSim`）、`player.js`（標準播放列）、`viewer-workspace.js`／`.css`（相機視窗、焦點追隨與精簡版面，所有專案共用）、`vision-overlay.js`（視覺疊圖） |
-| `verify/` | 統一檢查：`scene.mjs`（全場干涉＋重合面閃爍）、`electrical.mjs`（電控配置）、`cables.mjs`（配線動態取樣）、`feedthroughs.mjs`（穿板孔）、`clearance.mjs`（有向包圍盒間距）、`determinism.mjs`（倒序一致）、`physics.mjs`（站的物理烘焙）、`bom.mjs`（場景 ↔ 平台 BOM）、`solar.mjs`（站的光伏遮陰與發電）、`dynamics.mjs`（站的手臂扭矩與負載）、`models.mjs`（共用模型檢查）、`fingerprint.mjs`／`fingerprint-compare.mjs`（排程指紋，渲染補強前後比對）、`run.mjs`（執行入口）、`dom-stub.mjs` |
+| `verify/` | 統一檢查：`scene.mjs`（全場干涉＋重合面閃爍）、`electrical.mjs`（電控配置）、`cables.mjs`（配線動態取樣）、`feedthroughs.mjs`（穿板孔）、`clearance.mjs`（有向包圍盒間距）、`determinism.mjs`（倒序一致）、`physics.mjs`（站的物理烘焙）、`bom.mjs`（場景 ↔ 平台 BOM）、`solar.mjs`（站的光伏遮陰與發電）、`dynamics.mjs`（站的手臂扭矩與負載）、`motion.mjs`（core 手臂的關節速度、可動範圍、跳動）、`models.mjs`（共用模型檢查）、`fingerprint.mjs`／`fingerprint-compare.mjs`（排程指紋，渲染補強前後比對）、`run.mjs`（執行入口）、`dom-stub.mjs` |
 | `template/` | 新專案範本（`tools/new-project.mjs` 複製） |
-| `tools/` | 伺服器（`serve.mjs`）、檢查執行器（`check.mjs`、`run.mjs`）、Node 端模組解析（`register.mjs`＋`loader.mjs`）、import 路徑檢查（`check-imports.mjs`）、標準互動測試（`ui-check.mjs`）、截圖比對（`shots.mjs`，視角清單由 `views.mjs` 讀）、指定視角與時間的少量截圖（`snap.mjs`，開發中看畫面用）、場景傾印與比對（`scene-dump.mjs`）、效能量測（`perf-check.mjs`）、無頭 Chrome（`cdp.mjs`）、Pages 建置（`build-site.mjs`、`site.mjs`）、MuJoCo 更新（`vendor-mujoco.mjs`）、成品匯出（`export.mjs`：網站壓縮檔、單一 HTML、MP4）、建立新專案、範圍檢查（`check-scope.mjs`、`scope-guard.mjs`、`install-hooks.mjs`）、用戶名稱檢查（`check-names.mjs`）、結構檢查（`check-structure.mjs`）、孿生 server（`twin.mjs`＋`twin-server.mjs`、Automation-Schema 版本檢查 `twin-schema.mjs`、測試用 Hub `twin-hub.mjs`）（不發布） |
+| `tools/` | 伺服器（`serve.mjs`）、檢查執行器（`check.mjs`、`run.mjs`）、Node 端模組解析（`register.mjs`＋`loader.mjs`）、import 路徑檢查（`check-imports.mjs`）、標準互動測試（`ui-check.mjs`）、截圖比對（`shots.mjs`，視角清單由 `views.mjs` 讀）、指定視角與時間的少量截圖（`snap.mjs`，開發中看畫面用）、場景傾印與比對（`scene-dump.mjs`）、效能量測（`perf-check.mjs`）、無頭 Chrome（`cdp.mjs`）、Pages 建置（`build-site.mjs`、`site.mjs`）、MuJoCo 更新（`vendor-mujoco.mjs`）、成品匯出（`export.mjs`：網站壓縮檔、單一 HTML、MP4）、建立新專案、範圍檢查（`check-scope.mjs`、`scope-guard.mjs`、`install-hooks.mjs`）、CI 依改動選站（`ci-check.mjs`）、STEP 轉網格的共用步驟（`step-mesh.mjs`，站的 CAD 匯入工具用）、用戶名稱檢查（`check-names.mjs`）、結構檢查（`check-structure.mjs`）、孿生 server（`twin.mjs`＋`twin-server.mjs`、Automation-Schema 版本檢查 `twin-schema.mjs`、測試用 Hub `twin-hub.mjs`）（不發布） |
 | `VERSION`、`REQUESTS.md` | core 版本號（語意化版本，改版紀錄在 `MIGRATION.md`）；子專案提出的 core 需求登記 |
 
 ## 新專案
@@ -143,18 +143,18 @@ export function createProject({ scene, headless }) {
 
 `window.sim` 至少提供：`seekTo(t)`、`setView(name, instant)`、`views`（視角名稱陣列）、`total`、`play()`、`pause()`。
 
-## 共用模型（`core/models/`，85 個）
+## 共用模型（`core/models/`，88 個）
 
 每個模型是 `{ meta, create(參數) → { root, params, 子物件…, set? } }`（較早的手臂、輸送線等是整個模組匯出 `meta`、`create`）。`meta.params` 是目錄頁可調的數值，`meta.options` 是程式才傳的選項，`meta.states` 是 `set()` 的狀態範圍，`meta.usage` 是用法範例。新增模型後在 `models/index.js` 登記，就會出現在目錄頁並納入 `models` 檢查。
 
 | 分類 | 檔案與模型 |
 |---|---|
-| 機械手臂 | `robots/`：`fanuc-r2000ic.js`、`fanuc-m710ic.js`（M-710iC/45M，另匯出型錄負載能力 `RATING`）、`denso-vs068.js`、`denso-vm60b1.js`、`denso-cobotta-pro900.js`、`denso-hsr065.js`（SCARA）、`abb-irb360.js`（並聯手臂；另匯出 `createIRB360`、`deltaIK`） |
+| 機械手臂 | `robots/`：`fanuc-r2000ic.js`、`fanuc-m710ic.js`（M-710iC/45M，另匯出型錄負載能力 `RATING`）、`denso-vs068.js`、`denso-vm60b1.js`、`denso-cobotta-pro900.js`、`denso-hsr065.js`（SCARA）、`abb-irb360.js`（並聯手臂；另匯出 `createIRB360`、`deltaIK`）。六軸與 SCARA 匯出 `RATING.speed`（各軸額定速度 rad/s）並在 root 標 `userData.robot`（`@core/robot/motion.js` 的 `tagArm`） |
 | 輸送 | `conveyor.js`：滾筒輸送線；`transport.js`：平皮帶輸送機 `beltConveyor`、邊皮帶雙軌輸送段 `edgeBeltConveyor`、V 槽滾輪輸送線 `vRollerConveyor`、止擋 `stopper`、萬向球旋轉台 `ballTurntable` |
 | 供料 | `transport.js`：柔性供料盤 `flexFeeder` |
 | 搬運 | `gantry.js`：兩軸龍門＋平行夾爪；`transport-handling.js`：塑膠棧板 `pallet`（大量靜態棧板用 `pallet.instances()`）、棧板穿梭車 `shuttleCar`、穿梭車密集架 `shuttleRack`、懸臂吊 `jibCrane`、平台台車 `dolly`、AGV 充電櫃 `agvCharger` |
 | 物流、工件 | `agv-forklift.js`：平衡重式堆高 AGV；`drum-200l.js`：200 L 閉口 HDPE 桶（另匯出 `createDrum`、大量桶 `createDrumInstances`、桶用夾爪 `drumJaws(parent, armTo, stroke, { arc, segments })`） |
-| 視覺 | `camera.js`：工業相機＋鏡頭＋環形光源（依感光元件與焦距決定外形與視角）；`vision.js`：逐件設定的工業相機 `visionCamera`、固定式讀碼器 `codeReader`、3D 線雷射輪廓儀 `laserProfiler`；`lights.js`：條形光 `barLight`、穹頂光 `domeLight` |
+| 視覺 | `camera.js`：工業相機＋鏡頭＋環形光源（依感光元件與焦距決定外形與視角）；`vision.js`：逐件設定的工業相機 `visionCamera`、固定式讀碼器 `codeReader`、3D 線雷射輪廓儀 `laserProfiler`；`lights.js`：條形光 `barLight`、穹頂光 `domeLight`、低角度環形光（暗場）`ringLight`、同軸光（明場）`coaxLight` |
 | 運動、夾持 | `motion.js`：線性模組／滑軌 `linearAxis`、Z-θ 主軸模組 `zThetaSpindle`、伺服鎖付軸 `nutrunner`、抽屜滑軌 `drawerSlide`、平行夾爪 `parallelGripper` |
 | 氣動 | `motion.js`：氣缸 `airCylinder`、擺動式油壓／氣壓缸 `pivotCylinder`、氣動滑台 `slideTable`、浮動桿 `floatRod`、真空吸盤 `suctionCup`、真空發生器 `vacuumEjector`、電磁閥 `solenoidValve`、FRL 三點組 `frl` |
 | 氣動與公用 | `equipment.js`：空壓機 `airCompressor`、儲氣筒 `airTank`、氣源分配座 `airManifold` |
@@ -165,6 +165,7 @@ export function createProject({ scene, headless }) {
 | 實驗室儀器 | `equipment-lab.js`：分析天平 `analyticalBalance`、自動進樣器 `autosampler`、電位滴定儀 `titrator`、機器人用移液模組 `pipetteModule`、移液吸頭 `pipetteTip`、廢液桶 `wasteCanister` |
 | 製程設備 | `equipment-process.js`：貼標機 `labeler`、翻桶機 `upender`、秤重顯示器 `weighIndicator`、風刀 `airKnife`、沖洗噴槍 `sprayLance`、熱風機 `hotAirBlower`、真空泵 `vacuumPump`、PE 儲槽 `storageTank`、離心泵 `centrifugalPump`、氣動隔膜泵 `diaphragmPump`、切換閥 `valve`、清運接頭 `transferCoupling`；`equipment.js`：離子風嘴 `ionizer` |
 | 光伏 | `pv.js`：太陽能板 `pvModule`（鋁框、電池片貼圖、背面接線盒）、大量板片 `pvArray(parent, modules)`（吃 core/solar 陣列配置的 `{ o, a, b }`，InstancedMesh）、組串式變流器 `stringInverter`（`set({ state })`）；支架是 `structure/build.js` 的 `pvFixedRack`、`pvTracker`（依地形逐支計算） |
+| 人物 | `people.js`：作業員 `operator`（走路擺腿、以髖部彎腰、兩手 IK 伸到目標點、頭轉向手的目標；root 標 `operatorProxy`（各站全場檢查慣例上略過）與 `noBom`） |
 
 模型的結構慣例（走線與全場檢查靠它）：
 
@@ -216,7 +217,11 @@ node core/tools/check.mjs                  # 全部專案完整檢查
 node core/tools/check.mjs Chemical         # 單一專案
 node core/tools/check.mjs --quick          # 部署前快速檢查（GitHub Actions 分成 --core-only 與 --shard 1/4～4/4 平行跑）
 node core/tools/check.mjs --only scene     # 只跑某項
+node core/tools/check.mjs --quick --jobs 3 # 同時跑 3 站（每站輸出跑完才一起印）
+node core/tools/ci-check.mjs --base <commit> --shard 1/4 --dry-run   # CI 依改動選站的判斷（只改站時只跑那些站）
 ```
+
+layout、solar、bom、dynamics、motion、determinism 在同一個行程依序跑、共用每個情境的場景（`verify/run.mjs` 給逗號分隔的多項），結果仍是各自一列、各自寫 review。
 
 | 檢查 | 快速 | 內容 |
 |---|---|---|
@@ -238,6 +243,7 @@ node core/tools/check.mjs --only scene     # 只跑某項
 | `bom` | ✓ | 場景的共用模型（`userData.coreModel`，優先用 `partRef` 編號）對照平台的 BOM：場景有但沒列進成本、成本表有模型但場景沒畫（標 `noScene` 的除外）；標 `noBom` 的現場既有設備不算。舊站只警告；新站（`project.json` 的 `strict`）有落差、或沒有成本表就不通過，並提醒還沒產生評估簡報。本機沒有平台資料庫（例如 CI）就略過。結果寫入 `review/bom-checks.json` |
 | `solar` | ✓ | `project.verify.solar` 宣告的光伏陣列（固定式或單軸追日）：冬至 9～15 時列間遮陰 ≤ `tol`（預設 0.5%）；對照組把排距縮成 90%（追日的回溯仍用設計排距）一定要抓得到遮陰，抓不到代表檢查放水；追日另列真追日的遮陰（資訊）；有 `obstacles`（`box`、`quads`、`terrain`）時另列含外部遮擋的最大遮陰（給 `obstacleTol` 才判定）。可以用 `structure`（core/structure 的鋼構參數＋方位）取代 `layout`：板片照鋼構實際算、排距對照組重算鋼構、鋼構的檢查列一起列。有 `energy`（天候檔、pdc0、預期值）時另列全年發電，和預期值（例如 pvlib）或上次結果相差 ≤ 2%（`SITE_PRECISION.energyRel`）。沒宣告就略過。結果寫入 `review/solar-checks.json`（`core/verify/solar.mjs`） |
 | `dynamics` | ✓ | `project.verify.dynamics.arms` 宣告的手臂（型號 `denso-vs068` 或 spec 物件、負載（數值，或回傳 `estimatePayload` 結果的函式）、`sample(t)` 關節角、倒裝或斜裝時的 `gravity`（基座座標））：MuJoCo 逆動力學的每軸峰值扭矩對型錄上限、負載質量、手腕力矩與慣量、軌跡連續。**只警告**（超過的列標 `warn`，不擋）；型號不存在才失敗。沒宣告就略過。結果寫入 `review/dynamics-checks.json`（`core/verify/dynamics.mjs`） |
+| `motion` | ✓ | 場景裡 core 手臂模型（`userData.robot`，`tagArm` 標記）與 `project.verify.motion.arms` 另外宣告的手臂：沿週期每 0.05 s 讀回關節值，每軸峰值速度對額定速度、超出可動範圍、瞬間跳動（超過額定 3 倍，不計入峰值）。**只警告**；`verify.motion = false` 整站不做、`ignore` 排除某支手臂。沒有手臂就略過。結果寫入 `review/motion-checks.json`（`core/verify/motion.mjs`） |
 | `ui` |  | 標準互動測試（`core/tools/ui-check.mjs`）：桌面、手機直向、手機橫向、觸控平板四種尺寸，檢查載入與主控台錯誤、版面不溢出、畫布面積、播放／暫停、上一步／下一步／步驟選單、視角按鈕與選單收合、側欄、標籤在畫布內且（精簡版面）不重疊、點按目標 ≥ 30 px、`?movie`；結果寫入 `review/ui-check.json`，`--shots 資料夾` 另存截圖；`project.json` 的 `ui.skip`／`ui.params` 可設定 |
 | 專案自有 | 依 `checks` | `project.json` 的 `checks.quick`／`checks.full` |
 
@@ -251,7 +257,7 @@ node core/tools/scene-dump.mjs --diff TEMP/<名>-before.json TEMP/<名>-after.js
 
 傾印用網頁同一份 `project.js` 建場景（所有情境、預設 9 個時間點，`--times N` 可改），記下每個零件的幾何、頂點雜湊、世界矩陣（1e-6）、材質屬性、陰影旗標、可見性、名稱與 `routingHardware`，以及燈光與虛擬相機；同一時間點內排序，所以多一層群組或建立順序不同不算差異，同一份場景重跑的檔案逐位元組相同。比對列出每個情境、時間點缺少／多出／不同的零件與差在哪個欄位，走線五金另外統計；完全相同離開碼 0、有差異 1。`--ignore-names` 不比一般零件的名稱。它不比群組階層、`userData`、貼圖內容與時間點之間的動作，檢查與截圖仍然要跑。
 
-另有兩個不在 check.mjs 裡、給 studio 渲染補強守門用的工具：`node core/tools/run.mjs <專案> ../core/verify/run.mjs fingerprint`（印出一行排程指紋 JSON）、`node core/tools/perf-check.mjs <專案> [--out 檔案]`（各視角三角面、draw call 與手機幀率）。
+另有兩個不在 check.mjs 裡、給 studio 渲染補強守門用的工具：`node core/tools/run.mjs <專案> ../../core/verify/run.mjs fingerprint`（印出一行排程指紋 JSON）、`node core/tools/perf-check.mjs <專案> [--out 檔案]`（各視角三角面、draw call 與手機幀率）。
 
 ## 運動、碰撞與物理（評估平台 Q8、Q9）
 
@@ -261,7 +267,7 @@ node core/tools/scene-dump.mjs --diff TEMP/<名>-before.json TEMP/<名>-after.js
 |---|---|---|
 | 手臂到不到得了 | `robot/reach.js` | `reachByIK(arm, tcp, points)`：6 軸手臂用 IK（多組初值）求解每個工作點，誤差 ≤ 1 mm 才算到得了；`reachByEnvelope({ base, rMin, rMax, yMin, yMax }, points)`：SCARA、並聯手臂用工作空間包絡。回傳的列直接放進 `layoutChecks` |
 | 會不會撞 | `verify/scene.mjs`（`scene` 檢查） | 沿動畫取樣的動態干涉、固定件架設相撞、重合面閃爍（見「檢查」） |
-| 節拍與瓶頸 | `anim/cycle.js` | `cycleReport(project)`：從排程事件算各站佔用時間、稼動率、瓶頸；`project.cycleTime`（秒／件）沒給就用動畫總長。`node core/tools/run.mjs <站> ../core/verify/run.mjs cycle` 印一行 JSON；studio 在評估案的 3D 完成後把它回填到可行性分析 |
+| 節拍與瓶頸 | `anim/cycle.js` | `cycleReport(project)`：從排程事件算各站佔用時間、稼動率、瓶頸；`project.cycleTime`（秒／件）沒給就用動畫總長。`node core/tools/run.mjs <站> ../../core/verify/run.mjs cycle` 印一行 JSON；studio 在評估案的 3D 完成後把它回填到可行性分析 |
 | 物料怎麼流、會不會掉 | `physics/` | 剛體動力學（Rapier 決定性版）：輸送物料流、掉落與滑槽、料箱堆積與可抓取件、夾取穩定；預先烘焙、`apply(t)` 只取樣（說明在 `physics/README.md`，範例 `/core/examples/physics/`） |
 
 場景和成本表要一致：用元件庫的設備時以 `models/parts.js` 的 `fromPart('P-xxxxx')` 建立（模型根帶 `partRef`），自己畫的用 `tagPart` 標編號，現場既有、不採購的設備在根群組標 `userData.noBom = '原因'`。`bom` 檢查會列出場景有但成本表沒有、成本表有但場景沒畫的項目（舊站只警告，新站會擋）。

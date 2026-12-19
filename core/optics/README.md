@@ -68,3 +68,13 @@
 驗證（`studio/test/optics.test.mjs`）：同軸光照鏡面是明場、刮傷變暗；低角度環形光是暗場、刮傷變亮、平滑凹痕看不到；遠心鏡頭＋穹頂看鏡面只看到相機孔（暗）、一般鏡頭只有中心一塊暗；治具造成遮擋與陰影；模擬影像的明暗、景深模糊與決定性。
 
 studio 的 `optics` 代理角色（`vs3d optics <專案> --text "需求"`）依需求從元件庫挑相機、鏡頭、光源，提 2～3 個方案；平台用 L1＋L2 檢查，不通過的退回重做（最多 3 次），通過的存成專案的 AOI 方案。
+
+## 網格覆蓋與反光（`raycast.js`、`specular.js`、`coverage.js`，core 1.24.0）
+
+手臂取像或多相機 AOI 站用工件的 STEP 網格（`core/tools/step-mesh.mjs` 轉成 JS 模組、`@core/geom/codec.js` 解碼）逐三角形算取像覆蓋，從 MotorBodyAOI-1st／2nd 收進來（兩站原本是逐字相同的複本）。純數學，網頁與 Node 工具共用。
+
+- `createRaycaster(tri, { cell })`：三角形湯＋均勻格點（3D DDA）＋Möller–Trumbore，判斷檢測點到相機或光源的線段有沒有被工件或夾爪擋住；`boxTriangles(box)` 把夾爪的有向方塊轉成三角形。
+- `createSpecular({ bodyData, faceTriangles, cameras, derive, rotZ, frameAngles, lightPoints })`：鏡面反光（鏡射方向打到發光體 → 飽和亮點；每面統計亮場、暗場、局部反光）與加工刀紋的眩光；`specularReport`、`grooveReport`、`glareTriangles`。
+- `createCoverage({ …, specular })`：每台相機、每張的逐面覆蓋（視野、視角、景深、解析度、遮擋、照明）與看不到的原因（`REASONS`），`computeCoverage`、`coverageReport`、`checkFaceGeometry`。
+
+工件專屬的部分（`body.js` 的面編號與網格、`optics-plan.js` 的相機與光源配置、`derive`）留在站內，以參數傳進來；介面說明在各檔開頭。

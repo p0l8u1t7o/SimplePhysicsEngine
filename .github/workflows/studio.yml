@@ -1,0 +1,48 @@
+name: Studio tests
+
+# 3D工作室（studio/）的單元與整合測試（studio/test/*.test.mjs，不含要開瀏覽器與伺服器的 *-e2e.mjs）。
+# pages.yml 排除了 studio/**，這裡補上；core 裡 studio 會用到的檢查工具改了也要跑。
+# 用 Windows 跑：studio 在開發機與部署主機都是 Windows，測試裡有路徑與行程處理的情境。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'studio/**'
+      - 'core/tools/check-names.mjs'
+      - 'core/tools/check-scope.mjs'
+      - 'core/tools/scope-guard.mjs'
+      - 'core/verify/fingerprint.mjs'
+      - '.github/workflows/studio.yml'
+  pull_request:
+    paths:
+      - 'studio/**'
+      - 'core/tools/check-names.mjs'
+      - 'core/tools/check-scope.mjs'
+      - 'core/tools/scope-guard.mjs'
+      - 'core/verify/fingerprint.mjs'
+      - '.github/workflows/studio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    concurrency:
+      group: studio-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Studio tests
+        shell: bash
+        run: node --test studio/test/*.test.mjs

@@ -21,6 +21,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # 檢查分 5 個工作平行跑（core 本身＋站分 4 組，check.mjs 的 --core-only／--shard i/n）：單一工作跑全部站曾超過 30 分鐘。
+    # 依改動選站（core/tools/ci-check.mjs）：只改 project-site/<站>/ 時只跑那些站、core 本身略過；改到站以外的地方或手動執行時全部跑。
     strategy:
       fail-fast: false
       matrix:
@@ -34,15 +35,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # 依改動選站要比對 base
 
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 26
 
-      # imports、structure、names、determinism、layout、scene（干涉＋閃爍）、electrical、physics、bom、solar、dynamics、各專案 checks.quick；core 本身的檢查在 --core-only
+      # imports、structure、names、determinism、layout、scene（干涉＋閃爍）、electrical、physics、bom、solar、dynamics、motion、各專案 checks.quick；core 本身的檢查在 --core-only
+      # base：PR 是目標分支的 commit、推送是推送前的 commit；手動執行（workflow_dispatch）沒有 base → 全部
       - name: Quick checks
-        run: node core/tools/check.mjs --quick ${{ matrix.part }}
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+        run: node core/tools/ci-check.mjs --base "$BASE" ${{ matrix.part }}
 
   build:
     needs: check

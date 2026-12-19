@@ -223,8 +223,16 @@ function buildStage({
   function loop(fn, opts = {}) { tick = fn; if (opts.render) draw = opts.render; resize(); if (qp.has('movie') || running) return; running = true; clock.getDelta(); frame(); }
   // stop() 取消已排定的下一格：不然 stop() 後馬上 loop() 會有兩條 rAF 同時跑（舊的那一格醒來時 running 已經又是 true）
   function stop() { running = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } }
-  // dispose()：停下來並移除 resize 監聽（頁面內換場景、重建舞台時用）
-  function dispose() { stop(); removeEventListener('resize', resize); }
+  // dispose()：停下來、移除監聽並釋放 GPU 資源（頁面內換場景、重建舞台時用）；場景裡的幾何與材質由呼叫端處理
+  function dispose() {
+    stop(); removeEventListener('resize', resize);
+    controls.dispose();
+    for (const l of labels.splice(0)) l.el?.remove();
+    scene.environment?.dispose?.();
+    renderer.dispose();
+    const all = globalThis.__coreStages, i = all ? all.indexOf(stage) : -1;
+    if (i >= 0) all.splice(i, 1);   // perf-check 不要再算到舊舞台
+  }
 
   // 環境光強度（日夜變化、室外場景）：r187 的 scene.environmentIntensity，所有材質一起調，不用逐材質改 envMapIntensity
   function setEnvIntensity(k) { scene.environmentIntensity = Math.max(0, +k || 0); invalidate(); }

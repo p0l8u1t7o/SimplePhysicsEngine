@@ -26,8 +26,10 @@ function meshVolume(mesh, M) {
     return { volume: Math.PI * r * r * L * Math.abs(M.determinant()), centroid: g.parameters.path.getPoint(0.5).applyMatrix4(M), method: 'tube' };
   }
   if (g.parameters?.openEnded) return null;
-  const pos = g.attributes.position, idx = g.index, n = idx ? idx.count : pos.count;
-  if (!pos || n < 3) return null;
+  const pos = g.attributes.position, idx = g.index;
+  if (!pos) return null;   // 先確認有頂點再讀 count
+  const n = idx ? idx.count : pos.count;
+  if (n < 3) return null;
   // 封閉判斷：每條邊（依位置量化）都要剛好被兩個三角形用到
   const key = i => `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`, edges = new Map();
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cen = new THREE.Vector3();

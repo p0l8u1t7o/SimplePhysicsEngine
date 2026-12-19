@@ -1,0 +1,34 @@
+# 換行統一（2026-12-19）：版控內一律 LF，工作目錄也用 LF（Node 工具寫出的就是 LF，免得 git 一直警告、
+# 內容相同的檔案在不同站之間 diff 成整檔不同）。Windows 專用腳本維持 CRLF。
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# 二進位檔（git 也會自動偵測，這裡明列以免誤判）
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.hdr binary
+*.exr binary
+*.wasm binary
+*.glb binary
+*.gz binary
+*.zip binary
+*.las binary
+*.laz binary
+*.tif binary
+*.tiff binary
+*.pdf binary
+*.pptx binary
+*.xlsx binary
+*.docx binary
+*.mp4 binary
+*.db binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

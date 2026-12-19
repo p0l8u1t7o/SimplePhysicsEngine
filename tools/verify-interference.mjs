@@ -30,7 +30,7 @@ async function sourceHash(project) {
     }
   }
   await walk(join(root, 'project-site', project, 'web', 'js')); await walk(join(root, 'project-site', project, 'tools'));
-  files.push(join(root, 'tools', 'geometry-clearance.mjs'), join(root, 'tools', 'verify-vision.mjs'), join(root,'core','vendor','three.module.js'));
+  files.push(join(root, 'core', 'verify', 'clearance.mjs'), join(root, 'tools', 'verify-vision.mjs'), join(root,'core','vendor','three.module.js'));
   // 路徑一律用 / 、內容的 CRLF 換成 LF：Windows（autocrlf）和 Linux CI 算出同一個雜湊
   const rel = p => relative(root, p).split(sep).join('/');
   for (const path of files.sort((a, b) => (rel(a) < rel(b) ? -1 : rel(a) > rel(b) ? 1 : 0))) hash.update(rel(path)).update((await readFile(path, 'utf8')).replace(/\r\n/g, '\n'));
@@ -56,10 +56,9 @@ async function run(project, script) {
   }
   console.log(`${passed ? 'PASS' : 'FAIL'} ${project}/${script} (${((Date.now() - start) / 1000).toFixed(1)} s)`);
   if (!passed) console.error((result.stderr || result.stdout).slice(-2500));
-  return { script, passed, exitCode: result.code, seconds: (Date.now() - start) / 1000, log: relative(root, log).replaceAll('\\', '/') };
+  return { script, passed, exitCode: result.code, log: relative(root, log).replaceAll('\\', '/') };
 }
 
-const startedAt = new Date().toISOString();
 // Different projects may run together; tests within each project stay serial.
 const results = await Promise.all(targets.map(async project => {
   const before = await sourceHash(project), checks = [];
@@ -67,7 +66,8 @@ const results = await Promise.all(targets.map(async project => {
   const after = await sourceHash(project);
   return { project, sourceHash: after, sourceChangedDuringRun: before !== after, passed: before === after && checks.every(c => c.passed), checks };
 }));
-const report = { startedAt, finishedAt: new Date().toISOString(), scope: 'sampled animation geometry, kinematics and camera regression; not real-machine collision certification', passed: results.every(r => r.passed), results };
+// 報告不寫時間與耗時（只在結果改變時才有 git 差異；耗時已印在終端機）
+const report = { scope: 'sampled animation geometry, kinematics and camera regression; not real-machine collision certification', passed: results.every(r => r.passed), results };
 await mkdir(join(root, 'tools', 'review'), { recursive: true });
 await writeFile(join(root, 'tools', 'review', 'interference-checks.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(`${report.passed ? 'ALL CHECKS PASSED' : 'CHECKS FAILED / SOURCES CHANGED'}; report: tools/review/interference-checks.json`);

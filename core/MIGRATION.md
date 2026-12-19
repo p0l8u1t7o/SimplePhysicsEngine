@@ -215,6 +215,27 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-19：core 1.24.0 全庫巡檢的修正、各站模組收進 core、檢查合併行程
+
+使用者 2026-12-19 要求全庫巡檢（選項對話拍板：高＋中全修、低的修明確的；收進 core 前 6 項；不改外觀與節拍的先換）。
+
+- **修正（可能讓站冒出新的檢查結果）**
+  - `verify/scene.mjs`：t=0 時隱藏、之後才出現的固定件也做干涉比對（原本只取 t=0 看得到的固定件），靜態候選只算一次並記錄是否同時出現過。ParkingEMS 因此抓到一處真干涉（旗艦型車棚立柱上的逆變器和 AC 充電樁疊 10 mm，逆變器上移 60 mm），另加一條窄 allow（施工期管溝示意帶）；其他 18 站沒有新失敗。
+  - `anim/sampling.js`：`sampleTimes` 的間隔不是正數時丟例外（原本會無窮迴圈）。
+- **修正（行為不變或只影響錯誤處理）**：`verify/fingerprint.mjs` 事件改用 `time ?? start ?? t`；`tools/cdp.mjs` 改用 `--remote-debugging-port=0`（讀 `DevToolsActivePort`，可以同時開多個瀏覽器）、連線中斷時所有等待中的指令立即失敗、指令逾時 180 s；`verify/run.mjs` 情境名稱打錯時 exit 2（不再寫出空的 review）、`variant` 保留字串；`check.mjs` 參數組合沒對到任何檢查時 exit 2；`twin-hub.mjs` 資料錯誤回 error 並關連線（不再丟例外讓行程結束）；`export-mp4.mjs` 串流錯誤時關閉回應；`anim/sequence.js` 沒有步驟時 `sample()` 回傳初始狀態；`ui/stage.js` 的 `dispose()` 一併釋放 controls、標籤、環境貼圖與 renderer；`verify/dynamics.mjs` 取樣不足 2 點時給檢查列；`robot/payload.js` 先檢查 position；`physics/physics.js` 材質快取 key 加上顏色；`new-project.mjs` 拒絕結尾是空白或句點的資料夾名稱；`build-site.mjs` 不發布任何 `test/` 資料夾；根目錄 `tools/verify-interference.mjs` 的 review 不寫耗時與時間戳。
+- **收進 core 的模組**
+  - `optics/raycast.js`、`optics/specular.js`、`optics/coverage.js`（`createRaycaster`、`createSpecular`、`createCoverage`）：MotorBodyAOI-1st／2nd 原本逐字相同的複本，兩站改成只接上工件與光學配置的薄殼；`tools/plan.mjs` 重算的 `coverage-data.js`、兩站 `tools/verify.mjs` 都和改前相同。
+  - `geom/codec.js`（typed array ⇄ base64，型別取兩種寫法的聯集）：MotorBodyAOI-1st／2nd、PlumbingFixtureInspection 刪掉站內複本。
+  - `robot/motion.js`：移動計時（`sCurveTime`、`ptpTime`、`linTime`、`trapezoid`、`trapEase`、`sCurve`）與手臂標記 `tagArm`／`sixAxisReader`；core 六支手臂（`denso-vs068`、`denso-vm60b1`、`denso-cobotta-pro900`、`denso-hsr065`、`fanuc-r2000ic`、`fanuc-m710ic`）匯出 `RATING.speed`（rad/s）並在 root 標 `userData.robot`（`read` 不列舉，clone／JSON 時略過）。站內的計時複本還沒換（會改節拍，見 `PENDING.md`）。
+  - `verify/motion.mjs`＋`check.mjs` 內建 `motion`（只警告）：場景裡標記的手臂沿週期每 0.05 s 讀回關節值，峰值速度對額定、超出可動範圍、瞬間跳動；結果 `review/motion-checks.json`（13 站產生）。MotorBodyAOI-1st 兩支手臂多軸峰值約 130～141%、DRAM-Inspection 每情境 3 列，記在 `PENDING.md`。
+  - 共用模型 85 → 88：`lights.js` 的低角度環形光 `ringLight`、同軸光 `coaxLight`（WaferInspection 換用，`scene-dump --diff` 4 個情境完全相同，bom 10/10 對上）；`people.js` 的作業員 `operator`（AluminumHydrogen 換用，`scene-dump --diff` 完全相同；root 標 `operatorProxy`、`noBom`）。其他站的人物與光源換用會改外觀，記在 `PENDING.md`。
+  - `tools/step-mesh.mjs`（`loadOcct`、`readStep`、`mergeMeshes`、`quantize`、`bounds`、`dropFlyaway`、`meshModule`）：MotorBodyAOI-1st／2nd 的 `import-step.mjs`、PlumbingFixtureInspection 的 `import-cad.mjs` 改用；MB2 本體網格與 MB1 端蓋網格的輸出逐位元相同。
+  - 移除根目錄 `tools/geometry-clearance.mjs` 轉接檔（各站改直接引用 `core/verify/clearance.mjs`）；RobotArmPressSSD 的 `self-clearance.mjs` 改用 core 的 `meshBounds`、`separatingGap`；站的檢查腳本改用 `core/verify/dom-stub.mjs`。
+- **檢查與 CI**
+  - `check.mjs`：layout、solar、bom、dynamics、motion、determinism 在同一個行程依序跑、共用每個情境的場景（`verify/run.mjs` 接受逗號分隔的多項，`@@CHECK`／`@@END` 分段）。19 站的 review 結果和分開跑逐檔相同，這 6 項合計 671 s → 450 s。`--jobs N` 同時跑 N 站（輸出依站緩衝，ui 的 port 依工作序號遞增）。
+  - `tools/ci-check.mjs`＋`pages.yml`：只改 `project-site/<站>/` 時只跑那些站、core 本身略過；改到其他地方或手動執行時全部跑。新增 `studio.yml`（Windows、`node --test studio/test/*.test.mjs`）與 `.gitattributes`（文字檔一律 LF，`.cmd`／`.bat`／`.ps1` 用 CRLF）。
+- **截圖回歸**：基準是改動前 HEAD（`973abaf`）的 worktree，19 站 218 張桌面截圖，超過門檻 5 張，都在 MotorBodyAOI-1st，逐張看過：差異只在左上的相機小窗——閒置時原本依播放歷史顯示上一台相機，改成只看時間、顯示下一段要拍的相機（本輪巡檢修的「跳播結果與歷史有關」）。ParkingEMS 逆變器上移 60 mm 低於門檻。
+
 ## 2026-12-16：core 1.23.1 用戶名稱檢查改為英文整字比對、行內豁免
 
 軍規站收到客戶回覆簡報後，把客戶的英文名、廠區代號與中文名加進本機名單，舊的「不分大小寫子字串」比對在全庫誤判 52 處（three.js 的 `getActive…` 識別字、base64 模型資料、studio 的本機紀錄）。使用者拍板（選項對話）改成整字比對，產品外觀上的品牌字樣保留不改。不影響畫面與場景（沒有截圖回歸）。
@@ -417,6 +438,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.24.0 | 2026-12-19 | 巡檢修正（scene 比對之後才出現的固定件、`sampleTimes` 檢查參數）、`optics/raycast`／`specular`／`coverage`、`geom/codec`、`robot/motion`（計時、`tagArm`、`RATING.speed`）、`motion` 檢查、`ringLight`／`coaxLight`／`operator`、`tools/step-mesh`、`tools/ci-check`、check 合併行程與 `--jobs` |
 | 1.23.1 | 2026-12-16 | `check-names` 英文名稱改整字比對、行內豁免 `names-allow: <原因>` |
 | 1.23.0 | 2026-12-09 | `denso-hsr065` 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）、過渡用 `useLegacyHSR065()`、`createHSR065({ zCarrier: false })` 工具線穿 Z 軸 |
 | 1.22.0 | 2026-11-14 | 站實作規範 `SITE-RULES.md`、`structure` 檢查站 `AGENTS.md` 的規格摘要、`project.json` 的 `strict`（新站的 `bom` 落差會擋）、範本帶 `strict` |

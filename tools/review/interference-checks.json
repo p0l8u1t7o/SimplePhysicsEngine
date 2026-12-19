@@ -1,12 +1,10 @@
 {
-  "startedAt": "2026-11-07T14:26:06.175Z",
-  "finishedAt": "2026-11-07T14:28:10.198Z",
   "scope": "sampled animation geometry, kinematics and camera regression; not real-machine collision certification",
   "passed": true,
   "results": [
     {
       "project": "AutomaticAcid-BaseTitration",
-      "sourceHash": "56176e65efc0c3a18c6537f6438f24436aeb2caa8517d2524e64cd4890a62823",
+      "sourceHash": "5ecf41f93c867d1bd91cec9106acee662ac3d07b722db7269eb7a932bad294ee",
       "sourceChangedDuringRun": false,
       "passed": true,
       "checks": [
@@ -14,35 +12,31 @@
           "script": "verify.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 19.566,
           "log": "project-site/AutomaticAcid-BaseTitration/review/checks/verify.log"
         },
         {
           "script": "verify-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 4.788,
           "log": "project-site/AutomaticAcid-BaseTitration/review/checks/verify-clearance.log"
         },
         {
           "script": "verify-self-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 19.237,
           "log": "project-site/AutomaticAcid-BaseTitration/review/checks/verify-self-clearance.log"
         },
         {
           "script": "verify-render.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 4.629,
           "log": "project-site/AutomaticAcid-BaseTitration/review/checks/verify-render.log"
         }
       ]
     },
     {
       "project": "MilitaryGradePC",
-      "sourceHash": "a077e3c40ef53c51c4433655a4df0c452544f1787d2469ec52e810c45afcab8f",
+      "sourceHash": "d5b43205d23c5db68eb59b3a69ba91a4ed16c8c18f3470b2b84e92a06eccbf40",
       "sourceChangedDuringRun": false,
       "passed": true,
       "checks": [
@@ -50,35 +44,31 @@
           "script": "verify.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 40.248,
           "log": "project-site/MilitaryGradePC/review/checks/verify.log"
         },
         {
           "script": "verify-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 0.17,
           "log": "project-site/MilitaryGradePC/review/checks/verify-clearance.log"
         },
         {
           "script": "verify-self-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 66.087,
           "log": "project-site/MilitaryGradePC/review/checks/verify-self-clearance.log"
         },
         {
           "script": "verify-camera.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 2.663,
           "log": "project-site/MilitaryGradePC/review/checks/verify-camera.log"
         }
       ]
     },
     {
       "project": "PCB-CopperAssembly",
-      "sourceHash": "f75a3b9a0d66032af0dd80d0a354e9e4c1e8a0c7403cd07642bb2dd1c9e5a451",
+      "sourceHash": "48de3191a4f66b6573ce1b74363f2e926695ede68147500c6769b108b9b3535d",
       "sourceChangedDuringRun": false,
       "passed": true,
       "checks": [
@@ -86,28 +76,25 @@
           "script": "verify.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 0.9,
           "log": "project-site/PCB-CopperAssembly/review/checks/verify.log"
         },
         {
           "script": "verify-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 122.739,
           "log": "project-site/PCB-CopperAssembly/review/checks/verify-clearance.log"
         },
         {
           "script": "verify-geometry.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 0.357,
           "log": "project-site/PCB-CopperAssembly/review/checks/verify-geometry.log"
         }
       ]
     },
     {
       "project": "RobotArmPressSSD",
-      "sourceHash": "5a82341a0048c40e38ac2dd1b345302c7f7df1d13885c03895c6645377655210",
+      "sourceHash": "020203a81e9f4945ebabe1f4f19b7425c729650a24f95e3b5d9d6418e20ab98f",
       "sourceChangedDuringRun": false,
       "passed": true,
       "checks": [
@@ -115,35 +102,30 @@
           "script": "verify.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 19.673,
           "log": "project-site/RobotArmPressSSD/review/checks/verify.log"
         },
         {
           "script": "verify-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 0.138,
           "log": "project-site/RobotArmPressSSD/review/checks/verify-clearance.log"
         },
         {
           "script": "verify-self-clearance.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 21.29,
           "log": "project-site/RobotArmPressSSD/review/checks/verify-self-clearance.log"
         },
         {
           "script": "verify-camera.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 6.579,
           "log": "project-site/RobotArmPressSSD/review/checks/verify-camera.log"
         },
         {
           "script": "../../tools/verify-vision.mjs",
           "passed": true,
           "exitCode": 0,
-          "seconds": 8.958,
           "log": "project-site/RobotArmPressSSD/review/checks/verify-vision.log"
         }
       ]

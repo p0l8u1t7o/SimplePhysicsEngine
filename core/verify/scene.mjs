@@ -123,13 +123,33 @@ export function verifyScene(project, scene, {
   // ---------------------------------------------------------------- 1. 動態
   report(`動態：${meshes.length} 個零件、${moving.length} 個會動、${joints.size} 個關節，每 ${DT} s 取樣`);
   const dyn = new Map(); let samples = 0;
-  sample(0); const fixedObbs = fixed.filter(visible).flatMap(toObbs), fixedGrid = grid(fixedObbs);
+  // 固定件不會動，外框只算一次；但可見性會隨時間變（後來才出現的工件、治具、蓋板），所以每個取樣時刻各自判斷（2026-12-19：
+  // 之前只收 t=0 看得到的固定件，之後才出現的固定件從來不和移動件比，t=0 之後被隱藏的反而照樣比）
+  sample(0); const fixedObbs = fixed.flatMap(toObbs), fixedGrid = grid(fixedObbs);
   const desc = o => { const i = info.get(o.m); return `${i.module}${i.station !== 'misc' ? '/' + i.station : ''}/${o.m.name ? o.m.name + ':' : ''}${o.m.geometry.type.replace('Geometry', '')}@(${o.center.toArray().map(Math.round).join(',')}) ${o.half.map(h => Math.round(h * 2)).join('×')}`; };
+
+  // 2. 靜態的候選（不同模組或同模組不同工位）：幾何和時間無關，先算一次；動態取樣時記下哪些組合曾經同時看得到
+  const statCand = [];
+  for (const a of fixedObbs) for (const b of fixedGrid.near(a)) {
+    if (b.m.id <= a.m.id || !aabbHit(a, b)) continue;
+    const ia = info.get(a.m), ib = info.get(b.m);
+    const different = ia.module !== ib.module || (ia.station !== ib.station && ia.station !== 'misc' && ib.station !== 'misc');
+    // 同模組同工位的固定件預設不比（組裝本來就互相接觸）；站可以用 verify.compareFixed(a, b, ctx) 指定要比的組合
+    if ((!different && !cfg.compareFixed?.(a.m, b.m, ctx)) || allowed(a.m, b.m)) continue;
+    const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
+    if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;
+    if (lateAllowed(a.m, b.m, P.tol)) continue;
+    statCand.push({ a, b, g, seen: false });
+  }
+  const markStat = () => { for (const c of statCand) if (!c.seen && visible(c.a.m) && visible(c.b.m)) c.seen = true; };
+
   for (let t = 0; t <= total + 1e-9; t += DT) {
-    sample(t); samples++;
+    sample(t); samples++; markStat();
     const mov = moving.filter(visible).flatMap(toObbs), movGrid = grid(mov);
+    const vis = new Map(), fixedVisible = m => { let v = vis.get(m); if (v === undefined) vis.set(m, v = visible(m)); return v; };
     for (const a of mov) for (const b of [...fixedGrid.near(a), ...movGrid.near(a)]) {
       if (b.m === a.m || (movingSet.has(b.m) && b.m.id < a.m.id)) continue;   // 會動對會動只算一次
+      if (!movingSet.has(b.m) && !fixedVisible(b.m)) continue;                 // 這個時刻沒顯示的固定件不比
       if (!aabbHit(a, b) || allowed(a.m, b.m)) continue;
       const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
       if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
@@ -140,20 +160,8 @@ export function verifyScene(project, scene, {
     }
   }
 
-  // ---------------------------------------------------------------- 2. 靜態（不同模組或同模組不同工位）
-  sample(0);
-  const stat = [];
-  for (const a of fixedObbs) for (const b of fixedGrid.near(a)) {
-    if (b.m.id <= a.m.id || !aabbHit(a, b)) continue;
-    const ia = info.get(a.m), ib = info.get(b.m);
-    const different = ia.module !== ib.module || (ia.station !== ib.station && ia.station !== 'misc' && ib.station !== 'misc');
-    // 同模組同工位的固定件預設不比（組裝本來就互相接觸）；站可以用 verify.compareFixed(a, b, ctx) 指定要比的組合
-    if ((!different && !cfg.compareFixed?.(a.m, b.m, ctx)) || allowed(a.m, b.m)) continue;
-    const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
-    if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;
-    if (lateAllowed(a.m, b.m, P.tol)) continue;
-    stat.push({ worst: +g.toFixed(1), a: desc(a), b: desc(b) });
-  }
+  // ---------------------------------------------------------------- 2. 靜態（不同模組或同模組不同工位）：曾經同時顯示的候選
+  const stat = statCand.filter(c => c.seen).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
 
   // ---------------------------------------------------------------- 3. 重合面（閃爍）
   const zf = new Map();

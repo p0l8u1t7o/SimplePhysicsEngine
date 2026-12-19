@@ -1,11 +1,14 @@
 // core 內建檢查的執行入口（由 core/tools/check.mjs 以子程序呼叫，也可單獨執行）：
-//   node core/tools/run.mjs <專案> ../core/verify/run.mjs <檢查> [--dt=0.5] [--variant=名稱]
+//   node core/tools/run.mjs <專案> ../../core/verify/run.mjs <檢查>[,<檢查>…] [--dt=0.5] [--variant=名稱]
+// 一次給多項（逗號分隔）時依序執行，每項前後印 @@CHECK <名稱>／@@END <名稱> <結束碼>（check.mjs 依此拆開結果）；
+// SHARED 裡的檢查不改場景結構，同一個行程共用每個情境的場景（只建一次，省掉重複的 createProject）；其他檢查各自建場景。
 // 檢查：scene（全場干涉＋重合面）、determinism（倒序一致）、layout（空間檢核）、
 //       electrical（電控元件在櫃內、不重疊、櫃內連線、穿板孔；project.verify.cables 宣告時另做配線動態取樣；場景沒有電控時略過）、
 //       bom（場景的共用模型對照平台的 BOM：場景有但沒列進成本、BOM 有但沒畫出來；舊站只警告，新站（project.json 的 strict）會擋；沒有平台資料庫就略過）
 //       physics（core/physics 的烘焙：決定性、靜止接觸穿透、烘焙時間；沒用物理就略過）
 //       solar（verify.solar 宣告的光伏陣列：冬至列間遮陰、對照組、追日回溯；沒宣告就略過）
 //       dynamics（verify.dynamics 宣告的手臂軌跡：MuJoCo 峰值扭矩、負載力矩、軌跡連續；只警告；沒宣告就略過）
+//       motion（場景裡 core 手臂模型的關節：峰值速度對額定、可動範圍、瞬間跳動；只警告；沒有手臂就略過）
 //       cycle（節拍分析：各站佔用時間、稼動率、瓶頸；只印一行 CYCLE {...}，給 studio 回填可行性分析）
 //       fingerprint（排程指紋＋空間檢核結果，只輸出一行 JSON，供渲染補強前後比對）
 // 讀取專案 web/js/project.js 的 createProject({ scene, headless, ...params })，結果寫入 <專案>/review/<檢查>.json。
@@ -24,18 +27,34 @@ import { verifyPhysics } from './physics.mjs';
 import { verifyBom } from './bom.mjs';
 import { verifySolar } from './solar.mjs';
 import { verifyDynamics } from './dynamics.mjs';
+import { verifyMotion } from './motion.mjs';
 import { cycleReport } from '../anim/cycle.js';
 
-const check = process.argv[2], opts = Object.fromEntries(process.argv.slice(3).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v === undefined ? true : isNaN(+v) ? v : +v]));
+const checks = (process.argv[2] || '').split(',').filter(Boolean), opts = Object.fromEntries(process.argv.slice(3).filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')).map(([k, v]) => [k, v === undefined ? true : k === 'variant' || isNaN(+v) ? v : +v]));
 const dir = process.cwd(), file = join(dir, 'web', 'js', 'project.js');
 if (!existsSync(file)) { console.log(`略過：${file} 不存在`); process.exit(0); }
 const { createProject } = await import(pathToFileURL(file).href);
 const meta = existsSync(join(dir, 'project.json')) ? JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8')) : {};
-const variants = [{ name: '預設', params: {} }, ...(meta.variants || [])].filter(v => !opts.variant || v.name === opts.variant);
+const variants = [{ name: '預設', params: {} }, ...(meta.variants || [])].filter(v => !opts.variant || v.name === String(opts.variant));
+// 名稱打錯時不能變成「0 個情境、通過」，還把 review 覆寫成空的
+if (!variants.length) { console.log(`找不到情境「${opts.variant}」；可用：${['預設', ...(meta.variants || []).map(v => v.name)].join('、')}`); process.exit(2); }
 
+// 共用場景的檢查：只讀場景或只呼叫 apply(t)／layoutChecks()（apply 決定性、可倒序，前一項停在哪個時間不影響下一項）
+const SHARED = new Set(['layout', 'solar', 'bom', 'dynamics', 'motion', 'determinism']);
+const sharedScenes = new Map();
+async function build(check, v) {
+  if (checks.length > 1 && SHARED.has(check)) {
+    if (!sharedScenes.has(v.name)) { const scene = new THREE.Scene(); sharedScenes.set(v.name, { scene, project: await createProject({ scene, headless: true, ...v.params }) }); }
+    return sharedScenes.get(v.name);
+  }
+  const scene = new THREE.Scene();
+  return { scene, project: await createProject({ scene, headless: true, ...v.params }) };
+}
+
+async function runCheck(check) {
 const t0 = Date.now(), runs = [];
 for (const v of variants) {
-  const scene = new THREE.Scene(), project = await createProject({ scene, headless: true, ...v.params });
+  const { scene, project } = await build(check, v);
   let r;
   if (check === 'scene') r = verifyScene(project, scene, { dt: opts.dt, report: s => console.log(`[${v.name}] ${s}`) });
   else if (check === 'determinism') r = verifyDeterminism(project, scene);
@@ -48,10 +67,11 @@ for (const v of variants) {
     r = verifySolar(project, { dir, previous: prev?.variants ? prev.variants.find(x => x.variant === v.name) : prev });
   }
   else if (check === 'dynamics') r = await verifyDynamics(project);
+  else if (check === 'motion') r = verifyMotion(project, scene);
   else if (check === 'bom') { project.apply(0); scene.updateMatrixWorld(true); r = verifyBom(scene, dir, { strict: meta.strict === true }); }
-  else if (check === 'cycle') { console.log('CYCLE ' + JSON.stringify(cycleReport(project))); process.exit(0); }
+  else if (check === 'cycle') { console.log('CYCLE ' + JSON.stringify(cycleReport(project))); return 0; }
   else if (check === 'fingerprint') r = { ok: true, ...fingerprint(project, scene), layout: (project.layoutChecks?.() || []).map(x => [x.group || '', x.name, !!x.ok, x.value ?? null]) };
-  else { console.log('未知檢查：' + check); process.exit(2); }
+  else { console.log('未知檢查：' + check); return 2; }
   runs.push({ variant: v.name, params: v.params, ...r });
   // 配線檢查的額外情境（verify.cables.variants）：只在預設情境宣告一次，各自建場景、只跑配線取樣
   if (check === 'electrical' && v === variants[0]) for (const cv of project.verify?.cables?.variants || []) {
@@ -62,12 +82,12 @@ for (const v of variants) {
 // 用 runs 而不是 variants 判斷：electrical 的配線額外情境（cables.variants）也在 runs 裡，要一起寫進報告、一起決定通過與否
 const result = runs.length === 1 ? runs[0] : { ok: runs.every(r => r.ok), variants: runs };
 // 排程指紋只印一行 JSON 給 studio 比對，不寫 review（避免每次跑都產生 git 差異）
-if (check === 'fingerprint') { console.log('FINGERPRINT ' + JSON.stringify(result)); process.exit(0); }
+if (check === 'fingerprint') { console.log('FINGERPRINT ' + JSON.stringify(result)); return 0; }
 // 耗時只印在終端機、不寫進 review（提交的報告只在結果改變時才有差異）
 const seconds = +((Date.now() - t0) / 1000).toFixed(1);
-const name = { scene: 'scene-verification', determinism: 'determinism', layout: 'layout-checks', electrical: 'electrical-checks', physics: 'physics-checks', bom: 'bom-checks', solar: 'solar-checks', dynamics: 'dynamics-checks' }[check];
+const name = { scene: 'scene-verification', determinism: 'determinism', layout: 'layout-checks', electrical: 'electrical-checks', physics: 'physics-checks', bom: 'bom-checks', solar: 'solar-checks', dynamics: 'dynamics-checks', motion: 'motion-checks' }[check];
 // 沒有電控的專案不產生 electrical 報告
-if (!['electrical', 'physics', 'bom', 'solar', 'dynamics'].includes(check) || runs.some(r => r.applicable)) { mkdirSync(join(dir, 'review'), { recursive: true }); writeFileSync(join(dir, 'review', name + '.json'), JSON.stringify(result, null, 2)); }
+if (!['electrical', 'physics', 'bom', 'solar', 'dynamics', 'motion'].includes(check) || runs.some(r => r.applicable)) { mkdirSync(join(dir, 'review'), { recursive: true }); writeFileSync(join(dir, 'review', name + '.json'), JSON.stringify(result, null, 2)); }
 if (check === 'scene') writeFileSync(join(dir, 'review', name + '.txt'), runs.map(r => (runs.length > 1 ? `# ${r.variant}\n` : '') + sceneText(r)).join('\n'));
 
 for (const r of runs) {
@@ -94,6 +114,10 @@ for (const r of runs) {
     if (!r.applicable) { console.log(`${tag}略過：沒有宣告 verify.dynamics`); continue; }
     console.log(`${tag}${r.rows.filter(x => x.ok).length}/${r.rows.length} 通過（${r.arms.length} 支手臂，${r.warnings.length} 列警告，只警告不擋）`);
     for (const x of r.rows) console.log(`${tag}  ${!x.ok ? '✗' : x.warn ? '!' : '✓'} ${x.group} ${x.name}：${x.value}（${x.note}）`);
+  } else if (check === 'motion') {
+    if (!r.applicable) { console.log(`${tag}略過：場景沒有標記的手臂，也沒有宣告 verify.motion.arms`); continue; }
+    console.log(`${tag}${r.arms.length} 支手臂、${r.samples} 個取樣點，${r.warnings.length} 列警告（只警告不擋）`);
+    for (const x of r.rows) console.log(`${tag}  ${x.warn ? '!' : '✓'} ${x.group} ${x.name}：${x.value}（${x.note}）`);
   } else if (check === 'physics') {
     if (!r.applicable) { console.log(`${tag}略過：沒有用 core/physics`); continue; }
     console.log(tag + JSON.stringify({ ok: r.ok, bakes: r.bakes, bodies: r.bodies, rest: r.rest, ms: r.ms }));
@@ -107,4 +131,15 @@ for (const r of runs) {
   }
 }
 console.log(`（${seconds} s）`);
-process.exit(result.ok ? 0 : 1);
+return result.ok ? 0 : 1;
+}
+
+if (!checks.length) { console.log('用法：run.mjs <檢查>[,<檢查>…]'); process.exit(2); }
+let worst = 0;
+for (const c of checks) {
+  if (checks.length > 1) console.log('@@CHECK ' + c);
+  const code = await runCheck(c);
+  if (checks.length > 1) console.log(`@@END ${c} ${code}`);
+  worst = Math.max(worst, code);
+}
+process.exit(worst);

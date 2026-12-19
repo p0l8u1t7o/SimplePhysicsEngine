@@ -4,6 +4,7 @@
 // 工具掛在 mount：mount 的 +Z 為工具前進方向（法蘭法線），工具在專案裡建立後加到 arm.mount 底下即可。
 // 連桿長度為示意值（最大到達半徑約 900 mm），需以 DENSO CAD 核對。
 import * as THREE from 'three';
+import { tagArm, sixAxisReader } from '../../robot/motion.js';
 import { cable, armDress, CABLE } from '../../electrical/cable-routing.js';
 import { createIK } from '../../robot/kinematics.js';
 import { cylinder, decal } from '../../geom/shapes.js';
@@ -20,6 +21,8 @@ export const LIMITS = Object.freeze({ j1: [-270, 270], j2: [-150, 150], j3: [-60
 export const MAX_SPEED = Object.freeze({ j1: 240, j2: 200, j3: 240, j4: 300, j5: 300, j6: 360 });
 // 預設運轉速度（rad/s）：型錄最高速度的 50%；協作模式（偵測到人員）另由專案降速
 export const JOINT_SPEED = Object.freeze({ j1: 2.09, j2: 1.75, j3: 2.09, j4: 2.62, j5: 2.62, j6: 3.14 });
+// 型錄速度的統一名稱（core 1.24.0）：RATING.speed 一律 rad/s，給 @core/robot/motion.js 的 ptpTime 與 motion 檢查用
+export const RATING = Object.freeze({ speed: JOINT_SPEED });
 
 // 材質（手臂外殼、關節環、金屬件、狀態燈）；專案的工具可沿用 MAT.tool 讓顏色一致
 export const MAT = {
@@ -137,6 +140,7 @@ export function createCobottaPro900({ q: q0 = {}, dress = true, ik: ikOptions = 
     return out;
   }
 
+  tagArm(root, { model: 'denso-cobotta-pro900', joints: JOINTS, limits: LIMITS, speed: RATING.speed, read: sixAxisReader(j) });   // motion 檢查用
   return { root, j, q, L, limits, JOINT_SPEED, mount, armParts, apply, setDegrees, ik, seedJoints, wrapJoint };
 }
 

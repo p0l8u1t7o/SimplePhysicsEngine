@@ -3,6 +3,7 @@
 // 關節軸：j1 繞 Y、j2／j3／j5 繞 Z、j4／j6 繞 X（與 core/robot/kinematics.js 相同）。
 // 工具安裝座 arm.tool：在法蘭面上，局部 +Z 為工具前進方向；末端工具、TCP 與流程規劃由各專案自行掛在這裡。
 import * as THREE from 'three';
+import { tagArm, sixAxisReader } from '../../robot/motion.js';
 import { cable, armDress, CABLE } from '../../electrical/cable-routing.js';
 import { createIK } from '../../robot/kinematics.js';
 import { bevelBox, decal, screw } from '../../geom/shapes.js';
@@ -18,6 +19,8 @@ export const LINKS = Object.freeze({ base: 200, shoulderY: 145, shoulderX: 0, up
 export const LIMITS = Object.freeze({ j1: [-170, 170], j2: [-135, 100], j3: [-63, 210], j4: [-270, 270], j5: [-120, 120], j6: [-360, 360] });
 // 關節速度上限（rad/s）：取型錄最高速度（J1 356、J2 303、J3 379、J4 475、J5 475、J6 760 °/s）的 50%
 export const JOINT_SPEED = Object.freeze({ j1: 3.1, j2: 2.6, j3: 3.3, j4: 4.1, j5: 4.1, j6: 6.6 });
+// 型錄速度的統一名稱（core 1.24.0）：RATING.speed 一律 rad/s，給 @core/robot/motion.js 的 ptpTime 與 motion 檢查用
+export const RATING = Object.freeze({ speed: JOINT_SPEED });
 // 預設姿態（度）：上臂微後仰、前臂前伸、手腕朝下
 export const READY = Object.freeze({ j1: 0, j2: -10, j3: 40, j4: 0, j5: -70, j6: 0 });
 // IK 參數（core/robot/kinematics.js 的 DENSO 調校值，明確寫出以免預設值變動影響既有專案）
@@ -124,6 +127,7 @@ export function createVS068({ q: pose = READY, ik: ikOptions = {}, dress = true,
     return out;
   }
 
+  tagArm(root, { model: 'denso-vs068', joints: JOINTS, limits: limits, speed: RATING.speed, read: sixAxisReader(j) });   // motion 檢查用
   return { root, j, L, q, limits, tool, parts, apply, set, ik, seeds };
 }
 

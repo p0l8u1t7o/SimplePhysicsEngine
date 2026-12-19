@@ -30,6 +30,8 @@ export async function verifyDynamics(project) {
     if (!spec) { rows.push({ group: a.name, name: '手臂型號', ok: false, warn: false, value: String(a.spec), note: `沒有這個型號；內建：${Object.keys(SPECS).join('、')}` }); continue; }
     const from = a.from ?? 0, to = a.to ?? project.total, step = a.step ?? 0.01, samples = [];
     for (let i = 0, t = from; t <= to + 1e-9; i++, t = from + i * step) samples.push({ t, q: a.sample(t) });
+    // from > to 或區間太短時取不到兩點，逆動力學算不出微分：給看得懂的錯誤，不要在深處丟 TypeError
+    if (samples.length < 2) { rows.push({ group: a.name, name: '取樣區間', ok: false, warn: false, value: `${from}～${to} s`, note: `取樣點不足 2 點（from ${from}、to ${to}、step ${step}），檢查 verify.dynamics 的 from／to` }); continue; }
     let gravity;
     if (typeof a.gravity === 'function') {
       gravity = a.gravity(from).slice();

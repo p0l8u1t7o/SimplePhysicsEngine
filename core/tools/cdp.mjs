@@ -1,6 +1,6 @@
 // 無頭 Chrome／Edge（DevTools Protocol）：Node 22+ 內建 WebSocket，不需 npm 套件。
 import { spawn } from 'node:child_process';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, rmSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -14,27 +14,49 @@ const BROWSERS = [
 ].filter(Boolean);
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// 單一 CDP 指令的逾時：Chrome 當掉或卡住時讓呼叫端拿到錯誤，不要永遠等（長時間的 evaluate 可以自己傳 timeout）
+const SEND_TIMEOUT = 180000;
+
 export async function openBrowser({ width = 1680, height = 1000 } = {}) {
   const exe = BROWSERS.find(existsSync);
   if (!exe) throw new Error('找不到 Chrome／Edge，可用環境變數 CHROME_PATH 指定');
-  const profile = join(tmpdir(), 'core-cdp-' + process.pid + '-' + Date.now()), port = 9300 + Math.floor(Math.random() * 600);
-  const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
+  // port 交給 Chrome 自己挑（0），從設定檔的 DevToolsActivePort 讀回：之前隨機挑 9300～9899，
+  // 平行跑 shots／ui-check／snap 時撞到別的 Chrome 會直接操作到它的分頁（2026-12-19）
+  const profile = join(tmpdir(), 'core-cdp-' + process.pid + '-' + Date.now());
+  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
     '--hide-scrollbars', '--use-angle=d3d11', '--enable-unsafe-swiftshader', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-  let target;
-  for (let i = 0; i < 60 && !target; i++) { await sleep(200); try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'); } catch { } }
-  if (!target) { proc.kill(); throw new Error('Chrome DevTools 未啟動'); }
-  const ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  let target, exited = false; proc.on('exit', () => { exited = true; });
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 75 && !target && !exited; i++) {
+    await sleep(200);
+    try {
+      const port = +readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
+      if (port > 0) target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+    } catch { }
+  }
+  if (!target) { proc.kill(); throw new Error(exited ? 'Chrome 啟動後立刻結束' : 'Chrome DevTools 未啟動'); }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('無法連上 Chrome DevTools')); });
   let id = 0; const pending = new Map(), errors = [], logs = [];
+  // 連線中斷（Chrome 當掉、被關掉）時，等待中的指令全部以錯誤結束
+  const failAll = why => { for (const { reject, timer } of pending.values()) { clearTimeout(timer); reject(new Error(why)); } pending.clear(); };
+  ws.onclose = () => failAll('Chrome DevTools 連線已中斷');
+  ws.onerror = () => failAll('Chrome DevTools 連線錯誤');
+  proc.on('exit', () => failAll('Chrome 已結束'));
   ws.onmessage = m => {
     const msg = JSON.parse(m.data);
-    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); clearTimeout(p.timer); p.resolve(msg); }
     if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
     if (msg.method === 'Runtime.consoleAPICalled') { const t = msg.params.args.map(a => a.value ?? a.description).join(' '); (msg.params.type === 'error' ? errors : logs).push(t); }
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') errors.push(msg.params.entry.text + ' ' + (msg.params.entry.url || ''));
   };
-  const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-  const evaluate = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  const send = (method, params = {}, timeout = SEND_TIMEOUT) => new Promise((resolve, reject) => {
+    if (ws.readyState !== WebSocket.OPEN) return reject(new Error('Chrome DevTools 連線已中斷'));
+    const i = ++id, timer = setTimeout(() => { pending.delete(i); reject(new Error(`CDP 指令逾時（${method}，${timeout / 1000} s）`)); }, timeout);
+    pending.set(i, { resolve, reject, timer }); ws.send(JSON.stringify({ id: i, method, params }));
+  });
+  const evaluate = async (expr, timeout) => {
+    const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, timeout);
     if (r.result?.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text);
     return r.result?.result?.value;
   };

@@ -162,11 +162,15 @@ async function startReceiver({ site, project, file, outDir, ffmpeg, encoder, sam
     }
     if (!existsSync(f)) { res.writeHead(404, { ...head, 'Content-Type': MIME['.txt'] }); return res.end('404'); }
     res.writeHead(200, { ...head, 'Content-Type': MIME[extname(f).toLowerCase()] || 'application/octet-stream' });
-    createReadStream(f).pipe(res);
+    createReadStream(f).on('error', () => res.destroy()).pipe(res);   // 檔案被鎖住等讀檔錯誤時只斷這個連線，不讓錄影接收端結束
   });
   const ports = port ? [port] : Array.from({ length: PORTS[1] - PORTS[0] + 1 }, (_, k) => PORTS[0] + k);
   for (const p of ports) {
-    const ok = await new Promise(r => { server.once('error', () => r(false)); server.listen(p, '127.0.0.1', () => r(true)); });
+    const ok = await new Promise(r => {
+      const onErr = () => r(false);
+      server.once('error', onErr);
+      server.listen(p, '127.0.0.1', () => { server.off('error', onErr); r(true); });
+    });
     if (ok) { origin = `http://127.0.0.1:${p}`; break; }
     if (p === ports.at(-1)) throw new Error(`port ${ports.join('、')} 都被占用`);
   }

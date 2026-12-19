@@ -13,7 +13,7 @@ mkdirSync(OUT, { recursive: true });
 const SKIP_CORE = new Set(['tools', 'template', 'verify', 'review']);   // 只在 Node 端用的檢查與報告不發布
 cpSync(CORE, join(OUT, 'core'), {
   recursive: true,
-  filter: src => { const rel = relative(CORE, src).split(sep); return !(SKIP_CORE.has(rel[0]) || /\.md$/i.test(src)); },
+  filter: src => { const rel = relative(CORE, src).split(sep); return !(SKIP_CORE.has(rel[0]) || rel.includes('test') || /\.md$/i.test(src)); },   // 各模組的 test/（測試與測試資料）也不發布
 });
 const names = process.argv.slice(3), projects = names.length ? pickProjects(names) : listProjects();
 for (const p of projects) cpSync(p.web, join(OUT, p.id), { recursive: true });

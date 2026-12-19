@@ -1,4 +1,4 @@
-// 視覺用光源：條形光（bar-light）、穹頂光（dome-light）。環形光在 camera.js 與 vision.js 的相機模型裡。
+// 視覺用光源：條形光（bar-light）、穹頂光（dome-light）、低角度環形光（ring-light）、同軸光（coax-light）。相機模型自帶的環形光在 camera.js 與 vision.js。
 // 這些原本各站自己畫；幾何、分段數、位置與材質都能用參數重現各站原樣（換用對照見 core/MIGRATION.md 1.9.0）。
 import * as THREE from 'three';
 import { block, bevelBox } from '../geom/shapes.js';
@@ -99,5 +99,82 @@ export const domeLight = {
       if (light) light.intensity = level(v) * power;
     }
     return { root, params: P, dome, ring, light, set };
+  },
+};
+
+// ---------------------------------------------------------------- 低角度環形光（暗場）
+// 原點：外殼底面中心；環在 XZ 平面，光從內緣下側照向 −Y（core 1.24.0，來源 WaferInspection 的 darkfield ring light）。
+// 外殼是中空圓柱（外徑 diameter、內徑 bore、高 height），發光環是內緣下側的圓環管（半徑 bore/2 − emitterInset、高 emitterY）。
+// 固定方式（鏡頭夾環、吊桿）各站不同，留在站內畫。
+const ringShell = (ri, ro, h, material, seg) => {
+  const s = new THREE.Shape(); s.absarc(0, 0, ro, 0, Math.PI * 2, false);
+  const hole = new THREE.Path(); hole.absarc(0, 0, ri, 0, Math.PI * 2, true); s.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: seg }); g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; return m;
+};
+const glow = (color, off, roughness) => std(color, roughness, 0, { emissive: color, emissiveIntensity: off });
+const dimmer = (material, P) => v => {
+  if (v !== null && typeof v === 'object') v = v.light;
+  const k = level(v);
+  material.emissiveIntensity = k >= 1 ? P.on : k <= 0 ? P.off : P.off + (P.on - P.off) * k;
+};
+export const ringLight = {
+  meta: {
+    id: 'ring-light', name: '低角度環形光', category: '視覺',
+    source: 'WaferInspection',
+    params: {
+      diameter: { value: 196, min: 40, max: 600, step: 2, unit: 'mm', label: '外徑' },
+      bore: { value: 152, min: 20, max: 560, step: 2, unit: 'mm', label: '內徑' },
+      height: { value: 10, min: 4, max: 60, step: 1, unit: 'mm', label: '外殼高' },
+    },
+    states: { light: { value: 0, min: 0, max: 1, label: '亮度' } },
+    options: {
+      color: '發光色（預設 0xd6ecff 冷白）', tube: '發光環管半徑（預設 2）', emitterInset: '發光環比內緣小多少（預設 0.8）', emitterY: '發光環高度（預設 3，外殼底面起算）',
+      segments: '圓周分段（預設 64）', housingMaterial: '外殼材質（預設 MAT.black）',
+      on: '全亮的 emissiveIntensity（預設 2.4）', off: '熄燈的 emissiveIntensity（預設 0.05）', roughness: '發光環粗糙度（預設 0.4）',
+      name: 'root 的名稱（預設 ring-light）', housingName: '外殼網格名稱（預設 ring light housing）', emitterName: '發光環網格名稱（預設 ring light emitter）',
+    },
+    usage: "import { ringLight } from '@core/models/lights.js';\nconst ring = ringLight.create({ diameter: 196, bore: 152 }); ring.root.position.set(x, 工件面 + 工作距離, z); scene.add(ring.root);\nring.set({ light: 1 });   // 0～1 或布林；ring.emitter.material.emissiveIntensity 也可以直接設",
+  },
+  create(p = {}) {
+    const P = { ...defaults(ringLight.meta), color: 0xd6ecff, tube: 2, emitterInset: .8, emitterY: 3, segments: 64, on: 2.4, off: .05, roughness: .4, ...p };
+    const root = group(P.name ?? 'ring-light', 'ring-light');
+    const housing = ringShell(P.bore / 2, P.diameter / 2, P.height, P.housingMaterial ?? MAT.black, P.segments);
+    housing.name = P.housingName ?? 'ring light housing'; root.add(housing);
+    const emitter = new THREE.Mesh(new THREE.TorusGeometry(P.bore / 2 - P.emitterInset, P.tube, 8, P.segments), glow(P.color, P.off, P.roughness));
+    emitter.name = P.emitterName ?? 'ring light emitter'; emitter.rotation.x = Math.PI / 2; emitter.position.y = P.emitterY; root.add(emitter);
+    const set = dimmer(emitter.material, P);
+    return { root, params: P, housing, emitter, set };
+  },
+};
+
+// ---------------------------------------------------------------- 同軸光（明場）
+// 原點：光源盒貼鏡頭的那一面的中心；盒子往 side（+1 為 +X、−1 為 −X）伸出 size[0]，發光面貼在外側面（core 1.24.0，來源 WaferInspection 的 coaxial light）。
+// 實機的光從側面經半反射鏡打進鏡頭光軸；這裡只畫光源盒與外側的發光面（亮度示意）。
+export const coaxLight = {
+  meta: {
+    id: 'coax-light', name: '同軸光', category: '視覺',
+    source: 'WaferInspection',
+    params: {
+      w: { value: 64, min: 20, max: 200, step: 1, unit: 'mm', label: '盒寬（伸出方向）' },
+      h: { value: 58, min: 20, max: 200, step: 1, unit: 'mm', label: '盒高' },
+      d: { value: 52, min: 20, max: 200, step: 1, unit: 'mm', label: '盒深' },
+      face: { value: 40, min: 10, max: 180, step: 1, unit: 'mm', label: '發光面邊長' },
+    },
+    states: { light: { value: 0, min: 0, max: 1, label: '亮度' } },
+    options: {
+      side: '伸出方向 1（+X，預設）或 −1（−X）', faceT: '發光面厚（預設 4）', color: '發光色（預設 0xfff2c8 暖白）',
+      housingMaterial: '外殼材質（預設 MAT.black）', on: '全亮的 emissiveIntensity（預設 2.2）', off: '熄燈的 emissiveIntensity（預設 0.05）', roughness: '發光面粗糙度（預設 0.4）',
+      name: 'root 的名稱（預設 coax-light）', housingName: '外殼網格名稱（預設 coax housing）', emitterName: '發光面網格名稱（預設 coax emitter）',
+    },
+    usage: "import { coaxLight } from '@core/models/lights.js';\nconst coax = coaxLight.create(); coax.root.position.set(鏡頭半徑, 鏡頭上的高度, 0); lensGroup.add(coax.root);\ncoax.set({ light: 1 });   // coax.emitter.material.emissiveIntensity 也可以直接設",
+  },
+  create(p = {}) {
+    const P = { ...defaults(coaxLight.meta), side: 1, faceT: 4, color: 0xfff2c8, on: 2.2, off: .05, roughness: .4, ...p };
+    const root = group(P.name ?? 'coax-light', 'coax-light'), s = P.side < 0 ? -1 : 1;
+    const housing = block(root, [P.w, P.h, P.d], [s * P.w / 2, 0, 0], P.housingMaterial ?? MAT.black); housing.name = P.housingName ?? 'coax housing';
+    const emitter = block(root, [P.faceT, P.face, P.face], [s * (P.w + P.faceT / 2), 0, 0], glow(P.color, P.off, P.roughness)); emitter.name = P.emitterName ?? 'coax emitter';
+    const set = dimmer(emitter.material, P);
+    return { root, params: P, housing, emitter, set };
   },
 };

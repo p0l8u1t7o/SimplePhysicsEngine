@@ -245,9 +245,11 @@ export function createPhysicsView(b, { colors = {} } = {}) {
   const kinds = [...new Set(b.bodies.map(x => x.item))], mats = new Map();
   const mat = (key, color) => { if (!mats.has(key)) mats.set(key, new THREE.MeshStandardMaterial({ color, roughness: .55, metalness: .1 })); return mats.get(key); };
   const geo = (shape, size) => shape === 'sphere' ? new THREE.SphereGeometry(size.r ?? size[0] / 2, 20, 14) : shape === 'cylinder' ? new THREE.CylinderGeometry(size.r ?? size[0] / 2, size.r ?? size[0] / 2, size.h ?? size[1], 24) : new THREE.BoxGeometry(...size);
+  // 材質依「種類＋顏色」快取：同名 item（drops 沒給 name 時一律是 box）但顏色不同的物體不能共用第一個顏色
+  const matFor = x => { const color = x.color ?? colors[x.item] ?? PALETTE[kinds.indexOf(x.item) % PALETTE.length]; return mat(`${x.item}|${color}`, color); };
   const meshes = new Map();
   for (const x of b.bodies) {
-    const m = new THREE.Mesh(geo(x.shape, x.size), mat(x.item, x.color ?? colors[x.item] ?? PALETTE[kinds.indexOf(x.item) % PALETTE.length]));
+    const m = new THREE.Mesh(geo(x.shape, x.size), matFor(x));
     m.name = `physics:${x.id}`; m.userData.physics = true; m.castShadow = true; m.visible = false; root.add(m); meshes.set(x.id, m);
   }
   const at = sampler(b);

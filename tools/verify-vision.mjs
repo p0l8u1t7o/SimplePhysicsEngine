@@ -1,5 +1,6 @@
-// 跨站的視覺標記檢查（SSD 壓合、PCB 散熱板、軍規筆電、酸鹼滴定四站的取像與結果標記）；放在共用的 tools/，任何目錄都能執行：
+// 視覺標記檢查：core 的投影工具（vision-overlay）＋RobotArmPressSSD 的取像與結果標記；放在共用的 tools/，任何目錄都能執行：
 //   node --import ./core/tools/register.mjs tools/verify-vision.mjs
+import '../core/verify/dom-stub.mjs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { projectPoint, projectRegion } from '@core/ui/vision-overlay.js';
@@ -7,7 +8,6 @@ import { ssdResults } from '../project-site/RobotArmPressSSD/web/js/vision-resul
 import { createStation } from '../project-site/RobotArmPressSSD/web/js/station.js';
 import { createSequence } from '../project-site/RobotArmPressSSD/web/js/sequence.js';
 import { RECIPES } from '../project-site/RobotArmPressSSD/web/js/recipes.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 let checks=0;
 const check=(v,msg)=>{assert.ok(v,msg);checks++;};
 const cam=new THREE.PerspectiveCamera(50,1.5,1,1000);cam.updateMatrixWorld(true);

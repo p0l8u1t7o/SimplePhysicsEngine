@@ -232,6 +232,22 @@
     "zfight": []
   },
   {
+    "id": "ring-light",
+    "name": "低角度環形光",
+    "ok": true,
+    "meshes": 2,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
+    "id": "coax-light",
+    "name": "同軸光",
+    "ok": true,
+    "meshes": 2,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
     "id": "linear-axis",
     "name": "線性模組／滑軌（底座＋導軌＋滑座）",
     "ok": true,
@@ -676,6 +692,14 @@
     "name": "組串式變流器（壁掛）",
     "ok": true,
     "meshes": 27,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
+    "id": "operator",
+    "name": "作業員",
+    "ok": true,
+    "meshes": 22,
     "dynamic": [],
     "zfight": []
   }

@@ -67,12 +67,6 @@
 - 期望介面：`project.json` 的 `variants[].bom` 可給 `false`（不比，寫原因）或另一份成本表的站內路徑；`scene-dump`、`shots` 也能指定 variant 的網址參數
 - 影響：有多方案評估的站（TeflonWelding 的 A2／B／C、ParkingEMS 的三種場型、StatorHeightMeasurement 的四種量測方案）
 
-### 同軸光源、低角度環形光（暗場）的共用模型
-- 提出：WaferInspection（2026-11-14）
-- 暫代：`project-site/WaferInspection/web/js/machine.js` 的 `coaxial light`（鏡頭側光源盒＋發光面）與 `darkfield ring light`（環形外殼＋內緣發光環＋夾環與吊桿）
-- 期望介面：`coaxLight.create({ size, side })`、`ringLight.create({ diameter, height, angle })`，`set({ light })` 控制亮度；和 `vision-camera` 的鏡頭可以組合
-- 影響：AOI 類的站（WorkpieceMeasurement、PlumbingFixtureInspection、shutter assembly）
-
 ### 晶圓載台：θ 微調台＋真空吸盤
 - 提出：WaferInspection（2026-11-14）
 - 暫代：`project-site/WaferInspection/web/js/machine.js` 的 `theta stage`、`vacuum chuck`（多孔陶瓷＋鋁環）
@@ -149,13 +143,6 @@
 - 期望介面：`evCharger.create({ type: 'AC'|'DC', kw, mount })` ＋ `set(state)`／`screen`；`bess.create({ kw, kwh, size })`；`carport.create({ cols, mod, nx, ny, tilt })`；`truckCrane.create({ boom, scale })` ＋ `aim(hook)`；`car.create({ color })` ＋ `portWorld(side)`
 - 影響：之後的能源、停車、室外工地類展示
 
-### 作業員模型（站立、走動、手臂擺動）
-- 提出：ChemicalTankWashing（2026-10-31）
-- 暫代：`project-site/ChemicalTankWashing/web/js/filling.js` 的 `person()`（工作服、安全帽，兩臂各一個可轉的群組）；擦拭人員放在場景頂層的 `people` 群組，全場檢查會對所有設備檢查
-- 期望介面：`core/models/` 的 `operator.create({ color, helmet })`，`set({ walk, armL, armR })` 或 `pose('stand'|'wipe'|'press')`；身高、肩寬可參數化
-- 影響：需要表現人工作業的站（擦拭、上下料、目檢）；ParkingEMS 的人物、RecycleSorter 的作業員
-- 補充（AluminumHydrogen，2026-11-29）：`web/js/outside.js` 的 `createOperator` 有走路擺腿（依累計步行距離算相位）、以髖部為樞軸彎腰、兩手兩節 IK 伸到世界座標目標；可一併參考
-
 ### 桶裝填裝頭（灌裝槍＋鎖蓋頭換位）
 - 提出：ChemicalTankWashing（2026-10-31）
 - 暫代：`project-site/ChemicalTankWashing/web/js/filling.js` 的填裝頭（每位一組：換位橫樑、台車、灌裝槍升降、2"／3/4" 伺服鎖付頭，鎖付頭用 core 的 `nutrunner`）
@@ -175,16 +162,21 @@
 - 期望介面：`pressureVessel.create({ id, height, bottom: 'cone60'|'dish', jacket, closure: 'bayonet'|'bolted', nozzles })` ＋ `set({ level, lid, ring })`；`ibcTote.create()` ＋ `set({ level })`；`peristalticPump.create()` ＋ `set({ rot })`；`rack19.create({ units })`
 - 影響：之後的製程設備、能源（燃料電池、儲能）類展示
 
-### 本體 AOI 光學檔共用（工件幾何、取像設定、覆蓋與反光計算）
-- 提出：MotorBodyAOI-1st（2026-12-01）
-- 暫代：`project-site/MotorBodyAOI-1st/web/js/` 的 `body.js`、`optics-plan.js`、`coverage.js`、`raycast.js`、`specular.js`、`codec.js`、`body-mesh.js` 從 `project-site/MotorBodyAOI-2nd/web/js/` 複製（兩站改一處要同步）
-- 期望介面：通用部分（`raycast`、`coverage` 的面覆蓋與照明計算、`codec` 的網格解碼）搬進 `@core/optics/`；工件專屬的 `body`、`optics-plan` 留在站內，或放一份站間共用的工件資料夾
-- 影響：MotorBodyAOI-2nd、MotorBodyAOI-1st；其他用 STEP 射線算覆蓋率的 AOI 站
-- 2026-12-01 補充：MotorBodyAOI-1st 第二版的 `optics-plan.js` 已和 MotorBodyAOI-2nd 分岔（加了 24MP／12MP 感光元件與固定在支架上的 `rig` 光源），搬進 core 時以這版為準再合併
-
 ### 手臂取像站的動作規劃、計時與光學模擬
 - 提出：MotorBodyAOI-1st（2026-12-01，動作與光學檢查）
 - 暫代：`web/js/project.js` 的 `planStation`（整站拍攝姿態 DP：psi、手臂與手腕分支、J6 等價角；端點＋路徑碰撞、|J5| 餘裕）、移動計時（型錄關節速度 70%＋加速度上限，S 曲線峰值 1.875 Δ/T、5.774 Δ/T²）、`chain`（直線移動的 IK 子點共用一條整段 S 曲線）、`trapEase`（飛拍梯形加減速）；`web/js/mesh-gap.js`（網格最小間隙）；`tools/motion-check.mjs`（關節速度、J5、可達、拍攝時與其他移動的間隙）；`tools/optics-sim.mjs`（STEP 網格射線渲染＋瑕疵灰階差與 CNR 判定）
 - 期望介面：`@core/robot` 加 `moveTime(arm, from, to, { speedUse, accTime })` 與 `lineChain(arm, pts, opts)`，時間軸直接用；`@core/verify` 加 `meshGap(a, b)`；`@core/optics` 加瑕疵可辨識度模擬（輸入網格、相機、光源、瑕疵尺寸，輸出 ΔGL／CNR／像素數）
 - 影響：所有手臂持件或手臂取像的站（MotorBodyAOI-2nd、MotorBodyAOI-1st、PlumbingFixtureInspection、WorkpieceMeasurement）；只限速度不限加速度時 dynamics 會抓到扭矩尖峰（本站 244%）
 
+
+### scene 檢查：貼地示意件（管溝、地面標線、施工剖面）的標記
+- 提出：ParkingEMS（2026-12-19，core 的 scene 檢查開始比對 t=0 隱藏、之後才出現的固定件之後）
+- 暫代：`web/js/project.js` 的 verify allow：`trench cut section`（貼地 8 mm 的管溝示意帶）和落到地面的零件重疊時放行
+- 期望介面：`userData.groundMark = true`：不參與干涉檢查，但保留重合面（閃爍）檢查
+- 影響：有施工、配管、地面標線示意的站（ParkingEMS、AluminumHydrogen 的戶外段）
+
+### 時間軸取樣的小陷阱（2026-12-19 巡檢各站時發現）
+- 提出：AluminumHydrogen、ChemicalTankWashing、MotorBodyAOI-2nd（2026-12-19）
+- 暫代：各站自己補（AluminumHydrogen 的 `setLamps` 列出全部燈節、ChemicalTankWashing 在 `draw()` 依 `player.playing` 補三色燈並 `invalidate`、MotorBodyAOI-2nd 補 `station`）
+- 期望介面：`signalTower` 的 `setLamps(states, { exclusive: true })`（沒列的燈節熄；時間軸取樣時應該用這個）；`core/ui/player.js` 在播放／暫停切換時呼叫 `onChange` 或 `stage.invalidate()`（按需重繪的站）；`Track.add` 的 `action` 非空但沒有 `station` 時警告
+- 影響：所有用三色燈、按需重繪或事件選單的站

@@ -1,5 +1,7 @@
 // 統一檢查：依各專案 project.json 的 checks 設定執行，所有專案用同一套流程。
-//   node core/tools/check.mjs [專案…] [--quick] [--only 名稱,…] [--shard i/n | --core-only]
+//   node core/tools/check.mjs [專案…] [--quick] [--only 名稱,…] [--shard i/n | --core-only] [--jobs N]
+// --jobs N：同時跑 N 站（預設 1；每站的輸出跑完才一起印；ui 檢查的 port 依工作序號從 UI_PORT（預設 8771）往上加）。
+// layout、solar、bom、dynamics、motion、determinism 在同一個行程依序跑、共用場景（core/verify/run.mjs 的多項模式），各自一列結果。
 // --quick：部署前的快速檢查（GitHub Actions 使用）；不加則跑完整檢查。
 //
 // project.json：
@@ -19,6 +21,7 @@
 //   bom          場景的共用模型對照平台的 BOM（舊站只警告；新站 project.json 的 strict 會擋；本機沒有平台資料庫就略過）
 //   physics      core/physics 的烘焙：再烘焙一次雜湊相同、靜止接觸穿透、烘焙時間（快速；沒用物理就略過）
 //   electrical   電控元件在櫃內、不重疊、櫃內連線、穿板孔；project.verify.cables 宣告時另做配線動態取樣（快速；沒有電控就略過）
+//   motion       core 手臂模型（userData.robot）的關節速度對額定、可動範圍、瞬間跳動（快速；只警告；沒有手臂就略過）
 //   structure    開發架構：project.json、AGENTS.md／CLAUDE.md、寫檔關卡、docs/ 不進版控、favicon、importmap（check-structure.mjs，快速；不管專案是哪個工具做的）
 //   names        不得出現用戶名稱（本機名單 .private/client-names.txt 或工作區 .studio/client-names.txt；沒有名單就略過，快速）
 //   ui           標準互動測試：桌面／手機直向／手機橫向／觸控平板的播放列、選單、側欄、標籤與版面（ui-check.mjs，只在完整檢查）
@@ -36,31 +39,43 @@ const argv = process.argv.slice(2), quick = argv.includes('--quick');
 const only = (() => { const i = argv.indexOf('--only'); return i >= 0 ? argv.splice(i, 2)[1].split(',') : null; })();
 // --shard i/n：只跑第 i 組站（依專案順序輪流分成 n 組，CI 平行用），不跑 core 本身的檢查；--core-only：只跑 core 本身的檢查
 const shard = (() => { const i = argv.indexOf('--shard'); if (i < 0) return null; const [k, n] = argv.splice(i, 2)[1].split('/').map(Number); if (!(n >= 1 && k >= 1 && k <= n)) { console.error('--shard 要寫 i/n，例如 2/4'); process.exit(2); } return { k, n }; })();
+const jobsN = (() => { const i = argv.indexOf('--jobs'); if (i < 0) return 1; const n = +argv.splice(i, 2)[1]; if (!(n >= 1)) { console.error('--jobs 要給正整數'); process.exit(2); } return Math.floor(n); })();
 const coreOnly = argv.includes('--core-only'), named = argv.filter(a => !a.startsWith('--'));
 const CORE_LEVEL = !named.length && !shard;
 const projects = coreOnly ? [] : pickProjects(named).filter((p, i) => !shard || i % shard.n === shard.k - 1);
 const RUN = join(CORE, 'verify', 'run.mjs');
-const viaRunner = (check, args = []) => async p => {
-  const r = await runScript(p, RUN, [check, ...args], { echo: false });
-  const lines = r.out.trim().split('\n');
+// 一項檢查的輸出 → 一列結果
+function summarize(out, code) {
+  const lines = out.trim().split('\n');
   // 每個情境一行摘要（scene 的 JSON、determinism 的「一致」、layout 的「通過」）
-  const summary = lines.filter(l => /^(\[[^\]]+\] )?(\{|一致|不一致|\d+\/\d+ 通過)|略過/.test(l)).map(l => l.replace(/"(meshes|moving|joints|samples)":\d+,?/g, '').slice(0, 140));
-  return { ok: r.code === 0, note: summary.join(' ／ ') || `exit ${r.code}`, detail: r.code ? lines.slice(-25) : [] };
-};
+  const summary = lines.filter(l => /^(\[[^\]]+\] )?(\{|一致|不一致|\d+\/\d+ 通過|\d+ 支手臂)|略過/.test(l)).map(l => l.replace(/"(meshes|moving|joints|samples)":\d+,?/g, '').slice(0, 140));
+  return { ok: code === 0, note: summary.join(' ／ ') || `exit ${code}`, detail: code ? lines.slice(-25) : [] };
+}
+const viaRunner = (check, args = []) => async p => { const r = await runScript(p, RUN, [check, ...args], { echo: false }); return summarize(r.out, r.code); };
+// 共用場景的內建檢查（順序：先跑只讀初始狀態的 layout，最後跑會走遍時間軸的 determinism）
+const MERGED = ['layout', 'solar', 'bom', 'dynamics', 'motion', 'determinism'];
+async function runMerged(p, names) {
+  const r = await runScript(p, RUN, [names.join(',')], { echo: false });
+  const parts = {}, re = /^@@CHECK (\S+)\r?\n([\s\S]*?)^@@END \1 (-?\d+)/gm;
+  for (const m of r.out.matchAll(re)) parts[m[1]] = { out: m[2], code: +m[3] };
+  // 行程中途結束（例如 createProject 丟例外）：沒有結束標記的項目都算失敗，附上輸出的最後幾行
+  return Object.fromEntries(names.map(n => [n, parts[n] ? summarize(parts[n].out, parts[n].code) : { ok: false, note: `exit ${r.code}`, detail: r.out.trim().split('\n').slice(-25) }]));
+}
 const BUILTIN = {
   imports: { quick: true, run: async p => { const r = checkImports(p); return { ok: !r.missing.length, note: `${r.modules} 個模組`, detail: r.missing }; } },
   structure: { quick: true, run: async p => { const r = checkStructure(p); return { ok: !r.length, note: r.length ? `${r.length} 項不符` : '通過', detail: r }; } },
   names: { quick: true, run: async p => { const n = clientNames(); if (!n.length) return { ok: true, note: '沒有名單，略過' }; const h = scanDirs([p.dir], n); return { ok: !h.length, note: h.length ? `${h.length} 處出現用戶名稱` : `通過（名單 ${n.length} 個）`, detail: h.slice(0, 20).map(x => `${x.file.slice(p.dir.length + 1)}${x.line ? ':' + x.line : '（檔名）'}：改成中性描述`) }; } },
-  determinism: { quick: true, needsProject: true, run: viaRunner('determinism') },
-  layout: { quick: true, needsProject: true, run: viaRunner('layout') },
+  determinism: { quick: true, needsProject: true, merged: true, run: viaRunner('determinism') },
+  layout: { quick: true, needsProject: true, merged: true, run: viaRunner('layout') },
   scene: { quick: true, needsProject: true, run: viaRunner('scene') },     // 干涉與閃爍也擋部署
   electrical: { quick: true, needsProject: true, run: viaRunner('electrical') },
   physics: { quick: true, needsProject: true, run: viaRunner('physics') },     // core/physics 的烘焙（沒用就略過）
-  bom: { quick: true, needsProject: true, run: viaRunner('bom') },     // 場景 ↔ 平台 BOM（舊站只警告、strict 新站會擋；沒有 BOM 資料就略過）
-  solar: { quick: true, needsProject: true, run: viaRunner('solar') },     // verify.solar：冬至列間遮陰與對照組（沒宣告就略過）
-  dynamics: { quick: true, needsProject: true, run: viaRunner('dynamics') },   // verify.dynamics：手臂峰值扭矩、負載力矩（只警告；沒宣告就略過）
+  bom: { quick: true, needsProject: true, merged: true, run: viaRunner('bom') },     // 場景 ↔ 平台 BOM（舊站只警告、strict 新站會擋；沒有 BOM 資料就略過）
+  solar: { quick: true, needsProject: true, merged: true, run: viaRunner('solar') },     // verify.solar：冬至列間遮陰與對照組（沒宣告就略過）
+  dynamics: { quick: true, needsProject: true, merged: true, run: viaRunner('dynamics') },   // verify.dynamics：手臂峰值扭矩、負載力矩（只警告；沒宣告就略過）
+  motion: { quick: true, needsProject: true, merged: true, run: viaRunner('motion') },       // core 手臂的關節速度、可動範圍、跳動（只警告；沒有手臂就略過）
   ui: { quick: false, run: async p => {
-    const r = await runScript(p, join(CORE, 'tools', 'ui-check.mjs'), [p.id, '--port', process.env.UI_PORT || '8771'], { echo: false }), lines = r.out.trim().split('\n');
+    const r = await runScript(p, join(CORE, 'tools', 'ui-check.mjs'), [p.id, '--port', String(p.uiPort ?? (process.env.UI_PORT || 8771))], { echo: false }), lines = r.out.trim().split('\n');
     const rows = lines.filter(l => /^[✓✗] /.test(l));
     return { ok: r.code === 0, note: rows.map(l => l.replace(/^.*· /, '').split('  ').slice(0, 2).join(' ')).join(' ／ ') || `exit ${r.code}`, detail: r.code ? lines.filter(l => l.startsWith('✗')).concat(lines.slice(-5)) : [] };
   } },
@@ -146,24 +161,45 @@ if (!WORKSPACE && CORE_LEVEL && (!only || only.includes('names'))) {
   console.log(`${h.length ? '✗' : '✓'} core · names  ${results.at(-1).note}`);
   for (const x of h.slice(0, 20)) console.log(`     ${x.file.slice(REPO.length + 1)}${x.line ? ':' + x.line : '（檔名）'}：改成中性描述`);
 }
-for (const p of projects) {
+async function checkProject(p, log) {
+  const out = [];
   const scripts = [...(p.checks?.quick || []), ...(quick ? [] : p.checks?.full || [])];
   const hasProject = existsSync(join(p.web, 'js', 'project.js')), cc = p.core || {};
   const builtins = Object.entries(BUILTIN).filter(([k, b]) => (!b.needsProject || hasProject) && !(cc.skip || []).includes(k) && (!quick || b.quick || (cc.quick || []).includes(k)));
   const jobs = [...builtins.map(([k, b]) => ({ name: k, run: () => b.run(p) })),
     ...scripts.map(cmd => ({ name: cmd, run: async () => { const [script, ...args] = split(cmd); const r = await runScript(p, script, args, { echo: false }); return { ok: r.code === 0, note: `exit ${r.code}`, detail: r.code ? r.out.trim().split('\n').slice(-12) : [] }; } }))];
-  for (const job of jobs) {
-    if (only && !only.some(o => job.name.includes(o))) continue;
+  const selected = jobs.filter(job => !only || only.some(o => job.name.includes(o)));
+  // 共用場景的內建檢查：第一項開跑時一次跑完全部，其餘項目取結果
+  const mergedNames = selected.filter(j => BUILTIN[j.name]?.merged).map(j => j.name).sort((a, b) => MERGED.indexOf(a) - MERGED.indexOf(b));
+  let merged = null;
+  if (mergedNames.length > 1) for (const j of selected) if (mergedNames.includes(j.name)) j.run = () => (merged ||= runMerged(p, mergedNames)).then(m => m[j.name]);
+  for (const job of selected) {
     const t0 = Date.now(); let r;
     try { r = await job.run(); } catch (e) { r = { ok: false, note: e.message.split('\n')[0], detail: [String(e.stack || e)] }; }
     const sec = (Date.now() - t0) / 1000;
-    results.push({ project: p.id, check: job.name, ok: r.ok, note: r.note, seconds: +sec.toFixed(1) });
-    console.log(`${r.ok ? '✓' : '✗'} ${p.id} · ${job.name}  ${r.note || ''}  (${sec.toFixed(1)} s)`);
-    if (!r.ok) for (const d of r.detail || []) console.log('     ' + d);
+    out.push({ project: p.id, check: job.name, ok: r.ok, note: r.note, seconds: +sec.toFixed(1) });
+    log(`${r.ok ? '✓' : '✗'} ${p.id} · ${job.name}  ${r.note || ''}  (${sec.toFixed(1)} s)`);
+    if (!r.ok) for (const d of r.detail || []) log('     ' + d);
   }
+  return out;
+}
+if (jobsN === 1) for (const p of projects) results.push(...await checkProject(p, s => console.log(s)));
+else {
+  // 平行：N 個工作輪流取站；每站輸出先緩衝，跑完一起印（不會交錯）；結果依原本的站順序排
+  const done = new Array(projects.length), basePort = +(process.env.UI_PORT || 8771);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(jobsN, projects.length) }, async (_, w) => {
+    while (next < projects.length) {
+      const i = next++, buf = [];
+      done[i] = await checkProject({ ...projects[i], uiPort: basePort + w }, s => buf.push(s));
+      console.log(buf.join('\n'));
+    }
+  }));
+  for (const d of done) results.push(...d);
 }
 // --only 打錯名稱時一項都沒跑：不能當成通過，也不要覆寫上一次的結果檔
-if (only && !results.length) { console.log(`\n--only ${only.join(',')} 沒有對到任何檢查項目，沒有執行任何檢查`); process.exit(2); }
+// --core-only 又指定站名時也一樣（站被排除、core 層也沒跑）
+if (!results.length) { console.log(`\n${only ? `--only ${only.join(',')} 沒有對到任何檢查項目` : '參數組合沒有對到任何專案或檢查（例如 --core-only 不能和站名一起用）'}，沒有執行任何檢查`); process.exit(2); }
 const failed = results.filter(r => !r.ok);
 // 工作區模式只檢查單一專案時，結果寫在該專案的 TEMP/（代理的沙箱只能寫自己的專案資料夾）
 const tempDir = WORKSPACE && projects.length === 1 ? join(projects[0].dir, 'TEMP') : join(REPO, 'TEMP');

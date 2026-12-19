@@ -17,6 +17,15 @@
 - [ ] 回收物分揀：光幕依 ISO 13855 的安全距離 668 mm 在現有框架內不成立，畫面只畫示意；實機防護位置待風險評估（對客戶說明時要提）。
 - [ ] 杯體量測站的電路圖冊（`docs/circuit-diagrams.pdf`，2026-09-29 另一版產生器、版次 1.1）沒有 I/O 清單頁：`tools/circuit-drawings/verify.py`（2026-11-07 起認得這版的 `devices` 欄位）檢查出 18 個 I/O 點的線號只出現在接線圖、沒有出現在清單（其他 5 站的圖冊都有 500 系列 I/O 清單）。元件、軸、圖框、A3 尺寸、文字重疊都通過。要補 I/O 清單頁時，改用 `render.py` 的格式重產，或在該版產生器加一頁。
 
+- [ ] core 1.24.0 收進來、還沒換用的站（換了會改外觀或節拍，各站驗證後再換）：
+  - 作業員 `operator`（`core/models/people.js`）：ChemicalTankWashing（`filling.js` 的 `person()`）、ParkingEMS、PlumbingFixtureInspection（各站的 `operator.js`）、RecycleSorter。
+  - 環形光／同軸光 `ringLight`、`coaxLight`：WorkpieceMeasurement、PlumbingFixtureInspection、shutter assembly 的光源。
+  - 移動計時 `@core/robot/motion.js`（`ptpTime`、`linTime`、`trapezoid`）：MotorBodyAOI-1st 的 `planStation` 計時、WaferInspection 的梯形、MilitaryGradePC 的 `trapEase` 還是站內複本。
+- [ ] `motion` 檢查（core 1.24.0，只警告）抓到的關節速度超過額定：MotorBodyAOI-1st 兩支手臂多軸峰值約 130～141%（站內計時用型錄 70%，峰值應在 70% 附近，要查是 IK 子點、J6 等價角還是計時公式的問題）；DRAM-Inspection 每個情境 3 列。要不要改排程由各站決定。
+- [ ] ParkingEMS 短場次的「使用中」少算：全天調度段 1.5 s＝1 小時，進出車動畫各 0.6 s，不到 0.8 h 的場次車停不妥、樁顯示「可使用」但能量流照算（旗艦型示範場次 13.9～14.65 h、都會型 17.6～18.25 h 都是）。可改成進出車時間依場次長度縮短（例如 `min(DRIVE, 場次秒數/3)`）或樁狀態直接看場次功率；會改到所有短場次的畫面。
+- [ ] ParkingEMS 住商型的吊車有幾秒停在施工期管溝示意帶上（目前以窄 allow 放行）；若要算施工動線問題，要改吊車停位與排程。
+- [ ] 各站畫面快取 key 漏狀態（2026-12-19 巡檢修了 Wafer、DRAM、Solar、RecycleSorter、ParkingEMS 等）：determinism 只比場景物件、比不到 DOM 面板；可考慮在 ui-check 加一項「連播與跳播到同一時間點的主要面板文字相同」。
+
 ### 2. 3D 動畫生成應用程式（studio）
 
 拍板內容在 `core/DECISIONS.md`，功能說明在 `studio/README.md`。剩下的階段是內部安裝與更新（網頁版，不做 Electron）。

@@ -17,7 +17,8 @@ export async function replay({ input, port, host = '127.0.0.1', timeoutMs = 1000
   socket.on('data', chunk => {
     const { lines: got, error } = reader.push(chunk);
     for (const l of got) { const m = parseMessage(l).msg; lines.push({ dir: 'spe>hub', msg: m }); for (const w of [...waiters]) if (w.test(m)) { waiters.splice(waiters.indexOf(w), 1); w.ok(m); } }
-    if (error) throw new Error(error.msg);
+    // 在 data 監聽裡 throw 會變成未捕捉例外、整個行程結束且紀錄沒寫出：改成記下錯誤、斷線，讓等待中的回覆結束
+    if (error) { lines.push({ dir: 'local', msg: { t: 'error', msg: error.msg } }); socket.destroy(); }
   });
   socket.on('close', () => { closed = true; for (const w of waiters.splice(0)) w.ok(null); });
   const wait = test => new Promise((ok, fail) => {

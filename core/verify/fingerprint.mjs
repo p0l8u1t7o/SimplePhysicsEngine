@@ -28,7 +28,9 @@ export function fingerprint(project, scene, { samples = 40 } = {}) {
   const total = project.total;
   const times = Array.from({ length: samples }, (_, i) => +(total * (i + .37) / samples).toFixed(4));
   const src = project.timeline?.events || project.sequence?.events || project.events || [];
-  const events = src.map(e => [r3(e.time ?? e.t ?? 0), e.label ?? e.name ?? '', e.station ?? null]);
+  // createTimeline 的事件是軌上的步驟物件（start／action／track），sequence 的是 time／label／station；兩種都要認得
+  // （2026-12-19：之前只讀 time／label，用 createTimeline 的站事件表全是 [0, '', 軌]，改步驟時刻或名稱都抓不到）
+  const events = src.map(e => [r3(e.time ?? e.start ?? e.t ?? 0), e.label ?? e.action ?? e.name ?? '', e.station ?? e.track ?? null]);
   const named = []; scene.traverse(o => { if (o.name) named.push(o); });
   const track = new Map(named.map(o => [o, []])), states = [], w = new THREE.Vector3();
   for (const t of times) {
