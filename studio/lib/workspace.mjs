@@ -32,15 +32,44 @@ export const projectPaths = (ws, id) => {
 const coreVersion = core => readFileSync(join(core, 'VERSION'), 'utf8').trim();
 const SKIP_CORE = r => /^review(\/|$)/.test(r);      // core/review 是本庫 models 檢查的結果，工作區用不到
 
-// 工作區執行鎖：同一個工作區一次只跑一個 vs3d。
-// 雜湊比對會把其他專案的變更當成越界並還原，兩個專案同時跑會互相毀掉對方的工作。
+// 執行鎖（內部產品化 A5）：
+//   本庫模式：整個本庫一把（TEMP/studio/run.lock），一次只跑一個 vs3d（各站共用一個 git 工作目錄與分支）。
+//   工作區（部署版）：每個專案一把（<工作區>/.studio/locks/<專案>.lock，放在專案外：建立專案前就要拿），不同專案可以同時跑；
+//     每輪的雜湊比對會略過「同時在跑」或「介面剛改過」的其他專案（lib/isolation.mjs 看 projectBusy 與活動記號）。
+//     工作區那一把（.studio/run.lock）留給要獨占整個工作區的舊版程式：還有活著的持有者時一律不開始。
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+const lockFile = (ws, id) => paths(ws).repo || !id ? join(paths(ws).app, 'run.lock') : join(paths(ws).app, 'locks', `${id}.lock`);
+const heldBy = f => { const cur = readJson(f, null); return cur && cur.pid !== process.pid && alive(cur.pid) ? cur : null; };
 export function acquireLock(ws, id) {
-  const f = join(paths(ws).app, 'run.lock'), cur = readJson(f, null);
-  if (cur && cur.pid !== process.pid && alive(cur.pid)) throw new Error(`工作區正在執行專案 ${cur.project}（pid ${cur.pid}，${cur.at} 開始）；一個工作區一次只能跑一個專案`);
+  const wsLock = join(paths(ws).app, 'run.lock'), f = lockFile(ws, id);
+  const w = heldBy(wsLock);
+  if (w) throw new Error(`工作區正在執行專案 ${w.project}（pid ${w.pid}，${w.at} 開始）；${paths(ws).repo ? '本庫一次只能跑一個專案' : '它獨占整個工作區，等它結束再試'}`);
+  if (f !== wsLock) {
+    const p = heldBy(f);
+    if (p) throw new Error(`專案 ${id} 正在執行（pid ${p.pid}，${p.at} 開始）；同一個專案一次只能跑一個`);
+    mkdirSync(dirname(f), { recursive: true });
+    touchProject(ws, id);
+  }
   writeJson(f, { pid: process.pid, project: id, at: now() });
-  return () => { if (readJson(f, null)?.pid === process.pid) rmSync(f, { force: true }); };
+  return () => {
+    if (readJson(f, null)?.pid !== process.pid) return;
+    rmSync(f, { force: true });
+    if (f !== wsLock) touchProject(ws, id);
+  };
 }
+// 這個專案有沒有活著的 vs3d 在跑（工作區模式的每專案鎖）
+export const projectBusy = (ws, id) => !!heldBy(lockFile(ws, id));
+// 活動記號：專案開始或結束執行、介面寫入專案（回答、改組成）時換一個新值；專案資料夾還不在（建立前、刪除後）就不寫。
+//   別的專案的代理每輪開工前記下，結束時值變了就表示這段時間有人合法地動過這個專案，雜湊比對不算越界、不還原。
+//   介面寫入前後各呼叫一次（寫到一半剛好碰到別的專案比對也不會誤判）。
+export function touchProject(ws, id) {
+  const dir = projectPaths(ws, id).dir;
+  if (paths(ws).repo || !existsSync(dir)) return;
+  const f = join(dir, '.studio', 'activity');
+  mkdirSync(dirname(f), { recursive: true });
+  writeFileSync(f, `${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`);
+}
+export const projectActivity = dir => { try { return readFileSync(join(dir, '.studio', 'activity'), 'utf8'); } catch { return ''; } };
 
 // 刪除工作區的專案：整個資料夾移到 <工作區>/.studio/trash/<名稱>-<時間>，不會直接消失；確定不要了再自己清掉，要復原就搬回 projects/。
 // 本庫的站在版控裡，不從這裡刪。
@@ -154,6 +183,7 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
   const branch = P.repo ? beginNewSiteBranch(ws, id) : null;
   const r = await run(process.execPath, [join(P.core, 'tools', 'new-project.mjs'), id, title, summary || title], { cwd: ws });
   if (r.code) throw new Error('new-project 失敗：\n' + r.out);
+  touchProject(ws, id);      // 同時在跑的其他專案：這個新資料夾是合法建立的（lib/isolation.mjs）
   // 工作區：本庫的範圍關卡不適用，studio 另外掛關卡。本庫：保留範本帶出的寫檔關卡（structure 檢查要它）
   if (!P.repo) rmSync(join(J.dir, '.claude'), { recursive: true, force: true });
   addProjectNames(J, clientNames);
@@ -189,5 +219,6 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
   git(J.dir, ['config', 'core.autocrlf', 'false']);
   git(J.dir, ['add', '-A']);
   git(J.dir, ['-c', 'user.name=vs3d', '-c', 'user.email=vs3d@localhost', 'commit', '-qm', `Create project ${id} from core template`]);
+  touchProject(ws, id);
   return J;
 }

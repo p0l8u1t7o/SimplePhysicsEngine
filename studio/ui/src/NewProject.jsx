@@ -31,6 +31,7 @@ function ImportHandoff({ onCreated, disabled }) {
 }
 
 export function NewProject({ info, running, onCreated }) {
+  const runs = Array.isArray(running) ? running : running ? [running] : [];
   const [token] = useState(newToken);
   const [form, setForm] = useState({ id: '', title: '', prompt: '', clientNames: '', cli: '', model: '', effort: '', autoApprove: false, pick: false, components: ['assess', '3d'] });
   const [files, setFiles] = useState([]);             // { id, name, size, status, extra }
@@ -112,11 +113,11 @@ export function NewProject({ info, running, onCreated }) {
 
         {error && <div className="notice bad">{error}</div>}
         {info?.devRepo && <div className="notice">開發機：專案直接建在本庫 <code>project-site/{form.id.trim() || '<名稱>'}/</code>，每次指令在本機分支提交，只動這一站；推送要自己按「推送分支」。</div>}
-        {running && <div className="notice warn">目前在執行 {running.id}：新專案會進代理佇列排隊，輪到時自動開始。</div>}
+        {runs.length > 0 && <div className="notice warn">目前在執行 {runs.map(r => r.id).join('、')}：同時執行的名額滿了的話，新專案會進代理佇列排隊，輪到時自動開始。</div>}
         <div className="bar"><button className="primary big" disabled={busy || uploading}>{busy ? '建立中…' : uploading ? '等上傳完成…' : '建立並開始'}</button></div>
       </form>
-      {/* 匯入會直接在工作區建資料夾，代理執行中做會被當成越界寫入，所以要等執行結束 */}
-      {!info?.devRepo && <ImportHandoff onCreated={onCreated} disabled={!!running} />}
+      {/* 匯入的新資料夾會寫活動記號，同時在跑的專案不會把它當成越界（lib/isolation.mjs） */}
+      {!info?.devRepo && <ImportHandoff onCreated={onCreated} />}
     </div>
   );
 }

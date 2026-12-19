@@ -61,7 +61,8 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
 
   if (!p) return <div className="page mute">{error ? `專案建立中…（${error}）` : '載入中…'}</div>;
   // 代理佇列：別的專案在執行時，這裡按下的指令會排隊；這個專案自己在執行或排隊中才停用按鈕
-  const isRunning = running?.id === id, mine = queue.find(q => q.id === id), position = mine ? queue.indexOf(mine) + 1 : 0, busy = isRunning || !!mine;
+  const runs = Array.isArray(running) ? running : running ? [running] : [], me = runs.find(r => r.id === id), others = runs.filter(r => r.id !== id);
+  const isRunning = !!me, mine = queue.find(q => q.id === id), position = mine ? queue.indexOf(mine) + 1 : 0, busy = isRunning || !!mine;
   const act = async (fn) => { setError(''); try { await fn(); onChange?.(); load(); } catch (e) { setError(e.message); } };
   const s = p.state, rv = s.reviewData;
   const agentRounds = p.rounds.filter(r => r.role);
@@ -80,7 +81,7 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
           <h2>{p.title}</h2>
           <div className="meta">
             <span className="mute">{p.id}</span>
-            <span className={`chip ${isRunning ? 'run' : done ? 'ok' : ''}`}>{isRunning ? `● 執行中：${running.cmd}` : (p.segment === 2 ? '第二段 · ' : '') + (STAGE[p.stage] || p.stage)}</span>
+            <span className={`chip ${isRunning ? 'run' : done ? 'ok' : ''}`}>{isRunning ? `● 執行中：${me?.cmd}` : (p.segment === 2 ? '第二段 · ' : '') + (STAGE[p.stage] || p.stage)}</span>
             {pending.length > 0 && <span className="chip warn">{pending.length} 個問題待回答</span>}
             {p.repo ? <span className="chip">本庫{p.branch ? ` · ${p.branch}${p.flowActive ? '（進行中）' : ''}` : ''}</span> : <span className="chip">{p.round} 輪</span>}
             {p.lastCheck && <span className={`chip ${p.lastCheck.ok ? 'ok' : 'bad'}`}>最近檢查{p.lastCheck.ok ? '通過' : '未過'}</span>}
@@ -115,7 +116,7 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
         <section className="group">
           <h4>流程</h4>
           <div className="bar">
-            {isRunning ? <button className="danger" onClick={() => act(api.stop)}>■ 停止</button>
+            {isRunning ? <button className="danger" onClick={() => act(() => api.stop(id))}>■ 停止</button>
               : !done ? <button className="primary" disabled={blocked} onClick={() => act(() => api.run(id, { cmd: 'resume' }))}>▶ 續跑</button>
               : !has3d ? <span className="ok">✓ 評估完成（要做 3D 在「進度」分頁加上 3D 動畫）</span>
               : p.segment !== 2 ? <button className="primary" disabled={flowBlocked} title="電控、電盤、配線、相機" onClick={() => act(() => api.run(id, { cmd: 'stage2' }))}>開始第二段</button>
@@ -128,7 +129,7 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
           {!isRunning && pending.length > 0 && <small className="warn">先到「問題」分頁回答，才能繼續{p.cancellable ? '；不想繼續就按「取消流程」' : ''}。</small>}
           {mine && <div className="bar"><span className="chip warn">排隊中：第 {position} 位（{mine.cmd}）</span>
             <button onClick={() => act(() => api.cancelQueued(mine.qid))}>取消排隊</button></div>}
-          {!busy && running && <small className="mute">目前在執行 {running.id}；這裡按下的指令會排隊，輪到時自動開始。</small>}
+          {!busy && others.length > 0 && <small className="mute">目前在執行 {others.map(r => r.id).join('、')}；同時執行的名額滿了的話，這裡按下的指令會排隊，輪到時自動開始。</small>}
         </section>
 
         {has3d && <section className="group">

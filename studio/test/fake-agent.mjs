@@ -11,6 +11,8 @@ const sid = process.env.FAKE_SESSION || 'fake-' + Math.random().toString(36).sli
 const say = o => process.stdout.write(JSON.stringify(o) + '\n');
 const tool = (name, file_path) => say({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name, input: { file_path } }] } });
 say({ type: 'system', subtype: 'init', session_id: sid });
+// FAKE_DELAY_MS：每輪先等一下（多專案並行的測試要讓兩個專案的代理執行時間重疊）
+if (process.env.FAKE_DELAY_MS) await new Promise(r => setTimeout(r, Number(process.env.FAKE_DELAY_MS)));
 const cwd = process.cwd(), w = (f, s) => { mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, s); tool('Write', f); };
 const log = process.env.FAKE_LOG; if (log) appendFileSync(log, prompt.split('\n')[0] + '\n');
 if (process.env.FAKE_PROMPT_LOG) appendFileSync(process.env.FAKE_PROMPT_LOG, prompt + '\n=====\n');      // 整份提示（測試檢查參考站、截圖路徑）

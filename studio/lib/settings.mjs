@@ -69,6 +69,8 @@ export const SYSTEM_SETTINGS = {
       return out;
     },
   },
+  // 多專案並行（內部產品化 A5，lib/runner.mjs）：部署版預設 2、開發機 1（和 AutoSequence 同機，CPU 不得超過 80%）；本庫的站不管設多少都一次一個
+  'queue.parallel': { label: '同時執行的代理數', value: isDeploy() ? 2 : 1, check: (v, label) => Math.round(num(1, 8)(v, label)), hint: '工作區的專案可以同時跑；本庫的站一次一個。依主機的 CPU 與記憶體調整' },
   // 定期備份（內部產品化 A3，lib/backup.mjs）：伺服器每小時看一次，距上次備份超過間隔就備份；資料夾空白＝不自動備份
   'backup.dir': {
     label: '備份資料夾', value: '', hint: '建議放在另一顆磁碟或 NAS；空白是不自動備份（命令列 vs3d backup 仍可手動）',

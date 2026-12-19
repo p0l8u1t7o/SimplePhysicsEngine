@@ -24,7 +24,7 @@ export const api = {
   answer: (id, v) => call('POST', `/api/projects/${encodeURIComponent(id)}/answer`, v),
   run: (id, v) => call('POST', `/api/projects/${encodeURIComponent(id)}/run`, v),
   chat: id => call('GET', `/api/projects/${encodeURIComponent(id)}/chat`),
-  stop: () => call('POST', '/api/stop'),
+  stop: id => call('POST', '/api/stop', { id }),      // 同時可能有好幾筆在跑：停這個專案那一筆
   cancelQueued: qid => call('DELETE', `/api/queue/${encodeURIComponent(qid)}`),     // 取消代理佇列裡排隊中的一筆
   cancel: id => call('POST', `/api/projects/${encodeURIComponent(id)}/cancel`),
   // 專案成員（依專案分權限）：members 是 [{ user, role: owner｜member }]

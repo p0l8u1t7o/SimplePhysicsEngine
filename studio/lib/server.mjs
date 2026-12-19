@@ -14,7 +14,7 @@
 //   POST /api/projects/:id/run      { cmd: resume｜review｜render, pick, focus }
 //   POST /api/projects/:id/cancel   取消進行中的流程，回到「完成」
 //   DELETE /api/projects/:id        刪除工作區的專案（{ confirm: 專案名稱 }；移到工作區的 .studio/trash/）
-//   POST /api/stop                  停止目前的執行
+//   POST /api/stop { id }           停止執行中的一筆（同時只有一筆在跑時可以不帶 id）
 //   GET  /api/events                SSE：line（輸出一行）、exit（執行結束）
 //   GET｜POST｜PUT｜DELETE /api/parts、/api/prices、/api/usages、/api/suppliers、/api/files   元件資料庫（lib/parts-api.mjs）
 //   POST /api/parts/:id/enrich { fields }；POST /api/enrich/batch { parts, fields }   元件補全（排進代理佇列；一次最多 10 個）
@@ -34,7 +34,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { hostname, networkInterfaces } from 'node:os';
 import { STUDIO, readJson, writeJson, readText, inside, freePort, findFfmpeg } from './util.mjs';
-import { paths, projectPaths, initWorkspace, deleteProject, listTrash, purgeTrash, readClientNames, redactNames } from './workspace.mjs';
+import { paths, projectPaths, initWorkspace, deleteProject, listTrash, purgeTrash, readClientNames, redactNames, touchProject } from './workspace.mjs';
 import { componentsOf } from './assess.mjs';
 import { loadState, cancelFlow } from './loop.mjs';
 import { loadQuestions, recordAnswer, parseChoice } from './questions.mjs';
@@ -131,7 +131,10 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   const P = paths(ws), ffmpeg = findFfmpeg(), dist = join(STUDIO, 'ui', 'dist');
   const clients = new Set();
   const broadcast = (event, data) => { const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`; for (const c of clients) c.write(msg); };
+  // 同時執行的代理數（系統設定 queue.parallel，內部產品化 A5）：啟動時讀一次，管理者改系統設定時再讀（見 'system' 的 API）
+  let parallelN = systemDefaults()['queue.parallel'];
   const runner = createRunner(ws, {
+    parallel: () => parallelN,
     env: partsDb ? { VS3D_DB: partsDb } : {},      // 佇列的子程序（提案確認後的 BOM 匯入、元件補全）和介面用同一個資料庫
     onLine: (id, line) => broadcast('line', { id, line }),
     onExit: (id, status) => {
@@ -139,12 +142,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
       // 元件補全的子程序結束了，工作卻還在排隊中或查詢中（被停止、當掉）：改成失敗
       if (id.startsWith('enrich:')) store().then(st => st?.enrich.failStale(id.slice(7), status === 'done' ? '執行結束但沒有結果' : '執行中斷')).catch(() => {});
     },
-    onQueue: () => broadcast('queue', { running: runner.current, queue: runner.queue }),
+    onQueue: () => broadcast('queue', { running: runner.running, queue: runner.queue, parallel: runner.parallel }),
   });
   // 這個專案在不在佇列裡（執行中或排隊中）
-  const busyWith = id => runner.current?.id === id || runner.queue.some(q => q.id === id);
-  // 別的工作區專案的代理正在跑：這輪結束時 isolation 會把其他專案的改動當成越界並還原（git reset），所以先不要寫
-  const othersRunning = id => !loc(id).repo && runner.current && !String(runner.current.id).startsWith('@') && runner.current.id !== id;
+  const busyWith = id => runner.isRunning(id) || runner.queue.some(q => q.id === id);
+  // 介面寫入工作區的專案（回答、改組成）：前後各換一次活動記號，同時在跑的其他專案這輪結束時就不會把它當成越界還原（lib/isolation.mjs）
+  const touching = (id, fn) => { const l = loc(id); if (!l.repo) touchProject(l.root, l.name); try { return fn(); } finally { if (!l.repo) touchProject(l.root, l.name); } };
+  const reloadParallel = async () => { try { parallelN = (await parts()).system()['queue.parallel']; } catch { /* 資料庫開不了就用預設 */ } runner.refresh(); };
 
   // 3D 預覽：工作區 core 的 serve.mjs（工作區模式會從 projects/ 找專案）
   // serve.mjs 只聽本機（previewInner），對外的是代理（previewPort）
@@ -170,9 +174,9 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     const J = Jof(id), s = loadState(J), pj = readJson(join(J.dir, 'project.json'), {}), pending = loadQuestions(J).list.filter(q => !q.answered);
     let updated = 0; try { updated = statSync(J.state).mtimeMs; } catch { updated = statSync(J.dir).mtimeMs; }
     return { id, name: loc(id).name, repo: loc(id).repo, vs3d: loc(id).repo && existsSync(J.studioJson), coreRequests: coreRequestCount(J), branch: s.branch || null, flowActive: !!s.flowActive, title: pj.title || id, summary: pj.summary || '', stage: s.stage, segment: s.segment || 1, round: s.round, pending: pending.length, lastCheck: s.lastCheck && { ok: s.lastCheck.ok, quick: s.lastCheck.quick },
-      render: s.render?.result || null, reviews: s.reviews || 0, updated, components: componentsOf(readJson(J.studioJson, {})), running: runner.current?.id === id,
+      render: s.render?.result || null, reviews: s.reviews || 0, updated, components: componentsOf(readJson(J.studioJson, {})), running: runner.isRunning(id),
       queued: (i => i < 0 ? 0 : i + 1)(runner.queue.findIndex(q => q.id === id)),      // 排隊中的第幾位（0 是沒在排隊）
-      dirty: loc(id).repo && runner.current?.id !== id ? ((dirtyMap || repoDirty())[loc(id).name] || []) : [] };
+      dirty: loc(id).repo && !runner.isRunning(id) ? ((dirtyMap || repoDirty())[loc(id).name] || []) : [] };
   };
   // 匯出的成品：TEMP/exports/ 底下的壓縮檔、HTML、影片（影片在子資料夾）
   const listExports = J => {
@@ -201,8 +205,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     };
   };
   // 元件資料庫：第一次用到才載入（node:sqlite 需要 Node.js 22.13 以上，舊版本其他功能照常）
-  let partsApi = null;
-  const parts = async () => partsApi ||= (await import('./parts-api.mjs')).createPartsApi(partsDb);
+  //   同時有好幾個第一次呼叫（啟動時讀同時執行數、回收桶清理）時共用同一個 promise：分開 await 會建出兩個、其中一個關不掉
+  //   伺服器關閉後就不再開（啟動時的背景工作晚一步才跑到時，不能在關閉後把資料庫開著）
+  let partsApi = null, partsLoading = null, closed = false;
+  const parts = async () => {
+    if (closed) throw new Error('伺服器已關閉');
+    return partsApi || (partsLoading ||= import('./parts-api.mjs').then(m => { if (closed) throw new Error('伺服器已關閉'); return (partsApi = m.createPartsApi(partsDb)); }).finally(() => { partsLoading = null; }));
+  };
   // 專案成員（依專案分權限）：存在元件資料庫；資料庫開不了（Node 太舊）時當成沒有成員，所有一般帳號都能動
   const store = async () => { try { return (await parts()).store(); } catch { return null; } };
   const membersOf = async id => (await store())?.members(id) || [];
@@ -227,7 +236,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     try { partsInfo = (await parts()).overview(); } catch (e) { partsInfo = { error: e.code === 'ERR_UNKNOWN_BUILTIN_MODULE' ? '元件資料庫需要 Node.js 22.13 以上' : String(e.message || e) }; }
     // 評估案（評估平台 Q6）：各專案最新的可行性結論
     let assessments = []; try { const ids = new Set(list.map(p => p.id)); assessments = ((await store())?.assess.verdicts() || []).filter(v => ids.has(v.project)); } catch { /* 資料庫開不了就不顯示 */ }
-    return { projects: list, running: runner.current, queue: runner.queue, agents: agentStats(list.map(p => ({ id: p.id, title: p.title, rounds: readRounds(Jof(p.id).rounds) })), { rates: await (async () => { try { return (await parts()).system()['budget.rates'] || {}; } catch { return {}; } })() }), stations, parts: partsInfo, assessments };
+    return { projects: list, running: runner.running, queue: runner.queue, parallel: runner.parallel, agents: agentStats(list.map(p => ({ id: p.id, title: p.title, rounds: readRounds(Jof(p.id).rounds) })), { rates: await (async () => { try { return (await parts()).system()['budget.rates'] || {}; } catch { return {}; } })() }), stations, parts: partsInfo, assessments };
   };
   // 問題都回答完就排入續跑（已經在佇列裡就不重複排）
   const resumeIfReady = (id, by) => { const J = Jof(id); if (!busyWith(id) && !loadQuestions(J).list.some(q => !q.answered)) start('resume', id, [], by); };
@@ -305,11 +314,11 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
         }
         if (a === 'events') {
           res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-          res.write(`event: hello\ndata: ${JSON.stringify({ running: runner.current, queue: runner.queue })}\n\n`);
+          res.write(`event: hello\ndata: ${JSON.stringify({ running: runner.running, queue: runner.queue, parallel: runner.parallel })}\n\n`);
           clients.add(res); req.on('close', () => clients.delete(res)); return;
         }
         // options：介面的下拉選單（各 CLI 可選的模型與推理強度），不必呼叫 CLI
-        if (a === 'info') return json(200, { options: Object.fromEntries(Object.values(ADAPTERS).filter(x => x.name !== 'fake').map(x => [x.name, { label: x.label, models: x.listModels(), efforts: x.efforts || [] }])), ws, repo, devRepo: P.repo, running: runner.current, queue: runner.queue, ffmpeg: !!ffmpeg, previewPort, roles: ROLES });
+        if (a === 'info') return json(200, { options: Object.fromEntries(Object.values(ADAPTERS).filter(x => x.name !== 'fake').map(x => [x.name, { label: x.label, models: x.listModels(), efforts: x.efforts || [] }])), ws, repo, devRepo: P.repo, running: runner.running, queue: runner.queue, parallel: runner.parallel, ffmpeg: !!ffmpeg, previewPort, roles: ROLES });
         // 兩種 CLI：有沒有安裝＋目前的認證方式能不能用（訂閱帳號的登入，或 API 金鑰有沒有設定）
         if (a === 'doctor') {
           let system = {}; try { system = (await parts()).system(); } catch { /* 資料庫開不了就用預設 */ }
@@ -397,8 +406,12 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           try { return json(200, st.aoi.evaluate((await jbody()).setup || {})); } catch (e) { if (e.status) return json(e.status, { error: e.message }); throw e; }
         }
         if (a === 'stop' && req.method === 'POST') {
-          if (runner.current && !canEditProject(user, await membersOf(runner.current.id))) return json(403, { error: '你不是執行中專案的成員，不能停止它' });
-          return json(200, { stopped: runner.stop() });
+          // 同時可能有好幾筆在跑：帶 { id } 停那一筆；沒帶而且只有一筆在跑時停那一筆
+          const v = await jbody().catch(() => ({})), list = runner.running, target = v?.id || (list.length === 1 ? list[0].id : null);
+          if (!target) return json(400, { error: list.length ? '同時有好幾筆在執行，請指定要停止的專案' : '目前沒有在執行' });
+          if (!runner.isRunning(target)) return json(404, { error: `${target} 沒有在執行` });
+          if (!canEditProject(user, await membersOf(target))) return json(403, { error: '你不是執行中專案的成員，不能停止它' });
+          return json(200, { stopped: runner.stop(target) });
         }
         // 代理佇列：GET 看執行中與排隊中的；DELETE /api/queue/:qid 取消排隊中的一筆（要是那個專案的成員）
         if (a === 'queue') {
@@ -411,7 +424,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             if (cancelled && String(cancelled.id).startsWith('enrich:')) { const st = await store(); st?.enrich.failStale(cancelled.id.slice(7), '已取消排隊'); }
             return json(200, { cancelled });
           }
-          return json(200, { running: runner.current, queue: runner.queue });
+          return json(200, { running: runner.running, queue: runner.queue, parallel: runner.parallel });
         }
         if (a === 'uploads' && req.method === 'POST') {
           const token = (url.searchParams.get('token') || '').replace(/[^\w-]/g, '') || randomUUID(), name = basename(url.searchParams.get('name') || 'file');
@@ -439,7 +452,6 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           if (!zip) return json(400, { error: '請先上傳交接包（.zip）' });
           // 匯入直接在工作區建資料夾：代理執行中做會被每輪的雜湊比對當成越界寫入
           if (P.repo) return json(400, { error: '開發機直接在本庫 project-site/ 建站，沒有工作區可以匯入交接包（交接包只用於部署版）' });
-          if (runner.current) return json(400, { error: `目前在執行 ${runner.current.id}，等它結束再匯入` });
           try {
             const r = await importHandoff(ws, join(dir, zip), { id: (v.name || '').trim() || undefined, log: () => {} });
             (await store())?.claimProject(r.id, user?.name);          // 匯入的人成為擁有者
@@ -471,7 +483,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           }
           const members = (await store())?.allMembers() || {};
           const newer = (await store())?.bom.newerByProject() || {};      // BOM 裡有新版元件的行數
-          return json(200, { projects: (d => projectIds().map(id => ({ ...summary(id, d), canEdit: canEditProject(user, members[id]), bomNewer: newer[id] || 0 })))(repoDirty()).sort((x, y) => y.updated - x.updated), running: runner.current, queue: runner.queue });
+          return json(200, { projects: (d => projectIds().map(id => ({ ...summary(id, d), canEdit: canEditProject(user, members[id]), bomNewer: newer[id] || 0 })))(repoDirty()).sort((x, y) => y.updated - x.updated), running: runner.running, queue: runner.queue, parallel: runner.parallel });
         }
         if (a === 'projects' && id) {
           if (!projectIds().includes(id)) return json(404, { error: `找不到專案：${id}` });
@@ -547,8 +559,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             const A = await import('./assess.mjs'), J = Jof(id), sj = readJson(J.studioJson, {}), before = A.componentsOf(sj);
             let next; try { next = A.cleanComponents((await jbody()).components); } catch (e) { return json(400, { error: e.message }); }
             if (loc(id).repo) return json(400, { error: '本庫的站固定是 3D 動畫' });
-            if (othersRunning(id)) return json(409, { error: `目前在執行 ${runner.current.id}，等它這輪結束再改專案組成` });
-            writeJson(J.studioJson, { ...sj, components: next });
+            touching(id, () => writeJson(J.studioJson, { ...sj, components: next }));
             const s = loadState(J);
             if (next.includes('3d') && !before.includes('3d') && s.stage === 'done' && !s.buildStarted) writeJson(J.state, { ...s, stage: 'build' });
             return json(200, { components: next, resume: next.includes('3d') && !before.includes('3d') && !s.buildStarted });
@@ -609,14 +620,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             if (!q) return json(404, { error: `找不到問題 ${v.qid}` });
             // 重送（按兩下、網路重試）：已經回答過就拒絕，不然站的 AGENTS.md「已拍板事項」會多記一行
             if (q.answered) return json(409, { error: `問題 ${v.qid} 已經回答過` });
-            if (othersRunning(id)) return json(409, { error: `目前在執行 ${runner.current.id}，等它這輪結束再回答（答案會寫進本專案的 AGENTS.md）` });
             let parsed;
             try { parsed = String(v.text || '').trim() ? { choices: [], text: String(v.text).trim() } : parseChoice(q, (Array.isArray(v.choices) ? v.choices : []).map(i => Number(i) + 1).join(',')); }
             catch (e) { return json(400, { error: e.message }); }
             if (!parsed) return json(400, { error: '選「其他」時請輸入說明文字' });
-            recordAnswer(J, q, { ...parsed, note: v.note || '' });
+            touching(id, () => recordAnswer(J, q, { ...parsed, note: v.note || '' }));      // 答案會寫進本專案的 AGENTS.md
             resumeIfReady(id, user?.name || '');
-            return json(200, { ok: true, running: runner.current, queue: runner.queue });
+            return json(200, { ok: true, running: runner.running, queue: runner.queue, parallel: runner.parallel });
           }
           if (b === 'run' && req.method === 'POST') {
             const v = await jbody(), cmd = ['resume', 'review', 'render', 'stage2', 'export', 'handoff', 'change', 'chat', 'check', 'push', 'assess', 'optics'].includes(v.cmd) ? v.cmd : 'resume';
@@ -632,6 +642,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
         if (['parts', 'prices', 'usages', 'suppliers', 'files', 'system', 'categories', 'links', 'fx'].includes(a)) {
           let api; try { api = await parts(); } catch (e) { return json(500, { error: e.code === 'ERR_UNKNOWN_BUILTIN_MODULE' ? '元件資料庫需要 Node.js 22.13 以上（內建 node:sqlite）' : String(e.message || e) }); }
           const r = await api.handle({ method: req.method, seg: seg.slice(1), query: url.searchParams, body: jbody, raw: body, user });
+          if (a === 'system' && req.method !== 'GET' && r.code === 200) await reloadParallel();      // 同時執行數改了：名額變多時馬上補上排隊中的
           if (r.file) {      // 附件：下載，或圖片與 PDF 直接顯示（inline）
             return sendFile(r.file.path, { 'Content-Type': r.file.inline ? r.file.mime : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
               'Content-Disposition': `${r.file.inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(r.file.name)}`, 'Cache-Control': 'no-store' });
@@ -667,6 +678,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
       if (days > 0) { const r = purgeTrash(ws, { olderThanDays: days }); if (r.length) log(`回收桶自動清理：永久刪除 ${r.map(x => x.name).join('、')}`); }
     } catch { /* 資料庫開不了就不清 */ }
   };
+  reloadParallel();
   autoPurge(); const purgeTimer = setInterval(autoPurge, 12 * 3600e3); purgeTimer.unref();
   // 定期備份（內部產品化 A3，lib/backup.mjs）：系統設定 backup.dir 有填時，每小時看一次，距上次備份超過 backup.hours 就備份
   const autoBackup = async () => {
@@ -682,6 +694,6 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   const backupTimer = setInterval(autoBackup, 3600e3); backupTimer.unref(); setTimeout(autoBackup, 60e3).unref();
   if (!LOCAL.has(host) && !tls) log('⚠ 介面用沒有加密的 HTTP 開放給其他電腦（--insecure-http），只適合測試。');
   log(`vs3d 介面：${tls ? 'https' : 'http'}://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/（${auth.enabled() ? '需要登入；' : ''}工作區 ${ws}${repo ? `；本庫 ${repo}（預覽 port ${repoPort}）` : ''}；預覽 port ${previewPort}；ffmpeg ${ffmpeg ? '可用' : '找不到，影片不會擷取影格'}）`);
-  const close = () => { clearInterval(purgeTimer); clearInterval(backupTimer); preview.kill(); repoPreview?.kill(); runner.stop(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
+  const close = () => { closed = true; clearInterval(purgeTimer); clearInterval(backupTimer); preview.kill(); repoPreview?.kill(); runner.stop(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
   return { server, port, previewPort, close, runner };
 }

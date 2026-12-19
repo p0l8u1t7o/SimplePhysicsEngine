@@ -25,13 +25,16 @@ export function App() {
   return <Shell me={me} onAuthChange={loadMe} />;
 }
 
+// 執行中的一律當成陣列（舊版伺服器回傳單一物件或 null）
+const runList = x => Array.isArray(x) ? x : x ? [x] : [];
+
 function Shell({ me, onAuthChange }) {
   const user = me.user, [menu, setMenu] = useState(false);
   const readOnly = user?.role === 'viewer';      // 唯讀帳號：會改東西的按鈕先停用（伺服器也會拒絕）
   const [route, setRoute] = useState(readHash());
   const [info, setInfo] = useState(null);
   const [projects, setProjects] = useState([]);
-  const [running, setRunning] = useState(null);
+  const [running, setRunning] = useState([]);     // 執行中的（工作區的專案可以同時跑好幾筆，系統設定 queue.parallel）
   const [queue, setQueue] = useState([]);         // 代理佇列裡排隊中的（執行中的是 running）
   const [tick, setTick] = useState(0);
   const [query, setQuery] = useState('');
@@ -39,15 +42,15 @@ function Shell({ me, onAuthChange }) {
   useEffect(() => { const f = () => setRoute(readHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
 
   const refresh = useCallback(async () => {
-    try { const j = await api.projects(); setProjects(j.projects); setRunning(j.running); setQueue(j.queue || []); } catch { /* 伺服器重啟中 */ }
+    try { const j = await api.projects(); setProjects(j.projects); setRunning(runList(j.running)); setQueue(j.queue || []); } catch { /* 伺服器重啟中 */ }
   }, []);
   useEffect(() => { api.info().then(setInfo).catch(() => {}); refresh(); const t = setInterval(refresh, 5000); return () => clearInterval(t); }, [refresh]);
   // 執行輸出每一行都會送 line：專案頁與儀表板的重新載入合併成 500 ms 最多一次，執行結束時馬上再載一次
   const bump = useMemo(() => createThrottle(() => setTick(t => t + 1), 500), []);
   useEffect(() => () => bump.cancel(), [bump]);
   useEvents({
-    hello: d => { setRunning(d.running); setQueue(d.queue || []); },
-    queue: d => { setRunning(d.running); setQueue(d.queue || []); refresh(); },
+    hello: d => { setRunning(runList(d.running)); setQueue(d.queue || []); },
+    queue: d => { setRunning(runList(d.running)); setQueue(d.queue || []); refresh(); },
     line: () => bump.call(),
     exit: () => { refresh(); bump.flush(); },
   });
@@ -99,8 +102,8 @@ function Shell({ me, onAuthChange }) {
             <Icon name="search" />
           </label>
           <div className="tools">
-            <button className={`state ${running ? 'run' : ''}`} disabled={!running} title={running ? '開啟正在執行的專案' : '目前沒有在執行'} onClick={() => running && go({ view: 'project', id: running.id })}>
-              {running ? `● 執行中：${running.id}（${running.cmd}${running.by ? `，${running.by}` : ''}）` : '閒置'}</button>
+            <button className={`state ${running.length ? 'run' : ''}`} disabled={!running.length} title={running.length ? `開啟正在執行的專案：\n${running.map(r => `${r.id}（${r.cmd}${r.by ? `，${r.by}` : ''}）`).join('\n')}` : '目前沒有在執行'} onClick={() => running.length && go({ view: 'project', id: running[0].id })}>
+              {running.length > 1 ? `● 執行中 ${running.length} 筆：${running.map(r => r.id).join('、')}` : running.length ? `● 執行中：${running[0].id}（${running[0].cmd}${running[0].by ? `，${running[0].by}` : ''}）` : '閒置'}</button>
             {queue.length > 0 && <button className="state" title={`排隊中：${queue.map((q, i) => `${i + 1}. ${q.id}（${q.cmd}${q.by ? `，${q.by}` : ''}）`).join('\n')}`}
               onClick={() => go({ view: 'project', id: queue[0].id })}>排隊 {queue.length}</button>}
             <button className="round" disabled={!questions} title={questions ? `${questions} 個問題等你回答：${waiting.map(p => p.title).join('、')}` : '沒有等待回答的問題'}

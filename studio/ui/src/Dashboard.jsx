@@ -24,6 +24,7 @@ export function Dashboard({ go, tick }) {
 
   const { projects, agents, stations, parts, running } = d;
   const open = id => go({ view: 'project', id });
+  const runs = Array.isArray(running) ? running : running ? [running] : [];      // 同時可能有好幾筆（內部產品化 A5）
   const pending = projects.reduce((n, p) => n + p.pending, 0), firstPending = projects.find(p => p.pending > 0);
   const dirty = projects.filter(p => p.dirty?.length > 0), checked = stations.filter(s => s.check), failing = checked.filter(s => s.check.failed > 0);
   const reviewed = stations.filter(s => s.must != null), clean = reviewed.filter(s => s.must === 0);
@@ -45,7 +46,7 @@ export function Dashboard({ go, tick }) {
 
       <div className="stats">
         <StatTile icon="folder" label="專案" value={projects.length} sub={`工作區 ${projects.filter(p => !p.repo).length} · 本庫 ${projects.filter(p => p.repo).length}`} />
-        <StatTile icon="play" label="執行中" value={running ? 1 : 0} sub={running ? `${running.id}（${running.cmd}）` : '目前沒有在執行'} tone={running ? 'run' : ''} onClick={running ? () => open(running.id) : undefined} />
+        <StatTile icon="play" label="執行中" value={runs.length} sub={runs.length ? runs.map(r => `${r.id}（${r.cmd}）`).join('、') + (d.parallel > 1 ? `；同時最多 ${d.parallel} 筆` : '') : '目前沒有在執行'} tone={runs.length ? 'run' : ''} onClick={runs.length ? () => open(runs[0].id) : undefined} />
         <StatTile icon="question" label="待回答的問題" value={pending} sub={firstPending ? `${firstPending.title} 等 ${projects.filter(p => p.pending > 0).length} 個專案` : '沒有等待中的問題'} tone={pending ? 'warn' : ''} onClick={firstPending ? () => open(firstPending.id) : undefined} />
         <StatTile icon="branch" label="有未提交改動的站" value={dirty.length} sub={dirty.length ? `共 ${dirty.reduce((n, p) => n + p.dirty.length, 0)} 個檔案` : '本庫的站都是乾淨的'} tone={dirty.length ? 'warn' : ''} onClick={dirty.length ? () => open(dirty[0].id) : undefined} />
         <StatTile icon="alert" label="檢查未過的站" value={failing.length} sub={`${checked.length} 站有檢查結果`} tone={failing.length ? 'bad' : ''} onClick={failing.length ? () => open(failing[0].id) : undefined} />

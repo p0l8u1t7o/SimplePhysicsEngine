@@ -232,6 +232,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     //   本庫模式的角色範圍檢查：別人同時改的檔（edits.others）不算越界；沒有併改偵測結果時只警告、不寫回
     const iso = J.repo ? { violations: [], warnings: repoGit.diffOutside(J, snap) } : verifyAndRestore(ws, id, snap), roleViol = enforceRoleScope(role, J, startHead, edits);
     for (const w of iso.warnings || []) log(`  ! 專案外有變動：${w.path}（${w.change}）；可能是你同時在改，app 沒有動它，請自行確認`);
+    if (iso.skipped?.length) log(`  · 同時在跑或這段時間有人動過的專案不比對：${iso.skipped.join('、')}`);
     const refViol = refSnap ? diffRefs(refs, refSnap) : [];
     for (const w of refViol) log(`  ! 參考站有變動：${w.area} ${w.path}（${w.change}）；那是本庫的工作目錄，app 沒有還原，請自行確認`);
     const webViol = webLeaks(webEvents, readClientNames(ws));     // 查詢字串或網址帶了用戶名稱：送出去收不回，記為違規提醒使用者

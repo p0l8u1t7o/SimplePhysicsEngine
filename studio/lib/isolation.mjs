@@ -5,19 +5,23 @@
 import { existsSync, readdirSync, readFileSync, rmSync, copyFileSync, chmodSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hashTree, sha1, git, readJson, SOURCE_CORE, STUDIO } from './util.mjs';
-import { paths, setReadOnly } from './workspace.mjs';
+import { paths, setReadOnly, projectBusy, projectActivity } from './workspace.mjs';
 
 const SKIP_PROJECT = r => /^(\.git|TEMP|\.studio)(\/|$)/.test(r);
 const RULE_TEMPLATES = { 'AGENTS.md': 'workspace-AGENTS.md', 'CLAUDE.md': 'workspace-CLAUDE.md' };
 const listDir = d => existsSync(d) ? readdirSync(d).sort() : [];
 const fileHash = f => existsSync(f) ? sha1(readFileSync(f)) : null;
 
+// 多專案並行（內部產品化 A5）：其他專案正在跑（每專案鎖有活著的持有者），或這段時間有人合法地動過它（活動記號換了），
+//   它的變動就不是這個代理造成的：不比對、不還原（git reset 會毀掉對方的工作），只在 skipped 裡列出。
+//   正在跑的專案開工前不記雜湊（省時間，結束時也一定跳過）。
 export function snapshot(ws, id) {
   const P = paths(ws);
   const others = listDir(P.projects).filter(n => n !== id && existsSync(join(P.projects, n, '.git'))).map(n => {
-    const dir = join(P.projects, n);
+    const dir = join(P.projects, n), activity = projectActivity(dir);
+    if (projectBusy(ws, n)) return { id: n, dir, busy: true, activity, files: {} };
     let clean = false; try { clean = git(dir, ['status', '--porcelain']).trim() === ''; } catch { /* 不是 git 庫 */ }
-    return { id: n, dir, clean, files: hashTree(dir, SKIP_PROJECT) };
+    return { id: n, dir, clean, activity, files: hashTree(dir, SKIP_PROJECT) };
   });
   return {
     core: hashTree(P.core), pristine: hashTree(P.pristine),
@@ -49,8 +53,12 @@ export function verifyAndRestore(ws, id, before) {
     violations.push({ area: '工作區規則', path: n, change: 'modified', restored: tpl ? restoreFile(join(STUDIO, 'templates', tpl), join(ws, n), 'modified') : false });
   }
 
+  const skipped = [];
   for (const o of before.others) {
     const now = after.others.find(x => x.id === o.id);
+    // 同時在跑、介面改過，或被介面刪掉（移到回收桶時會換活動記號）：不是這個代理的事
+    const trashed = !now && listDir(join(P.app, 'trash')).some(t => t.startsWith(`${o.id}-`) && projectActivity(join(P.app, 'trash', t)) !== o.activity);
+    if (o.busy || now?.busy || (now && now.activity !== o.activity) || trashed) { skipped.push(o.id); continue; }
     const d = now ? diffMaps(o.files, now.files) : [{ path: '', change: 'deleted' }];
     if (!d.length) continue;
     let restored = false;
@@ -59,10 +67,14 @@ export function verifyAndRestore(ws, id, before) {
   }
 
   for (const [area, a, b] of [['工作區', before.top, after.top], ['projects/', before.projectsTop, after.projectsTop]])
-    for (const n of b.filter(x => !a.includes(x) && x !== id)) violations.push({ area, path: n, change: 'added', restored: false });
+    for (const n of b.filter(x => !a.includes(x) && x !== id)) {
+      // projects/ 裡新建的專案（介面或命令列建立時會寫活動記號、執行中會拿鎖）：別人建的，不算越界
+      if (area === 'projects/' && (projectBusy(ws, n) || projectActivity(join(P.projects, n)))) { skipped.push(n); continue; }
+      violations.push({ area, path: n, change: 'added', restored: false });
+    }
 
   if (violations.some(v => v.area === 'core')) setReadOnly(P.core);
-  return { violations };
+  return { violations, skipped };
 }
 
 function restoreFile(src, dest, change) {

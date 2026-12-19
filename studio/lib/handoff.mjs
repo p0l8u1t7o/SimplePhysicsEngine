@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync
 import { join, dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import { projectPaths, readClientNames, addClientNames, paths, readProjectNames } from './workspace.mjs';
+import { projectPaths, readClientNames, addClientNames, paths, readProjectNames, touchProject } from './workspace.mjs';
 import { git, readJson, writeJson, now, inside } from './util.mjs';
 
 // zip 用工作區 core 的 tools/zip.mjs（core 1.6.0 起）
@@ -46,7 +46,7 @@ export async function exportHandoff(ws, id, outFile, { log = console.log } = {})
       { name: 'repo.bundle', data: readFileSync(tmp) },
       { name: 'client-names.txt', data: ['# 不得顯示的用戶名稱（匯入時加進工作區名單）', ...names].join('\n') + '\n' },
       ...dirEntries(J.docs, { prefix: 'docs' }),
-      ...dirEntries(J.studio, { prefix: 'studio', filter: rel => !/^(logs|references)(\/|$)/.test(rel) && rel !== 'run.lock' }),   // 參考站的複本每輪重寫，不帶
+      ...dirEntries(J.studio, { prefix: 'studio', filter: rel => !/^(logs|references)(\/|$)/.test(rel) && rel !== 'run.lock' && rel !== 'activity' }),   // 參考站的複本每輪重寫，不帶
     ];
     const r = writeZip(outFile, entries);
     log(`✓ 交接包：${outFile}（${(r.bytes / 1048576).toFixed(1)} MB；階段 ${meta.segment === 2 ? '第二段 ' : ''}${meta.stage}、${meta.rounds} 輪、不得顯示的名稱 ${names.length} 個）`);
@@ -71,6 +71,7 @@ export async function importHandoff(ws, file, { id: newId, log = console.log } =
     git(dirname(J.dir), ['clone', '-q', tmp, id]);
     git(J.dir, ['remote', 'remove', 'origin']);
     git(J.dir, ['config', 'core.autocrlf', 'false']);
+    touchProject(ws, id);      // 同時在跑的其他專案：這個新資料夾是合法建立的（lib/isolation.mjs）
   } finally { rmSync(tmp, { force: true }); }
   for (const e of entries) {
     const m = /^(docs|studio)\/(.+)$/.exec(e.name); if (!m) continue;

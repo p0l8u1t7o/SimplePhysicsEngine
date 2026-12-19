@@ -26,7 +26,7 @@ test('佇列：依序執行、同專案不重複、取消排隊、輸出與結�
     await all;
     assert.deepEqual(exits, ['A', 'C'], 'B 取消了，A 結束後換 C');
     assert.ok(lines.some(([id, l]) => id === 'B' && l.includes('已取消排隊')));
-    assert.ok(lines.some(([id, l]) => id === 'C' && l.includes('前面還有 2 筆')));
+    assert.ok(lines.some(([id, l]) => id === 'C' && l.includes('第 2 位')));
     assert.equal(runner.current, null); assert.deepEqual(runner.queue, []);
   } finally { rmSync(ws, { recursive: true, force: true }); }
 });
