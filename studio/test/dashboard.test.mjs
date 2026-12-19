@@ -27,7 +27,7 @@ test('代理執行統計：合計、各角色依 CLI 分開、每天、最近幾
       { round: 3, role: 'build', cli: 'codex', startedAt: at(0), seconds: 1200, ok: false, violations: ['x', 'y'] }] },
     { id: 'B', title: '乙站', rounds: [{ round: 1, role: 'render', cli: 'codex', startedAt: at(30), seconds: 300, ok: true }] },     // 超過 14 天：算進合計，不在每天的圖上
   ], { days: 14, today, recent: 2 });
-  assert.deepEqual(s.totals, { rounds: 4, seconds: 3900, failed: 1, violations: 2, costUsd: 1.5, projects: 2 });
+  assert.deepEqual(s.totals, { rounds: 4, seconds: 3900, failed: 1, violations: 2, costUsd: 1.5, monthUsd: 1.5, unpriced: 3, projects: 2 });   // unpriced：沒有回報費用、也沒設 token 費率的輪（A4）
   assert.deepEqual(s.clis, ['claude', 'codex']);
   const build = s.byRole.find(r => r.role === 'build');
   assert.deepEqual([build.rounds, build.seconds, build.failed, build.byCli.claude.seconds, build.byCli.codex.seconds], [2, 3000, 1, 1800, 1200]);

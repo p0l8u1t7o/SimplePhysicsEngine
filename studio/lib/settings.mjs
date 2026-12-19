@@ -52,6 +52,31 @@ export const SYSTEM_SETTINGS = {
     label: '代理可以用的 skills', value: DEFAULT_SKILLS[isDeploy() ? 'deploy' : 'dev'],
     check: (v, label) => { const l = (Array.isArray(v) ? v : String(v || '').split(/[\s,，、]+/)).map(x => String(x).trim()).filter(Boolean); const bad = l.filter(x => !SKILL_NAME_RE.test(x)); if (bad.length) throw new Error(`${label}名稱不對：${bad.join('、')}`); return [...new Set(l)]; },
   },
+  // 費用上限（內部產品化 A4，lib/budget.mjs）：0＝不限；超過時流程停下轉成提問
+  'budget.projectUsd': { label: '每案代理費用上限（US$）', value: 0, check: num(0, 1e6), hint: '一個專案所有代理執行的累計費用；0 是不限' },
+  'budget.userMonthUsd': { label: '每人每月代理費用上限（US$）', value: 0, check: num(0, 1e6), hint: '依啟動的帳號、每個月加總（命令列與沒登入時不算）；0 是不限' },
+  'budget.rates': {
+    label: '沒有回報費用的 CLI 的 token 費率（US$／每百萬 token）', value: {},
+    hint: 'Codex 只回報 token 數：填 { "codex": { "input": …, "cached": …, "output": … } } 才會算進上限與儀表板；沒填的標「未計價」',
+    check: (v, label) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error(`${label}格式不對`);
+      const out = {};
+      for (const [cli, r] of Object.entries(v)) {
+        if (!['claude', 'codex'].includes(cli)) throw new Error(`${label}只能設 claude 或 codex`);
+        if (r == null) continue;
+        out[cli] = Object.fromEntries(['input', 'cached', 'output'].filter(k => r[k] !== undefined && r[k] !== '').map(k => [k, num(0, 1e4)(r[k], `${label} ${cli}.${k}`)]));
+      }
+      return out;
+    },
+  },
+  // 定期備份（內部產品化 A3，lib/backup.mjs）：伺服器每小時看一次，距上次備份超過間隔就備份；資料夾空白＝不自動備份
+  'backup.dir': {
+    label: '備份資料夾', value: '', hint: '建議放在另一顆磁碟或 NAS；空白是不自動備份（命令列 vs3d backup 仍可手動）',
+    check: (v, label) => { const s = String(v ?? '').trim(); if (s && !/^([a-zA-Z]:[\\/]|\\\\|\/)/.test(s)) throw new Error(`${label}要寫絕對路徑`); if (/[\0\r\n]/.test(s)) throw new Error(`${label}格式不對`); return s; },
+  },
+  'backup.hours': { label: '備份間隔（小時）', value: 24, check: num(1, 24 * 30) },
+  'backup.keep': { label: '保留幾份備份', value: 14, check: num(1, 1000) },
+  'backup.workspace': { label: '一併備份工作區的專案', value: true, check: (v, label) => { if (typeof v !== 'boolean') throw new Error(`${label}要是 true 或 false`); return v; } },
   'agents.auth.claude': { label: 'Claude Code 的認證', value: 'subscription', check: authCheck },
   'agents.auth.codex': { label: 'Codex 的認證', value: 'subscription', check: authCheck },
 };

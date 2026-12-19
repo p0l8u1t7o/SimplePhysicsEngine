@@ -27,6 +27,8 @@
 //   node studio/vs3d.mjs push <名稱>                              本庫模式：推送這次的 vs3d 分支（之後在 GitHub 開 PR）
 //   node studio/vs3d.mjs cancel <名稱>                            取消進行中的流程，回到「完成」（已提交的內容不動；第一段還沒完成的專案不能取消）
 //   node studio/vs3d.mjs delete <名稱> --yes                      刪除工作區的專案（移到工作區的 .studio/trash/，可以搬回 projects/ 復原）
+//   node studio/vs3d.mjs backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace]   備份 studio/data/（資料庫、附件、帳號、金鑰）；沒給 --out 用系統設定
+//   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
 //   node studio/vs3d.mjs trash [--purge <項目>｜--older-than <天>]   回收桶：列出刪除的專案；永久刪除一個或超過幾天的
 // 本庫模式：--repo（或 --workspace 指到本庫根目錄）就能對 project-site/ 的站下 review／render／stage2／change／check／export；
 //   開工時該站不能有未提交的改動，每次指令開一個本機分支 <範圍>/vs3d-…，只提交該站的路徑，不會 checkout／reset／stash。
@@ -56,7 +58,7 @@
 //   開發後預設自我檢查 2 次（開發角色看自己的截圖修正）：--self-review <0～3> 改次數、--no-self-review 關掉（new 時指定會寫進 studio.json 的 selfReview）
 //   --no-references 這次不給參考站（本庫已完成的站；固定關掉用 studio.json 的 "references": []）
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { ADAPTERS, adapterFor } from './lib/adapters/index.mjs';
@@ -72,7 +74,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host']);
+const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -142,6 +144,23 @@ switch (cmd) {
     break;
   }
   case 'init': initWorkspace(ws, { refreshCore: !!o['refresh-core'] }); console.log(`工作區就緒：${ws}`); break;
+  // 資料備份與還原（內部產品化 A3）：studio/data/（資料庫、附件、帳號、金鑰…）；沒給 --out 時用系統設定的備份資料夾
+  case 'backup': {
+    const { backupData, listBackups } = await import('./lib/backup.mjs'), { loadSystem } = await import('./lib/agent-auth.mjs');
+    const sys = await loadSystem(), out = o.out ? resolve(o.out) : sys['backup.dir'];
+    if (!out) fail('要指定備份資料夾：--out <資料夾>，或在系統設定填「備份資料夾」');
+    if (name === 'list') { for (const b of listBackups(out)) console.log(`${b.name}  元件 ${b.db?.parts ?? '?'}、附件 ${b.db?.files ?? '?'}${b.projects != null ? `、專案 ${b.projects}` : ''}`); break; }
+    const withWs = o['with-workspace'] || (!o['no-workspace'] && sys['backup.workspace'] && !isRepo(ws));
+    try { backupData({ ...(o.db ? { dataDir: dirname(resolve(o.db)) } : {}), out, keep: +(o.keep || sys['backup.keep'] || 0), workspace: withWs && existsSync(paths(ws).marker) ? ws : null, log: console.log }); } catch (e) { console.error(`✗ ${e.message}`); process.exitCode = 1; }
+    break;
+  }
+  case 'restore': {
+    const { restoreData } = await import('./lib/backup.mjs');
+    if (!name || !o.to) fail('用法：vs3d restore <備份資料夾> --to <還原到的資料夾> [--force]');
+    try { restoreData(resolve(name), resolve(o.to), { force: !!o.force, log: console.log }); console.log(`驗證：node studio/vs3d.mjs parts search --db "${join(resolve(o.to), 'studio.db')}"`); }
+    catch (e) { console.error(`✗ ${e.message}`); process.exitCode = 1; }
+    break;
+  }
   case 'new': {
     if (!name) fail('用法：vs3d new <名稱> --prompt "<需求>" [--files …]');
     if (!/^[\w][\w .-]*$/.test(name)) fail('專案名稱請用英數、空白、- 或 _');

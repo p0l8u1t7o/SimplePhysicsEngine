@@ -38,6 +38,7 @@ export function denied(role, method, [a]) {
   if (a === 'users') return role === 'admin' ? null : '只有管理者可以管理帳號';
   if (a === 'secrets') return role === 'admin' ? null : '只有管理者可以看與改 API 金鑰';
   if (a === 'trash') return role === 'admin' ? null : '只有管理者可以管理回收桶';
+  if (a === 'backups') return role === 'admin' ? null : '只有管理者可以看與執行資料備份';
   if (method === 'GET') return null;
   if (role === 'viewer') return '唯讀帳號不能修改';
   // 角色與模型（/api/settings：defaultCli、roles）一般帳號也能改（README「設定」）；系統設定只有管理者

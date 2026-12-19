@@ -28,6 +28,9 @@ import { addLessons, writeLessons } from './lessons.mjs';
 import { webTools, webLeaks, isWebEvent, planWebPolicy } from './web-policy.mjs';
 import { systemDefaults } from './settings.mjs';
 import { isDeploy } from './edition.mjs';
+import { overBudget, grantExtra } from './budget.mjs';
+import { readRounds } from './dashboard.mjs';
+import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
 import { readdirSync } from 'node:fs';
 
@@ -159,6 +162,25 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     }
     return refCache.refs;
   }
+  // 費用上限（內部產品化 A4，lib/budget.mjs）：每一步開始前檢查；超過就出提問卡片（提高上限並繼續／先停下），回傳 true 表示已經轉成提問
+  async function budgetGate() {
+    const system = await loadSystem();
+    if (!Object.keys(system).length) return false;          // 資料庫開不了：沒有上限可比
+    const roots = [P.projects, !P.repo && existsSync(join(REPO, 'project-site')) ? join(REPO, 'project-site') : null];
+    const over = overBudget({ system, rounds: readRounds(J.rounds), roots, user: process.env.VS3D_BY || '', extra: state.budget || {} });
+    if (!over) return false;
+    const n = (state.budgetAsks || 0) + 1, qid = `vs3d-budget-r${state.round}-${n}`;
+    state.budgetAsks = n;
+    state.budgetOver = { ...over, base: over.kind === 'project' ? Number(system['budget.projectUsd']) : Number(system['budget.userMonthUsd']) };
+    const what = over.kind === 'project' ? `這個專案的代理費用累計 US$${over.spent}，已達每案上限 US$${over.cap}` : `${over.user} 這個月（${over.month}）的代理費用累計 US$${over.spent}，已達每人每月上限 US$${over.cap}`;
+    log(`\n■ 費用上限：${what}；流程停在「${state.stage}」之前`);
+    writeAppQuestion(J, { id: qid, header: '費用上限', question: `${what}。要提高上限繼續嗎？`,
+      options: [{ label: '提高上限並繼續', description: `再給 US$${state.budgetOver.base}（在補充說明寫數字可以改金額），從「${state.stage}」繼續` },
+        { label: '先停下', description: '流程停在這裡；之後可以請管理者調整系統設定的上限再續跑' }], recommended: 1 });
+    state.waiting = { askedBy: 'app', ids: [qid] };
+    save();
+    return true;
+  }
   const abort = new AbortController();
   const onInt = () => { log('\n中斷：停止代理，狀態已保存，之後用 vs3d resume 續跑。'); abort.abort(); };
   process.once('SIGINT', onInt);
@@ -269,6 +291,14 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       await round(asker, answersPrompt(agentAnswers, ctxFor({ role: asker })), { resume: true });
   }
   function applyAppAnswer(a) {
+    if (a.id.startsWith('vs3d-budget')) {
+      const over = state.budgetOver; state.budgetOver = null;
+      const text = [a.text, a.note].filter(Boolean).join(' ');
+      if (over && (a.choices[0] === 0 || /\d/.test(a.text || ''))) {
+        const g = grantExtra(state.budget || {}, over, { 'budget.projectUsd': over.base, 'budget.userMonthUsd': over.base }, text);
+        state.budget = g.extra; log(`  ✓ ${over.kind === 'project' ? '本案' : `${over.user} 本月`}的費用上限提高 US$${g.add}，繼續`);
+      } else if (over) { save(); throw new Stop('費用已達上限，依你的選擇停下（調整上限後用 vs3d resume 續跑）'); }
+    }
     if (a.id.startsWith('vs3d-concurrent')) {
       const c = state.concurrent; state.concurrent = null;
       if (c && a.choices[0] === 0 && !a.text) {
@@ -345,6 +375,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
         const answers = state.waiting.ids.map(qid => readAnswer(J, qid)).filter(Boolean);
         await handleAnswers(answers); continue;
       }
+
+      if (!['done', 'paused', 'check'].includes(state.stage) && await budgetGate()) continue;
 
       switch (state.stage) {
         case 'plan': {

@@ -19,6 +19,7 @@
 //   GET｜POST｜PUT｜DELETE /api/parts、/api/prices、/api/usages、/api/suppliers、/api/files   元件資料庫（lib/parts-api.mjs）
 //   POST /api/parts/:id/enrich { fields }；POST /api/enrich/batch { parts, fields }   元件補全（排進代理佇列；一次最多 10 個）
 //   GET /api/enrich?status=&part=；GET｜DELETE /api/enrich/:工作；POST /api/enrich/:工作/accept { keys, price, files }   補全結果、放棄、逐欄採用
+//   GET｜POST /api/backups           資料備份（管理者）：列出、立即備份一次（內部產品化 A3）
 //   GET｜PUT /api/system            系統設定（附件上限、成本費率、代理的認證方式…；改只有管理者）
 //   GET；PUT｜DELETE /api/secrets/:anthropic｜openai   API 金鑰（只有管理者；只回末四碼）
 //   GET /api/trash；DELETE /api/trash/:項目；POST /api/trash/purge { days }   回收桶（刪除的專案；只有管理者）
@@ -28,7 +29,7 @@
 import { createServer, request as httpRequest } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
-import { join, extname, normalize, basename, resolve, relative, sep, isAbsolute } from 'node:path';
+import { join, dirname, extname, normalize, basename, resolve, relative, sep, isAbsolute } from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { hostname, networkInterfaces } from 'node:os';
@@ -226,7 +227,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     try { partsInfo = (await parts()).overview(); } catch (e) { partsInfo = { error: e.code === 'ERR_UNKNOWN_BUILTIN_MODULE' ? '元件資料庫需要 Node.js 22.13 以上' : String(e.message || e) }; }
     // 評估案（評估平台 Q6）：各專案最新的可行性結論
     let assessments = []; try { const ids = new Set(list.map(p => p.id)); assessments = ((await store())?.assess.verdicts() || []).filter(v => ids.has(v.project)); } catch { /* 資料庫開不了就不顯示 */ }
-    return { projects: list, running: runner.current, queue: runner.queue, agents: agentStats(list.map(p => ({ id: p.id, title: p.title, rounds: readRounds(Jof(p.id).rounds) }))), stations, parts: partsInfo, assessments };
+    return { projects: list, running: runner.current, queue: runner.queue, agents: agentStats(list.map(p => ({ id: p.id, title: p.title, rounds: readRounds(Jof(p.id).rounds) })), { rates: await (async () => { try { return (await parts()).system()['budget.rates'] || {}; } catch { return {}; } })() }), stations, parts: partsInfo, assessments };
   };
   // 問題都回答完就排入續跑（已經在佇列裡就不重複排）
   const resumeIfReady = (id, by) => { const J = Jof(id); if (!busyWith(id) && !loadQuestions(J).list.some(q => !q.answered)) start('resume', id, [], by); };
@@ -335,6 +336,15 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             if (id === 'purge' && req.method === 'POST') { const d = Number((await jbody()).days); if (!(d >= 0)) return json(400, { error: '天數要是 0 以上的數字' }); return json(200, { purged: purgeTrash(ws, { olderThanDays: d }) }); }
           } catch (e) { return json(400, { error: e.message }); }
           return json(200, { items: listTrash(ws) });
+        }
+        // 資料備份（內部產品化 A3，只有管理者）：GET 列出備份資料夾裡的備份；POST 立即備份一次（用系統設定的資料夾與保留份數）
+        if (a === 'backups') {
+          const { backupData, listBackups } = await import('./backup.mjs'), { defaultPartsDb } = await import('./partsdb.mjs'), sys = (await parts()).system(), dir = sys['backup.dir'];
+          if (req.method === 'POST') {
+            if (!dir) return json(400, { error: '先在系統設定填「備份資料夾」' });
+            try { backupData({ dataDir: dirname(partsDb || defaultPartsDb()), out: dir, keep: sys['backup.keep'], workspace: sys['backup.workspace'] && !P.repo ? ws : null, log }); } catch (e) { return json(500, { error: e.message }); }
+          }
+          return json(200, { dir, items: dir ? listBackups(dir).map(b => ({ name: b.name, at: b.at, parts: b.db?.parts, files: b.db?.files, projects: b.projects ?? null, copied: b.attachments?.copied ?? 0 })) : [] });
         }
         // API 金鑰（只有管理者，權限在 lib/auth.mjs 的 denied）：只回末四碼；PUT { key } 設定、DELETE 刪除
         if (a === 'secrets') {
@@ -658,8 +668,20 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     } catch { /* 資料庫開不了就不清 */ }
   };
   autoPurge(); const purgeTimer = setInterval(autoPurge, 12 * 3600e3); purgeTimer.unref();
+  // 定期備份（內部產品化 A3，lib/backup.mjs）：系統設定 backup.dir 有填時，每小時看一次，距上次備份超過 backup.hours 就備份
+  const autoBackup = async () => {
+    try {
+      const sys = (await parts()).system(), dir = sys['backup.dir'];
+      if (!dir) return;
+      const { backupData, listBackups } = await import('./backup.mjs'), last = listBackups(dir)[0];
+      if (last?.at && Date.now() - new Date(last.at).getTime() < sys['backup.hours'] * 3600e3) return;
+      const { defaultPartsDb } = await import('./partsdb.mjs');
+      backupData({ dataDir: dirname(partsDb || defaultPartsDb()), out: dir, keep: sys['backup.keep'], workspace: sys['backup.workspace'] && !P.repo ? ws : null, log });
+    } catch (e) { log(`⚠ 定期備份失敗：${String(e.message || e).split('\n')[0]}`); }
+  };
+  const backupTimer = setInterval(autoBackup, 3600e3); backupTimer.unref(); setTimeout(autoBackup, 60e3).unref();
   if (!LOCAL.has(host) && !tls) log('⚠ 介面用沒有加密的 HTTP 開放給其他電腦（--insecure-http），只適合測試。');
   log(`vs3d 介面：${tls ? 'https' : 'http'}://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/（${auth.enabled() ? '需要登入；' : ''}工作區 ${ws}${repo ? `；本庫 ${repo}（預覽 port ${repoPort}）` : ''}；預覽 port ${previewPort}；ffmpeg ${ffmpeg ? '可用' : '找不到，影片不會擷取影格'}）`);
-  const close = () => { clearInterval(purgeTimer); preview.kill(); repoPreview?.kill(); runner.stop(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
+  const close = () => { clearInterval(purgeTimer); clearInterval(backupTimer); preview.kill(); repoPreview?.kill(); runner.stop(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
   return { server, port, previewPort, close, runner };
 }

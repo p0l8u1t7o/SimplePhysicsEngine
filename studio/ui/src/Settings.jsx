@@ -22,7 +22,7 @@ function SystemSettings({ canEdit }) {
   if (!sys || !form) return <section className="card"><h3>系統設定</h3><p className="mute">{msg || '載入中…'}</p></section>;
   const set = (k, v) => { setMsg(''); setForm(f => ({ ...f, [k]: v })); };
   // 這張卡片只管附件與成本；代理的認證方式在「代理 CLI」卡片另外存
-  const mineOnly = v => Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('agents.') && !k.startsWith('trash.') && !k.startsWith('web.') && !k.startsWith('skills.')));
+  const mineOnly = v => Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('agents.') && !k.startsWith('trash.') && !k.startsWith('web.') && !k.startsWith('skills.') && !k.startsWith('budget.') && !k.startsWith('queue.') && !k.startsWith('backup.')));
   const dirty = JSON.stringify(mineOnly(form)) !== JSON.stringify(mineOnly(sys.values));
   const field = k => <label key={k}><span>{sys.defs[k].label}</span>
     <input type="number" step="any" min="0" disabled={!canEdit} value={PCT.has(k) ? pct(form[k]) : form[k]} onChange={e => set(k, PCT.has(k) ? unpct(e.target.value) : e.target.value)} />
@@ -132,6 +132,54 @@ function Trash() {
   </section>;
 }
 
+// 代理費用上限與並行（內部產品化 A4、A5）：每案、每人每月的費用上限（0 是不限）、Codex 的 token 費率、同時執行的代理數；只有管理者能改
+function BudgetSettings({ canEdit }) {
+  const [sys, setSys] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState('');
+  const toForm = v => ({ project: String(v['budget.projectUsd'] ?? 0), user: String(v['budget.userMonthUsd'] ?? 0), parallel: String(v['queue.parallel'] ?? 1),
+    cin: v['budget.rates']?.codex?.input ?? '', ccached: v['budget.rates']?.codex?.cached ?? '', cout: v['budget.rates']?.codex?.output ?? '' });
+  const load = () => api.system().then(d => { setSys(d); setF(toForm(d.values)); }).catch(e => setMsg('✗ ' + e.message));
+  useEffect(() => { load(); }, []);
+  if (!sys || !f) return msg ? <LoadFailed title="代理費用與並行" msg={msg} retry={() => { setMsg(''); load(); }} /> : null;
+  const set = (k, v) => { setMsg(''); setF(x => ({ ...x, [k]: v })); };
+  const codex = Object.fromEntries([['input', f.cin], ['cached', f.ccached], ['output', f.cout]].filter(([, v]) => v !== ''));
+  const save = () => api.saveSystem({ 'budget.projectUsd': f.project, 'budget.userMonthUsd': f.user, 'budget.rates': Object.keys(codex).length ? { codex } : {},
+    ...(sys.defs['queue.parallel'] ? { 'queue.parallel': f.parallel } : {}) })
+    .then(d => { setSys(d); setF(toForm(d.values)); setMsg('✓ 已儲存'); }).catch(e => setMsg('✗ ' + e.message));
+  const num = (k, label, hint) => <label><span>{label}</span><input type="number" min="0" step="any" disabled={!canEdit} value={f[k]} onChange={e => set(k, e.target.value)} />{hint && <small className="mute">{hint}</small>}</label>;
+  return <section className="card form"><h3>代理費用與並行</h3>
+    <p className="mute hint">超過上限時，流程在下一步開始前停下並出一張提問卡片（提高上限並繼續，或先停下）。Claude 用 CLI 回報的費用；Codex 只回報 token 數，要填費率才算得進來（沒填的在儀表板標「未計價」）。</p>
+    <div className="row">{num('project', '每案費用上限（US$）', '0 是不限')}{num('user', '每人每月費用上限（US$）', '依啟動的帳號；0 是不限')}
+      {sys.defs['queue.parallel'] && num('parallel', '同時執行的代理數', sys.defs['queue.parallel'].hint)}</div>
+    <div className="lbl">Codex 的 token 費率（US$／每百萬 token）</div>
+    <div className="row">{num('cin', '輸入')}{num('ccached', '快取輸入')}{num('cout', '輸出')}</div>
+    {canEdit && <div className="bar"><button className="primary" onClick={save}>儲存</button><span className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</span></div>}
+  </section>;
+}
+
+// 資料備份（內部產品化 A3，管理者）：資料庫、附件、帳號、金鑰（＋工作區的專案）定期備份到另一個資料夾；可以立即備份一次
+function Backups() {
+  const [d, setD] = useState(null), [f, setF] = useState(null), [msg, setMsg] = useState(''), [busy, setBusy] = useState(false);
+  const load = () => Promise.all([api.backups(), api.system()]).then(([b, s]) => { setD(b); setF({ dir: s.values['backup.dir'] || '', hours: String(s.values['backup.hours']), keep: String(s.values['backup.keep']), ws: !!s.values['backup.workspace'] }); }).catch(e => setMsg('✗ ' + e.message));
+  useEffect(() => { load(); }, []);
+  if (!d || !f) return msg ? <LoadFailed title="資料備份" msg={msg} retry={() => { setMsg(''); load(); }} /> : null;
+  const set = (k, v) => { setMsg(''); setF(x => ({ ...x, [k]: v })); };
+  const save = () => api.saveSystem({ 'backup.dir': f.dir, 'backup.hours': f.hours, 'backup.keep': f.keep, 'backup.workspace': f.ws }).then(() => { setMsg('✓ 已儲存'); load(); }).catch(e => setMsg('✗ ' + e.message));
+  const now = () => { setBusy(true); setMsg(''); api.backupNow().then(r => { setD(r); setMsg('✓ 備份完成'); }).catch(e => setMsg('✗ ' + e.message)).finally(() => setBusy(false)); };
+  return <section className="card form"><h3>資料備份<span className="chip">{d.items.length}</span></h3>
+    <p className="mute hint">備份元件資料庫、附件、帳號、API 金鑰、操作紀錄與常見錯誤清單（勾選時加上工作區每個專案的 git 庫、上傳檔與紀錄）。伺服器每小時看一次，超過間隔就備份；附件和上一份相同的用硬連結，不重複佔空間。API 金鑰是 Windows DPAPI 加密，換機器或換帳號還原後要重新設定。還原用命令列 <code>vs3d restore &lt;備份&gt; --to &lt;資料夾&gt;</code>。</p>
+    <label><span>備份資料夾（絕對路徑，建議另一顆磁碟或 NAS；空白是不自動備份）</span><input value={f.dir} onChange={e => set('dir', e.target.value)} placeholder="例如 E:\3D-Studio-backup" /></label>
+    <div className="row">
+      <label><span>間隔（小時）</span><input type="number" min="1" value={f.hours} onChange={e => set('hours', e.target.value)} /></label>
+      <label><span>保留幾份</span><input type="number" min="1" value={f.keep} onChange={e => set('keep', e.target.value)} /></label>
+      <label className="check"><input type="checkbox" checked={f.ws} onChange={e => set('ws', e.target.checked)} /> 一併備份工作區的專案</label>
+    </div>
+    <div className="bar"><button className="primary" onClick={save}>儲存</button><button type="button" disabled={busy || !d.dir} onClick={now}>{busy ? '備份中…' : '立即備份'}</button><span className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</span></div>
+    {d.items.length > 0 && <div className="scroll"><table className="data"><thead><tr><th>備份</th><th>時間</th><th className="num">元件</th><th className="num">附件（新複製）</th><th className="num">專案</th></tr></thead><tbody>
+      {d.items.map(b => <tr key={b.name}><td>{b.name}</td><td className="mute nowrap">{b.at ? new Date(b.at).toLocaleString() : ''}</td><td className="num">{b.parts ?? ''}</td><td className="num">{b.files ?? ''}（{b.copied}）</td><td className="num">{b.projects ?? '—'}</td></tr>)}
+    </tbody></table></div>}
+  </section>;
+}
+
 // 代理可以用的 skills（lib/skills.mjs）：API 金鑰模式的代理設定目錄裡沒有使用者的 skills，勾選的每次執行前複製過去；只有管理者能改
 function AgentSkills({ canEdit }) {
   const [avail, setAvail] = useState(null), [list, setList] = useState([]), [msg, setMsg] = useState('');
@@ -228,9 +276,11 @@ export function Settings({ info, user }) {
       </section>
       <SystemSettings canEdit={isAdmin} />
       {isAdmin && <FxRates />}
+      {isAdmin && <BudgetSettings canEdit={isAdmin} />}
       <WebSettings canEdit={isAdmin} />
       <AgentSkills canEdit={isAdmin} />
       <Lessons canEdit={!user || user.role !== 'viewer'} />
+      {isAdmin && <Backups />}
       {isAdmin && <Trash />}
     </div>
   );

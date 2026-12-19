@@ -85,6 +85,7 @@ export function Dashboard({ go, tick }) {
             <div><b>{dur(agents.totals.seconds)}</b><span>合計耗時</span></div>
             <div><b>{agents.totals.failed}</b><span>失敗的輪</span></div>
             <div><b>{agents.totals.violations}</b><span>越界寫入</span></div>
+            <div><b>US${(agents.totals.costUsd || 0).toFixed(2)}</b><span>累計費用（本月 US${(agents.totals.monthUsd || 0).toFixed(2)}）</span></div>
           </div>
           <BarList rows={roleRows} series={clis.map(c => CLI[c] || c)} format={v => num(+v.toFixed(1))} unit=" 分" />
         </ChartCard>
@@ -96,7 +97,9 @@ export function Dashboard({ go, tick }) {
               <td><Status ok={r.ok}>{r.ok ? '完成' : '失敗'}</Status>{r.violations > 0 && <span className="chip warn">越界 {r.violations}</span>}</td><td className="mute nowrap">{ago(r.at)}</td><td className="mute">{r.by || '—'}</td>
             </tr>)}
           </tbody></table></div>
-          {agents.byUser?.some(u => u.user) && <p className="mute hint" style={{ margin: '10px 0 0' }}>依啟動的人：{agents.byUser.map(u => `${u.user || '命令列／未登入'} ${u.rounds} 輪 ${dur(u.seconds)}${u.costUsd ? `（$${u.costUsd.toFixed(2)}）` : ''}`).join('、')}</p>}
+          {agents.byUser?.some(u => u.user) && <p className="mute hint" style={{ margin: '10px 0 0' }}>依啟動的人：{agents.byUser.map(u => `${u.user || '命令列／未登入'} ${u.rounds} 輪 ${dur(u.seconds)}${u.costUsd ? `（US$${u.costUsd.toFixed(2)}，本月 US$${(u.monthUsd || 0).toFixed(2)}）` : ''}`).join('、')}</p>}
+          {agents.byProject?.some(x => x.costUsd) && <p className="mute hint" style={{ margin: '6px 0 0' }}>各專案累計費用：{agents.byProject.filter(x => x.costUsd).slice(0, 10).map(x => `${x.title} US$${x.costUsd.toFixed(2)}`).join('、')}</p>}
+          {agents.totals.unpriced > 0 && <p className="mute hint" style={{ margin: '6px 0 0' }}>有 {agents.totals.unpriced} 輪沒有費用資料（Codex 只回報 token 數）：到「設定」的「代理費用與並行」填 token 費率後才算得進來。</p>}
         </section>
       </div>}
 

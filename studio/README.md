@@ -262,6 +262,26 @@ node studio/vs3d.mjs users remove amy
 - 認證方式是依 CLI 選（同一種 CLI 的所有角色用同一種方式）。
 - `vs3d doctor` 與介面列出每種 CLI 目前的認證方式與能不能用。
 
+## 內部產品化（2026-12-19）
+
+規劃書在 `studio/PLAN-productization.md`（工作包 A1～D8），拍板在 `core/DECISIONS.md`，剩下的在根目錄 `PENDING.md`。程式與測試的註解用工作包編號；測試在 `test/productization.test.mjs`。
+
+### 費用與用量上限（A4）
+
+- 系統設定（介面「設定」的「代理費用與並行」，管理者）：每案上限 `budget.projectUsd`、每人每月上限 `budget.userMonthUsd`（US$，0＝不限），以及沒有回報費用的 CLI 的 token 費率 `budget.rates`（`{ "codex": { "input", "cached", "output" } }`，US$／每百萬 token）。
+- 每輪費用：Claude 用 CLI 回報的 `total_cost_usd`；Codex 只回報 token 數，用費率估，沒填費率的輪記為「未計價」（儀表板會提示）。
+- 流程在每一步開始前檢查（`lib/budget.mjs` 的 `overBudget`，`loop.mjs` 的 `budgetGate`）：超過就出「費用上限」卡片——「提高上限並繼續」再給一份原本的上限（補充說明寫數字就用那個金額，記在專案 `state.json` 的 `budget`），「先停下」流程結束在 stopped，調整上限後 `resume`。
+- 每人每月依代理佇列記下的啟動帳號（每輪紀錄的 `by`）與月份，加總工作區所有專案的每輪紀錄；命令列與沒登入時不算每人上限。元件補全（`enrich`）的費用記在資料庫，不算進上限。
+- 儀表板「各角色的耗時」卡片多了累計費用與本月費用，「最近的執行」下面列出各專案的累計費用與每人本月費用。
+
+### 資料備份與還原（A3）
+
+- 內容（`lib/backup.mjs`）：`studio/data/` 的資料庫（`VACUUM INTO` 的一致副本，伺服器開著也能備份，寫完跑 `integrity_check`）、附件 `files/`（和上一份備份相同的檔用硬連結）、`users.json`、`audit.jsonl`、`secrets.json`、`lessons.json`、`enrich/`；選用的工作區專案（git 庫、`docs/` 上傳檔、`.studio/`，不含 `TEMP/`）。不備份 `thumbs/`（可以重拍）、`agent-home/`、資料庫升級前的 `*.bak-*`。每份是 `<備份資料夾>/studio-backup-<YYYYMMDD-HHMMSS>/`，`manifest.json` 記時間、資料庫雜湊、元件與附件數量。
+- 定期備份：系統設定（介面「設定」的「資料備份」卡片，管理者）的備份資料夾 `backup.dir`（空白＝不自動備份）、間隔 `backup.hours`（預設 24）、保留份數 `backup.keep`（預設 14）、`backup.workspace`（一併備份工作區的專案）。伺服器啟動 1 分鐘後與之後每小時看一次，距上次備份超過間隔就備份；卡片也能「立即備份」（`POST /api/backups`）。
+- 命令列：`vs3d backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace] [--db 資料庫]`。
+- 還原：`vs3d restore <備份資料夾> --to <資料夾> [--force]`——只寫到空的資料夾，核對資料庫雜湊、`integrity_check` 與每個附件檔。之後用 `vs3d parts search --db <資料夾>/studio.db` 確認，沒問題再停掉伺服器、把資料夾換成 `studio/data/`；工作區的專案在備份的 `workspace/`，整個搬回工作區。
+- **API 金鑰**：`secrets.json` 是 Windows DPAPI 加密，只有原本那個 Windows 使用者解得開；換機器或換服務帳號還原後要重新設定金鑰。
+
 ## 評估平台 Q1～Q10 對照（2026-10-06）
 
 評估平台的計畫書把工作分成 Q1～Q10，程式與測試的註解用這些編號。各項在本檔的位置：

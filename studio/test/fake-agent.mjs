@@ -132,7 +132,8 @@ if (/任務：自我檢查/.test(prompt)) {
   text = '修正完成';
 }
 say({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
-say({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: sid, num_turns: 1, usage: {} });
+// FAKE_COST：每輪回報的費用（US$，測試費用上限）
+say({ type: 'result', subtype: 'success', is_error: false, result: text, session_id: sid, num_turns: 1, usage: {}, ...(process.env.FAKE_COST ? { total_cost_usd: Number(process.env.FAKE_COST) } : {}) });
 if (existsSync(join(cwd, 'NEVER'))) process.exit(1);
 
 // 可行性分析與 BOM（評估＋成本）；ok = false 時把市購的相機標成客製件，平台要退回
