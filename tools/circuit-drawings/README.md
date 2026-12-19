@@ -14,6 +14,8 @@ python tools/circuit-drawings/verify.py --data <專案>/docs/electrical/circuit-
 
 `candidates`（選填）：電源頁與安全頁以 `*` 標出的新增候選代號，目前認得 `QF3`（輔助／儀器電源支路）與 `K2`（第二監控接觸器）；代號已在 `components` 時照寫不加 `*`，兩邊都沒有就不畫（AUX 改標「未列入本盤分支」、EDM 與安全輸出只畫 K1），盤面頁的註記也只列出有的候選。舊站的資料沒有這個欄位，沿用原本固定畫的 QF3、K2；3D工作室產生的資料一律明確寫出（沒有就是空清單）。電源與安全頁的手臂介面字樣只在 `components` 有 `RC1` 時出現。
 
+`drive_command`、`drive_notes`（選填）：驅動回路頁的運動命令來源字樣（例如 `"PLC1 / 運動命令"`）與頁尾註記清單；沒寫時沿用舊站固定的 `EC1 / 運動命令` 與兩行註記（含 Z 軸音圈說明），既有站的圖面不變。沒有 EtherCAT 主控的站要明確寫。
+
 需要 Python `reportlab`。Windows 預設使用 `C:/Windows/Fonts/msjh.ttc`，PDF 內嵌中文字型。其他環境可用 `CIRCUIT_FONT` 指定相容的繁中文字型 TTF／TTC 路徑。
 
 每個專案產出：

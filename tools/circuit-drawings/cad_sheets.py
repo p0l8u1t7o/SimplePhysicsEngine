@@ -222,8 +222,15 @@ def point_wiring(g):
                      '模組電源／COM 見 199 典型接線；安全輸入另見 105，與普通 I/O 分開。'],711)
 
 
+DRIVE_NOTES=['CMD 與安全線使用不同線束／端口；SAFE* 型式由最終驅動器及停止方案確認。',
+             'Z 軸可能採音圈或伺服；抱閘、防墜及停止策略需依機構與驅動器規格補齊。']
+
+
 def drive_wiring(g):
     axes=g.d['axes']
+    # 運動命令來源與頁尾註記：資料沒寫時沿用舊站固定的 EC1 與兩行註記（既有圖面不變）
+    command=g.d.get('drive_command') or 'EC1 / 運動命令'
+    notes=g.d.get('drive_notes') or DRIVE_NOTES
     for start in range(0,len(axes),3):
         g.new('驅動回路 '+str(start//3+1),'按軸分開標示保護、驅動、動力、回授及 PE；原廠腳位、馬達額定與回授型式尚待選定。',code=400+start//3)
         for n,a in enumerate(axes[start:start+3]):
@@ -244,11 +251,10 @@ def drive_wiring(g):
             g.text(625,y+64,'W-E-'+ident+' / 原廠回授',10,GREEN)
             g.line(930,y+42,1035,y+42,'#00a529');g.earth(1035,y+42)
             g.text(1047,y+37,'PE',10,'#00a529')
-            g.line(65,y+83,320,y+83);g.text(65,y+63,'EC1 / 運動命令',10)
+            g.line(65,y+83,320,y+83);g.text(65,y+63,command,10)
             g.line(65,y+113,320,y+113);g.text(65,y+93,'GC1 / 安全轉接*',10)
             g.text(337,y+105,'SAFE* / 原廠停止介面待確認',9)
-        g.notes(['CMD 與安全線使用不同線束／端口；SAFE* 型式由最終驅動器及停止方案確認。',
-                 'Z 軸可能採音圈或伺服；抱閘、防墜及停止策略需依機構與驅動器規格補齊。'],698)
+        g.notes(notes,698)
 
 
 def workstation_layout(g):

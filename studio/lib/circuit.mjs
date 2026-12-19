@@ -110,6 +110,9 @@ export function circuitData(seg2, { id, title, date = new Date().toISOString().s
     sources: ['.studio/plan/segment2.md', '.studio/plan/segment2.json'],
     common_notes: COMMON_NOTES,
     axes: (e.axes || []).map(a => ({ id: text(a.id), title: text(a.title), model: text(a.model) || '示意', role: text(a.role || a.description) || '軸功率、編碼器與煞車選型待確認。' })),
+    // 驅動回路頁的運動命令來源與註記：明確寫出，render.py 才不會套用舊站固定的 EC1 與 Z 軸音圈說明
+    drive_command: `${comps.find(c => c.id === 'EC1')?.id || comps.find(c => c.kind === 'plc')?.id || 'PLC1'} / 運動命令`,
+    drive_notes: ['CMD 與安全線使用不同線束／端口；SAFE* 型式由最終驅動器及停止方案確認。', '抱閘、防墜及停止策略需依機構與驅動器規格補齊。'],
     io,
     drawing_style: { format: 'A3 landscape / coordinate frame', logo: 'TESTCODE', drawn_by: '3D工作室', designed_by: '待確認', checked_by: '待確認', approved_by: '待確認' },
     panels: comps.length ? [{ profile: projectCode(id).toLowerCase(), width: pw, height: ph, rows: panelRows(comps, ph) }] : [],
