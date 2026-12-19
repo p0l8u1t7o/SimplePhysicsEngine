@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';   // 貼圖畫布與幾何、運動檢查無關
 import {createNotebook,NB,selectSku} from '../web/js/notebook.js';
 import {createCell,LAYOUT} from '../web/js/cell.js';
 import {createRobot} from '../web/js/robot.js';
 import {createSequence,ARRIVAL} from '../web/js/sequence.js';
 import {createArrivalGate} from '@core/anim/arrival.js';
-import {minimumGap} from '../../../tools/geometry-clearance.mjs';
-// Texture canvas is irrelevant to the geometry/kinematics verification.
-globalThis.document={createElement:()=>({width:1024,height:512,getContext:()=>({fillRect(){},fillText(){}})})};
+import {minimumGap} from '../../../core/verify/clearance.mjs';
 const failures=[],report=[];
 for(const sku of ['V110-STND','V110-RF']){
   selectSku(sku);const scene=new THREE.Scene(),nb=createNotebook(),cell=createCell(scene),robot=createRobot();

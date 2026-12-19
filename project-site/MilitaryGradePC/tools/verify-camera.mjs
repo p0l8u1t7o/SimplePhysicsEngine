@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';
 import {createNotebook,NB,selectSku} from '../web/js/notebook.js';
 import {createCell,LAYOUT} from '../web/js/cell.js';
 import {createRobot} from '../web/js/robot.js';
 import {createSequence} from '../web/js/sequence.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 let exposures=0,ports=0;
 for(const sku of ['V110-STND','V110-RF']){
   selectSku(sku);const scene=new THREE.Scene(),nb=createNotebook(),cell=createCell(scene),robot=createRobot(),carrier=new THREE.Group();

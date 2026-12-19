@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';
 import {createNotebook,selectSku} from '../web/js/notebook.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 let minimum=Infinity,checks=0;
 for(const sku of ['V110-STND','V110-RF']){
  selectSku(sku);const nb=createNotebook();nb.root.updateMatrixWorld(true);
