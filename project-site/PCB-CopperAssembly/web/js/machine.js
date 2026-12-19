@@ -15,6 +15,9 @@ import { signalTower, hmi } from '@core/models/indicators.js';
 import { visionCamera } from '@core/models/vision.js';
 import { airCylinder, linearAxis, suctionCup, zThetaSpindle } from '@core/models/motion.js';
 import { edgeBeltConveyor, stopper, flexFeeder } from '@core/models/transport.js';
+import { tagPart } from '@core/models/parts.js';
+// 線性軸對應的成本表料號（bom 檢查與方案資料一致性用 partRef 逐行比對，不再全部算到 X 軸那一行）
+const PART = { gantryX: 'P-00094', gantryFrame: 'P-00093', scanXY: 'P-00106', loaderXZ: 'P-00114' };
 import { LAYOUT, PRODUCT, HOLES, BOARD_TOP } from './layout.js';
 import { createCoin } from './board.js';
 
@@ -108,9 +111,9 @@ export function createMachine(scene) {
     ko(block(g, [40, 40, LAYOUT.stackZ + 300], [x + 230, 1500, (LAYOUT.stackZ - 60) / 2], matFrame), label + '橫樑');
     const car = new THREE.Group(); g.add(car); car.position.x = x;
     // 橫移樑與升降柱是 core linearAxis（只畫本體；移動由站的 car／zAxis 群組帶動），吸盤 ×9 是 core suctionCup
-    car.add(linearAxis.create({ axis: 'z', base: { size: [494, 46, 80], at: [0, 1500, 0], material: matAlu }, rails: false, carriage: false, guide: false }).root);   // 兩端縮進固定橫樑外側 3 mm、上下各高出 3 mm：不與橫樑同平面，也不碰拖鏈軌支撐
+    car.add(tagPart(linearAxis.create({ axis: 'z', base: { size: [494, 46, 80], at: [0, 1500, 0], material: matAlu }, rails: false, carriage: false, guide: false }), PART.loaderXZ).root);   // 兩端縮進固定橫樑外側 3 mm、上下各高出 3 mm：不與橫樑同平面，也不碰拖鏈軌支撐
     const zAxis = new THREE.Group(); car.add(zAxis);
-    zAxis.add(linearAxis.create({ axis: 'y', base: { size: [60, 290, 60], at: [0, 155, 0], material: matDark }, rails: false, carriage: false, guide: false }).root);   // 升降柱底在吸盤架之上，不碰基板
+    zAxis.add(tagPart(linearAxis.create({ axis: 'y', base: { size: [60, 290, 60], at: [0, 155, 0], material: matDark }, rails: false, carriage: false, guide: false }), PART.loaderXZ).root);   // 升降柱底在吸盤架之上，不碰基板
     const frame = new THREE.Group(); frame.position.y = 7; zAxis.add(frame);   // 吸盤底面＝zAxis 原點（cupY），吸盤不再陷入基板
     block(frame, [330, 12, 20], [0, 6, 0], matAlu); block(frame, [20, 12, 330], [0, 6, 0], matAlu);   // 吸盤架（加工件）
     frame.add(suctionCup.create({ r: 12, h: 10, topR: 12, material: matDark, cupName: '', at: [-140, 0, 140].flatMap(cx => [-140, 0, 140].map(cz => [cx, -2, cz])) }).root);
@@ -136,12 +139,12 @@ export function createMachine(scene) {
     // 兩支 Z 軌＋橫樑在 Z 軌上的兩個滑塊（core linearAxis）：滑塊群組改掛到站的 beam 群組，跟著橫樑走
     const zAx = linearAxis.create({ axis: 'z', base: false, rails: { size: [30, 30, 550], at: RAILS.map(d => [x0 + out * d, 1420, 0]), material: matAlu },
       carriage: { size: [34, 16, 70], at: RAILS.map(d => [x0 + out * d, 1430, 0]), material: matDark }, guide: false });
-    g.add(zAx.root);
+    tagPart(zAx, PART.scanXY); g.add(zAx.root);
     const beam = new THREE.Group(); g.add(beam);
     // X 樑＋相機車本體（core linearAxis）：樑外端 x0∓320 越過外側 Z 軌，內端 x0±270；相機車本體改掛到站的 car 群組
     const xAx = linearAxis.create({ axis: 'x', base: { size: [590, 40, 50], at: [x0 + out * 25, 1450, 0], material: matAlu }, rails: false,
       carriage: { size: [70, 90, 70], at: [0, 1410, 0], material: matDark }, guide: false });
-    beam.add(xAx.root);
+    tagPart(xAx, PART.scanXY); beam.add(xAx.root);
     beam.add(zAx.carriage);
     const car = new THREE.Group(); beam.add(car);
     car.add(xAx.carriage);
@@ -162,7 +165,7 @@ export function createMachine(scene) {
   // ---- S2 雙龍門放置 ----
   // 兩支 Y 軌是 core linearAxis（只有導軌）；名稱與 keepout 順序照舊（verify-clearance.mjs 用名稱 'S2 Y 軌'）
   const yAx = linearAxis.create({ axis: 'z', base: false, rails: { size: [50, 60, 1010], at: [-1, 1].map(s => [s * G.railX, G.beamY - 20, 0]), material: matAlu }, carriage: false, guide: false });
-  g.add(yAx.root);
+  tagPart(yAx, PART.gantryFrame); g.add(yAx.root);
   for (const s of [-1, 1]) {
     for (const z of [-470, 470]) ko(block(g, [70, G.beamY - 850, 70], [s * G.railX, (G.beamY + 850) / 2 - 50, z], matFrame), 'S2 立柱');   // 立柱頂＝Y 軌底
     ko(yAx.rails[s < 0 ? 0 : 1], 'S2 Y 軌');   // 50 寬（中心線不變）：S1／S3 相機拍最內側一欄時留出間隙
@@ -172,7 +175,7 @@ export function createMachine(scene) {
     const side = H === 'A' ? 1 : -1;
     const beam = new THREE.Group(); g.add(beam);
     // 龍門樑是 core linearAxis（只畫本體）；名稱 moving-gantry-beam 保留（verify-clearance.mjs 用它放行樑與 Y 軌的滑動接觸）
-    beam.add(linearAxis.create({ axis: 'x', base: { size: [2*G.railX+70,80,G.beamDepth], at: [0,G.beamY+50,0], material: H==='A'?matBlue:matAlu, name: 'moving-gantry-beam' }, rails: false, carriage: false, guide: false }).root);
+    beam.add(tagPart(linearAxis.create({ axis: 'x', base: { size: [2*G.railX+70,80,G.beamDepth], at: [0,G.beamY+50,0], material: H==='A'?matBlue:matAlu, name: 'moving-gantry-beam' }, rails: false, carriage: false, guide: false }), PART.gantryX).root);
     decal(beam, 160, 30, [0, G.beamY + 40, side * (G.beamDepth / 2 + 1)], [0, side < 0 ? Math.PI : 0, 0], `龍門 ${H}`, { bg: '#102635', color: '#65d7b8', center: true });
     const head = new THREE.Group(); beam.add(head);
     const bodyZ=-side*(G.beamDepth/2+10),bracketZ=-side*(G.overhang+32)/2;
