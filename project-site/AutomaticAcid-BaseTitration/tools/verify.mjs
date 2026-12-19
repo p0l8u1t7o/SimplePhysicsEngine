@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
-globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
+import '../../../core/verify/dom-stub.mjs';
 const { createSim } = await import('../web/js/sim.js');
 const { ST, Y0, SAMPLES, TIME } = await import('../web/js/layout.js');
 
@@ -140,9 +140,11 @@ const report = {
   titrations: jobs.map(j => ({ k: j.k + 1, sample: j.sample + 1, rep: j.rep + 1, slot: j.slot + 1, placeMin: +(j.placeT / 60).toFixed(2), startMin: +(j.start / 60).toFixed(2), endMin: +(j.end / 60).toFixed(2), removeMin: +(j.removeT / 60).toFixed(2), netG: +j.net.toFixed(4), veqMl: +j.veq.toFixed(3), resultPct: +j.result.toFixed(4) })),
   rackMoves: plan.rots.filter(r => r.kind === 'move').length,
   maxReachErrMm: +maxReach.toFixed(4), worstReach, maxJointSpeedRatio: +maxRatio.toFixed(3), worstJ, maxItemJumpMm: +maxJump.toFixed(3), jumpAt,
-  failures: failures.count || 0, failureSamples: failures, seconds: (Date.now() - t0) / 1000,
+  failures: failures.count || 0, failureSamples: failures,
 };
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(report, null, 2));
 console.log(JSON.stringify({ ...report, titrations: undefined }, null, 2));
+// 耗時只印在終端機，不寫進 review（避免每次檢查都產生差異）
+console.log(`耗時 ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 if (failures.length) { console.error('FAILED'); process.exit(1); }
 console.log('ALL CHECKS PASSED');

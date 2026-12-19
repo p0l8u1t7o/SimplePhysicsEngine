@@ -172,6 +172,5 @@
   "maxItemJumpMm": 0.029,
   "jumpAt": "提起 beaker0",
   "failures": 0,
-  "failureSamples": [],
-  "seconds": 14.156
+  "failureSamples": []
 }

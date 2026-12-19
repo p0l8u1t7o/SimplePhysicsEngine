@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+import '../../../core/verify/dom-stub.mjs';
 const {createSim}=await import('../web/js/sim.js');
 const {tipFillHeight}=await import('../web/js/render-details.js');
 const {Y0,ST,BEAKER}=await import('../web/js/layout.js');

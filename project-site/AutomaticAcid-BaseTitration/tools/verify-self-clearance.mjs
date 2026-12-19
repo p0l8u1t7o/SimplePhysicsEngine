@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
+import '../../../core/verify/dom-stub.mjs';
 import { createSim } from '../web/js/sim.js';
-import { minimumGap, sampleTimes } from '../../../tools/geometry-clearance.mjs';
+import { minimumGap, sampleTimes } from '../../../core/verify/clearance.mjs';
 
-globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const sim = createSim(new THREE.Scene()), { robot, plan } = sim;
 let closest = { gap: Infinity }, samples = 0;
 for (const step of plan.steps) {

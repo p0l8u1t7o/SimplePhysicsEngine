@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '../../../core/verify/dom-stub.mjs';
 import {createSim} from '../web/js/sim.js';
 import {ST,Y0,BEAKER} from '../web/js/layout.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 const scene=new THREE.Scene(),sim=createSim(scene),{lab}=sim;
 sim.apply(sim.plan.jobs[0].start+40);scene.updateMatrixWorld(true);
 const probes=lab.head.children.filter(o=>o.name.startsWith('probe-')&&!o.name.startsWith('probe-collar-'));

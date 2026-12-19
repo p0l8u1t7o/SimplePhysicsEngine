@@ -139,7 +139,10 @@ function drawCurve(g, W, H, info, big = false) {
   if (v > job.veq) { const x = x0 + job.veq / vmax * w; g.strokeStyle = '#3dd68c'; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - h); g.stroke(); g.setLineDash([]); g.fillStyle = '#3dd68c'; g.fillText(`EP ${job.veq.toFixed(3)} mL`, x + 6, y0 - h + 18); }
 }
 function drawScreens(info, T) {
-  const M = MODES[mode], j = info.curve?.job, key = `${mode}|${j ? j.k : '-'}|${info.curve ? info.curve.v.toFixed(2) : ''}|${info.sampler.phase}`;
+  // 快取 key 涵蓋兩個畫面的所有顯示值：滴定儀顯示 V 到小數 3 位、電腦畫面的樣品表每列狀態與結果
+  const M = MODES[mode], j = info.curve?.job;
+  const rows = info.table.map(r => `${r.status}:${r.result ? r.result.toFixed(3) : ''}`).join(',');
+  const key = `${mode}|${j ? j.k : '-'}|${info.curve ? info.curve.v.toFixed(3) : ''}|${info.sampler.phase}|${rows}`;
   lab.screen.draw(key, (g, W, H) => {
     g.fillStyle = '#e9eef3'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b4f8a'; g.fillRect(0, 0, W, 54);
     g.fillStyle = '#fff'; g.font = 'bold 30px Arial'; g.fillText(`Metrohm ${M.screen}`, 18, 38); g.font = '22px Arial'; g.fillText(info.sampler.phase, W - 360, 36);
