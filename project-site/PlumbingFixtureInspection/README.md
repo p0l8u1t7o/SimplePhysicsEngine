@@ -34,7 +34,7 @@ node ../../core/tools/check.mjs "PlumbingFixtureInspection" --quick  # 部署前
 | `web/js/layout.js` | 配置與尺寸：機台、手臂、光學艙（甜蜜點、條紋屏、相機選型與 `core/optics` 計算）、掃描位、上料抽屜、轉接頭 |
 | `web/js/planner.js`、`raster.js` | 產品檔自動規劃：A/B 面、遮罩、視角集合覆蓋、拍攝順序（Node 與網頁共用） |
 | `web/js/products/*.js` | 產品模組（`tools/import-cad.mjs` 產生，勿手改）：網格＋產品檔 |
-| `web/js/product-mesh.js`、`codec.js` | 產品模組解碼成 three.js 幾何 |
+| `web/js/product-mesh.js` | 產品模組解碼成 three.js 幾何（解碼用 `@core/geom/codec.js`） |
 | `web/js/inspection.js` | 產品登錄、判定規則庫、示範候選點 |
 | `web/js/cell.js` | 機台、抽屜、光學艙、掃描器、讀碼器、操作螢幕；市購品用 core 模型：抽屜滑軌 `drawerSlide`（`motion.js`）、相機 `visionCamera`、讀碼器 `codeReader`（`vision.js`）、三色燈 `signalTower`、操作面板 `hmi`（`indicators.js`） |
 | `web/js/robot.js`、`poses.js` | VM-60B1（core `core/models/robots/denso-vm60b1.js` 的 `createVM60B1`）＋快換器＋轉接頭、逆解選解；產品在各處的姿態 |

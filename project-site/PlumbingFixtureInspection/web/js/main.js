@@ -36,8 +36,11 @@ const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType 
 const cubeCam = new THREE.CubeCamera(20, 6000, cubeRT); cubeCam.position.copy(S); scene.add(cubeCam);
 CHROME.envMap = cubeRT.texture; CHROME.needsUpdate = true;
 let envKey = '';
+// CubeCamera 一次要渲染 6 面，不逐幀重拍：只在條紋模式／相位或步驟改變時重拍。
+// key 含步驟起點，跳轉到同模式、同相位的另一個取像姿態時也會重拍（手臂姿態不同，反射才不會留著舊場景）；
+// 同一步驟內手臂移動造成的反射差異刻意忽略（取像步驟裡手臂是靜止的）。
 function updateEnv() {
-  const o = project.presentation.optics || {}, key = `${o.mode}|${o.phase}`;
+  const o = project.presentation.optics || {}, key = `${o.mode}|${o.phase}|${project.presentation.stepStart}`;
   if (key === envKey) return; envKey = key;
   const vis = Object.values(products).map(g => g.visible); Object.values(products).forEach(g => { g.visible = false; });
   cubeCam.update(renderer, scene);

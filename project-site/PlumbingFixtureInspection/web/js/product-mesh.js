@@ -1,6 +1,6 @@
 // 產品模組（web/js/products/*.js，tools/import-cad.mjs 產生）→ three.js 幾何與逐三角形資料。
 import * as THREE from 'three';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 import { prepareMesh } from './planner.js';
 
 const cache = new WeakMap();

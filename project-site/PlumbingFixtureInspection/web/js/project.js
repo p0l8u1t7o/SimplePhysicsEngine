@@ -107,6 +107,7 @@ export function createProject({ scene, product: pid = 'sleeve' } = {}) {
     effects.set(st, step, t, mode);
     electrical.set(st, step, !!st.scan || step.capture != null);
     presentation.optics = { mode, phase, white, ...effects.status };
+    presentation.stepStart = step.start;   // 主程式重拍鏡面反射環境貼圖的依據之一（每個步驟至少重拍一次）
     // 數位空間
     twin.set(st, t);
     cell.tower.set(st.tower);
@@ -120,7 +121,9 @@ export function createProject({ scene, product: pid = 'sleeve' } = {}) {
     const s = prod.file.stats, cardLines = [`產品檔 ${prod.partNo}　${prod.name}`, `來源：${prod.source.format}${prod.source.faces ? `（${prod.source.faces} 面）` : ''}　${FINISH[prod.finish]}`,
       `A 面 ${s.area.A} mm²　B 面 ${s.area.B} mm²　不檢 ${s.area.none} mm²`, `姿態 ${s.views}　覆蓋 A ${(s.coverage.A * 100).toFixed(1)}%`,
       st.twin === 'scan' ? `取像 ${st.cov}／${s.views}` : st.twin === 'judge' ? `判定：${st.verdict || '…'}` : st.twin === 'stats' ? '3D 熱圖：掛架接觸點' : step.action];
-    const ck = cardLines.join('|') + st.twin;
+    // 進度條比例併進 key：視角規劃（plan）期間文字不變、只有進度條在動
+    const prog = st.twin === 'scan' ? st.cov / s.views : st.twin === 'plan' ? Math.min(1, Math.max(0, st.plan - 2)) : -1;
+    const ck = cardLines.join('|') + st.twin + '|' + prog.toFixed(3);
     if (ck !== cardKey) {
       cardKey = ck;
       twin.card.draw(ck, (g, w, h) => {
@@ -128,7 +131,7 @@ export function createProject({ scene, product: pid = 'sleeve' } = {}) {
         g.fillStyle = '#e8f2fb'; g.font = 'bold 40px "Noto Sans TC","Microsoft JhengHei",sans-serif'; g.fillText(cardLines[0], 28, 60);
         g.font = '28px "Noto Sans TC","Microsoft JhengHei",sans-serif'; g.fillStyle = '#9fc3e0';
         cardLines.slice(1).forEach((l, i) => g.fillText(l, 28, 120 + i * 64));
-        if (st.twin === 'scan' || st.twin === 'plan') { const f = st.twin === 'scan' ? st.cov / s.views : Math.min(1, Math.max(0, st.plan - 2)); g.fillStyle = '#1d3448'; g.fillRect(28, h - 40, w - 56, 18); g.fillStyle = '#3dd68c'; g.fillRect(28, h - 40, (w - 56) * f * s.coverage.A, 18); }
+        if (prog >= 0) { const f = prog; g.fillStyle = '#1d3448'; g.fillRect(28, h - 40, w - 56, 18); g.fillStyle = '#3dd68c'; g.fillRect(28, h - 40, (w - 56) * f * s.coverage.A, 18); }
       });
     }
     // 訊號（PLC ⇄ 手臂 ⇄ 工控 PC）

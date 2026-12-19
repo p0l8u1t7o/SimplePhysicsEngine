@@ -4,20 +4,20 @@
 //   node ../../core/tools/run.mjs PlumbingFixtureInspection tools/import-cad.mjs <檔案.stp> --id sleeve-12449 --part 12449 --name 套筒 --adapter mandrel --mount-band 6
 //   node ../../core/tools/run.mjs PlumbingFixtureInspection tools/import-cad.mjs gooseneck --id gooseneck-demo --part GN-350 --name 鵝頸出水管 --adapter collet --mount-band 45
 //
-// STEP 轉網格用 OpenCascade 的 WebAssembly 版（occt-import-js，不進版控、不放 core）。第一次使用先安裝到根目錄 TEMP：
+// STEP 讀取與合併用 core/tools/step-mesh.mjs（occt-import-js 不進版控、不放 core/vendor）。第一次使用先安裝到根目錄 TEMP：
 //   npm install --prefix TEMP/occt occt-import-js@0.0.23
 // 選項：--finish chrome|brushed|pvd（取像模式）、--family、--deflection（網格精度，佔外形對角線的比例，預設 0.001）、--units（STEP 已帶單位，通常不用）
 // 產出只含幾何（網格量化到 0.01 mm）與規劃結果，不帶 STEP 檔頭的作者、公司等欄位。
 import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { basename, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareMesh, classify, featureMask, planViews, orderViews, stats, blocked, sampleVerts } from '../web/js/planner.js';
 import { createRobot, JOINTS } from '../web/js/robot.js';
 import { scanPose } from '../web/js/poses.js';
-import { encode, indexArray } from '../web/js/codec.js';
+import { encode, indexArray } from '@core/geom/codec.js';
+import { loadOcct, readStep, mergeMeshes } from '../../../core/tools/step-mesh.mjs';
 import { OPTICS, MEASURE, CAMERA_SETUP, ADAPTERS } from '../web/js/layout.js';
 import { gooseneck } from './parametric.mjs';
 
@@ -36,24 +36,12 @@ const t0 = performance.now(), log = s => console.log(`[${((performance.now() - t
 let raw, source;
 if (src === 'gooseneck') { raw = gooseneck(); source = { format: '參數化示範件', faces: 6 }; }
 else {
-  const occtDir = join(REPO, 'TEMP/occt/node_modules/occt-import-js');
-  if (!existsSync(occtDir)) { console.error(`找不到 occt-import-js：請先執行 npm install --prefix TEMP/occt occt-import-js@0.0.23`); process.exit(2); }
-  const occt = await createRequire(join(occtDir, 'package.json'))('occt-import-js')();
-  const res = occt.ReadStepFile(new Uint8Array(readFileSync(src)), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: +opt('deflection', .001), angularDeflection: .3 });
-  if (!res.success || !res.meshes.length) throw new Error('STEP 讀取失敗');
-  // 多個實體合併；B-rep 面編號依序累加
-  const pos = [], idx = [], face = []; let fbase = 0;
-  for (const m of res.meshes) {
-    const off = pos.length / 3, P = m.attributes.position.array, I = m.index.array;
-    // CAD 為 Z 向上 → 產品座標 Y 向上：(x, y, z) → (x, z, −y)
-    for (let i = 0; i < P.length; i += 3) pos.push(P[i], P[i + 2], -P[i + 1]);
-    for (const v of I) idx.push(v + off);
-    const tf = new Uint16Array(I.length / 3);
-    (m.brep_faces || []).forEach((f, k) => { for (let t = f.first; t <= f.last; t++) tf[t] = fbase + k; });
-    face.push(...tf); fbase += (m.brep_faces || [1]).length;
-  }
+  const occt = await loadOcct();
+  const res = readStep(occt, resolve(src), { ratio: +opt('deflection', .001), angular: .3 });
+  // 多個實體合併；B-rep 面編號依序累加。CAD 為 Z 向上 → 產品座標 Y 向上：(x, y, z) → (x, z, −y)
+  const { positions: pos, index: idx, face, faces } = mergeMeshes(res.meshes, { map: (x, y, z) => [x, z, -y] });
   raw = { positions: Float32Array.from(pos), index: Uint32Array.from(idx), face: Uint16Array.from(face) };
-  source = { format: 'STEP', faces: fbase, file: basename(src) };
+  source = { format: 'STEP', faces, file: basename(src) };
 }
 // 量化到 0.01 mm、夾持端面移到 y = 0（CAD 原點通常在軸上，X／Z 不動）
 let minY = Infinity; for (let i = 1; i < raw.positions.length; i += 3) minY = Math.min(minY, raw.positions[i]);
