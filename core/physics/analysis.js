@@ -2,7 +2,8 @@
 //   flowStats   輸送物料流：通過某一條線的件數與每分鐘產能、區段內的平均密度（件／m）、間距
 //   settleTime  掉落／堆積：全部（或指定的）物體都慢於 speed 的時間
 //   landings    掉落／滑槽：每個物體第一次進入落點區的時間與位置
-//   pileStats   料箱堆積：箱內件數、堆高、可以從上方抓取的件（朝上、上方沒有別的物體擋）
+//   pileStats   料箱堆積：箱內件數、堆高（依姿態的世界 y 半高）、可以從上方抓取的件（朝上、上方沒有別的物體擋）
+//   yHalfExtent 物體在世界 y 方向的半高（依姿態）
 //   slip        夾取穩定：物體相對夾爪（kinematic）的最大位移
 const pose = (b, x, f) => { const i = Math.max(0, Math.min(b.frames - 1, f)) * 7, F = x.frames; return { p: [F[i], F[i + 1], F[i + 2]], q: [F[i + 3], F[i + 4], F[i + 5], F[i + 6]] }; };
 const alive = (b, x, f) => f >= Math.round(x.born * b.hz) && (x.died === Infinity || f < Math.round(x.died * b.hz));
@@ -47,13 +48,28 @@ export function landings(b, { region }) {
 // 料箱：t 時在 region 內的物體；可抓取＝物體的上下軸（方塊的 y、圓柱的軸）和世界的上方夾角 ≤ approachDeg，而且水平 clearance 內沒有更高的物體
 export function pileStats(b, t, { region, approachDeg = 30, clearance = 40 } = {}) {
   const f = frameOf(b, t), list = b.bodies.filter(x => alive(b, x, f)).map(x => ({ x, ...pose(b, x, f) })).filter(o => inBox(o.p, region));
-  const half = o => o.x.shape === 'sphere' ? (o.x.size.r ?? o.x.size[0] / 2) : o.x.shape === 'cylinder' ? Math.max(o.x.size.h ?? o.x.size[1], (o.x.size.r ?? o.x.size[0] / 2) * 2) / 2 : Math.max(...o.x.size) / 2;
+  const half = o => o.x.shape === 'sphere' ? (o.x.size.r ?? o.x.size[0] / 2) : o.x.shape === 'cylinder' ? Math.max(o.x.size.h ?? o.x.size[1], (o.x.size.r ?? o.x.size[0] / 2) * 2) / 2 : Math.max(...(o.x.size || [0])) / 2;
+  // 堆高用依姿態算的世界 y 半高（core 1.27.0；之前用最大邊長的一半，躺平的長條會被高估成直立）
+  const yHalf = o => yHalfExtent(o.x, o.q);
   const graspable = list.filter(o => {
     const up = rotate(o.q, [0, 1, 0]), tilt = Math.acos(Math.min(1, Math.abs(up[1]))) * 180 / Math.PI;
     if (o.x.shape !== 'sphere' && tilt > approachDeg) return false;
     return !list.some(k => k !== o && k.p[1] > o.p[1] + 5 && Math.hypot(k.p[0] - o.p[0], k.p[2] - o.p[2]) < clearance + half(k));
   }).map(o => ({ id: o.x.id, item: o.x.item, pos: o.p.map(v => +v.toFixed(1)) }));
-  return { count: list.length, height: list.length ? Math.max(...list.map(o => o.p[1] + half(o))) - region.min[1] : 0, graspable };
+  return { count: list.length, height: list.length ? Math.max(...list.map(o => o.p[1] + yHalf(o))) - region.min[1] : 0, graspable };
+}
+
+// 物體在世界 y 方向的半高（mm）：方塊是三個半邊長在 y 的投影和，圓柱是軸向半長與半徑的投影和，球是半徑；複合形狀取物體原點到各部分頂端的最大值
+export function yHalfExtent(x, q) {
+  const [qx, qy, qz, qw] = q, r10 = 2 * (qx * qy + qw * qz), r11 = 1 - 2 * (qx * qx + qz * qz), r12 = 2 * (qy * qz - qw * qx);      // 旋轉矩陣第二列
+  if (x.shape === 'sphere') return x.size.r ?? x.size[0] / 2;
+  if (x.shape === 'cylinder') { const r = x.size.r ?? x.size[0] / 2, h = (x.size.h ?? x.size[1]) / 2, c = Math.abs(r11); return c * h + Math.sqrt(Math.max(0, 1 - c * c)) * r; }
+  if (x.shape === 'compound') return Math.max(...(x.parts || []).map(pt => {      // 物體原點到各部分頂端的最大值（部分自己有轉角時用外接球）
+    const c = pt.pos || [0, 0, 0], dy = r10 * c[0] + r11 * c[1] + r12 * c[2];
+    if (pt.rot && pt.rot.some(Boolean)) { const sz = pt.shape === 'box' ? pt.size : pt.shape === 'sphere' ? [0, 0, 0] : [2 * (pt.size.r ?? pt.size[0] / 2), pt.size.h ?? pt.size[1], 0]; return dy + (pt.shape === 'sphere' ? pt.size.r ?? pt.size[0] / 2 : Math.hypot(...sz) / 2); }
+    return dy + yHalfExtent({ shape: pt.shape, size: pt.size }, q);
+  }));
+  return (Math.abs(r10) * x.size[0] + Math.abs(r11) * x.size[1] + Math.abs(r12) * x.size[2]) / 2;
 }
 
 // 夾取穩定：from～to 之間，物體在夾爪座標裡的位置和 from 時相比的最大位移（mm）

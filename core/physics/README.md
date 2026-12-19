@@ -29,9 +29,13 @@ export async function createProject({ scene, headless }) {
 | 欄位 | 內容 |
 |---|---|
 | `duration`、`dt`（預設 1/240）、`hz`（軌跡取樣率，預設 60）、`seed`、`gravity`（預設 9810）、`iterations`（求解器迭代，預設 8） | 模擬設定 |
-| `statics: [{ id, shape: 'box'｜'cylinder'｜'sphere', size, pos, rot, friction, restitution }]` | 固定物：地面、牆、料箱、滑槽、護欄（`size` 方塊是 `[x, y, z]`，圓柱 `{ r, h }`，球 `{ r }`） |
+| `lengthUnit`（公尺，預設 1）、`prediction`（mm，預設 20 × `lengthUnit`）（core 1.27.0） | Rapier 的長度單位與接觸預測距離。容許穿透、預測距離都跟著長度單位走：預設下預測距離 20 mm，窄通道（間隙 1 mm 以下）會產生假接觸、工件在入口憑空停住；只平移不轉的滑動接觸也會一直沿用第一次的接觸點（例如長框從橫樑下方滑過被卡住）。小工件、窄通道用 `lengthUnit: 0.02`（預測 0.4 mm）；只想縮預測距離時用 `prediction: 2` |
+| `statics: [{ id, shape: 'box'｜'cylinder'｜'sphere'｜'compound', size, parts, pos, rot, friction, restitution, frictionCombine }]` | 固定物：地面、牆、料箱、滑槽、護欄（`size` 方塊是 `[x, y, z]`，圓柱 `{ r, h }`，球 `{ r }`） |
+| `shape: 'compound'`、`parts: [{ shape, size, pos, rot }]`（core 1.27.0） | 複合形狀：幾個方塊、圓柱、球（物體自己的座標）組成一個剛體，例如 T 形定子、L 形支架；statics、items、drops 都能用，顯示時每個部分一個網格 |
+| `frictionCombine: 'average'｜'min'｜'max'｜'multiply'`（core 1.27.0） | 兩個接觸面的摩擦係數怎麼合成（Rapier 預設 `average`）；statics、conveyors、items 都可以給 |
 | `conveyors: [{ id, size, pos, rot, speed, dir = [1, 0, 0], friction }]` | 輸送帶：速度型的 kinematic 剛體，速度 = 皮帶速度，靠摩擦帶動上面的物體；每一步後放回原位 |
 | `spawners: [{ id, at, spread, every, start, count, spin, velocity, items: [{ name, shape, size, density, friction, restitution, angularDamping = 0.5, color, weight }] }]` | 依序產生物體：隨機挑 `items`（`weight` 加權）、位置在 `spread` 內、轉 `spin` 度內（亂數由 `seed` 決定）。生成的位置被別的物體占住就等下一步（照順序）；只碰到固定物就往上抬 5 mm；一步最多生成一個 |
+| `drops: [{ id, t, pos, rot, velocity, angularVelocity, item }]` | 指定時間、位置、速度投入（站的排程交給物理的工件）；`angularVelocity` 度/s（core 1.27.0） |
 | `sinks: [{ id, min, max }]` | 物體中心進入這個方塊就移除（被取走、掉出畫面） |
 | `kinematics: [{ id, shape, size, pose: t => ({ pos, rot }), friction }]` | 照時間移動的治具（推桿、擋板、吸盤載具） |
 | `holds: [{ by, from, to, radius = 60 }]` | 吸附：`from` 時抓起離載具 `by` 最近的物體，跟著載具動，`to` 時放開並給載具的速度 |
@@ -42,8 +46,11 @@ export async function createProject({ scene, headless }) {
 `{ spec, dt, hz, duration, frames, bodies: [{ id, item, shape, size, color, born, died, frames }], kinematics: [{ id, shape, size, frames }], stats }`
 
 - `frames` 是 `Float32Array`，每格 7 個數（位置 mm、四元數）；第 f 格是時間 f / hz 的狀態。
-- `stats`：`bodies`、`steps`、`maxPenetration`（靜止接觸的最大穿透：兩邊都比 50 mm/s 慢的接觸，畫面上看得到的）、`peakPenetration`（含瞬間撞擊，只當資訊）、`ms`、`hash`（軌跡的雜湊，決定性比對用）。
+- `stats`：`bodies`、`steps`、`maxPenetration`（靜止接觸的最大穿透：接觸兩邊都已經慢下來至少 0.1 s——線速 < 50 mm/s、角速 < 0.5 rad/s，固定物與 kinematic 算靜止——畫面上看得到的；core 1.27.0 起排除撞擊轉折點與旋轉中沿用的舊接觸點）、`peakPenetration`（含瞬間撞擊，只當資訊）、`ms`、`hash`（軌跡的雜湊，決定性比對用）。
 - `sampler(baked)(t)`：任一時間的 `[{ id, visible, pos, quat }]`（線性內插、四元數 nlerp）。
+- `bodySampler(baked, id)(t)`（core 1.27.0）：單一物體（或 kinematic）的 `{ id, visible, pos, quat, item }`；每格要在不同時間取好幾個物體時用（`sampler` 每次都算全部物體）。回傳的物件會重複使用，要留就複製。
+- `createPhysicsView(baked, { colors, lift })`：`lift`（mm，core 1.27.0）畫面上整體上抬，物理方塊貼著接觸面（穿透約 0.5 mm）時不和接觸面重合閃爍；只改顯示。
+- 已知行為：支撐從靜止物體下方抽走時（照時間移動的承板），Rapier 會沿用舊的接觸點，物體可能完全不翻。承板要用 `kinematics`（逐步移動），或從「重心越過承板邊緣」的時刻再投入（`drops`）並把承板換成固定邊緣。
 
 ## 分析（`analysis.js`）
 
@@ -52,13 +59,14 @@ export async function createProject({ scene, headless }) {
 | `flowStats(b, { axis, at, from, to, region })` | 物料流：通過 `axis = at` 那條線的件數、每分鐘產能、間隔，以及 `region` 內的平均密度（件／m） |
 | `settleTime(b, { speed = 5, ids })` | 全部（或指定的）物體都慢於 `speed` mm/s 的時間 |
 | `landings(b, { region })` | 每個物體第一次進入落點區的時間與位置 |
-| `pileStats(b, t, { region, approachDeg = 30, clearance = 40 })` | 料箱：箱內件數、堆高、可以從正上方抓的件（上下軸和垂直方向夾角 ≤ approachDeg、上方沒有別的件擋） |
+| `pileStats(b, t, { region, approachDeg = 30, clearance = 40 })` | 料箱：箱內件數、堆高（core 1.27.0 起依姿態算 y 方向半高，之前用最大邊長的一半）、可以從正上方抓的件（上下軸和垂直方向夾角 ≤ approachDeg、上方沒有別的件擋） |
+| `yHalfExtent(item, quat)`（core 1.27.0） | 物體在世界 y 方向的半高（方塊、圓柱、球、複合形狀），量堆高、頂面用 |
 | `slip(b, bodyId, kinId, { from, to })` | 夾取穩定：物體在夾爪（載具）座標裡的最大位移與結束時的位移 |
 
 ## 檢查
 
 - 站的 `physics` 檢查（`check.mjs` 內建，快速）：`project.physics` 的每份烘焙再烘焙一次雜湊要相同（沒有用 `Math.random` 或時間）、靜止接觸穿透 ≤ `restTol`（預設 8 mm）、烘焙時間 ≤ `budgetMs`（預設 10 s）。沒有用物理的站略過。
-- 全場干涉（`scene`）：祖先有 `userData.physics` 的網格（`createPhysicsView` 的網格都有），和任何零件的穿插門檻放寬到 `restTol`（接觸本來就有幾 mm 的穿透）。
+- 全場干涉（`scene`）：祖先有 `userData.physics` 的網格（`createPhysicsView` 的網格都有），和任何零件的穿插門檻放寬到 `restTol`（接觸本來就有幾 mm 的穿透）。祖先有 `userData.deforming` 的網格（線材視圖）不比對，結果記數量。
 - core 的 `physics`：`examples/physics/check.mjs` 在 Node 把七個情境各烘焙兩次逐位元相同、無頭 Chrome 烘焙的雜湊和 Node 相同，並檢查分析數字（物料流有通過、滑槽全部落進料箱、料箱有可抓取的件、夾持力 20 N 夾得住、3 N 會掉、線長夠時伸長 < 3%、線太短時抓得到）。
 
 ## 線材、軟管（`rope.js`，XPBD，core 1.17.0）
@@ -79,12 +87,20 @@ const view = createRopeView(rope, { color: CABLE.power }); scene.add(view.root);
 | `length`、`segments`（預設 24）、`radius`（預設 5） | 線長 mm、分段數、管半徑（碰撞與顯示） |
 | `dt`（1/240）、`substeps`（8）、`iterations`（每子步 4）、`hz`（60） | 子步比多迭代有效：1/240 s × 40 次迭代仍有 5% 伸長，8 子步 × 4 次只剩 0.5% |
 | `stretch`（0）、`bend`（0.1）、`damping`（2／s）、`friction`（0.4）、`settle`（1.5 s） | 拉伸柔度（0 = 不可伸長）、彎曲柔度（越大越軟；氣管 0.3、粗電纜 0.02 左右）、阻尼、接觸摩擦、t = 0 前先靜置的時間 |
+| `minBendRadius`（mm，core 1.27.0） | 最小彎曲半徑：隔一點的距離小於對應值時撐開（不等式約束）。`bend` 只是柔度，擋不住折角；軟管規格有最小彎曲半徑時給這個。和拉伸、碰撞一起迭代，預設 `iterations` 約達指定值的 8 成、12 約 9 成；兩端錨點的距離要容得下這個彎 |
 | `anchors: [{ at: 0～1, pos }]` | 釘住的位置（沿線長的比例；至少兩個） |
-| `colliders` | `plane`（`y`）、`box`（`size`、`pos`、`rot`）、`sphere`（`r`、`pos`）、`cylinder`（`r`、`h`、`pos`，軸沿 y） |
+| `colliders` | `plane`（`y`）、`box`（`size`、`pos`、`rot`）、`sphere`（`r`、`pos`）、`cylinder`（`r`、`h`、`pos`，軸沿 y）；core 1.27.0 起加 `capsule`（`a`、`b`、`r`：線段加半徑，手臂連桿）與 `tube`（`r`、`h`、`pos`、`wall = 10`：容器內壁，桶、人孔頸，把線留在內側） |
+| 會動的碰撞體（core 1.27.0） | `pos`、`rot`、`a`、`b` 可以是 `t => 值`，每個子步重算（手臂連桿、轉台）；摩擦只看線節點自己的位移 |
 
-結果的 `stats`：`maxStretch`（整段時間的最大伸長率）、`minY`、`maxPenetration`、`hash`；`ropeStats(rope)` 另外算最大下垂。`physics` 檢查對線材多一項：**最大伸長率超過 `verify.physics.stretchTol`（預設 3%）就失敗**——兩端在某個時刻比線長還遠，實機上線會被扯，要加長線或改走線。範例：`/core/examples/physics/?s=cable`（線長 1.8 m 伸長 0.5%；改成 1.1 m 時 13%，檢查會擋）。
+- 碰撞只看節點：碰撞體的直徑（細桿、膠囊）要大於節點間距（`length / segments`），否則線段會從兩側跨過去。
+- `damping` 是對世界座標的絕對速度衰減（像空氣阻力），不是相對錨點：錨點跟著載具加速時，調大 `damping` 反而會讓線甩得更遠。
+- `settle` 太短時（例如 0.5 s），起始的拋物線形狀還在甩，t = 0 的線可能比錨點還高；用預設 1.5 s 以上。
 
-限制：線和線之間不互相碰撞；不算扭轉；彎曲是「隔一點的距離」近似，不是真的彎曲剛性，彎曲半徑限制要另外檢查。
+結果的 `stats`：`maxStretch`（整段時間的最大伸長率）、`minY`、`maxPenetration`、`hash`；`ropeStats(rope)` 另外算最大下垂（相對兩端連線）、`spans`（core 1.27.0：相鄰錨點之間、中間至少有一個節點的各段，相對這兩個錨點連線的最大下垂；多錨點的管束用這個）與 `minBendRadius`（`{ r, t, node }`：整段時間三個相鄰節點外接圓半徑的最小值；量得到的下限約為節點間距的一半）。
+
+`createRopeView` 的網格標 `userData.deforming`（core 1.27.0；之前是 `cable: true`，會讓全場檢查的線材端點規則當掉）：全場干涉檢查不拿每格變形的網格比對，結果記 `deforming` 數量；線的間隙由站自己用 `ropeSampler` 逐節點量。`physics` 檢查對線材多一項：**最大伸長率超過 `verify.physics.stretchTol`（預設 3%）就失敗**——兩端在某個時刻比線長還遠，實機上線會被扯，要加長線或改走線。範例：`/core/examples/physics/?s=cable`（線長 1.8 m 伸長 0.5%；改成 1.1 m 時 13%，檢查會擋）。
+
+限制：線和線之間不互相碰撞；不算扭轉；彎曲是「隔一點的距離」近似，不是真的彎曲剛性（最小彎曲半徑用 `minBendRadius` 限制、用 `ropeStats` 量）。
 
 
 ## 布料與粒子流體（`cloth.js`、`fluid.js`、`collide.js`，core 1.20.0）

@@ -215,6 +215,41 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-20：core 1.27.0 物理補強（B5 示範站提出的需求）
+
+B5 物理示範站（StatorHeightMeasurement、SolarDismantling、TeflonWelding）在站內暫代、登記在 `core/REQUESTS.md` 的需求，收進 core 後三站改用。各站的雜湊不變。
+
+- **剛體（`physics/physics.js`）**：
+  - `bake(spec)` 開放 `lengthUnit`（Rapier 的長度單位，公尺）與 `prediction`（接觸預測距離，mm）。預設下預測距離 20 mm：窄通道會產生假接觸，只平移的滑動接觸會一直沿用舊接觸點。之前兩站改寫 `R.World.prototype` 的 `timestep` setter 暫代，屬於全域副作用。
+  - 複合形狀 `shape: 'compound'`、`parts: [{ shape, size, pos, rot }]`：statics、items、drops 都能用，顯示時每個部分一個網格。凸包沒有做，T 形、L 形用複合形狀就夠。
+  - `frictionCombine`（`average`｜`min`｜`max`｜`multiply`）。
+  - drops 的 `angularVelocity`（度/s）。
+  - `bodySampler(baked, id)`：單一物體取樣，之前 Stator 站內有一份。
+  - `createPhysicsView(b, { lift })`：顯示上抬，避免和接觸面閃爍。Solar 的隨時間漸增上抬仍留在站內。
+  - **`stats.maxPenetration` 的定義改變**：接觸兩邊都要已經慢下來至少 0.1 s 才算，條件是線速 < 50 mm/s 且角速 < 0.5 rad/s；固定物與 kinematic 一律算靜止。撞擊轉折點、旋轉中沿用的舊接觸點不再算進去。只是統計，雜湊不變；用到物理的站，`physics` 檢查的 `rest` 數字會變小（Stator 1.317 → 0.134、轉子 4.223 → 1.447，Solar、RecycleSorter 不變）。
+  - 說明補上已知行為：支撐從靜止物體下方抽走時，Rapier 會沿用舊接觸點。
+- **分析（`physics/analysis.js`）**：
+  - `pileStats` 的堆高改用依姿態算出的 y 方向半高，之前用最大邊長的一半。core 範例的料箱檢查照常通過。
+  - 新增 `yHalfExtent(item, quat)`，涵蓋方塊、圓柱、球、複合形狀。Solar 的 `halfHeight` 改用它。
+- **線材（`physics/rope.js`）**：
+  - 新碰撞體：`capsule`（`a`、`b`、`r`，手臂連桿）與 `tube`（容器內壁，把線留在內側）。
+  - 會動的碰撞體：`pos`、`rot`、`a`、`b` 可以是 `t => 值`。
+  - `minBendRadius`：不等式約束，以迭代近似。
+  - `ropeStats` 加 `spans`（相鄰錨點之間各段的下垂）與 `minBendRadius`（`{ r, t, node }`）。
+  - 說明補上兩點：damping 是絕對速度衰減；碰撞只看節點，碰撞體直徑要大於節點間距。
+  - `createRopeView` 的網格改標 `userData.deforming`，之前是 `cable: true`。
+- **全場檢查（`verify/scene.mjs`）**：
+  - 祖先有 `userData.deforming` 的網格不比對（t=0 的形狀不代表之後），結果多一個 `deforming` 數量，scope 也會註明。
+  - 線材端點規則遇到沒有 `points` 的 `cable` 標記時不再拋錯。
+  - 重合面（閃爍）檢查和動態干涉一樣，認得導軌 `userData.guide`／`on` 配對。
+- **各站改用**：
+  - Stator：spec 的 `lengthUnit: 0.02`、core 的 `bodySampler`。
+  - Solar：spec 的 `prediction: 2`、`bake`、`yHalfExtent`。
+  - Teflon：拿掉 `verify.skip` 裡跳過軟管的條件。
+  - 三站物理雜湊與 review 的 hash 相同。
+- 測試：`core/physics/test/physics-1-27.test.mjs`，已加進 `engineering`。
+- 全站桌面截圖 0 張超過門檻。只改物理的站，`coreVersion` 照常在下一次驗證時更新。
+
 ## 2026-12-19：core 1.26.0 機構模組的契約與基礎設施（3D工作室內部產品化 D1）
 
 內部產品化（`studio/PLAN-productization.md` 3.6）的 D1：在元件（`core/models`）之上加一層機構模組，對應公司真實的機構設計。這一版只有契約與基礎設施，**還沒有登記任何模組**（第一批在 D2 從 MotorBodyAOI-1st、MotorBodyAOI-2nd、DRAM-Inspection 萃取）。拍板：模組幾何做到「包絡加外觀細節」（2026-12-19）。
@@ -467,6 +502,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.27.0 | 2026-12-20 | 物理補強（B5 示範站的需求）：剛體的 `lengthUnit`、`prediction`、複合形狀、`frictionCombine`、`angularVelocity`、`bodySampler`、`lift`，`maxPenetration` 只算持續靜止的接觸；`yHalfExtent` 與 `pileStats` 依姿態算堆高；線材的膠囊、容器內壁、會動碰撞體、`minBendRadius`、`ropeStats` 的分段下垂與最小彎曲半徑；全場檢查略過 `userData.deforming`、閃爍檢查認得導軌配對 |
 | 1.26.0 | 2026-12-19 | 機構模組的契約與基礎設施：`core/modules/`（`MODULES`、`contract.js`）、core 的 `modules` 檢查、目錄頁的模組分頁、全場檢查的模組內部放行、走線固定面與 `bom` 盤點認得 `coreModule` |
 | 1.25.0 | 2026-12-19 | `tools/eng.mjs` 工程計算工具（reach、motion、payload、physics，JSON 進出、決定性；3D工作室 `vs3d tool` 與可行性分析的計算依據）、check 摘要列出略過的物理與工程計算、完成定義的物理適用性表（新站） |
 | 1.24.0 | 2026-12-19 | 巡檢修正（scene 比對之後才出現的固定件、`sampleTimes` 檢查參數）、`optics/raycast`／`specular`／`coverage`、`geom/codec`、`robot/motion`（計時、`tagArm`、`RATING.speed`）、`motion` 檢查、`ringLight`／`coaxLight`／`operator`、`tools/step-mesh`、`tools/ci-check`、check 合併行程與 `--jobs` |

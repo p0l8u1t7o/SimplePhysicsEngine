@@ -26,10 +26,13 @@ export function verifyScene(project, scene, {
   const skip = cfg.skip || (() => false);
 
   // ---------------------------------------------------------------- 零件清單與分類
-  const meshes = [];
+  // userData.deforming（core 1.27.0）：每格都在變形的網格（core/physics 線材視圖等），t=0 的形狀不代表之後，不進這裡的比對；
+  // 它的間隙由產生它的模擬自己量（例如 ropeStats、rope 的 maxPenetration），數量記在結果的 deforming
+  const meshes = []; let deforming = 0;
   scene.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
     for (let p = o; p; p = p.parent) { const u = p.userData; if (u.fx || u.nonSolid || skip(p)) return; }
+    for (let p = o; p; p = p.parent) if (p.userData.deforming) { deforming++; return; }
     meshes.push(o);
   });
   const topModule = o => { let p = o; while (p.parent && p.parent !== scene) p = p.parent; return p.name || 'misc'; };
@@ -65,6 +68,8 @@ export function verifyScene(project, scene, {
   const spinnerJoint = p => { if (sjCache.has(p)) return sjCache.get(p); let only = true; p.traverse(c => { if (c.isMesh && !spinner.has(c)) only = false; }); sjCache.set(p, only); return only; };
   // 自轉件本身不算關節，但仍屬於它所在的會動群組（例如繞自身軸轉的肩部屬於 J1）；只在固定群組裡的自轉件（滾輪）才是固定件
   const bodyOf = o => { if (!o) return null; if (bodyCache.has(o)) return bodyCache.get(o); let r = null; for (let p = spinner.has(o) ? o.parent : o; p && p !== scene; p = p.parent) if (joints.has(p) && !spinnerJoint(p)) { r = p; break; } bodyCache.set(o, r); return r; };
+  // 移動件在指定導軌上：導軌 userData.guide = id，移動件（所屬剛體）userData.on = id
+  const guideOn = (a, b) => { const A = bodyOf(a), B = bodyOf(b); return !!((A && A.userData.on && b.userData.guide === A.userData.on) || (B && B.userData.on && a.userData.guide === B.userData.on)); };
   const parentBody = b => bodyOf(b.parent);
   const movingSet = new Set(meshes.filter(m => bodyOf(m) && !spinner.has(m)));
   const moving = [...movingSet], fixed = meshes.filter(m => !bodyOf(m) || spinner.has(m));   // 自轉件外框不變，以固定件取樣即可
@@ -87,7 +92,8 @@ export function verifyScene(project, scene, {
   // 回傳落在 b 外框裡的端點（世界座標）與放行半徑；沒有就是 null
   function cableEndIn(a, b) {
     const c = cableOf(a); if (!c) return null;
-    const pts = c.userData.cable.points, r = (c.userData.cable.radius || 3) + 30;
+    const pts = c.userData.cable.points; if (!Array.isArray(pts) || !pts.length) return null;   // 沒有端點資料的標記（例如舊版線材視圖的 cable: true）不放行
+    const r = (c.userData.cable.radius || 3) + 30;
     const box = new THREE.Box3().setFromObject(b).expandByScalar(r);
     const ends = [pts[0], pts.at(-1)].map(q => new THREE.Vector3(...q).applyMatrix4(c.matrixWorld)).filter(p => box.containsPoint(p));
     return ends.length ? { ends, r2: r * r } : null;
@@ -124,7 +130,7 @@ export function verifyScene(project, scene, {
     { why: '線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責', late: cableEndOnly },
     { why: '線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上', test: (a, b) => !!(hardwareOf(a) || hardwareOf(b)) },
     { why: '套筒式伸縮軸：外管與內管標記為 nested', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return !!(A && B && (A.userData.nested === B || B.userData.nested === A)); } },
-    { why: '移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && A.userData.on && b.userData.guide === A.userData.on) || (B && B.userData.on && a.userData.guide === B.userData.on); } },
+    { why: '移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）', test: (a, b) => guideOn(a, b) },
     ...moduleAllow,
     ...(cfg.allow || []).map(r => ({ why: r.why, test: (a, b) => r.test(a, b, ctx) })),
   ];
@@ -184,6 +190,7 @@ export function verifyScene(project, scene, {
     const gd = grid(all, 400);
     for (const a of all) for (const b of gd.near(a)) {
       if (b.m.id <= a.m.id || !aabbHit(a, b, 1) || a.m.material === b.m.material || look(a.m) === look(b.m)) continue;   // 外觀相同的面重合看不出差異
+      if (guideOn(a.m, b.m)) continue;                        // 滑行件貼著導軌面是設計（同動態放行規則）
       for (const f of a.F) for (const g of b.F) {
         const dot = f.N.dot(g.N); if (Math.abs(dot) < .9999) continue;
         if (f.N.y < -.99 && f.C.y < 6) continue;              // 貼地朝下的底面看不到
@@ -210,14 +217,14 @@ export function verifyScene(project, scene, {
 
   return {
     ok: dyn.size === 0 && stat.length === 0 && zf.size === 0,
-    meshes: meshes.length, moving: moving.length, joints: joints.size, samples, dt: DT, total,
+    meshes: meshes.length, ...(deforming ? { deforming } : {}), moving: moving.length, joints: joints.size, samples, dt: DT, total,
     dynamic: [...dyn.values()].sort((a, b) => a.worst - b.worst).map(d => ({ ...d, worst: +d.worst.toFixed(1) })),
     static: stat.sort((a, b) => a.worst - b.worst),
     zfight: [...zf.values()],
     envelope,
     allowances: ALLOW.map(r => r.why),
     thresholds: TH,
-    scope: `OBB 分離軸（穿插門檻 ${TOL} mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 ${DT} s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 ${zfightTimes} 個時刻。不是連續碰撞證明。`,
+    scope: `OBB 分離軸（穿插門檻 ${TOL} mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 ${DT} s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 ${zfightTimes} 個時刻。${deforming ? `另有 ${deforming} 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。` : ''}不是連續碰撞證明。`,
   };
 }
 

@@ -16,41 +16,6 @@
 
 ## 待處理
 
-### physics：`bake(spec)` 開放 `lengthUnit`，以及單一物體取樣、複合形狀
-- 提出：StatorHeightMeasurement（2026-12-19，B5 滑道與擺盒）
-- 現象：core 用 Rapier 預設 lengthUnit 1 m，接觸預測距離 20 mm。工件在 0.75 mm 間隙的通道裡會產生假接觸，在通道入口憑空停住（圓柱也一樣）。
-- 暫代：`project-site/StatorHeightMeasurement/web/js/physics.js`
-  - 改寫 `R.World.prototype` 的 `timestep` setter，第一次設定時一併設 `lengthUnit = 0.02`（全域副作用，只該是暫時的）。
-  - `bodySampler`：單一物體取樣。
-- 期望介面：
-  - `bake({ lengthUnit, … })`，或 `predictionDistance`。開放之後，Stator 改用正式設定，並重驗雜湊。
-  - `sampler` 的單一物體版：每格在不同時間取多個物體時，不必每次建全部物體。
-  - 複合形狀或凸包：T 形定子現在只能用外框方塊。
-  - 重合面檢查也認得 `userData.guide`／`on` 配對（穿過導槽、開窗的機構）。現在只有干涉檢查認得。
-- 影響：小工件的站（PCB、SSD、快門）
-- SolarDismantling（2026-12-19，B5 鋁框落料）遇到同一個問題，在 `web/js/scrap-physics.js` 用同樣的 `World.timestep` 修補暫代，把預測距離設成 2 mm；它另外提出：
-  - 支撐從靜止物體下抽走時，Rapier 沿用舊接觸點，鋁框完全不翻。照時間移動的承板會失效，要寫進說明或處理。
-  - drops 支援初始角速度。
-  - `maxPenetration` 排除撞擊轉折點和旋轉中的舊接觸點，例如要求持續一段時間慢速，或也看角速度。
-  - `pileStats` 的堆高改用依姿態算出的 y 方向半高，現在用最大邊長的一半。
-  - 摩擦的合成規則可以設定。
-  - 物理物體在畫面上可以上抬一層「接觸外皮」，避免和接觸面閃爍。
-
-### physics／rope：線材視圖讓 scene 檢查當掉，以及多錨點管束需要的統計與約束
-- 提出：TeflonWelding（2026-12-19，B5 焊接管束）
-- 現象：
-  - `createRopeView` 設 `userData.cable = true`，`core/verify/scene.mjs` 的 `cableEndIn` 讀 `cable.points` 拋 `TypeError`，quick 的 scene 直接失敗。
-  - scene 只用 t=0 的形狀當固定件，每格變形的烘焙網格（`userData.physics`）會和手臂的殘影穿插。
-- 暫代：`project-site/TeflonWelding/web/js/project.js` 的 `verify.skip` 跳過 `module==='hose'` 且有 `userData.physics` 的物件；動態間隙由 `tools/verify-hose.mjs` 逐節點量。
-- 期望介面：
-  - `createRopeView` 改給端點（或 `cableEndIn` 容忍布林值）。
-  - scene 對 `userData.physics` 的變形網格每次取樣重算外框，用頂點複核。
-  - `bakeRope` 支援會動的碰撞體（`pos: t=>…`、連桿膠囊體）與容器內壁型碰撞體（桶、人孔頸）。
-  - `ropeStats` 加每段自由彎的下垂與最小彎曲半徑（現在的 maxSag 相對整條兩端，多錨點時不適用）。
-  - 角度型彎曲約束或最小彎曲半徑限制（i／i+2 距離約束擋不住折角）。
-  - README 寫明阻尼是對世界座標的絕對速度，像空氣阻力；載具加速時調大阻尼反而甩得更遠。
-- 影響：手臂管束、拖鏈外的懸垂線材（各手臂站）、SolarDismantling／ChemicalTankWashing 的軟管
-
 ### 伺服轉台（中空旋轉平台）的共用模型
 - 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）
 - 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）
