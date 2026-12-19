@@ -365,6 +365,21 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - **維護**：新站完成後把有代表性的節拍數字補進對應樣式的 `examples`；測試會檢查本庫每一站至少被一個樣式引用、引用的站都存在。
 - 效果（A7 案例的審查必修數有沒有下降）要用真代理跑，排在 2027-01。測試：`node --test studio/test/patterns.test.mjs`。
 
+### 方案資料一致性（C1 第一步）
+
+把同一個方案散在各處的資料收成一份 `.studio/solution.json`（`lib/solution.mjs`，格式 `format: 1`），再交叉檢查，只列清單、不改任何來源。第二步才讓成本表與電控從它產生；以機構模組為單位的設備要等 D3 模組主檔。
+
+- **收集**：成本表（平台的 BOM）、場景（另開行程建預設情境，用 core 的 `sceneInventory`：標 `coreModel` 的共用模型）、電路圖資料（`docs/electrical/circuit-data.json` 或 `.studio/plan/`）、3D 排程的每件節拍（core 的 `cycle`）、`AGENTS.md` 規格摘要寫的節拍、可行性分析的估算、物理適用性表。
+- **檢查**（代號固定，`✗` 是不一致、`?` 是請人核對）：
+  - `qty:<行>`：成本表行數量 ↔ 場景數量（場景帶 `partRef` 的逐行比；只靠模型 id 對上的，同模型的幾行合計比；單位是組、套、式的只請核對）。
+  - `kind:arm|camera|light`：類別總數（場景一個都沒認出時只請核對：較早的共用模型如手臂、`camera` 不標 `coreModel`）。
+  - `elec-bom:<類>`／`bom-elec:<類>`：電路圖元件（PLC、安全控制、工控機、光源控制器、HMI、伺服；電路圖的 `axes` 也算伺服）↔ 成本表的行。
+  - `arm-rc`：手臂數 ↔ 手臂控制器；`axes-drives`：電路圖軸數 ↔ 成本表伺服類數量（請核對）。
+  - `safety-io:<模型>`、`safety-ctrl`：場景的門開關、光柵、安全雷射掃描器 ↔ 電路圖的防護裝置（`guards`）、I/O 與元件（急停固定畫在安全頁，不檢查）。
+  - `cycle-spec`、`cycle-feas`：規格摘要、可行性估算 ↔ 3D 排程，差超過 10%。
+- **命令列**：`vs3d solution <名稱> [--repo] [--json] [--no-scene] [--out 報告.md]`；有不一致時結束碼 1。確認過不是問題的代號寫進專案 `studio.json` 的 `"solutionIgnore": ["qty:2-04"]`。
+- 分類靠名稱與型號的規則，會有誤判；新的誤判補進 `lib/solution.mjs` 的規則和測試。測試：`node --test studio/test/solution.test.mjs`。
+
 ## 評估平台 Q1～Q10 對照（2026-10-06）
 
 評估平台的計畫書把工作分成 Q1～Q10，程式與測試的註解用這些編號。各項在本檔的位置：

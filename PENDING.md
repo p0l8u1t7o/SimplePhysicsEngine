@@ -41,10 +41,10 @@
 
 這一輪做不需要真 API 金鑰的工作包；真代理與付費呼叫排到 2027-01 拿到公司金鑰後。完成的說明在 `studio/README.md`「內部產品化」。
 
-- [x] 2026-12-19 完成（假代理驗證）：A3 備份還原、A4 費用上限、A5 多專案並行、A7 回歸基準框架、B1 電路圖接進第二段、B2 `vs3d tool`（core 1.25.0 `eng.mjs`）、B3 物理適用性表、B7 簡報技術評估與已知項小計、A2 第一部分（資料移到 `APP_DATA_DIR`、`studio/tools/build-deploy.mjs` 建置與自我檢查）；介面「可行性」分頁的技術依據卡片；電路圖的 QF3／K2 候選改依 `circuit-data.json` 的 `candidates` 畫（舊站不變）；C2 外部代理介面（`vs3d ui` 的 `/mcp`＋個人 API 權杖）；C3 方案樣式庫（9 個樣式，`studio/patterns/patterns.json`）。
+- [x] 2026-12-19 完成（假代理驗證）：A3 備份還原、A4 費用上限、A5 多專案並行、A7 回歸基準框架、B1 電路圖接進第二段、B2 `vs3d tool`（core 1.25.0 `eng.mjs`）、B3 物理適用性表、B7 簡報技術評估與已知項小計、A2 第一部分（資料移到 `APP_DATA_DIR`、`studio/tools/build-deploy.mjs` 建置與自我檢查）；介面「可行性」分頁的技術依據卡片；電路圖的 QF3／K2 候選改依 `circuit-data.json` 的 `candidates` 畫（舊站不變）；C2 外部代理介面（`vs3d ui` 的 `/mcp`＋個人 API 權杖）；C3 方案樣式庫（9 個樣式，`studio/patterns/patterns.json`）；C1 第一步方案資料一致性檢查（`vs3d solution`，成本表、場景、電路圖、節拍交叉比對，三站試跑）。
 - [ ] **2027-01 用公司 API 金鑰實測**（A1 真代理全流程驗收，含上面第 2 節的本庫模式新建、併改偵測、修正迴圈；A7 回歸基準實跑：`vs3d bench run --cli claude --yes`，結果 `vs3d bench save` 留基準，並看「節拍差距 %」驗收 B2、審查必修數驗收 C3；Codex token 費率填進系統設定 `budget.rates` 後核對儀表板費用；A5 在中央主機上兩個人同時各跑一個專案；C2 請一位同事在自己的 Claude Code 用 MCP 走一次「建案 → 回答 → 下載簡報」，自簽憑證要設 `NODE_EXTRA_CA_CERTS`）。
 - [ ] A2 剩下的部分：Inno Setup 安裝包（setup.exe＋.bin）、WinSW 註冊 Windows 服務（開機自動、當掉重啟、`APP_DATA_DIR`＝`%ProgramData%\3D-Studio`）、打包精靈、遠端支援、網頁匯入簽章升級包。照 deploy-kit 範本做，**範本資料夾 `D:\Working Space\deploy-kit-template\` 這台機器上沒有，待使用者提供位置**；做完後在乾淨的 Windows VM 上機驗證（安裝後開機自動啟動、登入、跑一個假代理專案、覆蓋安裝後資料還在）。主機要另外裝好 Claude Code／Codex CLI；服務以 LocalSystem 執行時，API 金鑰要從介面設定（DPAPI 綁執行的帳號）。
-- [ ] 還沒做的工作包：A6 元件庫資料整理（使用者在介面上做，見第 3 節最後一項）、A8 Q10 整體驗收（要兩位同事）；B4 手臂動力學參數（要型錄或 URDF）、B5 物理示範站、B6 機構概念設計包（要 build123d，建議在 D2 之後）；C1 方案資料 `solution.json`；D0～D8 機構模組（D0 要機構部門提供可重用設計清單、圖號規則、客戶專屬設計的界線）。
+- [ ] 還沒做的工作包：A6 元件庫資料整理（使用者在介面上做，見第 3 節最後一項）、A8 Q10 整體驗收（要兩位同事）；B4 手臂動力學參數（要型錄或 URDF）、B5 物理示範站、B6 機構概念設計包（要 build123d，建議在 D2 之後）；C1 第二步（成本表與電控從 `solution.json` 產生，設備以模組為單位，要等 D3）；D0～D8 機構模組（D0 要機構部門提供可重用設計清單、圖號規則、客戶專屬設計的界線）。
 - [ ] 待拍板：中央主機的硬體規格、服務帳號與 API 金鑰的管理者；模組主檔的負責人與設計變更由誰升版。
 
 ### 3. 自動化專案評估平台

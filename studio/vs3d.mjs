@@ -30,6 +30,7 @@
 //   node studio/vs3d.mjs backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace]   備份 studio/data/（資料庫、附件、帳號、金鑰）；沒給 --out 用系統設定
 //   node studio/vs3d.mjs tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]   工程計算（core/tools/eng.mjs）：手臂可達、節拍分項、負載、剛體物料流
 //   node studio/vs3d.mjs patterns [<id>｜--text "需求"] [--json]     方案樣式庫（studio/patterns/patterns.json）：列出、看全文，或試挑選結果（專案用 studio.json 的 patterns 指定）
+//   node studio/vs3d.mjs solution <名稱> [--json] [--no-scene] [--out 報告.md]   方案資料一致性：成本表、場景、電路圖、節拍收成 .studio/solution.json 並交叉檢查（studio.json 的 solutionIgnore 略過已確認項）
 //   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
 //                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
 //   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）
@@ -70,10 +71,10 @@ import { ADAPTERS, adapterFor } from './lib/adapters/index.mjs';
 import { initWorkspace, createProject, deleteProject, paths, projectPaths, isRepo, readClientNames, redactNames, acquireLock } from './lib/workspace.mjs';
 import { runProject, loadState, beginSegment2, cancelFlow } from './lib/loop.mjs';
 import { loadQuestions, parseChoice, recordAnswer, printQuestion } from './lib/questions.mjs';
-import { runChecks, failureSummary, runFingerprint } from './lib/checks.mjs';
+import { runChecks, failureSummary, runFingerprint, runCycle } from './lib/checks.mjs';
 import { ROLES, resolveRole, loadRoleContext, parseRoleOverrides } from './lib/roles.mjs';
 import { isolationProbe } from './lib/probe.mjs';
-import { defaultWorkspace, readText, readJson, writeJson } from './lib/util.mjs';
+import { defaultWorkspace, readText, readJson, writeJson, writeText, rel } from './lib/util.mjs';
 import { isDeploy } from './lib/edition.mjs';
 import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
@@ -457,6 +458,27 @@ switch (cmd) {
     const args = [join(REPO, 'core', 'tools', 'eng.mjs'), name, ...(rest[0] ? [rest[0] === '-' ? '-' : resolve(rest[0])] : []), ...(o.out ? ['--out', resolve(o.out)] : [])];
     const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
     process.exitCode = r.status ?? 2;
+    break;
+  }
+  // 方案資料一致性（內部產品化 C1 第一步）：vs3d solution <名稱> [--json] [--no-scene] [--out 檔案]
+  //   成本表、場景、電路圖資料、節拍整理成 solution.json（寫在 .studio/solution.json，只留本機）並交叉檢查；只列清單，不改來源
+  case 'solution': {
+    const J = needProject(), key = J.repo ? '@' + name : name;
+    const S = await import('./lib/solution.mjs'), { openPartsDb, defaultPartsDb } = await import('./lib/partsdb.mjs');
+    let db = null; try { db = openPartsDb(resolve(o.db || defaultPartsDb())); } catch { /* 沒有資料庫就不比成本表 */ }
+    let r;
+    try { r = await S.collectSolution({ J, coreDir: paths(ws).core, db, pkey: key, runCycleFn: () => runCycle(ws, name), scene: !o['no-scene'] }); } finally { db?.close(); }
+    const findings = S.checkSolution(r.solution, { ignore: readJson(J.studioJson, {}).solutionIgnore || [] });
+    writeJson(join(J.studio, 'solution.json'), r.solution);
+    if (o.out) writeText(resolve(o.out), S.solutionMarkdown(r.solution, findings));
+    if (o.json) console.log(JSON.stringify({ findings, notes: r.notes, solution: r.solution }, null, 2));
+    else {
+      for (const n of r.notes) console.log(`! ${n}`);
+      if (!findings.length) console.log('✓ 沒有發現不一致');
+      for (const f of findings) console.log(`${f.level === 'warn' ? '✗' : '?'} [${f.id}] ${f.topic}：${f.message}`);
+      console.log(`（方案資料寫在 ${rel(ws, join(J.studio, 'solution.json'))}${o.out ? `，報告 ${o.out}` : ''}）`);
+    }
+    process.exitCode = findings.some(f => f.level === 'warn') ? 1 : 0;
     break;
   }
   // 方案樣式庫（內部產品化 C3）：vs3d patterns 列出；vs3d patterns <id> 看全文；vs3d patterns --text "需求" 試挑選（和流程用同一套計分）
