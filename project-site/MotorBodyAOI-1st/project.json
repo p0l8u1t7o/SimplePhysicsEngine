@@ -4,6 +4,9 @@
   "order": 50,
   "coreVersion": "1.24.0",
   "strict": true,
+  "mech": {
+    "data": "tools/mech-data.mjs"
+  },
   "checks": {
     "quick": [
       "tools/verify.mjs",

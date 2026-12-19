@@ -1,4 +1,4 @@
-// 相機與光源固定機構的零件外形（方塊，世界座標 mm）：由 docs/design/src/mb1-cad.py 產生（STEP 在本機 docs/design/step/），不要手改。
+// 相機與光源固定機構的零件外形（方塊，世界座標 mm）：由 node tools/mech/mech.mjs MotorBodyAOI-1st 產生（STEP 在本機 docs/mech/），不要手改。
 //   網頁場景照這份畫支架，場景與手臂動作檢查因此和 STEP 用同一份幾何；c 中心、ax 三軸（單位向量）、h 半邊長（已各縮 1 mm 避免接觸面共面）
 export const FIXTURES = [
   {"name":"B3-1-cam-side-plate","c":[-670.0,950.7,-460.5],"ax":[[-0.0,-0.0,1.0],[1.0,0.0,0.0],[-0.0,1.0,0.0]],"h":[3.0,24.0,32.25]},

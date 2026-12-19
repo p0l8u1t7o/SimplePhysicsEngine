@@ -1,0 +1,471 @@
+{
+  "generator": "tools/mech",
+  "title": "馬達本體 AOI（舊機擴充）相機與光源固定機構 概念設計",
+  "templates": [
+    "camera-rig"
+  ],
+  "files": [
+    "MB1-B3-1-fixture.step",
+    "MB1-B3-2-fixture.step",
+    "MB1-B4-1-fixture.step",
+    "MB1-B4-2-fixture.step",
+    "MB1-all-camera-fixtures.step"
+  ],
+  "assemblies": {
+    "B3-1": {
+      "bbox": [
+        [
+          -760,
+          310.8,
+          820
+        ],
+        [
+          -580,
+          564.8,
+          1171.7
+        ]
+      ],
+      "parts": 20,
+      "choice": {
+        "gap": 18,
+        "dang": 270,
+        "hang": 0,
+        "with": "B3-1-base-plate ↔ gripper finger<gripper finger<R1-cover-tool-gripper",
+        "barPostInward": [],
+        "postDirWorld": [
+          0,
+          0,
+          1
+        ],
+        "final": 18,
+        "finalWith": "B3-1-base-plate ↔ gripper finger<gripper finger<R1-cover-tool-gripper",
+        "internal": null,
+        "internalWith": "",
+        "cableToBase": 56.2
+      }
+    },
+    "B3-2": {
+      "bbox": [
+        [
+          -579,
+          385,
+          820
+        ],
+        [
+          -250,
+          565,
+          1167.1
+        ]
+      ],
+      "parts": 32,
+      "choice": {
+        "gap": 10,
+        "dang": 0,
+        "hang": 0,
+        "with": "內部 B3-2-bar-1-post ↔ B3-2-x-push-p",
+        "barPostInward": [
+          false,
+          true
+        ],
+        "postDirWorld": [
+          1,
+          0,
+          0
+        ],
+        "final": 35,
+        "finalWith": "B3-2-base-plate ↔ <frame<",
+        "internal": 10,
+        "internalWith": "B3-2-bar-1-post ↔ B3-2-x-push-p",
+        "cableToBase": 97.8,
+        "lightSolidGap": 183.2
+      }
+    },
+    "B4-1": {
+      "bbox": [
+        [
+          327.3,
+          394.2,
+          820
+        ],
+        [
+          617.5,
+          633.6,
+          1227.8
+        ]
+      ],
+      "parts": 40,
+      "choice": {
+        "gap": 7.5,
+        "dang": 0,
+        "hang": 0,
+        "with": "內部 B4-1-bar-0-tilt-ear-n ↔ B4-1-bar-light-2-P-00349",
+        "barPostInward": [
+          false,
+          true,
+          false
+        ],
+        "postDirWorld": [
+          1,
+          0,
+          0
+        ],
+        "notch": {
+          "with": [
+            "<frame<",
+            "<frame<"
+          ],
+          "gap": 15
+        },
+        "final": 8.2,
+        "finalWith": "B4-1-bar-1-post ↔ <frame<",
+        "internal": 7.5,
+        "internalWith": "B4-1-bar-0-tilt-ear-n ↔ B4-1-bar-light-2-P-00349",
+        "cableToBase": 15,
+        "lightSolidGap": 13.7
+      }
+    },
+    "B4-2": {
+      "bbox": [
+        [
+          488.4,
+          367.5,
+          820
+        ],
+        [
+          724.7,
+          600,
+          1127
+        ]
+      ],
+      "parts": 25,
+      "choice": {
+        "gap": 13.6,
+        "dang": 150,
+        "hang": 0,
+        "with": "B4-2-lens-ring-light-P-00348 ↔ <R2-body-tool<",
+        "barPostInward": [
+          false
+        ],
+        "postDirWorld": [
+          -0.866,
+          0,
+          -0.5
+        ],
+        "final": 13.6,
+        "finalWith": "B4-2-lens-ring-light-P-00348 ↔ <R2-body-tool<",
+        "internal": 13.9,
+        "internalWith": "B4-2-bar-0-post ↔ B4-2-y-push-n",
+        "cableToBase": 57.8
+      }
+    }
+  },
+  "volumes": {
+    "MB1-B3-1-fixture": {
+      "parts": 20,
+      "volume": 1716308
+    },
+    "MB1-B3-2-fixture": {
+      "parts": 32,
+      "volume": 2042383
+    },
+    "MB1-B4-1-fixture": {
+      "parts": 40,
+      "volume": 2581285
+    },
+    "MB1-B4-2-fixture": {
+      "parts": 25,
+      "volume": 1729926
+    }
+  },
+  "made": [
+    {
+      "name": "B3-1-cam-side-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "8 × 50 × 66.5",
+      "note": "相機轉接板：JAI GOX-12401M-USB 底面 M3 ×3（Ø3.4 通孔＋沉頭，M3 平頭螺絲鎖入 ≤ 3 mm），孔位依外形圖判讀、到貨以實品確認；M5 ×4 接 Z 滑塊；相機背面留 45 mm 給 USB3 鎖附線與 I/O 線"
+    },
+    {
+      "name": "B3-1-z-slider",
+      "material": "A6061-T6 硬陽極",
+      "size": "15.75 × 60 × 81.5",
+      "note": "Z 向調整：M6 長孔 ×2 沿主立柱 T 槽上下 ±25 mm、刻度 5 mm，頂部微調螺絲推頂後鎖緊"
+    },
+    {
+      "name": "B3-1-coaxial-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "10 × 60 × 47",
+      "note": "同軸光箱 M5 ×4 鎖附；兩端 M6 長孔沿光軸調 ±10 mm，接主立柱 T 槽"
+    },
+    {
+      "name": "B3-1-z-stop",
+      "material": "S45C 黑染",
+      "size": "15.75 × 60 × 12",
+      "note": "Z 微調塊：M6 ×2 鎖主立柱 T 槽（Z 滑塊正上方），M5 細牙推頂螺絲＋背帽"
+    },
+    {
+      "name": "B3-1-main-post",
+      "material": "鋁擠型 40×40（市購裁切）",
+      "size": "長 317",
+      "note": "主立柱，端面 M8 攻牙接 Y 滑板；Z 滑塊以 T 型螺帽鎖在側面 T 槽"
+    },
+    {
+      "name": "B3-1-x-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 140",
+      "note": "X 向調整：M6 長孔 ×4 鎖底板，±10 mm，推頂螺絲座 ×2（M5）微調、刻度 5 mm"
+    },
+    {
+      "name": "B3-1-y-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 100",
+      "note": "Y 向調整：M6 長孔 ×2 鎖 X 滑板，±10 mm，推頂螺絲座 ×2；中心 M8 沉頭鎖主立柱、角座 M6 ×2"
+    },
+    {
+      "name": "B3-1-x-push / y-push",
+      "material": "S45C 黑染",
+      "size": "16 × 40 × 22／40 × 16 × 12",
+      "note": "推頂螺絲座（M5 細牙推頂螺絲＋背帽）"
+    },
+    {
+      "name": "B3-1-base-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "15 × 180 × 190",
+      "note": "台面鑽攻 M8 × 4（沉頭）、定位銷 Ø6 × 2 回復位置；相機正下方開 40 × 40 讓位孔給尾端直角接頭；X 滑板 M6 ×4 與光源立柱角座 M5 攻牙"
+    },
+    {
+      "name": "B3-2-cam-side-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "8 × 50 × 66.5",
+      "note": "相機轉接板：JAI GOX-12401M-USB 底面 M3 ×3（Ø3.4 通孔＋沉頭，M3 平頭螺絲鎖入 ≤ 3 mm），孔位依外形圖判讀、到貨以實品確認；M5 ×4 接 Z 滑塊；相機背面留 45 mm 給 USB3 鎖附線與 I/O 線"
+    },
+    {
+      "name": "B3-2-z-slider",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 60 × 81.5",
+      "note": "Z 向調整：M6 長孔 ×2 沿主立柱 T 槽上下 ±25 mm、刻度 5 mm，頂部微調螺絲推頂後鎖緊"
+    },
+    {
+      "name": "B3-2-bar-0-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 99（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6＋T 型螺帽鎖 20×20 立柱（立柱上下 ±20 mm）"
+    },
+    {
+      "name": "B3-2-bar-0-post",
+      "material": "鋁擠型 20×20（市購裁切）",
+      "size": "長 283",
+      "note": "光源立柱，底端 L 形角座 ×2 鎖底板（M5）"
+    },
+    {
+      "name": "B3-2-bar-1-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 99（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6＋T 型螺帽鎖 20×20 立柱（立柱上下 ±20 mm）"
+    },
+    {
+      "name": "B3-2-bar-1-post",
+      "material": "鋁擠型 20×20（市購裁切）",
+      "size": "長 283",
+      "note": "光源立柱，底端 L 形角座 ×2 鎖底板（M5）"
+    },
+    {
+      "name": "B3-2-z-stop",
+      "material": "S45C 黑染",
+      "size": "10 × 60 × 12",
+      "note": "Z 微調塊：M6 ×2 鎖主立柱 T 槽（Z 滑塊正上方），M5 細牙推頂螺絲＋背帽"
+    },
+    {
+      "name": "B3-2-main-post",
+      "material": "鋁擠型 40×40（市購裁切）",
+      "size": "長 220",
+      "note": "主立柱，端面 M8 攻牙接 Y 滑板；Z 滑塊以 T 型螺帽鎖在側面 T 槽"
+    },
+    {
+      "name": "B3-2-x-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 140",
+      "note": "X 向調整：M6 長孔 ×4 鎖底板，±10 mm，推頂螺絲座 ×2（M5）微調、刻度 5 mm"
+    },
+    {
+      "name": "B3-2-y-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 100",
+      "note": "Y 向調整：M6 長孔 ×2 鎖 X 滑板，±10 mm，推頂螺絲座 ×2；中心 M8 沉頭鎖主立柱、角座 M6 ×2"
+    },
+    {
+      "name": "B3-2-x-push / y-push",
+      "material": "S45C 黑染",
+      "size": "16 × 40 × 22／40 × 16 × 12",
+      "note": "推頂螺絲座（M5 細牙推頂螺絲＋背帽）"
+    },
+    {
+      "name": "B3-2-base-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "15 × 329 × 180",
+      "note": "台面鑽攻 M8 × 4（沉頭）、定位銷 Ø6 × 2 回復位置；相機正下方開 40 × 40 讓位孔給尾端直角接頭；X 滑板 M6 ×4 與光源立柱角座 M5 攻牙"
+    },
+    {
+      "name": "B4-1-cam-side-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "8 × 50 × 66.5",
+      "note": "相機轉接板：JAI GOX-12401M-USB 底面 M3 ×3（Ø3.4 通孔＋沉頭，M3 平頭螺絲鎖入 ≤ 3 mm），孔位依外形圖判讀、到貨以實品確認；M5 ×4 接 Z 滑塊；相機背面留 45 mm 給 USB3 鎖附線與 I/O 線"
+    },
+    {
+      "name": "B4-1-z-slider",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 60 × 81.5",
+      "note": "Z 向調整：M6 長孔 ×2 沿主立柱 T 槽上下 ±25 mm、刻度 5 mm，頂部微調螺絲推頂後鎖緊"
+    },
+    {
+      "name": "B4-1-bar-0-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 77（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6＋T 型螺帽鎖 20×20 立柱（立柱上下 ±20 mm）"
+    },
+    {
+      "name": "B4-1-bar-0-post",
+      "material": "鋁擠型 20×20（市購裁切）",
+      "size": "長 181",
+      "note": "光源立柱，底端 L 形角座 ×2 鎖底板（M5）"
+    },
+    {
+      "name": "B4-1-bar-1-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 77（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6＋T 型螺帽鎖 20×20 立柱（立柱上下 ±20 mm）"
+    },
+    {
+      "name": "B4-1-bar-1-post",
+      "material": "鋁擠型 20×20（市購裁切）",
+      "size": "長 181",
+      "note": "光源立柱，底端 L 形角座 ×2 鎖底板（M5）"
+    },
+    {
+      "name": "B4-1-bar-2-bridge",
+      "material": "A6061-T6 黑色陽極",
+      "size": "8 × 30 × 長依位置（2 片）",
+      "note": "徑向條形光的連接板：一端 M6 鎖燈的傾角支架，另一端 M6 ×2＋T 型螺帽鎖扇區條形光立柱頂端側面（下方是機架，不另立立柱）"
+    },
+    {
+      "name": "B4-1-bar-2-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 77（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6 鎖連接板"
+    },
+    {
+      "name": "B4-1-z-stop",
+      "material": "S45C 黑染",
+      "size": "10 × 60 × 12",
+      "note": "Z 微調塊：M6 ×2 鎖主立柱 T 槽（Z 滑塊正上方），M5 細牙推頂螺絲＋背帽"
+    },
+    {
+      "name": "B4-1-main-post",
+      "material": "鋁擠型 40×40（市購裁切）",
+      "size": "長 131",
+      "note": "主立柱，端面 M8 攻牙接 Y 滑板；Z 滑塊以 T 型螺帽鎖在側面 T 槽"
+    },
+    {
+      "name": "B4-1-x-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 140",
+      "note": "X 向調整：M6 長孔 ×4 鎖底板，±10 mm，推頂螺絲座 ×2（M5）微調、刻度 5 mm"
+    },
+    {
+      "name": "B4-1-y-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 100",
+      "note": "Y 向調整：M6 長孔 ×2 鎖 X 滑板，±10 mm，推頂螺絲座 ×2；中心 M8 沉頭鎖主立柱、角座 M6 ×2"
+    },
+    {
+      "name": "B4-1-x-push / y-push",
+      "material": "S45C 黑染",
+      "size": "16 × 40 × 22／40 × 16 × 12",
+      "note": "推頂螺絲座（M5 細牙推頂螺絲＋背帽）"
+    },
+    {
+      "name": "B4-1-support-post",
+      "material": "鋁擠型 40×80（市購裁切）",
+      "size": "長 73",
+      "note": "鉛直支撐立柱，底端角座鎖底板"
+    },
+    {
+      "name": "B4-1-angle-adapter-20deg",
+      "material": "A6061-T6 黑色陽極",
+      "size": "90 × 90，斜面 20°",
+      "note": "立柱頂端的角度轉接塊，斜面垂直光軸、M6 ×4 鎖安裝板；角度公差 ±0.1°"
+    },
+    {
+      "name": "B4-1-tilt-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "15 × 288 × 220",
+      "note": "垂直光軸的安裝板（整組往 Robot-2 傾 20°），XY 平台與光源立柱鎖在上面；M6 沉頭 ×4；周邊機架處開缺口（間隙 15 mm）"
+    },
+    {
+      "name": "B4-1-base-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "15 × 150 × 150",
+      "note": "台面鑽攻 M8 × 4（沉頭）、定位銷 Ø6 × 2 回復位置；相機正下方開 40 × 40 讓位孔給尾端直角接頭；X 滑板 M6 ×4 與光源立柱角座 M5 攻牙"
+    },
+    {
+      "name": "B4-2-cam-side-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "8 × 50 × 66.5",
+      "note": "相機轉接板：JAI GOX-12401M-USB 底面 M3 ×3（Ø3.4 通孔＋沉頭，M3 平頭螺絲鎖入 ≤ 3 mm），孔位依外形圖判讀、到貨以實品確認；M5 ×4 接 Z 滑塊；相機背面留 45 mm 給 USB3 鎖附線與 I/O 線"
+    },
+    {
+      "name": "B4-2-z-slider",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 60 × 81.5",
+      "note": "Z 向調整：M6 長孔 ×2 沿主立柱 T 槽上下 ±25 mm、刻度 5 mm，頂部微調螺絲推頂後鎖緊"
+    },
+    {
+      "name": "B4-2-bar-0-tilt-bracket",
+      "material": "A6061-T6 黑色陽極",
+      "size": "6 × 24 × 99（耳片 2 片）",
+      "note": "條形光兩端 M4 鎖耳片，弧形長孔調角 ±30°；中心 M6＋T 型螺帽鎖 20×20 立柱（立柱上下 ±20 mm）"
+    },
+    {
+      "name": "B4-2-bar-0-post",
+      "material": "鋁擠型 20×20（市購裁切）",
+      "size": "長 243",
+      "note": "光源立柱，底端 L 形角座 ×2 鎖底板（M5）"
+    },
+    {
+      "name": "B4-2-z-stop",
+      "material": "S45C 黑染",
+      "size": "10 × 60 × 12",
+      "note": "Z 微調塊：M6 ×2 鎖主立柱 T 槽（Z 滑塊正上方），M5 細牙推頂螺絲＋背帽"
+    },
+    {
+      "name": "B4-2-main-post",
+      "material": "鋁擠型 40×40（市購裁切）",
+      "size": "長 180",
+      "note": "主立柱，端面 M8 攻牙接 Y 滑板；Z 滑塊以 T 型螺帽鎖在側面 T 槽"
+    },
+    {
+      "name": "B4-2-x-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 140",
+      "note": "X 向調整：M6 長孔 ×4 鎖底板，±10 mm，推頂螺絲座 ×2（M5）微調、刻度 5 mm"
+    },
+    {
+      "name": "B4-2-y-slide",
+      "material": "A6061-T6 硬陽極",
+      "size": "10 × 100 × 100",
+      "note": "Y 向調整：M6 長孔 ×2 鎖 X 滑板，±10 mm，推頂螺絲座 ×2；中心 M8 沉頭鎖主立柱、角座 M6 ×2"
+    },
+    {
+      "name": "B4-2-x-push / y-push",
+      "material": "S45C 黑染",
+      "size": "16 × 40 × 22／40 × 16 × 12",
+      "note": "推頂螺絲座（M5 細牙推頂螺絲＋背帽）"
+    },
+    {
+      "name": "B4-2-base-plate",
+      "material": "A6061-T6 黑色陽極",
+      "size": "15 × 236 × 233",
+      "note": "台面鑽攻 M8 × 4（沉頭）、定位銷 Ø6 × 2 回復位置；相機正下方開 40 × 40 讓位孔給尾端直角接頭；X 滑板 M6 ×4 與光源立柱角座 M5 攻牙"
+    }
+  ],
+  "scene": "web/js/fixtures-data.js"
+}

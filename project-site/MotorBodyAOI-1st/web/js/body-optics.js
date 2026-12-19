@@ -19,7 +19,8 @@ export const CAMERA_HW = { '12MP': { model: 'JAI GOX-12401M-USB', w: 29, h: 29, 
   holes: { thread: 'M3', depth: 3, pts: [[12.5, -10], [12.5, 10], [36.2, 0]] }, usb: [0, 21.5], io: [0, 10] } };   // pts：[距 C-mount 前緣, 橫向]；usb／io：後面板接頭中心（橫向偏移、離底面高度）
 //   pp：前主點在鏡頭前緣後方的距離（由規格表的工作距離－倍率反推：25 mm 約 25、16 mm 約 16）。derive() 的 pos 是前主點，
 //     場景與 CAD 的鏡頭前緣放在 pos 往工件 pp 處（2026-12-10 修正：之前把鏡頭前緣放在主點，實際鏡頭離工件近 16～25 mm）
-export const LENS_HW = { 25: { model: 'ICL-OG2519-2U', r: 17.5, l: 49.5, pp: 25, filter: 'M30.5×0.5' }, 16: { model: 'ICL-OG1619-2U', r: 17.5, l: 57.7, pp: 16, filter: null } };
+//   part：元件編號（機構概念設計包 tools/mech 的零件名稱用）
+export const LENS_HW = { 25: { model: 'ICL-OG2519-2U', part: 'P-00336', r: 17.5, l: 49.5, pp: 25, filter: 'M30.5×0.5' }, 16: { model: 'ICL-OG1619-2U', part: 'P-00337', r: 17.5, l: 57.7, pp: 16, filter: null } };
 // 光源（2026-12-10 採購定案：OPT，皕像科技報價 Q26121009）。條形光外形高度原廠未載明，先沿用 26 mm（待外形圖）
 //   同軸 CO60：本體 60.5 × 63.6（光軸向）× 58＋側面 LED 段 43.5（全長 104）、發光面 52 × 51、相機口 36 × 32、6 × M5
 //   環形 RI9015：外徑 90、內孔 46、高 20、LED 內傾 15°；LED 圈平均半徑約 34（光學模擬用）
