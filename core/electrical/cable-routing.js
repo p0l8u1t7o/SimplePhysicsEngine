@@ -21,6 +21,8 @@ export const solidMeshes = root => { const a = []; root.traverse(m => { if (m.is
 //   4. 不算的：userData.cableHost === false 的群組（整支每格被站移動的 root，例如移液模組、吸頭、噴槍、棧板、台車；
 //      以及被站直接當關節用的可動件，例如夾指、擺動缸——模型已經標好，站也可以自己標或改回 true）、
 //      走線五金（userData.routingHardware）、透明件、開孔的擠出件、厚度不到 4 mm 的薄件、不是原生 Y 軸的圓柱。
+//   5. 機構模組的根群組（userData.coreModule，core 1.26.0）和模型的 root 一樣：直接子網格算固定面，裡面的模型 root 照第 2 條；
+//      模組裡其他的子群組（會動的機構、小群組）和模型一樣不往下找。cable(模組 root, …) 時模組 root 算站自己的群組（第 3 條）。
 const clampable=m=>m.isMesh&&!m.userData.routingHardware&&
   (['BoxGeometry','CylinderGeometry'].includes(m.geometry.type)||(m.geometry.type==='ExtrudeGeometry'&&!m.userData.serviceBores&&![m.geometry.parameters.shapes].flat().some(sh=>sh?.holes?.length)))&&!m.material?.transparent;
 function clampHosts(parent) {
@@ -28,7 +30,7 @@ function clampHosts(parent) {
   const walk=(node,chain)=>{for(const c of node.children) {
     if(c.isMesh){if(clampable(c))out.push({mesh:c,chain});continue;}
     const u=c.userData;if(u.routingHardware||u.cableHost===false)continue;
-    if(u.coreModel||(u.coreModelPart&&station&&node===parent))walk(c,[...chain,c]);
+    if(u.coreModel||u.coreModule||(u.coreModelPart&&station&&node===parent))walk(c,[...chain,c]);
   }};
   walk(parent,[]);return out;
 }

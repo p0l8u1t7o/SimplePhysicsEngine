@@ -9,7 +9,7 @@
 //     "quick": ["tools/verify.mjs"],                      // 快速＋完整都跑
 //     "full":  ["tools/verify-detail.mjs", …]             // 只在完整檢查跑
 //   }
-// core 本身（不指定專案時才跑）：names（core、tools、scripts、studio 與根目錄文件）、models（core/models 每個模型走完狀態範圍的干涉與重合面，快速）、examples（core/examples/segment2 第二段範例的電控與配線檢查，快速）、
+// core 本身（不指定專案時才跑）：names（core、tools、scripts、studio 與根目錄文件）、models（core/models 每個模型走完狀態範圍的干涉與重合面，快速）、modules（core/modules 機構模組的契約、規格系列、決定性與干涉，快速）、examples（core/examples/segment2 第二段範例的電控與配線檢查，快速）、
 //   physics（core/examples/physics 七個情境：Node 與瀏覽器烘焙逐位元相同、分析數字合理，快速）、dynamics（MuJoCo 手臂動力學）、
 //   solar（core/solar 的 SPA、追日、遮陰、全年發電在 Node 與無頭 Chrome 逐位元相同，快速）、engineering（structure、geo、solar、physics、weather、tools/cfd 的 node:test）、
 //   twin（core/twin 的 Twin Protocol 引擎測試：分框、握手、鎖步、cmd、故障、決定性、孿生用 schema（AutoSequence/schema）版本檢查，快速）。
@@ -91,6 +91,14 @@ if (CORE_LEVEL && (!only || only.includes('models'))) {
   console.log(`${r.code === 0 ? '✓' : '✗'} core · models  ${results.at(-1).note}  (${sec.toFixed(1)} s)`);
   if (r.code) for (const l of lines.filter(l => !l.startsWith('✓'))) console.log('     ' + l);
 }
+// core 本身：機構模組（core/modules）的契約、規格系列端點、決定性、干涉與重合面；還沒有模組時照常通過
+if (CORE_LEVEL && (!only || only.includes('modules'))) {
+  const t0 = Date.now(), r = await runScript({ dir: CORE }, join(CORE, 'verify', 'modules.mjs'), [], { echo: false });
+  const lines = r.out.trim().split('\n'), sec = (Date.now() - t0) / 1000, rows = lines.filter(l => /^[✓✗] /.test(l) && !l.includes('還沒有登記'));
+  results.push({ project: 'core', check: 'modules', ok: r.code === 0, note: rows.length ? `${rows.filter(l => l.startsWith('✓')).length}/${rows.length} 個模組` : '還沒有模組', seconds: +sec.toFixed(1) });
+  console.log(`${r.code === 0 ? '✓' : '✗'} core · modules  ${results.at(-1).note}  (${sec.toFixed(1)} s)`);
+  if (r.code) for (const l of lines.filter(l => !l.startsWith('✓'))) console.log('     ' + l);
+}
 // core 本身：物理範例（core/examples/physics）七個情境決定性（Node 與瀏覽器相同）、分析數字合理
 if (CORE_LEVEL && (!only || only.includes('physics'))) {
   const t0 = Date.now(), r = await runScript({ dir: CORE }, join(CORE, 'examples', 'physics', 'check.mjs'), [], { echo: false });
@@ -117,7 +125,7 @@ if (CORE_LEVEL && (!only || only.includes('solar'))) {
 }
 // core 本身：案場工程模組的單元測試（core/structure 鋼構、core/piping 管路與水力、core/geo 座標／地形／點雲／現況比對、core/solar 日照、core/physics 的布料／流體與 core/weather 天候）
 if (CORE_LEVEL && (!only || only.includes('engineering'))) {
-  const files = [...['structure', 'geo', 'solar', 'physics', 'electrical', 'anim', 'tools', 'robot', 'models'].map(m => join(CORE, m, 'test')), join(REPO, 'tools', 'cfd', 'test')].flatMap(d => { return existsSync(d) ? readdirSync(d).filter(f => f.endsWith('.test.mjs')).sort().map(f => join(d, f)) : []; });
+  const files = [...['structure', 'geo', 'solar', 'physics', 'electrical', 'anim', 'tools', 'robot', 'models', 'modules'].map(m => join(CORE, m, 'test')), join(REPO, 'tools', 'cfd', 'test')].flatMap(d => { return existsSync(d) ? readdirSync(d).filter(f => f.endsWith('.test.mjs')).sort().map(f => join(d, f)) : []; });
   const t0 = Date.now(), r = await runScript({ dir: CORE }, '--test', files, { echo: false });
   const sec = (Date.now() - t0) / 1000, num = k => +(new RegExp(`^ℹ ${k} (\\d+)`, 'm').exec(r.out)?.[1] ?? NaN);
   results.push({ project: 'core', check: 'engineering', ok: r.code === 0 && num('fail') === 0, note: `${num('pass')}/${num('tests')} 項（${files.length} 個測試檔）`, seconds: +sec.toFixed(1) });

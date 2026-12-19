@@ -5,6 +5,7 @@
 // 3. 重合面：兩零件有同向、同平面且面積重疊的面 → 深度互搶造成閃爍（對數深度緩衝也無法解決）。
 // OBB 對圓柱、球為保守外框，曲面另以頂點射線複核；穿插門檻 2 mm。不是連續碰撞證明。
 import * as THREE from 'three';
+import { moduleAllowOf } from '../modules/contract.js';
 
 export const TOL = 2;                       // 預設穿插門檻 mm（設備尺度）
 export const ZF = { dist: .6, area: 25 };    // 預設重合面：距離 mm、重疊面積 mm²
@@ -108,6 +109,15 @@ export function verifyScene(project, scene, {
   // 之前一律跳過模型根群組往上找，儲槽的視管會對整個儲槽區（鄰槽）都放行（2026-11-08）
   const mountedOn = (A, m) => bodyOf(m) === parentBody(A) && inside(m, stretch.has(A) ? A.parent : hostOf(A));
   const sameMount = (A, B) => parentBody(A) === parentBody(B) && (parentBody(A) !== null || hostOf(A) === hostOf(B));
+  // 機構模組（core/modules，根群組 userData.coreModule）：模組 meta.verify.allow 是模組內部已驗證的接觸，
+  // 只在兩個零件屬於同一個模組實例時套用（最近的模組根群組相同）。模組根群組不是包裝：模組是一台設備，
+  // 安裝關係（hostOf）不跳過它。場景裡沒有模組時不加這條，放行清單與原本相同。
+  const moduleRootOf = m => { for (let p = m.parent; p && p !== scene; p = p.parent) if (p.userData.coreModule) return p; return null; };
+  let hasModules = false; scene.traverse(o => { if (o.userData.coreModule) hasModules = true; });
+  const moduleAllow = hasModules ? [{ why: '機構模組內部已驗證的接觸（core/modules 各模組的 meta.verify.allow，只限同一個模組實例裡的零件）', test: (a, b) => {
+    const R = moduleRootOf(a); if (!R || R !== moduleRootOf(b)) return false;
+    return moduleAllowOf(R.userData.coreModule).some(r => r.test(a, b, { ...ctx, root: R }));
+  } }] : [];
   const ALLOW = [
     { why: '同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && A === B) || (A && mountedOn(A, b)) || (B && mountedOn(B, a)); } },
     { why: '伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && stretch.has(A) && (mountedOn(A, b) || (B && sameMount(A, B)))) || (B && stretch.has(B) && (mountedOn(B, a) || (A && sameMount(A, B)))); } },
@@ -115,6 +125,7 @@ export function verifyScene(project, scene, {
     { why: '線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上', test: (a, b) => !!(hardwareOf(a) || hardwareOf(b)) },
     { why: '套筒式伸縮軸：外管與內管標記為 nested', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return !!(A && B && (A.userData.nested === B || B.userData.nested === A)); } },
     { why: '移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && A.userData.on && b.userData.guide === A.userData.on) || (B && B.userData.on && a.userData.guide === B.userData.on); } },
+    ...moduleAllow,
     ...(cfg.allow || []).map(r => ({ why: r.why, test: (a, b) => r.test(a, b, ctx) })),
   ];
   const allowed = (a, b) => ALLOW.find(r => r.test?.(a, b));

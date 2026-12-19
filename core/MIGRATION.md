@@ -215,6 +215,22 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-19：core 1.26.0 機構模組的契約與基礎設施（3D工作室內部產品化 D1）
+
+內部產品化（`studio/PLAN-productization.md` 3.6）的 D1：在元件（`core/models`）之上加一層機構模組，對應公司真實的機構設計。這一版只有契約與基礎設施，**還沒有登記任何模組**（第一批在 D2 從 MotorBodyAOI-1st、MotorBodyAOI-2nd、DRAM-Inspection 萃取）。拍板：模組幾何做到「包絡加外觀細節」（2026-12-19）。
+
+- **`core/modules/`（新）**：`index.js` 的 `MODULES`（目前空）；`contract.js` 是契約與工具：
+  - 模組檔案輸出 `{ meta, create(params) → inst }`。`meta` 比模型多 `maturity`（`MATURITY` 四級 M0～M3：成本等級與對客戶的說法）、`source`（萃取自哪幾站）、`series`（真實設計有的規格系列）、`limits`、`designChangeDays`、`verify.allow`（模組內部已驗證的接觸）。
+  - `inst` 除了 `root`、`set`，還有 `ports`（介面埠：取放點、輸送入出口、安裝面、佔地、維修空間）、`actions`（命名動作，時間用 `action()` 由行程與速度算，沿用 `robot/motion.js`）、`bom`（市購件、加工件、工時；`moduleBom()` 在超出規格系列時補設計工時）、`electrical`（軸、DI／DO、氣缸、安全元件）。
+  - `tagModule(root, meta, params)` 標記根群組：`userData.coreModule`、`coreModuleParams`、`maturity`，超出規格系列時 `designChange`；`seriesCheck()` 判定系列；`validateModule()` 檢查契約。
+- **`modules` 檢查（core 本身，`core/verify/modules.mjs`，`check.mjs` 不指定專案時跑）**：每個模組用預設參數與每個規格系列的端點建立，查契約、系列判定、決定性（建兩次介面埠、動作、BOM、電控相同）、狀態走完全範圍的干涉與重合面；結果在 `core/review/modules.json`。還沒有模組時照常通過。元件編號是否存在於元件庫等 D3 模組主檔再查。
+- **全場檢查**（`verify/scene.mjs`）：模組 `meta.verify.allow` 只在兩個零件屬於同一個模組實例時放行。模組根群組**不是**包裝（模組是一台設備），安裝關係不跳過它。場景裡沒有模組時不加這條，放行清單與結果和原本相同。
+- **走線固定面**（`electrical/cable-routing.js`）：模組根群組和模型 root 一樣，直接子網格算線夾固定面，裡面的模型 root 照原規則；其他子群組不往下找。
+- **成本表盤點**（`verify/bom.mjs` 的 `sceneInventory`）：以模組為單位，模組根群組算一行（`kind: 'module'`，`model` 是模組 id、`partRef` 是模組主檔的元件編號），模組裡的模型不另外算。模組 id 不能和模型 id 重複（`modules` 檢查會擋）。
+- **目錄頁**（`core/catalog/`）：新增「模型／機構模組」分頁，模組顯示成熟度、規格系列（超出時標「需設計變更」）、介面埠、動作時間、BOM 與電控；網址 `#module:<id>`。縮圖工具（studio 的 `renderThumbs`）照舊只拍模型。
+- 測試：`core/modules/test/contract.test.mjs`（用測試專用的雙滑塊模組驗證上面各項，含「名稱符合放行規則但不在同一實例的零件照樣報干涉」），已加進 `engineering`。
+- 各站沒有用到模組，檢查結果與畫面不變（全站桌面截圖 0 張超過門檻）；`coreVersion` 照常在下一次驗證時更新。
+
 ## 2026-12-19：core 1.25.0 工程計算工具、物理適用性（3D工作室內部產品化 B2、B3）
 
 3D工作室內部產品化（`studio/PLAN-productization.md`，拍板在 `core/DECISIONS.md`）的 B2：規劃角色寫可行性分析前先算數字，不再只憑經驗估節拍與可達。
@@ -451,6 +467,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.26.0 | 2026-12-19 | 機構模組的契約與基礎設施：`core/modules/`（`MODULES`、`contract.js`）、core 的 `modules` 檢查、目錄頁的模組分頁、全場檢查的模組內部放行、走線固定面與 `bom` 盤點認得 `coreModule` |
 | 1.25.0 | 2026-12-19 | `tools/eng.mjs` 工程計算工具（reach、motion、payload、physics，JSON 進出、決定性；3D工作室 `vs3d tool` 與可行性分析的計算依據）、check 摘要列出略過的物理與工程計算、完成定義的物理適用性表（新站） |
 | 1.24.0 | 2026-12-19 | 巡檢修正（scene 比對之後才出現的固定件、`sampleTimes` 檢查參數）、`optics/raycast`／`specular`／`coverage`、`geom/codec`、`robot/motion`（計時、`tagArm`、`RATING.speed`）、`motion` 檢查、`ringLight`／`coaxLight`／`operator`、`tools/step-mesh`、`tools/ci-check`、check 合併行程與 `--jobs` |
 | 1.23.1 | 2026-12-16 | `check-names` 英文名稱改整字比對、行內豁免 `names-allow: <原因>` |

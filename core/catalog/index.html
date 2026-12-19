@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>共用 3D 模型目錄</title>
+<title>共用 3D 模型與機構模組目錄</title>
 <script type="importmap">
 { "imports": {
     "three": "../vendor/three.module.js",
@@ -34,6 +34,11 @@ label.row output { text-align: right; color: var(--muted); font-variant-numeric:
 pre { background: #0b1118; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
 button.act { background: #1a2633; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
 .muted { color: var(--muted); font-size: 12px; }
+#tabs { display: flex; gap: 6px; margin: 12px 0 0; }
+#tabs .tab { flex: 1; background: none; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; cursor: pointer; }
+#tabs .tab.on { color: var(--text); border-color: var(--accent); background: #1a2633; }
+table.kv { width: 100%; border-collapse: collapse; font-size: 12px; } table.kv td { border-top: 1px solid var(--line); padding: 3px 4px; vertical-align: top; } table.kv td:last-child { text-align: right; color: var(--muted); }
+.warn { color: #f0b429; }
 @media (max-width: 860px) { #app { grid-template-columns: 1fr; grid-template-rows: auto 55vh auto; } aside, #props { border: 0; } }
 </style>
 </head>
@@ -42,15 +47,24 @@ button.act { background: #1a2633; color: var(--text); border: 1px solid var(--li
   <aside>
     <h1>共用 3D 模型目錄</h1>
     <a class="back" href="../../">← 回展示首頁</a>
+    <div id="tabs" role="tablist"><button class="tab on" data-tab="models" role="tab" aria-selected="true">模型</button><button class="tab" data-tab="modules" role="tab" aria-selected="false">機構模組</button></div>
     <input id="filter" type="search" placeholder="搜尋名稱、分類或 id" aria-label="搜尋模型">
     <p class="muted" id="count"></p>
     <div id="list"></div>
-    <p class="muted">模型都在 <code>core/models</code>，各專案以 <code>@core/models/…</code> 引用。新增模型後在 <code>models/index.js</code> 登記即會出現在這裡，並納入 core 統一檢查。</p>
+    <p class="muted" id="note-models">模型都在 <code>core/models</code>，各專案以 <code>@core/models/…</code> 引用。新增模型後在 <code>models/index.js</code> 登記即會出現在這裡，並納入 core 統一檢查。</p>
+    <p class="muted" id="note-modules" hidden>機構模組在 <code>core/modules</code>（元件＋加工件組成、完成一個功能的機構，對應公司真實的機構設計），契約見 <code>modules/contract.js</code>，在 <code>modules/index.js</code> 登記後出現在這裡並納入 core 的 modules 檢查。進版控的只有包絡加外觀細節等級的幾何，CAD、圖面與成本在元件庫。</p>
   </aside>
   <main id="view"><canvas id="c"></canvas><div id="title"></div></main>
   <section id="props">
     <h2>參數</h2><div id="params"></div>
     <h2>動作狀態</h2><div id="states"></div><button class="act" id="animate">▶ 來回動作</button>
+    <div id="module" hidden>
+      <h2>成熟度與規格系列</h2><div id="maturity"></div>
+      <h2>介面埠</h2><div id="ports"></div>
+      <h2>動作（時間由行程與速度算）</h2><div id="actions"></div>
+      <h2>BOM</h2><div id="bom"></div>
+      <h2>電控</h2><div id="electrical"></div>
+    </div>
     <h2>用法</h2><pre id="usage"></pre>
     <h2>來源</h2><p class="muted" id="source"></p>
   </section>

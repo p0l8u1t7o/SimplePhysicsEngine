@@ -174,6 +174,36 @@ export function createProject({ scene, headless }) {
 - 全場檢查判斷「移動件裝在誰身上」時往上跳過模型的 root，所以把站內零件換成模型（多一層 root）不會改變放行範圍。
 - 細節與各站換用時的注意事項見 `MIGRATION.md` 的 1.10.0 一段。
 
+## 機構模組（`core/modules`，1.26.0 起）
+
+元件（`core/models` 的市購品）之上的一層：由元件＋加工件組成、完成一個功能的機構（入料、翻轉、料盤供料…），對應公司真實的機構設計（圖號、CAD、實際成本與交期放元件庫的模組主檔，只留本機）。進版控並隨 Pages 發布的只有包絡加外觀細節等級的幾何。登記在 `modules/index.js` 的 `MODULES`，目錄頁「機構模組」分頁列出，core 的 `modules` 檢查涵蓋。**目前還沒有登記的模組**（第一批在 D2）。
+
+```js
+import { tagModule, moduleDefaults, action, moduleBom } from '@core/modules/contract.js';
+export const infeed = {
+  meta: { id: 'belt-infeed', name: '皮帶入料', category: '輸送', maturity: 'M1', source: ['MotorBodyAOI-1st', 'DRAM-Inspection'],
+    params: { length: { value: 800, min: 400, max: 1500, unit: 'mm' } },
+    series: [{ name: 'BI-600', params: { length: { min: 400, max: 1000 } } }],      // 真實設計有的規格系列；超出時標「需設計變更」
+    states: { stop: { value: 0, min: 0, max: 1 } },
+    verify: { allow: [{ why: '止擋缸穿過皮帶框開孔', test: (a, b) => … }] } },     // 只在同一個模組實例裡放行
+  create(p = {}) {
+    const P = { ...moduleDefaults(infeed.meta), ...p }, root = new THREE.Group();
+    tagModule(root, infeed.meta, P);                                                 // userData.coreModule、coreModuleParams、maturity、designChange
+    // …固定的實體網格直接掛在 root 底下，會動的放子群組…
+    return { root, set,
+      ports: [{ id: 'out', kind: 'flow-out', pos: [P.length / 2, 900, 0], dir: [1, 0, 0] }, { id: 'base', kind: 'mount', pos: [0, 0, 0] }],
+      actions: { index: action(P.length, 300, { a: 1500, profile: 'trap' }) },     // 時間由行程與速度算，不手填
+      bom: moduleBom(infeed.meta, P, [{ kind: 'buy', code: 'P-00111', name: '皮帶輸送', qty: 1 }, { kind: 'make', name: '止擋座', qty: 1 }]),
+      electrical: { axes: [], di: [{ id: 'IN-ARRIVE', note: '到位' }], do: [], cylinders: [{ id: 'STOP', bore: 16, stroke: 20 }], safety: [] } };
+  },
+};
+```
+
+- 成熟度 `MATURITY`：M0 概念（只有 3D 示意，成本 C 級）、M1 已設計（有圖號與 CAD，B 級）、M2 已製作（做過 1 案，A 級）、M3 已驗證（3 案以上，標準模組）。M1 以上要有規格系列。
+- 介面埠 `kind`：`pick`、`place`、`flow-in`、`flow-out`、`mount`、`footprint`、`service`（root 座標，mm）。
+- 檢查怎麼認得模組：全場檢查的模組內部放行只限同一個實例（模組根群組不是包裝，安裝關係不跳過它）；走線把模組根群組的直接子網格當固定面；`bom` 以模組為單位（模組算一行，模組裡的模型不另外算）。
+- 晉升規則：同一種機構在第 2 站出現時登記 `core/REQUESTS.md`，第 3 站開工前必須模組化；新站必用、舊站照截圖回歸逐站換。
+
 ## 共用舞台（`core/ui/stage.js`）
 
 ```js
@@ -226,6 +256,7 @@ layout、solar、bom、dynamics、motion、determinism 在同一個行程依序�
 | 檢查 | 快速 | 內容 |
 |---|---|---|
 | `models`（core） | ✓ | 每個共用模型以預設參數建立，狀態走完全範圍，做干涉與重合面檢查（`core/review/models.json`） |
+| `modules`（core） | ✓ | 每個機構模組以預設參數與每個規格系列的端點建立：契約（介面埠、動作、BOM、電控格式）、系列判定、決定性、狀態走完全範圍的干涉與重合面（`core/review/modules.json`）；還沒有模組時照常通過 |
 | `examples`（core） | ✓ | 第二段範例（`examples/segment2`）的電控與配線檢查 |
 | `twin`（core） | ✓ | `node --test core/twin/test/*.test.mjs`：分框、握手、鎖步順序、增量 state、cmd 與動態、六種故障、感測器、決定性（兩個工作階段、兩個行程逐位元相同）、即時模式、TCP 連線（含被拒連線送 RST）、聯調回饋 P1～P4 的回歸、孿生用 schema 定位與版本檢查，以及 `core/twin` 沒有掛鐘、亂數、`node:*`、schema import 的靜態檢查。找不到相鄰的 AutoSequence/schema 時，需要它的項目略過並寫出略過幾項 |
 | `physics`（core） | ✓ | 物理範例（`examples/physics`）七個情境（剛體四個，線材、布料、流體各一個）在 Node 烘焙兩次相同、無頭 Chrome 的雜湊和 Node 相同、分析數字合理 |
