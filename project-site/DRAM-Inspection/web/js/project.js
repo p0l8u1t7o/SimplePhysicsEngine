@@ -115,7 +115,7 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
     const s7 = tt.add(.3, { [k]: 1 }, { at: s6.start + s6.dur, action: `新 ${nm} Tray 上面檢查`, sub: kind === 'I' ? '頂面 PIN 3D＋鍍金接點 2D' : '正面 2D', ...so, ease: STEP });
     tt.add(3.0, { z: scanB }, { ease: t => t }); tt.add(0, { [k]: 0 });
     tt.add(.6, { z: LAY.tray.pick }, { action: `新 ${nm} Tray 到取料位`, ...so });
-    scanLog(kind, 1, s7.start + s7.dur - .5);
+    scanLog(kind, 1, s7.start + s7.dur);              // 掃描從 s7 結束開始（第一盤傳 .5 也是掃描起點）
   }
   const lastPick = { I: 0, S: 0 };
 

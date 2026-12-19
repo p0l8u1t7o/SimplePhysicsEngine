@@ -166,7 +166,9 @@ let shown = '';
 function updatePanels(T) {
   const act = timeline.activity(T), last = events.filter(e => e.start <= T + 1e-6).at(-1), station = last?.station ?? 0;
   const done = T >= project.total - 1e-6;
-  const key = act.map(s => s.action + s.sub).join('、') + '|' + station + '|' + done + '|' + Math.floor(T * 4);
+  // 檢查紀錄與高度表的筆數也放進 key：紀錄時間是 0.01 s 精度，只靠 0.25 s 量化會晚一拍才出現
+  const seen = project.insp.filter(e => e.t <= T), hs = project.heights.filter(h => h.t <= T);
+  const key = act.map(s => s.action + s.sub).join('、') + '|' + station + '|' + done + '|' + Math.floor(T * 4) + '|' + seen.length + '|' + hs.length;
   if (key !== shown) {
     shown = key;
     const main = act.map(s => s.action ? s : lastNamed(s.track, T)).filter(s => s && s.action);
@@ -174,10 +176,8 @@ function updatePanels(T) {
     ui.substep.textContent = main.map(s => s.sub).filter(Boolean).join('、');
     ui.stationName.textContent = `S${station + 1} ${STATIONS[station]}`;
     ui.stations.forEach((b, i) => { b.classList.toggle('active', i === station); b.classList.toggle('done', i < station || done); });
-    const seen = project.insp.filter(e => e.t <= T);
     $('inspCount').textContent = `${seen.length} 筆`;
     $('insp').innerHTML = seen.slice(-7).reverse().map(e => `<li class="${e.result === 'OK' ? 'ok' : 'ng'}"><b>${e.result}</b><span class="cam">${e.cam}</span>${e.part} · ${e.item}<em>${e.value ?? ''}</em><code>IMG-${String(Math.round(e.t * 100)).padStart(6, '0')}</code></li>`).join('');
-    const hs = project.heights.filter(h => h.t <= T);
     $('heights').innerHTML = '<tr><th>槽</th><th>項目</th><th>三點（mm）</th></tr>' + hs.slice(-8).reverse().map(h => `<tr><td>${h.slot + 1}</td><td>${h.kind}<small>${h.limit}</small></td><td>${h.values.map(v => v.toFixed(3)).join(' / ')}</td></tr>`).join('');
   }
   drawTorque(T);
@@ -197,7 +197,8 @@ const camEvents = events.map(e => {
   if (e.track === 'robot' && /底面 PIN 掃描/.test(e.action)) return { t: e.start, src: 'pin' };
   if (e.track === 'robot' && /基準點/.test(e.action)) return { t: e.start, src: 'down' };
   if (e.track === 'robot' && /^(覆拍|複檢)/.test(e.action)) return { t: e.start, src: /SOCAMM/.test(e.action) ? 'upS' : 'upI' };
-  if (e.track === 'trayI' && /掃描/.test(e.action)) return { t: e.start, src: 'trayI' };
+  // 第一盤是「interposer 頂面掃描」，換盤後是「新 interposer Tray 上面檢查」，兩種都要切到 trayI
+  if (e.track === 'trayI' && /掃描|上面檢查/.test(e.action)) return { t: e.start, src: 'trayI' };
   if (e.track === 'trayS' && /檢查/.test(e.action)) return { t: e.start + .8, src: 'trayS' };
   if (e.track === 'lock' && /壓持|預鎖|終鎖/.test(e.action)) return { t: e.start, src: 'lock' };
   return null;
