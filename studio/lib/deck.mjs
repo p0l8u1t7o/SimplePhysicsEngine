@@ -89,6 +89,36 @@ export function mdBullets(md, re, n = 10) {
   return out.slice(0, n);
 }
 
+const TOOL_LABEL = { reach: '手臂可達', motion: '節拍分項', payload: '手腕負載', physics: '剛體物料流', optics: '光學', parts: '元件選型' };
+// 技術評估頁的資料（B7）；沒有內容的部分給空值，Python 端略過該頁
+export function techData(data, feas, d, red = s => s) {
+  const ev = Array.isArray(data.evidence) ? data.evidence : [];
+  const motion = ev.find(e => e?.tool === 'motion' && Array.isArray(e.result?.steps));
+  const cy = data.cycle || {};
+  const cycle = {
+    steps: motion ? motion.result.steps.slice(0, 14).map(([name, sec]) => [red(clip(name, 30)), sec]) : [],
+    total: motion?.result.total ?? null, target: motion?.result.target ?? cy.target ?? null,
+    estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: cy.bottleneck ? red(clip(cy.bottleneck, 40)) : '',
+    notes: motion ? [] : pick(feas, /節拍/, 8).map(x => red(clip(x, 80))),
+  };
+  const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(x.reason, 50)), result: red(clip(x.result || '', 60)) }));
+  const evidence = ev.filter(e => e?.topic).map(e => ({ topic: red(clip(e.topic, 20)), tool: TOOL_LABEL[e.tool] || red(e.tool || ''), summary: red(clip(e.summary || '', 60)), ok: e.result ? e.result.ok !== false : null }));
+  const chosen = (d.aoi || []).filter(a => a.status === 'chosen');
+  const optics = chosen.map(a => { const rs = a.result?.results || [], n = k => rs.filter(r => r.status === k).length; return red(`${clip(a.name, 30)}：通過 ${n('ok')} 項、注意 ${n('warn')} 項、不通過 ${n('fail')} 項`); });
+  // 模擬與實機的界線：固定說明＋依這個專案用到的計算補上
+  const used = new Set([...evidence.map(e => e.tool), ...physics.filter(x => x.use).map(x => x.item)]);
+  const limits = [
+    '3D 動畫的節拍來自排程：手臂用型錄速度乘使用率、五次 S 曲線，夾爪、氣缸、等待時間是假設值；實機要用控制器的實際加減速與路徑重新量測',
+    '干涉檢查只比對 3D 外形（設備為示意模型），不含線材、管路、治具細節與安裝公差',
+    ...(used.has('手臂扭矩') || used.has('手腕負載') ? ['手臂動力學參數與扭矩上限是估計值（只做量級評估），正式選型要用廠商的負載與力矩計算'] : []),
+    ...([...used].some(x => /物料流|掉落|堆積|夾持滑移|剛體物料流/.test(x)) ? ['剛體物理用簡化形狀與假設的摩擦、彈性係數，落點、堆積與滑移只看趨勢，要以打樣驗證'] : []),
+    ...(used.has('懸垂線') || used.has('液體') ? ['線材（XPBD）與液體（粒子）模擬是視覺化等級的近似，不代表實際張力、疲勞或流量'] : []),
+    ...(optics.length ? ['光學方案的影像是 L1 計算＋L2 近似模擬，對比與可辨識度要用實際工件打光取像確認'] : []),
+    '標「示意」的數字與尺寸以正式設計、現場量測與廠商報價為準',
+  ];
+  return { items: pick(feas, /技術評估|子系統/, 10).map(x => red(clip(x, 90))), cycle, physics, evidence, optics, limits };
+}
+
 // 給 Python 的資料（純 JSON；所有文字已遮掉用戶名稱）
 export function deckData(d, { names = [] } = {}) {
   const red = s => redactNames(String(s ?? ''), names), f = d.feasibility, data = f?.data || {};
@@ -113,7 +143,9 @@ export function deckData(d, { names = [] } = {}) {
       contingency: Math.round(s.contingency || 0), total: Math.round(s.total || 0), low: Math.round(s.low || 0), high: Math.round(s.high || 0), taxed: Math.round(s.taxed || 0),
       contingencyRate: b.settings?.contingency ?? null, taxRate: b.settings?.tax ?? null, flags: s.flags || {}, sections, name: red(b.bom?.name || ''), updated: (b.bom?.updated_at || '').slice(0, 10) } : null,
     lines: b ? b.lines.map(l => ({ line: red(l.line), section: red(l.section || ''), name: red(clip(l.name, 40)), code: l.code || '', spec: red(clip([l.model, l.spec].filter(Boolean).join('｜'), 40)),
-      qty: l.qty, unit: red(l.unit || ''), unit_twd: l.unit_twd == null ? null : Math.round(l.unit_twd), subtotal: Math.round(l.subtotal || 0), grade: l.grade || '' })) : [],
+      qty: l.qty, unit: red(l.unit || ''), unit_twd: l.unit_twd == null ? null : Math.round(l.unit_twd), subtotal: Math.round(l.subtotal || 0), grade: l.grade || '', noPrice: (l.flags || []).includes('noPrice') })) : [],
+    // 技術評估（B7）：子系統評估、節拍分項（工程計算依據或可行性的節拍核算）、物理適用性、工程計算依據、模擬與實機的界線
+    tech: techData(data, feas, d, red),
     aoi: (d.aoi || []).filter(a => a.status === 'chosen').map(a => ({ name: red(a.name), rows: (a.result?.results || []).filter(r => r.status !== 'info' || r.value != null).slice(0, 10)
       .map(r => ({ label: red(r.label), value: r.value == null ? '—' : `${r.value}${r.unit ? ' ' + r.unit : ''}`, status: r.status || '', note: red(clip(r.note || '', 40)) })) })),
     shots: pickShots(d.shots),

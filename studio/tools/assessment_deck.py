@@ -98,26 +98,67 @@ def face_page(deck, fp, colors):
     return s
 
 
+def tech_pages(deck, t, src, colors):
+    """技術評估（B7）：有內容的才出頁"""
+    cyc = t.get("cycle") or {}
+    phys = t.get("physics") or []
+    ev = t.get("evidence") or []
+    if not (t.get("items") or cyc.get("steps") or cyc.get("notes") or phys or ev or t.get("optics")):
+        return
+    deck.section("技術評估", "子系統、節拍分項、物理與工程計算依據、模擬與實機的界線", number="02")
+    if t.get("items"):
+        s = deck.bullets("技術評估：各子系統的做法與依據", t["items"][:7], notes="\n".join(t["items"][7:]) or None)
+        deck.source(s, src)
+    if t.get("optics"):
+        deck.bullets("光學方案的平台檢查", t["optics"][:5])
+    if cyc.get("steps"):
+        total, target = cyc.get("total"), cyc.get("target")
+        claim = f"節拍分項合計 {total} s" + (f"，目標 {target} s（{'達成' if total is not None and total <= target else '超過'}）" if target is not None and total is not None else "")
+        rows = [[name, f"{sec:.2f}"] for name, sec in cyc["steps"]]
+        rows.append(["合計", f"{total:.2f}" if total is not None else "—"])
+        sub = "；".join(x for x in [cyc.get("schedule") is not None and f"3D 排程每件 {cyc['schedule']} s", cyc.get("bottleneck") and f"瓶頸 {cyc['bottleneck']}"] if x) or None
+        s = deck.table(claim, ["步驟", "秒"], rows, col_widths=[5, 1.5], size=11, sub=sub)
+        deck.source(s, "資料來源：core/tools/eng.mjs 的節拍分項（型錄速度、S 曲線與假設的動作時間）")
+    elif cyc.get("notes"):
+        deck.bullets("節拍核算", cyc["notes"][:7])
+    if phys:
+        used = [x for x in phys if x["use"]]
+        rows = [[x["item"], "用" if x["use"] else "不用", clip(x["result"] if x["use"] and x.get("result") else x["reason"], 50)] for x in phys]
+        s = deck.table(f"物理適用性：七項中用 {len(used)} 項" + (f"（{'、'.join(x['item'] for x in used)}）" if used else ""), ["項目", "用否", "原因／模擬結果"], rows, col_widths=[2, 1, 7], size=11)
+        deck.source(s, src)
+    if ev:
+        mark = {True: "通過", False: "不通過", None: "—"}
+        rows = [[e["topic"], e["tool"], clip(e["summary"], 44), mark[e.get("ok")]] for e in ev[:10]]
+        s = deck.table("工程計算依據", ["主題", "計算", "結論", "判定"], rows, col_widths=[2.2, 1.6, 5.4, 1.2], size=11)
+        deck.source(s, "資料來源：core/tools/eng.mjs（同一份輸入結果相同，完整輸出在專案的 .studio/plan/evidence/）")
+    if t.get("limits"):
+        deck.bullets("模擬與實機的界線", [clip(x, 80) for x in t["limits"][:7]], size=14)
+
+
 def main(kit, data_file, out_file):
     sys.path.insert(0, str(Path(kit) / "scripts"))
     from zqdeck import Deck, RISK, WARN, OK  # noqa: E402
 
     d = json.loads(Path(data_file).read_text(encoding="utf-8"))
     title, date, cost = d["title"], d["date"], d.get("cost")
+    # 有沒有單價的行：總計只是已知項的小計，標明待詢價行數（B7）
+    unpriced = int(((cost or {}).get("flags") or {}).get("noPrice") or 0)
+    total_label = "已知項小計" if unpriced else "總計"
+    unpriced_note = f"另有 {unpriced} 行待詢價，未計入" if unpriced else ""
     src_cost = f"資料來源：3D工作室元件庫的成本表{('「' + cost['name'] + '」') if cost and cost.get('name') else ''}（{cost['updated'] if cost else date}）；估價行以正式報價為準"
     src_feas = "資料來源：" + "、".join(d.get("versions") or ["3D工作室的評估資料"])
     deck = Deck()
 
     # 封面
     verdict = d.get("verdict") or "評估中"
-    sub = f"結論：{verdict}" + (f"｜總計（未稅）NT$ {money(cost['total'])}" if cost else "")
+    sub = f"結論：{verdict}" + (f"｜{total_label}（未稅）NT$ {money(cost['total'])}" + (f"（{unpriced_note}）" if unpriced else "") if cost else "")
     deck.cover(f"{title} 可行性評估", sub, f"3D工作室自動產生 ｜ {date.replace('-', '/')}")
 
     # 結論與關鍵數字
     # 卡片的數值字很大（34 pt），「有條件可行」放不下：數值寫「有條件」，完整結論在標題與標籤
     metrics = [({"有條件可行": "有條件"}.get(verdict, verdict), f"評估結論（{verdict}）" if verdict == "有條件可行" else "評估結論")]
     if cost:
-        metrics.append((wan(cost["total"]), "總計（萬元，未稅）", f"範圍 {wan(cost['low'])}～{wan(cost['high'])} 萬"))
+        metrics.append((wan(cost["total"]), f"{total_label}（萬元，未稅）", unpriced_note or f"範圍 {wan(cost['low'])}～{wan(cost['high'])} 萬"))
     cyc = d.get("cycle") or {}
     if cyc.get("estimate") is not None:
         metrics.append((f"{cyc['estimate']} s", "估算節拍", f"目標 {cyc['target']} s" if cyc.get("target") is not None else None))
@@ -170,9 +211,13 @@ def main(kit, data_file, out_file):
     for fp in d.get("faces") or []:
         face_page(deck, fp, {"ok": OK, "warn": WARN, "fail": RISK})
 
-    # 02 可行性與風險
+    # 02 技術評估（B7）：子系統評估、節拍分項、物理適用性、工程計算依據、模擬與實機的界線
+    tech = d.get("tech") or {}
+    tech_pages(deck, tech, src_feas, {"ok": OK, "warn": WARN, "fail": RISK})
+
+    # 03 可行性與風險
     if d.get("risks") or d.get("decisions") or d.get("poc"):
-        deck.section("可行性與風險", "風險、對策、POC 與待拍板事項", number="02")
+        deck.section("可行性與風險", "風險、對策、POC 與待拍板事項", number="03")
     risks = d.get("risks", [])
     for i, part in enumerate(chunks(risks, 6) if risks else []):
         rows = [[clip(r["risk"], 36), r.get("level") or "—", clip(r["mitigation"], 44)] for r in part]
@@ -184,7 +229,7 @@ def main(kit, data_file, out_file):
 
     # 03 成本
     if cost:
-        deck.section("成本分析", "子系統小計、總計與估價等級", number="03")
+        deck.section("成本分析", "子系統小計、總計與估價等級", number="04")
         secs = sorted([x for x in cost["sections"] if x["subtotal"] > 0], key=lambda x: -x["subtotal"])      # 小計 0 的（選配數量 0）不畫
         total_sec = sum(x["subtotal"] for x in secs) or 1
         top = secs[0] if secs else None
@@ -198,13 +243,15 @@ def main(kit, data_file, out_file):
             rows.append(["選配", money(cost["option"])])
         if cost.get("contingencyRate") is not None:
             rows.append([f"預備費（{round(cost['contingencyRate'] * 100)}%）", money(cost["contingency"])])
-        rows += [["總計（未稅）", money(cost["total"])], ["估價範圍", f"{money(cost['low'])} ～ {money(cost['high'])}"]]
+        rows += [[f"{total_label}（未稅）", money(cost["total"])], ["估價範圍" + ("（已知項）" if unpriced else ""), f"{money(cost['low'])} ～ {money(cost['high'])}"]]
+        if unpriced:
+            rows.append(["待詢價", f"{unpriced} 行（未計入）"])
         if cost.get("taxRate") is not None:
             rows.append([f"含稅（{round(cost['taxRate'] * 100)}%）", money(cost["taxed"])])
         fl = cost.get("flags") or {}
         notes = "；".join(x for x in [fl.get("estimate") and f"{fl['estimate']} 行是估價（C 級）", fl.get("pending") and f"{fl['pending']} 行的元件待確認",
                                       fl.get("expired") and f"{fl['expired']} 行報價過期", fl.get("noPrice") and f"{fl['noPrice']} 行沒有單價"] if x) or "所有行都有單價"
-        s = deck.table(f"總計 NT$ {money(cost['total'])}（未稅）", ["項目", "金額（NT$）"], rows, col_widths=[3, 2], sub=notes)
+        s = deck.table(f"{total_label} NT$ {money(cost['total'])}（未稅）" + (f"，{unpriced_note}" if unpriced else ""), ["項目", "金額（NT$）"], rows, col_widths=[3, 2], sub=notes)
         deck.source(s, src_cost)
 
     # AOI 方案（有選用的才放）
@@ -218,7 +265,7 @@ def main(kit, data_file, out_file):
     lines = d.get("lines", [])
     parts = chunks(lines, 12) if lines else []
     for i, part in enumerate(parts):
-        rows = [[l["line"], clip(l["name"], 22) + (f"（{l['code']}）" if l["code"] else ""), clip(l["spec"], 22), f"{l['qty']} {l['unit']}".strip(), money(l["subtotal"]), l["grade"] or "—"] for l in part]
+        rows = [[l["line"], clip(l["name"], 22) + (f"（{l['code']}）" if l["code"] else ""), clip(l["spec"], 22), f"{l['qty']} {l['unit']}".strip(), "待詢價" if l.get("noPrice") else money(l["subtotal"]), l["grade"] or "—"] for l in part]
         s = deck.table("附錄 A：成本明細" + (f"（{i + 1}／{len(parts)}）" if len(parts) > 1 else ""), ["行", "名稱（元件編號）", "型號／規格", "數量", "小計", "等級"], rows,
                        col_widths=[1, 4, 4, 1.4, 1.6, 0.8], size=10)
         deck.source(s, src_cost)

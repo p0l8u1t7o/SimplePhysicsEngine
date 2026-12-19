@@ -253,3 +253,26 @@ test('B3 流程：新站提案沒有物理適用性表就退回補寫；第一�
     assert.ok(logs.some(l => /物理結果回填：沒有要用的項目；宣告要用但 3D 沒做到：物料流/.test(l)) || logs.some(l => /宣告要用但 3D 沒做到：物料流/.test(l)), logs.join('\n'));
   } finally { delete process.env.FAKE_NO_PHYSICS; }
 });
+
+// ---------------------------------------------------------------- B7 評估簡報缺口
+import { deckData, techData } from '../lib/deck.mjs';
+
+test('B7 簡報資料：技術評估（節拍分項、物理、依據、界線）與待詢價行', () => {
+  const feas = { '技術評估': ['機構：龍門'], '節拍核算': ['合計 4 s'] };
+  const data = { cycle: { target: 6, schedule: 4.1, bottleneck: '手臂' }, physics: [{ item: '物料流', use: true, reason: 'r', result: '剛體烘焙' }, { item: '液體', use: false, reason: '沒有' }],
+    evidence: [{ topic: '節拍', tool: 'motion', summary: 's', result: { tool: 'motion', ok: true, total: 3.9, target: 6, steps: [['取', 1.2], ['放', 2.7]] } }, { topic: '可達', tool: 'reach', summary: 'x', result: { ok: false } }] };
+  const t = techData(data, feas, { aoi: [] });
+  assert.deepEqual(t.cycle.steps, [['取', 1.2], ['放', 2.7]]);
+  assert.equal(t.cycle.total, 3.9); assert.equal(t.cycle.schedule, 4.1);
+  assert.deepEqual(t.evidence.map(e => [e.tool, e.ok]), [['節拍分項', true], ['手臂可達', false]]);
+  assert.ok(t.limits.some(l => /剛體物理/.test(l)) && !t.limits.some(l => /液體/.test(l)));
+  assert.deepEqual(t.items, ['機構：龍門']);
+  // 沒有 motion 依據時用可行性的節拍核算條列
+  assert.deepEqual(techData({}, feas, {}).cycle.notes, ['合計 4 s']);
+  const d = { title: 'T', at: new Date('2026-12-19T00:00:00Z'), shots: [], feasibility: { version: 1, verdict: '可行', content: '', data },
+    bom: { bom: {}, settings: {}, summary: { total: 1, flags: { noPrice: 1 } }, lines: [{ line: '1', name: 'a', qty: 1, subtotal: 0, flags: ['noPrice'] }, { line: '2', name: 'b', qty: 1, subtotal: 5, flags: [] }] } };
+  const out = deckData(d);
+  assert.deepEqual(out.lines.map(l => l.noPrice), [true, false]);
+  assert.equal(out.cost.flags.noPrice, 1);
+  assert.equal(out.tech.physics.length, 2);
+});
