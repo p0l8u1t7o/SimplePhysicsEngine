@@ -8,6 +8,7 @@ import { block, cylinder, rod, D2R } from '@core/geom/shapes.js';
 import { MAT, finished } from '@core/geom/materials.js';
 import { linearAxis, vacuumEjector, solenoidValve, frl } from '@core/models/motion.js';
 import { visionCamera } from '@core/models/vision.js';
+import { ringLight, coaxLight } from '@core/models/lights.js';
 import { signalTower, hmi } from '@core/models/indicators.js';
 import { tagPart } from '@core/models/parts.js';
 import { carrier, cable, CABLE } from '@core/electrical/cable-routing.js';
@@ -126,16 +127,14 @@ export function createMachine(scene, p, { waferGroup }) {
     bands: { ats: [-24, -32, -40, -142, -150, -158], r: 31.5, length: 3, material: finished(MAT.alu, 'metal') } });
   cam.root.position.set(...toCar(0, lensFront, 0)); head.add(cam.root); tagPart(cam, PART.camera);
   const lensTag = grp(head, 'telecentric lens tag'); tagPart(lensTag, PART.lens);
-  // 同軸光（明場）：鏡頭側面的光源盒
-  const coax = tagPart(grp(head, 'coaxial light'), PART.coax);
-  named(block(coax, [64, 58, 52], toCar(30 + 32, lensFront + 120, 0), MAT.black), 'coax housing');
-  const coaxFace = named(block(coax, [4, 40, 40], toCar(30 + 64 + 2, lensFront + 120, 0), glowMat(0xfff2c8)), 'coax emitter');
-  // 低角度環形光（暗場）：用鏡頭上的夾環與兩支吊桿固定，離晶圓 dfHeight
+  // 同軸光（明場）：鏡頭側面的光源盒（core coaxLight：原點在貼鏡頭的那一面，往 +X 伸出）
+  const coaxM = coaxLight.create({ name: 'coaxial light' }); coaxM.root.position.set(...toCar(30, lensFront + 120, 0)); head.add(coaxM.root); tagPart(coaxM, PART.coax);
+  const coaxFace = coaxM.emitter;
+  // 低角度環形光（暗場，core ringLight）：用鏡頭上的夾環與兩支吊桿固定，離晶圓 dfHeight；夾環、吊桿是本站的固定方式
   const rg = tagPart(grp(head, 'darkfield ring light'), PART.ring);
   const rIn = Math.max(36, p.dfRingD / 2 - 12), rOut = p.dfRingD / 2 + 10, ringY = surf + p.dfHeight - 5;
-  const ringBody = named(annulus(rIn, rOut, 10, MAT.black), 'ring light housing'); ringBody.position.set(...toCar(0, ringY, 0)); rg.add(ringBody);
-  const ringGlow = named(new THREE.Mesh(new THREE.TorusGeometry(rIn - 0.8, 2, 8, 64), glowMat(0xd6ecff)), 'ring light emitter');   // 發光面在內緣下側（照向晶圓）
-  ringGlow.rotation.x = Math.PI / 2; ringGlow.position.set(...toCar(0, ringY + 3, 0)); rg.add(ringGlow);
+  const ringM = ringLight.create({ diameter: 2 * rOut, bore: 2 * rIn, height: 10 }); ringM.root.position.set(...toCar(0, ringY, 0)); rg.add(ringM.root); tagPart(ringM, PART.ring);
+  const ringGlow = ringM.emitter;   // 發光面在內緣下側（照向晶圓）
   const collarY = lensFront + 6;
   const collar = named(annulus(30, 38, 8, dark), 'ring light collar'); collar.position.set(...toCar(0, collarY, 0)); rg.add(collar);
   for (const s of [-1, 1]) {

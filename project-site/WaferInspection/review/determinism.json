@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 200,
+      "objects": 201,
       "samples": 40,
       "failures": []
     },
@@ -16,7 +16,7 @@
         "scenario": "particle"
       },
       "ok": true,
-      "objects": 205,
+      "objects": 206,
       "samples": 40,
       "failures": []
     },
@@ -26,7 +26,7 @@
         "scenario": "defocus"
       },
       "ok": true,
-      "objects": 205,
+      "objects": 206,
       "samples": 40,
       "failures": []
     },
@@ -36,7 +36,7 @@
         "scenario": "clean"
       },
       "ok": true,
-      "objects": 188,
+      "objects": 189,
       "samples": 40,
       "failures": []
     }

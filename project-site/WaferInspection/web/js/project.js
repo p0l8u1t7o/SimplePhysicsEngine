@@ -74,7 +74,8 @@ export function createProject({ scene, mode = 'compact', scenario = 'line', para
     fovLine.material.color.set(FOV_COLOR[s.mode] ?? 0x8a96a3); fovGroup.visible = valid && opts.view?.fov !== false;
     wafer.update(T, s, opts.view || {});
     const doneN = list.filter(k => schedule.posTime.get(k)?.done <= T).length, end = T >= total - 1e-9;
-    const key = `${s.phase}|${doneN}|${end}`;
+    // 三色燈依 s.vac 決定；「破真空」步驟 phase 不變，key 要含 vac 才不會因播放路徑而不同
+    const key = `${s.phase}|${doneN}|${end}|${!!s.vac}`;
     if (key !== hmiKey) {
       hmiKey = key;
       machine.panelHmi.drawText(['晶圓表面 AOI（SIM）', s.phase, valid ? `取像 ${doneN}／${list.length}` : '參數檢核失敗', mode === 'compact' ? '精簡展示：非整片檢測' : end ? '完成：待人工確認' : '完整掃描']);

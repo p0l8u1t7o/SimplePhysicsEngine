@@ -184,7 +184,9 @@ function select(sel) { selected = sel; wafer.setSelected(sel?.at || null); if (s
 $('reviewList').onclick = e => { const li = e.target.closest('[data-i]'); if (!li) return; const it = project.review[+li.dataset.i]; select({ at: it.at, k: it.k, label: it.ref }); };
 let listKey = '';
 function updateLists(T) {
-  const r = project.resultsAt(T), key = `${r.cands.length}|${r.quality.length}|${r.reviewed.length}|${selected?.label}`;
+  // 空清單文字與真值表的「掃描中」依 T 相對 scanEnd 判斷，兩個布林也要放進 key
+  const scanEnd = project.schedule.scanEnd ?? 0;
+  const r = project.resultsAt(T), key = `${r.cands.length}|${r.quality.length}|${r.reviewed.length}|${selected?.label}|${T < scanEnd}|${T >= scanEnd + 1}`;
   if (key === listKey) return; listKey = key;
   const seen = new Set([...r.cands.map(c => c.id), ...r.quality.map(k => 'P' + (k + 1))]);
   const items = project.review.map((it, i) => ({ it, i })).filter(({ it }) => seen.has(it.ref));
