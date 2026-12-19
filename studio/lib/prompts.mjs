@@ -5,6 +5,7 @@ import { formatAnswers } from './questions.mjs';
 import { PHYSICS_PROMPT } from './physics-fit.mjs';
 import { ELECTRICAL_PROMPT } from './circuit.mjs';
 import { PATTERN_PROMPT } from './patterns.mjs';
+import { MECH_PROMPT } from './mech.mjs';
 
 const ROLE_TITLE = { change: '依要求修改', optics: '光學方案（AOI）', plan: '規劃（配置提案）', build: '開發（第一段）', fix: '修正', review: '審查', render: '渲染與細節補強' };
 const ROLE_TITLE2 = { plan: '第二段規劃（電控、電盤、配線、相機）', build: '開發（第二段）', fix: '修正（第二段）', review: '審查（第二段）', render: '渲染與細節補強 B（第二段）' };
@@ -165,7 +166,7 @@ ${PHYSICS_PROMPT}
 需要使用者拍板的事（例如兩種站位方案、設備選型、規格不清楚的地方）寫成問題檔，一輪最多 4 題。
 這一輪只寫 \`.studio/plan/\` 與 \`.studio/questions/\`，不要建立或修改網頁與程式檔。`,
 
-  build: () => `## 任務：第一段開發
+  build: ({ components = [] } = {}) => `## 任務：第一段開發
 
 依配置提案（\`.studio/plan/proposal.md\`）與 \`AGENTS.md\`「已拍板事項」，完成第一段：
 
@@ -177,7 +178,7 @@ ${PHYSICS_PROMPT}
 - 播放列與手機、平板精簡版面、\`?movie\` 錄影掛鉤（範本已接好，不要拿掉；錄影的追焦對象改成本專案的工件）
 - \`tools/verify.mjs\` 改成本專案的製程規則檢查（例如節拍上限、放置位置）
 - \`project.json\` 的 \`title\`、\`summary\`
-
+${components.includes('mech') ? MECH_PROMPT + '\n' : ''}
 範本裡的示範龍門與工件要換成本專案的內容；範本的相機子畫面屬於第二段，第一段不要顯示（相機設備本身可以建模）。完成後跑快速檢查並修到通過。app 檢查通過後會截圖，再把截圖交給你自我檢查一次。`,
 
   fix: ({ check }) => `## 任務：修正檢查失敗

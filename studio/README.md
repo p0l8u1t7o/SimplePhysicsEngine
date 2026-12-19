@@ -338,6 +338,12 @@ node studio/vs3d.mjs users token amy --label "筆電的 Claude Code"   # 個人 
 - 新增「02 技術評估」一節（`lib/deck.mjs` 的 `techData`＋`tools/assessment_deck.py` 的 `tech_pages`，有內容的頁才出）：可行性分析「技術評估」章節的各子系統條列、選用 AOI 方案的平台檢查摘要、節拍分項（取 `evidence` 裡 `motion` 的每步秒數，附 3D 排程回填的每件節拍與瓶頸；沒有工具依據時用「節拍核算」章節）、物理適用性表（用的項目顯示回填的模擬數字）、工程計算依據（主題、計算、結論、判定）、模擬與實機的界線（固定說明＋依這個專案用到的計算補上）。原本的「可行性與風險」「成本分析」改為 03、04。
 - 成本表有沒有單價的行時：封面、結論卡片與總計頁改標「已知項小計」並註明「另有 N 行待詢價，未計入」，估價範圍標「（已知項）」，附錄明細的小計寫「待詢價」。
 
+### 機構概念設計包（B6）
+
+- 跨專案產生器 `tools/mech/`（說明在 `tools/mech/README.md`）：站的資料模組 `tools/mech-data.mjs` 從場景同一份參數產生 fixtures-data → build123d 出每組 STEP、`parts.csv`（加工件尺寸表）、`design-notes.md`（設計說明）與預覽圖，放站的 `docs/mech/`（只留本機），摘要寫 `review/mech.json`。只做非標準件、只到概念設計。樣板 `camera-rig`（相機＋光源可調支架，由 MotorBodyAOI-1st 的腳本提升）與 `parts`（一般板件、鋁擠型、角鐵清單）。
+- 專案組成多了「機構設計包」（`mech`）：第一段開發提示要代理寫資料模組（`lib/prompts.mjs` 的 `MECH_PROMPT`），每輪截圖後跑一次（`lib/mech.mjs`，結果記在 `state.mech`）；產出列在專案頁的輸出清單。命令列 `vs3d mech <專案> [--quick]`。沒有 build123d 時略過，不擋流程。
+- 驗收：MotorBodyAOI-1st 用新產生器重產，5 個 STEP 每個零件的外框與體積和站內舊腳本一致（`tools/mech/mech.mjs --compare`），場景的零件方塊不變。測試：`node --test studio/test/mech.test.mjs tools/mech/test/mech.test.mjs`。
+
 ### 外部代理介面（C2，MCP）
 
 同事在自己的 Claude Code 裡完成「建案 → 回答問題 → 下載評估簡報」，不必開瀏覽器。

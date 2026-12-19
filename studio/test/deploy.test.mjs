@@ -35,7 +35,7 @@ test('A2 建置：暫存的 app 是部署版（edition.json、沒有 subscriptio
     assert.deepEqual(JSON.parse(readFileSync(join(app, 'studio', 'edition.json'), 'utf8')), { edition: 'deploy' });
     assert.ok(!existsSync(join(app, 'studio', 'lib', 'subscription.mjs')));
     for (const p of ['studio/data', 'studio/test', 'studio/ui/node_modules', 'core/review', 'project-site', 'node']) assert.ok(!existsSync(join(app, p)), p);
-    for (const p of ['studio/ui/dist/index.html', 'core/VERSION', 'tools/circuit-drawings/render.py', 'studio/bench/cases/press-fit.json', 'start-studio.cmd', 'version.json']) assert.ok(existsSync(join(app, p)), p);
+    for (const p of ['studio/ui/dist/index.html', 'core/VERSION', 'tools/circuit-drawings/render.py', 'tools/mech/mech.mjs', 'studio/bench/cases/press-fit.json', 'start-studio.cmd', 'version.json']) assert.ok(existsSync(join(app, p)), p);
     const v = JSON.parse(readFileSync(join(app, 'version.json'), 'utf8'));
     assert.equal(v.version, '1.2.3'); assert.equal(v.product, '3D-Studio'); assert.equal(v.node, null);
     const list = JSON.parse(readFileSync(join(out, '1.2.3', 'files.json'), 'utf8'));

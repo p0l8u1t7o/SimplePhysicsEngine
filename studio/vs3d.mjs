@@ -34,6 +34,7 @@
 //   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
 //                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
 //   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）
+//   node studio/vs3d.mjs mech <名稱> [--quick]                     重產機構設計包（非標準件的概念 STEP、尺寸表、設計說明到 docs/mech/；專案組成有「機構設計包」時第一段完成會自動產生；需要 build123d）
 //   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
 //   node studio/vs3d.mjs trash [--purge <項目>｜--older-than <天>]   回收桶：列出刪除的專案；永久刪除一個或超過幾天的
 // 本庫模式：--repo（或 --workspace 指到本庫根目錄）就能對 project-site/ 的站下 review／render／stage2／change／check／export；
@@ -349,6 +350,12 @@ switch (cmd) {
     for (const e of r.errors || []) console.log(`✗ ${e}`);
     if (r.pdf) console.log(`圖冊：${r.pdf}\nI/O 表：${r.xlsx}`); else if (r.xlsx) console.log(`I/O 表：${r.xlsx}`);
     process.exitCode = r.ok ? 0 : 1;
+    break;
+  }
+  case 'mech': {
+    const J = needProject(), { buildMech } = await import('./lib/mech.mjs');
+    const r = await buildMech(J, { quick: !!o.quick, log: console.log });
+    process.exitCode = r.status === 'failed' ? 1 : 0;
     break;
   }
   case 'components': {

@@ -8,7 +8,7 @@ import { join, resolve, sep } from 'node:path';
 import { readJson, readText, writeJson, writeText } from './util.mjs';
 import { readPhysicsTable, checkPhysicsTable, normalizePhysics, writePhysicsTable } from './physics-fit.mjs';
 
-export const COMPONENTS = { assess: '評估＋成本', '3d': '3D 動畫', aoi: 'AOI', electrical: '電路圖' };     // electrical：第二段完成後產生電路圖冊與 I/O 表（B1）
+export const COMPONENTS = { assess: '評估＋成本', '3d': '3D 動畫', aoi: 'AOI', electrical: '電路圖', mech: '機構設計包' };     // electrical：第二段完成後產生電路圖冊與 I/O 表（B1）；mech：第一段完成後產生非標準件的概念 STEP（B6）
 export const DEFAULT_COMPONENTS = ['3d'];          // 沒寫 components 的舊專案
 export const componentsOf = studioJson => { const c = (studioJson?.components || []).filter(x => COMPONENTS[x]); return c.length ? c : DEFAULT_COMPONENTS; };
 export function cleanComponents(list) {

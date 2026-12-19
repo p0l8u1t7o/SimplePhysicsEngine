@@ -31,6 +31,7 @@ import { isDeploy } from './edition.mjs';
 import { overBudget, grantExtra } from './budget.mjs';
 import { readPhysicsTable, checkPhysicsTable, physicsResults, backfillPhysics, writePhysicsTable, PHYSICS_PROMPT } from './physics-fit.mjs';
 import { checkElectrical, buildCircuit, ELECTRICAL_PROMPT } from './circuit.mjs';
+import { buildMech } from './mech.mjs';
 import { readRounds } from './dashboard.mjs';
 import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
@@ -756,6 +757,14 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             for (const w of c.warnings || []) log(`  ! ${w}`);
             for (const e of c.errors || []) log(`  ✗ ${e}`);
             if (c.pdf) log(`  電路圖冊：${rel(J.dir, c.pdf)}；I/O 表：${rel(J.dir, c.xlsx)}`);
+            save();
+          }
+          // 機構設計包（B6）：第一段完成後（配置定案）產生非標準件的概念 STEP、尺寸表與設計說明到 docs/mech/；有新的截圖（第一段、審查或補強之後）才重產。
+          //   沒裝 build123d 或站沒有 tools/mech-data.mjs 時只記錄、不擋流程（vs3d mech 可以重產）
+          if (seg() === 1 && has('mech') && state.buildStarted && state.mechShots !== (state.shots || '')) {
+            state.mechShots = state.shots || ''; save();
+            const m = await buildMech(J, { log });
+            state.mech = { status: m.status, files: m.files || [], message: m.message, at: now() };
             save();
           }
           // 新站（project.json 的 strict）的評估簡報與成本表（core/SITE-RULES.md）：開發機在第一段完成後寫到 docs/assessment/（不進版控）；
