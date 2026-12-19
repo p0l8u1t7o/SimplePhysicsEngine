@@ -32,10 +32,10 @@ node ../../core/tools/check.mjs "MotorBodyAOI-2nd" --quick  # 部署前快速檢
 | `web/css/style.css` | 桌面版面與深色主題（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡不寫） |
 | `web/js/project.js` | 建立場景（地面用 `floor()`）、站別、時間軸、`apply(t)`、空間檢核、全場檢查設定（網頁與檢查共用） |
 | `web/js/main.js` | 舞台（`look`／`extent`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
-| `web/js/body.js`、`body-mesh.js`、`codec.js` | 本體網格（由 STEP 產生）、12 面對照表 `FACES`、夾持帶 |
+| `web/js/body.js`、`body-mesh.js` | 本體網格（由 STEP 產生）、12 面對照表 `FACES`、夾持帶 |
 | `web/js/optics-plan.js` | 8 台相機與光源（工件座標）、夾具角度與高度、景深公式 |
-| `web/js/coverage.js`、`raycast.js`、`coverage-data.js` | STEP 射線檢查（覆蓋、景深、解析度、入射角、遮擋）；`coverage-data.js` 由 `tools/plan.mjs` 產生 |
-| `web/js/specular.js` | 高反光加工面的鏡面反光分析（每面要整面暗場或整面亮場，不能有局部反光） |
+| `web/js/coverage.js`、`coverage-data.js` | STEP 射線檢查（計算在 `@core/optics/coverage.js`、`raycast.js`，網格解碼用 `@core/geom/codec.js`；覆蓋、景深、解析度、入射角、遮擋）；`coverage-data.js` 由 `tools/plan.mjs` 產生 |
+| `web/js/specular.js` | 高反光加工面的鏡面反光分析（計算在 `@core/optics/specular.js`，本檔接上工件與光學配置）（每面要整面暗場或整面亮場，不能有局部反光） |
 | `web/js/sequence.js` | 每拍動作時序、CT、甘特資料 |
 | `web/js/machine.js`、`optics-scene.js` | 機台、夾頭、翻轉、移載、分料；相機、光源、視錐與照射範圍 |
 | `tools/import-step.mjs` | STEP → `web/js/body-mesh.js`（需要 `TEMP/occt` 的 occt-import-js） |

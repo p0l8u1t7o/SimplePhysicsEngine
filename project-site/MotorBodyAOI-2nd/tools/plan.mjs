@@ -7,7 +7,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { CAMERAS } from '../web/js/optics-plan.js';
 import { ARM_CAMERAS } from '../web/js/arm-optics.js';
 import { coverageReport, checkFaceGeometry } from '../web/js/coverage.js';
-import { encode } from '../web/js/codec.js';
+import { encode } from '@core/geom/codec.js';
 
 const t0 = performance.now();
 const geomErr = checkFaceGeometry();                    // STEP 換版時先抓到 12 面對照失效

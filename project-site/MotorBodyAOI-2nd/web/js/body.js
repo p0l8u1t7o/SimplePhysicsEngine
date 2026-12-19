@@ -2,7 +2,7 @@
 // 工件座標沿用 STEP：工件軸為 Z，Z = +1.5 為杯口凸緣頂、Z = −4 為開口端面（面 6）、Z = −69 為法蘭側最低面（止口端環）。
 // 網頁與 tools/（Node）共用，不碰 DOM。
 import * as THREE from 'three';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 import { BODY_MESH } from './body-mesh.js';
 
 // 12 個檢測面：brep 是 STEP B-rep 面編號（tools/import-step.mjs 的順序），由規格書 12 張標示圖逐張比對 STEP 渲染確認（2026-11-21）。

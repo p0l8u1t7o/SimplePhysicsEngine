@@ -12,7 +12,7 @@ import { CELL, SEGMENTS, STEPS, STEP_AT, ARM_CT, DECIDE_AT, ARM_AXES, RECIPE, RA
 import { buildArmFrame, buildArm, buildStand, buildArmConveyors, buildArmOptics, buildArmIndicators, PICK_BAND, OUT_BAND, GRIPPER, ARM_COLOR } from './arm-cell.js';
 import { createPartInstance } from './machine.js';
 import { ARM_SUMMARY, ARM_FOOTPRINT } from './coverage-data.js';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 import { DEMO, isNg, defectMesh, makeSeer } from './defects.js';
 import { simulateQueue, partVerdicts, PROC_MS } from './inspect-queue.js';
 

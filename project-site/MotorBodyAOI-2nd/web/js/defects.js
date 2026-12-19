@@ -3,7 +3,7 @@
 // 判定門檻照 05 的建議（選項 B）：外側 ≥ 0.8 mm、杯內與孔內 ≥ 1.5 mm 判 NG；未達門檻的列為「判 OK（未達門檻）」。
 import * as THREE from 'three';
 import { bodyData, faceTriangles, FACES } from './body.js';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 
 export const LIMIT = { 外側: .8, 杯內: 1.5, 孔內: 1.5 };
 // 每個方案的示範：key 是工件編號（0 起算）

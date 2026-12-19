@@ -12,7 +12,7 @@ import { LINE, POS_NAMES, NG_Z, orientQ, worldBand, stationCenter, createPartIns
 import { buildOptics, buildIndicators, CAMERA_COLOR } from './optics-scene.js';
 import { SUMMARY, FOOTPRINT } from './coverage-data.js';
 import { bodyData } from './body.js';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 import { createArmProject } from './arm-project.js';
 import { DEMO, isNg, defectMesh, makeSeer } from './defects.js';
 import { simulateQueue, partVerdicts, PROC_MS } from './inspect-queue.js';
@@ -97,7 +97,7 @@ export function createProject({ scene, plan = 'fixed' } = {}) {
     let pre = st1Rot;
     if (c < N_PARTS) { const d = ((IN_ANGLE[c] - st1Rot) % 360 + 540) % 360 - 180; pre = st1Rot + d; tc.ST1.add(PRE_ROTATE, { rot: pre }, { at: at.move, action: `ST1 夾頭預轉 ${IN_ANGLE[c]}°（對準來料角度）`, station: 1 }); }
     tx.add(XFER.find(x => x.key === 'lower').dur, { lift: 0 }, { at: at.lower, action: '移載下降', station: 2 });
-    for (const st of ['ST1', 'ST2']) tc[st].add(.25, { open: 0 }, { at: at.clamp, action: st === 'ST1' ? '夾頭閉合（3 爪夾開口側半段）' : '' });
+    for (const st of ['ST1', 'ST2']) tc[st].add(.25, { open: 0 }, { at: at.clamp, action: st === 'ST1' ? '夾頭閉合（3 爪夾開口側半段）' : '', station: st === 'ST1' ? 1 : 3 });
     tf.add(.25, { open: 0 }, { at: at.clamp });
     tx.add(.2, { open: 1 }, { at: at.forkOpen, action: '夾叉張開', station: 2 });
     tx.add(.4, { out: 1 }, { at: at.forkOut, action: '夾叉退出', station: 2 });
