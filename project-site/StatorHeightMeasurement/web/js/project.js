@@ -17,7 +17,8 @@ import { solve, atHeight, padAt, evalSegs, pickPlace } from './motion.js';
 import { partMesh } from './parts.js';
 import { createMeasurementEffects } from './measurement-effects.js';
 import { TILT, PIN, DETECT, escapement, flashAt, pusherX } from './lane.js';
-import { bakeLane, bakeBox, laneStats, boxStats, bodySampler, CLIP, WIN, tauOf } from './physics.js';
+import { bodySampler } from '@core/physics/physics.js';
+import { bakeLane, bakeBox, laneStats, boxStats, CLIP, WIN, tauOf } from './physics.js';
 import { sin as dsin, cos as dcos } from '@core/math/dmath.js';
 
 export { LAYOUT, PLANS, PARTS };

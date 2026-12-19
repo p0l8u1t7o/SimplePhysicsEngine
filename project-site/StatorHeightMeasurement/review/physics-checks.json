@@ -8,14 +8,14 @@
       "applicable": true,
       "bakes": 2,
       "bodies": 52,
-      "rest": 1.317,
+      "rest": 0.134,
       "rows": [
         {
           "name": "滑道落料與整列",
           "kind": "rigid",
           "bodies": 12,
           "steps": 1200,
-          "rest": 1.317,
+          "rest": 0.134,
           "peak": 1.694,
           "hash": "d98207ba"
         },
@@ -40,14 +40,14 @@
       "applicable": true,
       "bakes": 2,
       "bodies": 52,
-      "rest": 1.317,
+      "rest": 0.134,
       "rows": [
         {
           "name": "滑道落料與整列",
           "kind": "rigid",
           "bodies": 12,
           "steps": 1200,
-          "rest": 1.317,
+          "rest": 0.134,
           "peak": 1.694,
           "hash": "d98207ba"
         },
@@ -72,14 +72,14 @@
       "applicable": true,
       "bakes": 2,
       "bodies": 52,
-      "rest": 1.317,
+      "rest": 0.134,
       "rows": [
         {
           "name": "滑道落料與整列",
           "kind": "rigid",
           "bodies": 12,
           "steps": 1200,
-          "rest": 1.317,
+          "rest": 0.134,
           "peak": 1.694,
           "hash": "d98207ba"
         },
@@ -104,14 +104,14 @@
       "applicable": true,
       "bakes": 2,
       "bodies": 52,
-      "rest": 1.317,
+      "rest": 0.134,
       "rows": [
         {
           "name": "滑道落料與整列",
           "kind": "rigid",
           "bodies": 12,
           "steps": 1200,
-          "rest": 1.317,
+          "rest": 0.134,
           "peak": 1.694,
           "hash": "d98207ba"
         },
@@ -137,14 +137,14 @@
       "applicable": true,
       "bakes": 2,
       "bodies": 52,
-      "rest": 4.223,
+      "rest": 1.447,
       "rows": [
         {
           "name": "滑道落料與整列",
           "kind": "rigid",
           "bodies": 12,
           "steps": 1200,
-          "rest": 4.223,
+          "rest": 1.447,
           "peak": 7.963,
           "hash": "1162c3f5"
         },
@@ -153,7 +153,7 @@
           "kind": "rigid",
           "bodies": 40,
           "steps": 5808,
-          "rest": 0.115,
+          "rest": 0.077,
           "peak": 0.115,
           "hash": "fa0acf09"
         }

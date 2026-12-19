@@ -14,7 +14,7 @@
 //   - 擺盒段：每顆用 holds 吸在吸盤上、離盒底 1 mm 時放開（吸盤停止後的殘留振動 ±0.15 mm、12 Hz）；
 //     放置點加上 ±0.3 mm、±0.5° 的偏差（盒子定位殘差＋手臂重複精度），落定後量位移、傾倒與鄰件間隙。
 //     每顆之間沒有事情發生（3.33 s 裡只有前 0.3 s 在動），所以烘焙時把每顆壓縮成 0.6 s 的視窗，顯示時再把時間對回去。
-import { bake, loadRapier, sampler } from '@core/physics/physics.js';
+import { bake, sampler } from '@core/physics/physics.js';
 import { speedAt } from '@core/physics/analysis.js';
 import { sin as dsin, cos as dcos, exp as dexp, atan2 as datan2, asin as dasin } from '@core/math/dmath.js';
 import { rng } from '@core/physics/collide.js';
@@ -24,22 +24,10 @@ import { TILT, laneX, nestZ, pinZ, seatZ, toWorld, PIN, DETECT, riseOf, pusherX,
 const LN = LAYOUT.lane;
 const MU = { part: .12, steel: .12, box: .2 }, REST = .05;
 
-// ---------------------------------------------------------------- 站內暫代：Rapier 的長度單位
-// core/physics 用預設 lengthUnit＝1 m：接觸預測距離 20 mm、允許穿透 1 mm，對 20～50 mm 的工件在 0.75 mm 間隙的通道裡會產生
-// 假接觸（工件在導正板末端、通道入口憑空停住）。改成 0.02（預測距離 0.4 mm）後同一組幾何可以順利通過。
-// core 的 bake() 沒有開放這個設定，先在 World 的 timestep setter 上補（core 每個 World 建好後第一件事就是設 timestep）；
-// 只影響載入本站的頁面與行程，physics 檢查的再烘焙也走同一條路，雜湊一致。已建議 core 開放 spec.lengthUnit。
+// ---------------------------------------------------------------- Rapier 的長度單位
+// core/physics 預設 lengthUnit＝1 m：接觸預測距離 20 mm、允許穿透 1 mm，對 20～50 mm 的工件在 0.75 mm 間隙的通道裡會產生
+// 假接觸（工件在導正板末端、通道入口憑空停住）。改成 0.02（預測距離 0.4 mm）後同一組幾何可以順利通過（core 1.27.0 起是 spec.lengthUnit）。
 export const LENGTH_UNIT = .02;
-let patched = null;
-export function useLengthUnit() {
-  return patched ||= loadRapier().then(R => {
-    const pr = R.World.prototype, d = Object.getOwnPropertyDescriptor(pr, 'timestep');
-    if (!d?.set || d.set.stationLU) return;
-    const set = function (v) { if (!this.stationLU) { this.stationLU = true; this.lengthUnit = LENGTH_UNIT; } d.set.call(this, v); };
-    set.stationLU = true;
-    Object.defineProperty(pr, 'timestep', { ...d, set });
-  });
-}
 
 // ---------------------------------------------------------------- 工件形狀
 const vol = (shape, s) => shape === 'cylinder' ? Math.PI * s.r * s.r * s.h : s[0] * s[1] * s[2];
@@ -94,7 +82,7 @@ function laneSpec(part, { seed = 7, init = null, name = '滑道落料與整列',
     const off = (R() - .5) * 40, yaw = (R() - .5) * 16, v = v0;
     drops.push({ id: `L${k + 1}-C`, t: CLIP.drop, pos: W(x + off, LN.y + part.h / 2 + 2, LN.z0 + 40), rot: [TILT, yaw, 0], velocity: [0, -v * dsin(TILT * Math.PI / 180), v * dcos(TILT * Math.PI / 180)], item: it });
   }
-  return { name, duration: CLIP.end, seed, statics, kinematics, drops };
+  return { name, duration: CLIP.end, seed, lengthUnit: LENGTH_UNIT, statics, kinematics, drops };
 }
 // 定位座光纖：等待件（B）中心離定位點 ≤ tol 且速度 < v 的第一個取樣時刻（片段時間），沒檢到回 null
 export function detectAt(b, part, k) {
@@ -106,7 +94,6 @@ export function detectAt(b, part, k) {
   return null;
 }
 export async function bakeLane(part, opts = {}) {
-  await useLengthUnit();
   // 1. 暖身：理想姿態的等待件，取每列 C 落定的姿態當 B 的起點（片段首尾接得起來；C 在擋銷升起後才到，升起時刻不影響它）
   const warm = await bake(laneSpec(part, opts)), last = warm.frames - 1;
   // 轉子是圓柱：繞自身軸的轉角沒有意義，歸零
@@ -152,13 +139,13 @@ function boxSpec(part, { placements, statics: pre = [], boxes, seed = 11 }) {
     return { pos: [c[0] + vib(u, 0), c[1] + h / 2 + 30, c[2] + vib(u, Math.PI / 2)], rot: [0, p.yaw * 180 / Math.PI + p.eyaw, 0] };
   };
   return {
-    name: '擺盒（離底 1 mm 釋放）', duration: tauOf(P.length - 1) + WIN, seed, statics,
+    name: '擺盒（離底 1 mm 釋放）', duration: tauOf(P.length - 1) + WIN, seed, lengthUnit: LENGTH_UNIT, statics,
     kinematics: [{ id: '吸盤', shape: 'sphere', size: { r: 1.5 }, pose }],
     drops: P.map(p => ({ id: p.id, t: p.tau - HOLD, pos: center(p), rot: [0, p.yaw * 180 / Math.PI + p.eyaw, 0], velocity: [0, 0, 0], item: it })),
     holds: P.map(p => ({ by: '吸盤', from: p.tau - HOLD, to: p.tau, radius: 70 })),
   };
 }
-export async function bakeBox(part, opts) { await useLengthUnit(); return bake(boxSpec(part, opts)); }
+export function bakeBox(part, opts) { return bake(boxSpec(part, opts)); }
 
 // ---------------------------------------------------------------- 分析
 const RAD = TILT * Math.PI / 180;
@@ -248,19 +235,4 @@ export function boxStats(b, part, { placements, statics: pre = [] }) {
   const settles = rows.map(r => r.settle ?? WIN);
   return { rows, maxDisp: Math.max(...rows.map(r => r.maxDisp)), finalDisp: Math.max(...rows.map(r => r.finalDisp)), maxTilt: Math.max(...rows.map(r => r.tilt)),
     settle: Math.max(...settles), minGap, minRowGap };
-}
-// 單一物體的取樣（同 core sampler 的內插；顯示每格要取 52 個物體在不同時間的姿態，逐一取樣比整份 sampler 省）
-export function bodySampler(b, id) {
-  const x = b.bodies.find(o => o.id === id), F = x.frames, born = Math.round(x.born * b.hz), last = x.died === Infinity ? b.frames - 1 : Math.round(x.died * b.hz) - 1;
-  const q = [0, 0, 0, 0], pos = [0, 0, 0], out = { visible: false, pos, quat: q };
-  return t => {
-    out.visible = t >= x.born - 1e-9 && t < x.died - 1e-9;
-    const f = Math.max(0, Math.min(b.frames - 1, t * b.hz)), i = Math.floor(f), j = Math.min(b.frames - 1, i + 1);
-    const lo = Math.max(i, born), hi = Math.min(j, Math.max(lo, last)), a = Math.min(lo, hi) * 7, c = hi * 7, w = lo === hi ? 0 : f - i;
-    const dot = F[a + 3] * F[c + 3] + F[a + 4] * F[c + 4] + F[a + 5] * F[c + 5] + F[a + 6] * F[c + 6], sg = dot < 0 ? -1 : 1;
-    for (let k = 0; k < 3; k++) pos[k] = F[a + k] * (1 - w) + F[c + k] * w;
-    for (let k = 0; k < 4; k++) q[k] = F[a + 3 + k] * (1 - w) + sg * F[c + 3 + k] * w;
-    const l = Math.hypot(...q) || 1; for (let k = 0; k < 4; k++) q[k] /= l;
-    return out;
-  };
 }
