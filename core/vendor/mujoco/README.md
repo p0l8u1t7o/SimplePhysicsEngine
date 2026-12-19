@@ -9,4 +9,3 @@
   - 不放多執行緒版（`mt/`，要 COOP/COEP 標頭，Pages 與離線檔都不適合）、`.wasm.map`、`.d.ts`。
 - 只由 `core/robot/dynamics.js` 引用，站不要直接 import。
 - 更新：在 `TEMP/` 的空資料夾 `npm pack @mujoco/mujoco@<版本>`、解開，執行 `node core/tools/vendor-mujoco.mjs <package 資料夾>`，改這份說明的版本，跑 core 的 `dynamics` 檢查並記進 `core/MIGRATION.md`。換版後扭矩的雜湊會變（3.17 → 4.0 最大差 1.4e-14 N·m），檢查只比 Node 與瀏覽器、前後兩次，不鎖固定雜湊。
-- 原型與評估：本機 `TEMP/mujoco-proto/`（2026-11-07）。

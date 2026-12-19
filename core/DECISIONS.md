@@ -1,0 +1,56 @@
+# 框架的使用者拍板紀錄
+
+從根目錄 `AGENTS.md` 搬來（2026-12-19），記錄框架、3D工作室與跨站工具已經拍板的事。規則與慣例仍以 `AGENTS.md`、`core/SITE-RULES.md`、`core/README.md` 為準；各站的拍板紀錄在各站的 `AGENTS.md`。新的拍板寫在這裡，不要寫回 `AGENTS.md`。
+
+- 4 輪統一：P0～P7、第二輪、精進輪、第四輪。第四輪內容是到位閘門、小螢幕、look 加地面、ui-check、favicon。
+- `extent` 推算的燈位對不上各站手調的值，所以各站只用 `look` 省掉配色設定。
+- 3D 動畫生成應用程式（studio，2026-10-04）：
+  - 給公司內部同事用，Claude Code 與 Codex 並行；介面是網頁版（`vs3d ui`，本機 127.0.0.1，`scripts\start.cmd` 啟動），不做 Electron 桌面外殼；前端 React＋Vite，npm 套件只放在 `studio/ui/`（core 與各站仍然沒有套件）。
+  - 角色依段落指派模型（`studio/lib/roles.mjs`）：規劃、開發、修正、審查預設 Claude opus，渲染與細節補強預設 Codex gpt-6-astra（high）；第二段（電控、電盤、配線、相機）的開發與修正預設 Codex gpt-6-astra，審查維持 opus；元件補全 `enrich` 用 sonnet。
+  - 流程：第一段完成後審查、補強、守門檢查全自動，只在最後停下看前後對照（接受／要調整／整批還原）；審查的必修項（違反拍板或規則）自動送修正，建議補強才給使用者。第二段先規劃成 `.studio/plan/segment2.md`＋`segment2.json`，卡片確認後才開發，不能改第一段的排程指紋。手機幀率預算是「不低於補強前的 80%」，30 fps 只當提示。
+  - 上傳檔只留本機；成品可匯出網站壓縮檔、單一 HTML（超過 15 MB 時提示改用壓縮檔或內部發布）、MP4；同事之間用專案交接包；core 自動升級並自動驗證。STEP 輸入做成 Python＋OCP 的選用元件。
+  - 一般工作區的每個專案各自一個 git 庫；寫入隔離採多層防護（CLI 關卡＋唯讀屬性、每輪雜湊比對＋`check-scope`、偵測到越界就自動還原）。
+  - 本庫模式：代理在使用者的工作目錄改檔，不得執行 `checkout`／`restore`／`stash`／`reset --hard`／`clean`，改用逐檔寫回；遇到併改就停下提問；每次開本機分支，只提交該站的路徑。
+- 元件資料庫（2026-10-05）：SQLite（`node:sqlite`），元件＋價格紀錄＋專案使用紀錄＋供應商；資料庫檔只留本機、不進版控。各站做設計、選型、成本表時先查資料庫（`vs3d parts search`，用元件編號 `P-xxxxx` 引用），確定的選型與報價在介面「元件庫」補回去。元件用分類樹分類（2026-10-06 起由使用者自訂，見下方「自動化專案評估平台」）。vs3d 的代理另外會拿到一份清單（每次執行前寫到專案的 `.studio/parts-catalog.md`），規劃與選型時先查、沿用的寫出編號。說明在 `studio/README.md`「元件資料庫」。
+- studio 介面（2026-10-05）：配色只用綠與白（和 Excel 相同的綠 `#217346`），不做淺色／深色切換；左上角名稱「3D工作室」；本庫 `project-site/` 的站集中在「本庫的站」那一頁，不放在左邊的專案清單。
+- studio 帳號（2026-10-05）：「用戶管理」指的是介面的登入帳號與權限（管理者／一般／唯讀），不是客戶名單；沒有帳號時不用登入，帳號資料只留本機 `studio/data/`。
+- 元件資料庫補充（2026-10-05）：元件編號用流水號 `P-00132`（不含分類、不可改、不重用）；3D 顯示只連 core 共用模型；新案子的元件在提案確認後自動匯入，新元件標「待確認」。
+- 自動化專案評估平台（2026-10-06，待辦在 `PENDING.md` 第 3 節）：studio 擴充成評估平台，名稱維持「3D工作室」。
+  - 部署：區網中央主機，元件庫與評估資料只有一份；代理都在主機上執行（代理佇列）。
+  - **代理認證**：開發機上訂閱帳號與 API 金鑰（Anthropic、OpenAI）可以切換；**打包部署時拿掉訂閱帳號功能，只用 API 金鑰**，避免違反訂閱方案的條款。
+  - 專案組成三項可選：評估＋成本、3D 動畫、AOI。可行性分析、AOI 方案、BOM 與成本表只存在資料庫，使用者在介面匯出時才產生檔案。
+  - 元件有版本：影響選型或成本的欄位儲存就升版；專案 BOM 鎖定使用當時的版本，元件更新不會改變專案成本，平台提示新版並做差異比較，可以逐行或全部升級（升級前自動留快照）。
+  - 元件分類樹由使用者自訂（不限層，介面最多 4 層，子分類繼承欄位範本）；關聯件（組成、配件、替代、相容）與模組元件。附件上限依類型在系統設定調整（一般 20 MB、CAD 300 MB）。成本表 xlsx 用純 Node 產生。
+  - 光學模擬第一版做 L1 計算＋L2 幾何打光與近似模擬影像（`core/optics/`）；AI 補全元件資料的 `enrich` 角色是唯一可以上網的角色，結果逐欄審核。
+  - core 加入剛體動力學：Rapier 決定性版放 `core/vendor/`，預先模擬、烘焙成軌跡，`apply(t)` 只取樣；用途是物料流、掉落與投料、料箱堆積、夾取穩定，現有站不強制改用。
+- AutoSequence 數位孿生（2026-10-21／22）：
+  - SPE 是 Twin Protocol v2 的 server（`core/twin`＋`core/tools/twin.mjs`），時間主控只有 AutoSequence 的 Hub；鎖步只依 tick 推進、不讀掛鐘，孿生路徑不經過時間軸的 `apply(t)`。示範站是 MilitaryGradePC。
+  - 孿生用 schema 執行時讀相鄰的 repo，**不複製進 SPE**（專有授權；特別是會發布的 `core/vendor/`）；要求的版本鎖在 `core/twin/automation-schema.lock.json`，不符就拒絕啟動。CI 沒有它時，需要它的檢查明確印「略過」（不算通過）；換機器時 `setup.ps1` 只檢查並提示、不自動 clone。
+  - 範例 MD 可以進 SPE 版控（`project-site/MilitaryGradePC/twin/`，從 tag 原樣取出、記 `SOURCE.md`，不得手改）；場景綁定用 MD 的邏輯路徑，由站的 `web/js/twin-binding.js` 對照。
+  - 協定的 6 項釐清（error 位置、bye 回應、bindings 計數、sensorStuck 對 io-、followingError 門檻、commLoss 對 PLC 設備）照 preview.3；其餘待決事項採計畫書的建議。交付標籤一律 Simulation Validated。
+- AutoSequence 改自建孿生（2026-11-11，SPE 端選項由使用者定案）：
+  - AutoSequence 以內建物理後端（MuJoCo 原生函式庫）自建數位孿生，SPE 降為**選配外接**後端；AutoSequence 不再依賴 SPE。SPE 的 `core/twin` **保留並持續維護**（照常修錯、跟 Twin Protocol），但聯調、TWIN-AC 端對端驗收、由站產生 MD（S4）都結案不做。
+  - 孿生用 schema 改讀相鄰的 **AutoSequence repo 的 `schema/`**（預設 `..\AutoSequence\schema`，環境變數名稱沿用 `SPE_AUTOMATION_SCHEMA`），不再讀 Automation-Schema repo。**只鎖協定**：lock 檔記 RELEASE 與 twin-protocol、machine-description、common 三個 v2 schema 的雜湊；AutoSequence 新增其他 schema 或改產生碼不擋，產生碼行為的變化由 core 的 twin 檢查把關；協定或 MD schema 改了要先確認相容再 `twin-schema.mjs --write-lock`。
+  - MD 2.2 起，軸、致動器、機器人、感測器、設備的物理與場景欄位歸 AutoSequence、由它的孿生寫回。SPE 只讀 MD；若之後要寫回或產生 MD，必須避開這些欄位。
+  - 聯調回饋 P1～P4 全修（core 1.21.0）；初始狀態改為 PLC 全部 DO OFF 的穩態（單線圈與無電磁閥的致動器從 `states[0]` 開始）。
+- 開發機搬遷與環境（2026-11-07）：開發機 Node 26.13.0、Python 3.14（一般版，不用 3.14t）；CI 改用 Node 26，最低需求仍寫 22；選用的 Python 套件（含 TEMP 腳本用的 ezdxf、matplotlib、python-pptx、xlsxwriter、lxml）都列在 `requirements.txt`；PV DEMO 站移除。
+- 物理模擬擴充（2026-11-07）：
+  - 剛體維持 Rapier 決定性版（JS 版最新就是 0.21.0，Rust crate 的 0.3x 是另一套版號）。
+  - 線材、軟管用自寫的 XPBD（`core/physics/rope.js`，core 1.17.0），不加套件；軟體、布料之後用同一套 XPBD 延伸，不用 Jolt（預編版沒有跨平台決定性）。
+  - 手臂動力學導入 MuJoCo（官方 `@mujoco/mujoco`，Apache-2.0，放 `core/vendor/mujoco/`，用單執行緒版與瘦身後的 wasm）。
+  - 流體：管路用 1D 管網水力，畫面用 CPU 預先烘焙的粒子；另接外部 CFD（OpenFOAM，GPL，只當外部離線程式、不內嵌，結果匯入顯示）。
+- 太陽能案場平台（2026-11-07，工作項目在 `PENDING.md` 第 5 節）：
+  - 第一階段四項都做：日照遮陰與發電（`core/solar`）、地形與空拍匯入（`core/geo`）、參數化鋼構與管路（`core/structure`、`core/piping`）、天候與流體軟體（雪、雨、風載重、粒子流體、XPBD 軟體）。
+  - three.js 從 r160 直接升級（照「改 core 或渲染時」的流程，全部站回歸）。
+  - 空拍只匯入標準格式（GeoTIFF、LAS/LAZ、OBJ、3D Tiles）；照片處理交給外部的 OpenDroneMap（AGPL，獨立程序）或商用軟體，平台不內建。
+  - 高精度門檻（2026-11-07 第二輪）：平面 ±50 mm、高程 ±30 mm、太陽位置 ±0.01°（以太陽方向夾角量）、全年發電和 pvlib 相差 < 2%；常數在 `core/solar/precision.js`，檢查與測試一律引用它。
+- 手臂動力學的負載（2026-11-07 第二輪）：從站的 3D 工具模型估（`core/robot/payload.js` 的 `estimatePayload`：體積 × 密度，金屬當鋁、其他當塑膠），不再手填；有實際重量時在模型上標 `userData.mass`／`density`。
+- 依建議持續開發（2026-11-08，使用者授權「遇到問題採用你的建議」）：core 模型不加 `cableHost` 選項（站裡一行 `root.userData.cableHost = false`）；天候資料先用 PVGIS（見 `tools/weather/README.md`）；截圖回歸的視角清單改讀頁面的 `window.sim.views`。
+- 3D工作室生成品質（2026-11-07）：開發後多一輪看截圖自我檢查（`studio.json` 的 `selfReview`，2026-11-14 起預設 2，代理也能用 `snap.mjs` 隨時看畫面）、本庫的站當唯讀參考（`references`，自動挑 2 個；站的 `docs/`、`.studio/`、`TEMP/` 不給讀）、Claude 角色預設 `--effort high`；補強角色維持 Codex。
+- 站實作規範與 3D工作室的存放位置（2026-11-14）：
+  - 「實作一個站」的規則只維護 `core/SITE-RULES.md`（閱讀順序、開工、實作規則、完成定義、評估簡報、各工具差異）＋`core/README.md`（API）；其他代理會讀的文件只放連結。VS Code 端另有 `/site` skill（`.claude/skills/site/`）照規範帶流程。
+  - **開發機上 3D工作室直接在本庫 `project-site/` 建站**（本庫模式的 `new`：保留範本的規則檔與寫檔關卡、不另建 git 庫、在本機分支 `<站>/vs3d-…` 只提交該站）；`Documents\3D-Studio` 工作區**只有部署版**建立與使用，啟動時發現工作區的 core 比 app 舊就自動更新。原本開發機上的空工作區已刪除。
+  - 機械檢查：`structure` 要求站 `AGENTS.md` 的「規格摘要」不是空的；新站在 `project.json` 標 `"strict": true`，`bom` 落差改成擋下（舊站維持只警告）。
+  - 新站的完成定義加上可行性評估與成本分析：開發機自動產生公司樣板的評估簡報 pptx＋成本表 xlsx 到站的 `docs/assessment/`（不進版控）；部署版維持 2026-10-06 的「下載時才產生、不留在主機」。公司樣板只留本機（自動找 `zq-work-deck` skill，或 `VS3D_DECK_KIT`），不進版控。只有新站必做，既有站不補。
+- 3D工作室對齊 VS Code 的 Claude 能力（2026-11-14 第二輪，選項對話）：這輪做 A 看畫面再修（`core/tools/snap.mjs`，自我檢查預設 2 次）、B 對話式修改、C CAD／圖面輸入預處理（STEP、DXF）、D 規劃角色可上網查規格（限制見 `studio/README.md`）、E 同步白名單 skills 到代理設定目錄、F core 缺功能自動登記、G 評估簡報逐頁目視檢查、I 審查必修項累積成「常見錯誤」清單；H（worktree 平行執行、自動開 PR）這輪不做。
+- 各站的拍板紀錄在各站的 `AGENTS.md`。

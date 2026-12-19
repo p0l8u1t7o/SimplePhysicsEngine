@@ -52,7 +52,7 @@ node core/tools/twin.mjs MilitaryGradePC --port 7600 --sse 8776      # Hub 端�
 | `collisions.js` | 即時干涉：`createCollisionWatch({ movers, obstacles, allow, tol })`（外框＋`core/verify/scene.mjs` 的 OBB 分離軸）、`scenePath`（只列有名字的祖先，可用名稱找回） |
 | `workpieces.js` | 工件持有權轉移：站的 `transfers` 規則 |
 | `view.js` | 網頁的孿生觀看：`connectTwinView({ url, apply })`（SSE）、`twinUrl(?twin=)` |
-| `core/tools/twin.mjs`、`twin-server.mjs`、`twin-schema.mjs`、`twin-hub.mjs` | 命令列、TCP／SSE 傳輸層、Automation-Schema 定位與版本檢查、測試用 Hub（重播 transcript） |
+| `core/tools/twin.mjs`、`twin-server.mjs`、`twin-schema.mjs`、`twin-hub.mjs` | 命令列、TCP／SSE 傳輸層、schema（AutoSequence/schema）定位與版本檢查、測試用 Hub（重播 transcript） |
 
 ## 決定性（鎖步）
 

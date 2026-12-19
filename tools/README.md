@@ -34,7 +34,7 @@ node core/tools/check.mjs --only electrical          # 全部專案；結果在�
 
 ## 各站共用視窗控制
 
-`core/ui/viewer-workspace.js`、`viewer-workspace.css` 管理相機拖曳、獨立視窗與產品焦點，全部站直接引用同一份。詳見[操作說明](docs/viewer-controls.md)與[瀏覽器驗證紀錄](review/viewer-workspace-checks.json)。
+`core/ui/viewer-workspace.js`、`viewer-workspace.css` 管理相機拖曳、獨立視窗與產品焦點，全部站直接引用同一份。詳見[操作說明](docs/viewer-controls.md)。
 
 ## 跨站視覺檢查
 

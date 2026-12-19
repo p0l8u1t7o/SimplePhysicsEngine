@@ -38,3 +38,10 @@ studio/ui/dist/
 
 # Playwright MCP 的頁面快照（瀏覽器檢查時產生）
 /.playwright-mcp/
+
+# ChemicalTankWashing 手動審查工具的截圖只留本機（JSON 結果仍進版控）
+/project-site/ChemicalTankWashing/review/screens/*.jpg
+/project-site/ChemicalTankWashing/review/detail-screens/*.png
+
+# VS Code 個人設定
+.vscode/

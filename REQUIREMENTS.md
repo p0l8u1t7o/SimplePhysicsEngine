@@ -11,7 +11,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -All     # 另外建�
 
 | 項目 | 版本 | 用途 | 安裝 |
 |---|---|---|---|
-| Node.js | 22 以上（開發機 26.13.0，CI 用 26；studio 的元件資料庫要 22.13 以上） | 本機伺服器、統一檢查、截圖、Pages 建置、studio 命令列；**3D 專案與 core 不需要 npm 套件** | `winget install OpenJS.NodeJS.LTS` |
+| Node.js | 22 以上（開發機 26.13.0，CI 用 26；studio 的元件資料庫要 22.13 以上，`export.mjs --zip` 用的 `zlib.crc32` 要 22.2 以上） | 本機伺服器、統一檢查、截圖、Pages 建置、studio 命令列；**3D 專案與 core 不需要 npm 套件** | `winget install OpenJS.NodeJS.LTS` |
 | Chrome 或 Edge | 近期版本 | 瀏覽器檢查（`ui-check`、`shots`、各專案 browser 檢查）用 DevTools Protocol 驅動無頭瀏覽器 | Windows 內建 Edge 即可；其他路徑設環境變數 `CHROME_PATH` |
 | Git | 任何近期版本 | 版控；回歸比對用 `git worktree` 拍基準截圖 | `winget install Git.Git` |
 
@@ -28,6 +28,8 @@ vs3d 網頁介面（`studio/ui/`，React＋Vite）是唯一用到 npm 套件的�
 | 孿生用 schema（相鄰的 AutoSequence repo 的 `schema/`；2026-11-11 前是 Automation-Schema） | 數位孿生 server（`core/tools/twin.mjs`，選配）與它的檢查：協定驗證、mdHash；SPE 不複製它的任何檔案 | 在 SPE 旁邊 `git clone <AutoSequence> ..\AutoSequence`；要求的 release 與協定 schema 雜湊見 `core/twin/automation-schema.lock.json`，`setup.ps1` 會檢查並提示。驗證工具 `validate.py` 另需 uv |
 | 中文 TrueType 字型 | 電路圖 PDF（reportlab） | 預設 `C:/Windows/Fonts/msjh.ttc`（微軟正黑體）；其他字型設 `CIRCUIT_FONT` |
 | poppler `pdftoppm` | 電路圖驗證時把 PDF 轉成 PNG（`tools/circuit-drawings/verify.py --render`） | 安裝 poppler 後設 `PDFTOPPM` 指向 `pdftoppm.exe` |
+| occt-import-js 0.0.23（npm，只放本機 `TEMP/occt`） | STEP 轉網格：MotorBodyAOI-1st／2nd 的 `tools/import-step.mjs`、PlumbingFixtureInspection 的 `tools/import-cad.mjs`、studio 的 CAD 預處理 | `npm install --prefix TEMP/occt occt-import-js@0.0.23`（TEMP 被清掉後要重裝） |
+| build123d、python-docx、pymupdf（獨立 venv 或 uv） | MotorBodyAOI-1st 的支架 CAD 與設計文件產生腳本（備份在該站 `docs/design/src/`，只留本機） | `uv run --no-project --with build123d --with python-docx --with pymupdf python <腳本>` |
 | OpenFOAM v2412（Docker 映像 `opencfd/openfoam-default:2412`，或 WSL／Linux） | 外部 CFD（`tools/cfd/`：產生案例 → 在容器或 WSL 裡跑 → 匯入結果）；GPL，只當外部程式執行，平台只交換檔案 | 裝 Docker Desktop 或 WSL 發行版，`tools\cfd\run-case.ps1` 會偵測並印出指令；CPU 上限要用 Docker 的 `--cpus` 或 `.wslconfig`（`cpu-cap.ps1` 管不到虛擬機） |
 
 ## 環境變數

@@ -18,6 +18,11 @@
 | [ParkingEMS](project-site/ParkingEMS/) | 停車場光儲充能源服務（三種場型的建置流程與全天 EMS 調度） |
 | [StatorHeightMeasurement](project-site/StatorHeightMeasurement/) | 定子轉子自動下料與高度檢測（沖壓機出口 SCARA 擺盒；整盒／逐顆 × 雷射／視覺四種量測方案） |
 | [TeflonWelding](project-site/TeflonWelding/) | 1000L 襯 PTFE 桶內焊道自動焊接＋兆赫波檢測（多方案比較） |
+| [AluminumHydrogen](project-site/AluminumHydrogen/) | 鋁基產氫燃料電池發電系統（雙槽交替產氫、5 kW 燃料電池） |
+| [DRAM-Inspection](project-site/DRAM-Inspection/) | SOCAMM 記憶體檢測組裝機（Tray 3D／2D 檢查、SCARA 取放、鎖附） |
+| [MotorBodyAOI-1st](project-site/MotorBodyAOI-1st/) | 馬達本體 AOI（舊機擴充：手臂持件換姿態、台面加裝 4 台相機） |
+| [MotorBodyAOI-2nd](project-site/MotorBodyAOI-2nd/) | 馬達本體 AOI 檢測機（固定相機＋工件旋轉、翻轉、分料；另有手臂持件方案） |
+| [WaferInspection](project-site/WaferInspection/) | 晶圓表面 AOI 方案評估（XYθ 平台、同軸明場／低角度暗場停拍掃描） |
 
 所有 3D 專案共用 [core](core/README.md)（版本見 `core/VERSION`）：three.js（r187）、基本形狀、手臂與模型庫（85 個共用模型）、時間軸、渲染舞台、播放列、物理與手臂動力學、日照與案場工程模組、錄影程式、統一檢查與 Pages 建置都只有一份，各專案以 `@core/` 直接引用。
 

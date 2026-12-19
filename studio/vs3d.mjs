@@ -52,7 +52,7 @@
 //   --no-wait（有問題時寫出後結束，不在終端機詢問）、--auto-approve（配置提案不必確認）、--max-rounds 40、--timeout 90（分鐘／輪）
 //   new 另有 --create-only（只建立專案，之後用 resume 開始）
 //   每段完成後預設自動審查與補強；--no-review、--no-render 關掉，--no-perf 不量效能，--pick 讓你先挑補強項目；--no-stage2 第一段完成後不問第二段
-//   開發後預設自我檢查 1 次（開發角色看自己的截圖修正）：--self-review <0～3> 改次數、--no-self-review 關掉（new 時指定會寫進 studio.json 的 selfReview）
+//   開發後預設自我檢查 2 次（開發角色看自己的截圖修正）：--self-review <0～3> 改次數、--no-self-review 關掉（new 時指定會寫進 studio.json 的 selfReview）
 //   --no-references 這次不給參考站（本庫已完成的站；固定關掉用 studio.json 的 "references": []）
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -98,7 +98,7 @@ if (o.cli && !ADAPTERS[o.cli]) fail(`--cli 只能是 ${Object.keys(ADAPTERS).joi
 const runOpts = () => ({ interactive: !!process.stdin.isTTY && !o['no-wait'], override, maxRounds: +(o['max-rounds'] || 40), timeoutMin: +(o.timeout || 90),
   review: !o['no-review'], reviewFix: !o['no-fix'], render: !o['no-render'], perf: !o['no-perf'], stage2: !o['no-stage2'],
   ...(selfReviewOpt() != null ? { selfReview: selfReviewOpt() } : {}), references: !o['no-references'] });
-// 自我檢查次數：--no-self-review＝0，--self-review <n>；沒指定時看專案 studio.json（預設 1）
+// 自我檢查次數：--no-self-review＝0，--self-review <n>；沒指定時看專案 studio.json（預設 2）
 function selfReviewOpt() {
   if (o['no-self-review']) return 0;
   if (o['self-review'] == null) return null;

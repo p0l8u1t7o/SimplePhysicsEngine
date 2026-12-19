@@ -30,7 +30,7 @@
 - 橫向且高度不超過 500 px 時，工具圖示合併到頂列，增加動畫高度。
 - 切換手機／桌面寬度時會保存並恢復桌面側欄與相機顯示狀態，動畫沿用同一時間軸。
 
-已用瀏覽器原生尺寸 iframe 驗證五站的 320×568、390×780、844×390 與 1280×800 排版及部分面板操作；這不是實機手機／Safari 測試。量測紀錄見 [mobile-layout-checks.json](../review/mobile-layout-checks.json)。
+四種尺寸（320×568、390×780、844×390、1280×800）的排版與面板操作由 `core/tools/ui-check.mjs` 檢查（完整檢查的 `ui` 項目，結果在各站 `review/ui-check.json`）；這不是實機手機／Safari 測試。
 
 ## 產品焦點
 
@@ -52,4 +52,4 @@
 
 共用來源為 `core/ui/viewer-workspace.js` 與 `core/ui/viewer-workspace.css`。2026-10-03 起各站直接引用同一份（`@core/ui/…`），修改後不必同步；GitHub Pages 也只發布一份 `/core/`。相機使用同一 WebGL renderer 的離屏目標，再把影像送至面板／獨立視窗；這避免拖出主畫布時遭裁切，也保留同幀的機構狀態。HDR 影像經 ACES 曝光與 sRGB 轉換後顯示，ROI 使用同一鏡頭投影。
 
-已在本機瀏覽器操作五站，驗證拖曳、隱藏還原、面板收合、開窗返回、跳站／倒轉同步與焦點解除。紀錄見 [viewer-workspace-checks.json](../review/viewer-workspace-checks.json)，畫面位於各站 `review/viewer-workspace.png`。本次修改呈現與操作介面，未更動機構運動排程。
+拖曳、隱藏還原、面板收合、開窗返回、跳站／倒轉同步與焦點解除由 `ui-check.mjs` 涵蓋。

@@ -140,7 +140,7 @@ if (!WORKSPACE && CORE_LEVEL && (!only || only.includes('names'))) {
   const n = clientNames();
   const dirs = ['core', 'tools', 'scripts', '.github', '.githooks', 'studio/lib', 'studio/ui/src', 'studio/templates', 'studio/test',
     'studio/ui/index.html', 'studio/ui/vite.config.js', 'studio/ui/package.json', '.gitignore',
-    'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'README.md', 'REQUIREMENTS.md', 'PENDING.md', 'requirements.txt', 'studio/README.md', 'studio/vs3d.mjs'].map(d => join(REPO, d));
+    'AGENTS.md', 'CLAUDE.md', 'README.md', 'REQUIREMENTS.md', 'PENDING.md', 'requirements.txt', 'studio/README.md', 'studio/vs3d.mjs'].map(d => join(REPO, d));
   const h = n.length ? scanDirs(dirs, n) : [];
   results.push({ project: 'core', check: 'names', ok: !h.length, note: !n.length ? '沒有名單，略過' : h.length ? `${h.length} 處出現用戶名稱` : `通過（名單 ${n.length} 個）`, seconds: 0 });
   console.log(`${h.length ? '✗' : '✓'} core · names  ${results.at(-1).note}`);

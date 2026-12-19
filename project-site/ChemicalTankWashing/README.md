@@ -182,9 +182,9 @@ node --import ../../core/tools/register.mjs tools/verify-gripper.mjs
 
 ### 瀏覽器檢查（不在 `check.mjs` 內，需要時手動跑）
 
-- `node tools/browser-check.mjs`（先執行 `node ../../core/tools/serve.mjs ChemicalTankWashing --no-open`）：用本機 Chrome 無頭模式收集主控台錯誤，截下各站畫面到 `review/screens/`（結果 `review/screens/browser-check.json`）。
+- `node tools/browser-check.mjs`（先執行 `node ../../core/tools/serve.mjs ChemicalTankWashing --no-open`）：用本機 Chrome 無頭模式收集主控台錯誤，截下各站畫面到 `review/screens/`（截圖只留本機、不進版控；結果 `review/screens/browser-check.json`）。
 - `node tools/review-camera.mjs [--port 8770]`：焦點追隨、相機視窗與來源選單的互動檢查（[互動報告](review/camera/camera-review.json)，30 項）。新流程的桶最後都放在倉庫棧板上，「目標離線」改用「目前作業桶」測。
-- `node tools/review-scenes.mjs [--port 8770]`（也可由 Browser 技能以 `runReview(cdp, tab, outputDirectory)` 呼叫）：截下 15 張站位畫面並做倒退取樣與相機子畫面檢查（[review/detail-screens/browser-review.json](review/detail-screens/browser-review.json)）。
+- `node tools/review-scenes.mjs [--port 8770]`（也可由 Browser 技能以 `runReview(cdp, tab, outputDirectory)` 呼叫）：截下 15 張站位畫面（只留本機、不進版控）並做倒退取樣與相機子畫面檢查（[review/detail-screens/browser-review.json](review/detail-screens/browser-review.json)）。
 
 ## 外觀細節
 
