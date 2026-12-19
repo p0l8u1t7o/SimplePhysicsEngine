@@ -11,6 +11,8 @@ import { writeXlsx } from './xlsx-write.mjs';
 
 // render.py 的電源、安全與 I/O 頁會引用這些代號（本庫 5 站的慣例）；缺了只提醒
 export const STANDARD_IDS = { QS1: '總電源隔離開關', QF1: '控制支路保護', QF2: '動力支路保護', PS1: '24 VDC 電源', K1: '監控接觸器', PLC1: '設備 PLC', IO1: '現場 I/O' };
+// render.py 的電源與安全頁認得的新增候選代號（加 * 畫出）：QF3 輔助電源支路、K2 第二監控接觸器
+export const CANDIDATE_IDS = ['QF3', 'K2'];
 // render.py 依程式碼走特殊版面的代號：產生的代號要避開
 const RESERVED_CODES = new Set(['WPM', 'DEP', 'PCB']);
 const text = v => v == null ? '' : String(v).trim();
@@ -65,6 +67,8 @@ export function checkElectrical(seg2, { required = false } = {}) {
   });
   if (!io.length) bad.push('electrical.io 是空的（電路圖的 I/O 頁與 I/O 表靠它）');
   (e.links || []).forEach((l, i) => { if (!(isArr(l) ? l.length >= 3 : text(l?.from) && text(l?.to))) errors.push(`electrical.links 第 ${i + 1} 項要有 from、to、signals`); });
+  const odd = (isArr(e.candidates) ? e.candidates : []).map(text).filter(c => c && !CANDIDATE_IDS.includes(c));
+  if (odd.length) warnings.push(`electrical.candidates 只認 ${CANDIDATE_IDS.join('、')}（${odd.join('、')} 不會畫出來；其他新增項寫進 components 或 added）`);
   const miss = Object.keys(STANDARD_IDS).filter(k => !ids.has(k));
   if (miss.length) warnings.push(`電盤元件建議用本庫電路圖的慣例代號（缺 ${miss.join('、')}）：電源、安全與 I/O 頁會引用它們`);
   return { ok: !errors.length, errors, warnings };
@@ -96,7 +100,11 @@ export function circuitData(seg2, { id, title, date = new Date().toISOString().s
     plan: '.studio/plan/segment2.md', robot: e.robot ?? null, control: text(e.control) || (comps.find(c => c.kind === 'plc') ? `${comps.find(c => c.kind === 'plc').id} 規劃平台` : '待選'),
     links, guards: text(e.safety?.guards ?? e.guards) || '防護門與急停：方案待確認',
     aux: text(e.aux) || (cams.length ? `${cams.map(c => c.id).join('、')}：依原廠電源設計` : '周邊設備依原廠電源設計'),
-    notes: (n => n.length ? n : ['假設與待確認事項見第二段提案（.studio/plan/segment2.md）。'])((e.notes || []).map(text).filter(Boolean)),     // render.py 至少要一條 added: (e.added || []).map(text).filter(Boolean),
+    // render.py 至少要一條 notes
+    notes: (n => n.length ? n : ['假設與待確認事項見第二段提案（.studio/plan/segment2.md）。'])((e.notes || []).map(text).filter(Boolean)),
+    added: (e.added || []).map(text).filter(Boolean),
+    // 圖面上加 * 的新增候選代號（例如 QF3、K2）：明確寫空清單，render.py 才不會套用舊站固定畫的 QF3、K2
+    candidates: CANDIDATE_IDS.filter(c => isArr(e.candidates) && e.candidates.map(text).includes(c)),
     components: comps.map(c => ({ id: c.id, title: c.title, model: c.model || '示意', role: c.description || c.note || c.role || '' })),
     references: (e.references || []).filter(r => isArr(r) && r.length >= 2).map(r => [text(r[0]), text(r[1])]),
     sources: ['.studio/plan/segment2.md', '.studio/plan/segment2.json'],
@@ -169,7 +177,9 @@ export const ELECTRICAL_PROMPT = `這個專案的組成有「電路圖」：\`se
   "axes": [{ "id": "X1", "title": "X 軸伺服驅動", "model": "示意", "role": "伺服功率級與回授；功率、煞車待確認" }],
   "io": [{ "signal": "DI00", "function": "載盤進站到位", "circuit": "24 V PNP 三線感測器（選型假設）" },
          { "signal": "DO00", "function": "止擋氣缸伸出", "circuit": "24 V 電磁閥線圈" }],
-  "notes": ["力覺訊號送原廠力控介面，不接一般 DI"]
+  "notes": ["力覺訊號送原廠力控介面，不接一般 DI"],
+  "added": ["QF3 輔助電源支路：配線規劃新增項，需同步成本表"],
+  "candidates": ["QF3"]
 }
 \`\`\`
-I/O 每一點都要列（感測器、氣缸、指示燈、交握），signal 不重複；端子與線號不用寫，app 會依序編。`;
+I/O 每一點都要列（感測器、氣缸、指示燈、交握），signal 不重複；端子與線號不用寫，app 會依序編。\`added\` 是相對 3D 與成本表新增的規劃項（寫進圖冊說明）；\`candidates\` 是還沒列進 components、要在電源與安全頁以 \`*\` 標出的候選代號，只認 QF3（輔助／儀器電源支路）與 K2（第二監控接觸器），沒有就省略。`;

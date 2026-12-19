@@ -14,7 +14,7 @@ import re
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from cad_sheets import panel_layout, point_wiring, drive_wiring, workstation_layout, cad_power
+from cad_sheets import panel_layout, point_wiring, drive_wiring, workstation_layout, cad_power, ident
 
 ROOT = Path(__file__).resolve().parents[2]
 W, H = 1190.55, 841.89  # A3 landscape, points
@@ -217,12 +217,19 @@ def safety(g):
     g.text(52,465,'受保護 +24 V',11,DC);g.line(172,480,222,480,DC)
     g.contact(242,480,'S1 手動復歸',False);g.line(262,480,432,480,SAFE);g.text(347,458,'RESET',10,SAFE)
     g.text(52,550,'GC1 EDM 測試',11,SAFE);g.line(170,564,190,564,SAFE)
-    g.contact(210,564,'K1 回授 NC');g.line(230,564,284,564,SAFE)
-    g.contact(304,564,'K2* 回授 NC');g.line(324,564,432,564,SAFE);g.text(366,541,'EDM',10,SAFE)
-    target='各驅動安全停止介面*' if d['code']=='PCB' else 'RC1 原廠安全介面'
+    # K2 只在元件清單或新增候選有列時才畫（cad_sheets.ident）
+    k2=ident(d,'K2')
+    g.contact(210,564,'K1 回授 NC')
+    if k2:
+        g.line(230,564,284,564,SAFE);g.contact(304,564,k2+' 回授 NC');g.line(324,564,432,564,SAFE)
+    else:
+        g.line(230,564,432,564,SAFE)
+    g.text(366,541,'EDM',10,SAFE)
+    rc1='RC1' in {c['id'] for c in d.get('components',[])}
+    target='各驅動安全停止介面*' if d['code']=='PCB' else ('RC1 原廠安全介面' if rc1 else '驅動／設備安全停止介面*')
     g.box(850,174,280,100,target,'經相容安全介面／安全繼電器*；\n急停、保護停止與自動允許分開核對',SAFE)
     for y,ch in [(204,'A'),(248,'B')]:g.arrow(640,y,850,'安全路徑 '+ch,SAFE)
-    for y,label in [(354,'K1'),(444,'K2*')]:
+    for y,label in [(354,'K1')]+([(444,k2)] if k2 else []):
         g.arrow(640,y,860,'SO-'+label+'／介面*',SAFE)
         g.circle(890,y,22,color=SAFE,fill=False);g.text(880,y-9,label,10,SAFE)
         g.line(912,y,955,y,DC);g.line(955,y,955,y+24,DC);g.text(969,y+12,'A2 → 0 V',10,DC)
@@ -230,7 +237,7 @@ def safety(g):
     g.box(850,532,280,76,'VSAFE* 氣動安全功能','安全排氣／保持壓力／防墜方案待定',SAFE)
     g.arrow(640,555,850,'獨立安全輸出*',SAFE)
     g.notes(['斷線、急停或防護開啟 → 撤銷危險動作允許；復歸只解除鎖定，不直接啟動循環。',
-             'K1/K2 的冗餘數量、受控停止／能量隔離順序與 EDM 設計須經風險評估；本圖未宣稱 PL/SIL。',
+             ('K1/K2 的' if k2 else 'K1 監控接觸器的')+'冗餘數量、受控停止／能量隔離順序與 EDM 設計須經風險評估；本圖未宣稱 PL/SIL。',
              '氣動夾持／垂直軸不可假設斷電排氣就安全；防墜、保持與安全放料需另定。'],640)
 
 

@@ -300,6 +300,12 @@ test('B1 電控資料：檢查、轉成 circuit-data.json（端子與線號自�
   assert.ok(cd.panels[0].rows[0].y > cd.panels[0].rows[1].y);
   assert.equal(cd.aux, 'CAM1：依原廠電源設計');
   assert.equal(cd.drawing_style.logo, 'TESTCODE');          // verify.py 要找圖框的 TESTCODE
+  // 沒寫 candidates 也要明確寫空清單（render.py 不套用舊站的 QF3、K2）；added 要帶過去
+  assert.deepEqual(cd.candidates, []); assert.deepEqual(cd.added, []);
+  const seg2b = { ...SEG2, electrical: { ...SEG2.electrical, added: ['QF3 輔助電源支路'], candidates: ['K2', 'QF9', 'QF3', 'K2'] } };
+  const cd2 = circuitData(seg2b, { id: 'Demo' });
+  assert.deepEqual(cd2.candidates, ['QF3', 'K2']); assert.deepEqual(cd2.added, ['QF3 輔助電源支路']);
+  assert.ok(checkElectrical(seg2b).warnings.some(w => /candidates 只認 QF3、K2（QF9/.test(w)));
   assert.equal(ioWorkbook(cd).subarray(0, 2).toString(), 'PK');
   assert.deepEqual(electricalBomGaps(SEG2, [{ code: 'P-00002' }]), ['PLC1「設備 PLC」引用 P-00001，成本表沒有這個元件']);
   assert.deepEqual(electricalBomGaps(SEG2, [{ code: 'P-00001' }]), []);

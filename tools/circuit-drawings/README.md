@@ -12,6 +12,8 @@ python tools/circuit-drawings/verify.py --data <專案>/docs/electrical/circuit-
 
 3D工作室（2026-12-19 起，內部產品化 B1）：專案組成有「電路圖」時，第二段的 `segment2.json` 另外寫 `electrical`，第二段完成後由 `studio/lib/circuit.mjs` 轉成本格式的 `circuit-data.json`，用 `--data` 跑 render 與 verify，再寫 I/O 表 xlsx（`vs3d circuit <專案>` 可以手動重產）。圖框的 DRAWING BY 讀 `drawing_style.drawn_by`（沒寫是 Codex）。
 
+`candidates`（選填）：電源頁與安全頁以 `*` 標出的新增候選代號，目前認得 `QF3`（輔助／儀器電源支路）與 `K2`（第二監控接觸器）；代號已在 `components` 時照寫不加 `*`，兩邊都沒有就不畫（AUX 改標「未列入本盤分支」、EDM 與安全輸出只畫 K1），盤面頁的註記也只列出有的候選。舊站的資料沒有這個欄位，沿用原本固定畫的 QF3、K2；3D工作室產生的資料一律明確寫出（沒有就是空清單）。電源與安全頁的手臂介面字樣只在 `components` 有 `RC1` 時出現。
+
 需要 Python `reportlab`。Windows 預設使用 `C:/Windows/Fonts/msjh.ttc`，PDF 內嵌中文字型。其他環境可用 `CIRCUIT_FONT` 指定相容的繁中文字型 TTF／TTC 路徑。
 
 每個專案產出：

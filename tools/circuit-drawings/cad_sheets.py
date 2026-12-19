@@ -7,6 +7,21 @@ import math
 from reportlab.pdfbase import pdfmetrics
 
 BLACK, BLUE, GREEN, MAGENTA, CYAN = '#111111', '#0039e6', '#006633', '#cb00c9', '#00a9b9'
+# 舊站資料沒有 candidates 欄位：沿用原本固定畫的 QF3（輔助電源）與 K2（第二監控接觸器）候選
+DEFAULT_CANDIDATES = ['QF3', 'K2']
+
+
+def candidates(d):
+    """圖面上加 * 的新增候選代號（不含元件清單已有的）。"""
+    ids = {c['id'] for c in d.get('components', [])}
+    return [i for i in d.get('candidates', DEFAULT_CANDIDATES) if i not in ids]
+
+
+def ident(d, name):
+    """圖面代號：元件清單有就照寫；是新增候選就加 *；都不是回 None（不畫）。"""
+    if name in {c['id'] for c in d.get('components', [])}:
+        return name
+    return name + '*' if name in candidates(d) else None
 
 
 def dim(g,x,y,w,h,label,vertical=False):
@@ -93,9 +108,10 @@ def panel_layout(g):
         if p['width']<650:
             g.text(730,178,'配置說明',16)
             y=215
-            for text in ['背板：'+str(p['width'])+' × '+str(p['height'])+' mm','元件尺寸取自 3D 規劃包絡。','RC1 控制器另置承重層板，不掛 DIN 軌。','PE 接地柱與門板跨接不可省略。','電源與訊號分槽；現場線束於入口固定。','端子圖形數量沿用 3D 示意，施工數量依 I/O 清單擴充。']:
+            rc1=['RC1 控制器另置承重層板，不掛 DIN 軌。'] if 'RC1' in {c['id'] for c in g.d.get('components',[])} else []
+            for text in ['背板：'+str(p['width'])+' × '+str(p['height'])+' mm','元件尺寸取自 3D 規劃包絡。',*rc1,'PE 接地柱與門板跨接不可省略。','電源與訊號分槽；現場線束於入口固定。','端子圖形數量沿用 3D 示意，施工數量依 I/O 清單擴充。']:
                 y+=g.text(730,y,text,12,limit=355)+14
-        g.notes(['本頁呈現現有安裝位置；QF3、K2、介面隔離等新增候選項尚未完成機構佈置。',
+        g.notes(['本頁呈現現有安裝位置；'+''.join(c+'、' for c in candidates(g.d))+'介面隔離等新增候選項尚未完成機構佈置。',
                  '桌板穿線孔、櫃體入口、護口及拉力固定見 3D；開孔孔徑與座標待線束外徑及鈑金圖定案。'],690)
         if p['width']>1800:
             # Large 3D panel overview plus readable half-panel details.
@@ -258,12 +274,16 @@ def cad_power(g):
     # Disconnector shown as an open blade, distinct from its AC conductor.
     g.circle(130,213,2.5,fill=False);g.circle(130,248,2.5,fill=False)
     g.line(130,248,150,216);g.text(164,219,'QS1 總隔離開關',12)
-    g.line(130,250,130,601,MAGENTA)
-    for i,(ident,label) in enumerate([('QF1','控制電源'),('QF2','運動電源'),('QF3*','輔助／儀器電源')]):
-        y=310+i*140;g.circle(130,y,2);g.line(130,y,280,y,MAGENTA)
-        g.text(173,y-21,'W-AC-'+str(i+1),10,GREEN)
-        g.contact(300,y,ident,False);g.line(320,y,420,y,MAGENTA)
-        g.text(270,y+23,label,11)
+    qf3,k2=ident(g.d,'QF3'),ident(g.d,'K2')
+    # 沒有 QF3（元件或候選）時，輔助電源不畫本盤分支，母線只到 QF2
+    g.line(130,250,130,601 if qf3 else 451,MAGENTA)
+    for i,(name,label) in enumerate([('QF1','控制電源'),('QF2','運動電源'),(qf3,'輔助／儀器電源')]):
+        y=310+i*140
+        if name:
+            g.circle(130,y,2);g.line(130,y,280,y,MAGENTA)
+            g.text(173,y-21,'W-AC-'+str(i+1),10,GREEN)
+            g.contact(300,y,name,False);g.line(320,y,420,y,MAGENTA)
+            g.text(270,y+23,label,11)
         if i==0:
             g.rect(420,y-39,208,105);g.text(446,y-29,'PS1 / AC-DC',14)
             g.text(432,y-3,'AC IN',10);g.text(566,y-3,'+24 V',10);g.text(568,y+31,'0 V',10)
@@ -271,12 +291,16 @@ def cad_power(g):
             g.text(700,y-21,'P24 → 101 / A3',11,GREEN);g.text(700,y+18,'N24 → 101 / A3',11,GREEN)
             g.line(451,y+66,451,y+84,'#00a529');g.earth(451,y+84);g.text(472,y+64,'PE',9,'#00a529')
         elif i==1:
-            g.line(420,y,446,y,MAGENTA);g.contact(466,y,'K1',False);g.line(486,y,542,y,MAGENTA)
-            g.contact(562,y,'K2*',False);g.line(582,y,715,y,MAGENTA)
-            label='28 軸驅動／分支各自保護*' if g.d['code']=='PCB' else ('RC1 及 D1-D6／各自保護*' if g.d['code']=='MIL' else 'RC1 原廠電源入口')
+            g.line(420,y,446,y,MAGENTA);g.contact(466,y,'K1',False)
+            if k2:
+                g.line(486,y,542,y,MAGENTA);g.contact(562,y,k2,False);g.line(582,y,715,y,MAGENTA)
+            else:
+                g.line(486,y,715,y,MAGENTA)
+            rc1='RC1' in {c['id'] for c in g.d.get('components',[])}
+            label='28 軸驅動／分支各自保護*' if g.d['code']=='PCB' else ('RC1 及 D1-D6／各自保護*' if g.d['code']=='MIL' else ('RC1 原廠電源入口' if rc1 else '動力負載／各分支保護*'))
             g.rect(715,y-23,378,66);g.text(730,y-12,label,13);g.text(730,y+13,'停止／再啟動允許見 105；安全介面待確認',10)
         else:
-            g.rect(420,y-29,673,87);g.text(435,y-19,'AUX / 原廠電源及各分支保護*',13)
+            g.rect(420,y-29,673,87);g.text(435,y-19,'AUX / 原廠電源及各分支保護*' if name else 'AUX / 原廠電源（未列入本盤分支，供電來源待確認）',13)
             g.text(435,y+6,g.d['aux'],11,limit=644)
     g.text(70,678,'XPE',12,'#00a529');g.line(125,687,1090,687,'#00a529')
     for x,label in [(210,'背板'),(425,'門板跨接'),(640,'設備機架'),(855,'Class I 外殼／馬達 PE')]:
