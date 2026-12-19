@@ -29,7 +29,8 @@ vs3d 網頁介面（`studio/ui/`，React＋Vite）是唯一用到 npm 套件的�
 | 中文 TrueType 字型 | 電路圖 PDF（reportlab） | 預設 `C:/Windows/Fonts/msjh.ttc`（微軟正黑體）；其他字型設 `CIRCUIT_FONT` |
 | poppler `pdftoppm` | 電路圖驗證時把 PDF 轉成 PNG（`tools/circuit-drawings/verify.py --render`） | 安裝 poppler 後設 `PDFTOPPM` 指向 `pdftoppm.exe` |
 | occt-import-js 0.0.23（npm，只放本機 `TEMP/occt`） | STEP 轉網格：MotorBodyAOI-1st／2nd 的 `tools/import-step.mjs`、PlumbingFixtureInspection 的 `tools/import-cad.mjs`、studio 的 CAD 預處理 | `npm install --prefix TEMP/occt occt-import-js@0.0.23`（TEMP 被清掉後要重裝） |
-| build123d、python-docx、pymupdf（獨立 venv 或 uv） | MotorBodyAOI-1st 的支架 CAD 與設計文件產生腳本（備份在該站 `docs/design/src/`，只留本機） | `uv run --no-project --with build123d --with python-docx --with pymupdf python <腳本>` |
+| build123d 0.14.0＋matplotlib（獨立 venv，Python 3.12） | 機構概念設計包 `tools/mech/`（STEP、尺寸表、預覽圖；studio 的「機構設計包」）；沒裝時略過 | `uv venv TEMP/cadenv --python 3.12`，再 `uv pip install --python TEMP/cadenv/Scripts/python.exe build123d==0.14.0 matplotlib`（`tools/mech` 會自動找 `TEMP/cadenv`） |
+| python-docx、pymupdf（獨立 venv 或 uv） | MotorBodyAOI-1st 的設計文件產生腳本（備份在該站 `docs/design/src/`，只留本機） | `uv run --no-project --with build123d --with python-docx --with pymupdf python <腳本>` |
 | OpenFOAM v2412（Docker 映像 `opencfd/openfoam-default:2412`，或 WSL／Linux） | 外部 CFD（`tools/cfd/`：產生案例 → 在容器或 WSL 裡跑 → 匯入結果）；GPL，只當外部程式執行，平台只交換檔案 | 裝 Docker Desktop 或 WSL 發行版，`tools\cfd\run-case.ps1` 會偵測並印出指令；CPU 上限要用 Docker 的 `--cpus` 或 `.wslconfig`（`cpu-cap.ps1` 管不到虛擬機） |
 
 ## 環境變數
