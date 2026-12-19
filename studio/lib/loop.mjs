@@ -30,6 +30,7 @@ import { systemDefaults } from './settings.mjs';
 import { isDeploy } from './edition.mjs';
 import { overBudget, grantExtra } from './budget.mjs';
 import { readPhysicsTable, checkPhysicsTable, physicsResults, backfillPhysics, writePhysicsTable, PHYSICS_PROMPT } from './physics-fit.mjs';
+import { checkElectrical, buildCircuit, ELECTRICAL_PROMPT } from './circuit.mjs';
 import { readRounds } from './dashboard.mjs';
 import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
@@ -398,6 +399,17 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               await round('plan', '請補寫 `.studio/plan/spec-summary.md`：規格摘要，8～20 行條列（資料來源、製程流程、主要設備與選型含元件編號、節拍、關鍵尺寸、假設值標「示意」）；寫完就結束這一輪。', { resume: true });
               break;
             }
+            // 電路圖（B1）：專案組成有 electrical 時，第二段的 segment2.json 要有 electrical（I/O、軸、交握）
+            if (seg() === 2 && has('electrical') && !state.proposalApproved) {
+              const ec = checkElectrical(readJson(join(J.plan, 'segment2.json'), null), { required: true });
+              if (!ec.ok) {
+                state.electricalTries = (state.electricalTries || 0) + 1;
+                if (state.electricalTries > 3) throw new Stop(`規劃角色沒有寫好 segment2.json 的電控資料：${ec.errors[0]}`);
+                log(`  segment2.json 的電控資料要補：${ec.errors.join('；')}`);
+                await round('plan', `\`.studio/plan/segment2.json\` 的電控資料（電路圖用）要修正：\n\n${ec.errors.map(e => `- ${e}`).join('\n')}\n\n${ELECTRICAL_PROMPT}\n\n寫完就結束這一輪。`, { resume: true });
+                break;
+              }
+            }
             // 物理適用性表（B3，2026-12-19 拍板：新站必填、舊站不補）：新站（project.json 的 strict）第一段的提案要附 physics.json
             if (seg() === 1 && !state.proposalApproved && readJson(join(J.dir, 'project.json'), {}).strict === true) {
               const pt = checkPhysicsTable(readPhysicsTable(J), { required: true });
@@ -715,6 +727,18 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               if (Array.isArray(t)) { const { table, filled, missing } = backfillPhysics(t, results); writePhysicsTable(J, table); log(`  ${note(filled, missing)}`); }
             }
           }
+          // 電路圖（B1）：第二段完成後產生 A3 電路圖冊、I/O 表並跑 verify.py；失敗只記錄、不擋流程（vs3d circuit 可以重產）
+          if (seg() === 2 && has('electrical') && state.buildStarted && !state.circuitBuilt) {
+            state.circuitBuilt = true;
+            const bomLines = has('assess') ? await withDb(db => db.bom.get(pkey)?.lines || null).catch(() => null) : null;
+            const pjTitle = readJson(join(J.dir, 'project.json'), {}).title || id;
+            const c = buildCircuit(J, { title: pjTitle, bomLines, log });
+            state.circuit = { ok: c.ok, pages: c.pages || 0, errors: c.errors || [], warnings: c.warnings || [], at: now() };
+            for (const w of c.warnings || []) log(`  ! ${w}`);
+            for (const e of c.errors || []) log(`  ✗ ${e}`);
+            if (c.pdf) log(`  電路圖冊：${rel(J.dir, c.pdf)}；I/O 表：${rel(J.dir, c.xlsx)}`);
+            save();
+          }
           // 新站（project.json 的 strict）的評估簡報與成本表（core/SITE-RULES.md）：開發機在第一段完成後寫到 docs/assessment/（不進版控）；
           //   部署版維持下載時才產生。有新的截圖（第一段、審查或補強之後）才重產；失敗只記錄、不擋流程
           if (seg() === 1 && has('assess') && !isDeploy() && readJson(join(J.dir, 'project.json'), {}).strict === true && state.deckShots !== (state.shots || '')) {
@@ -810,7 +834,7 @@ export function beginSegment2(state) {
   state.segments = { ...state.segments, 1: { rounds: state.round, selfReviews: state.selfReviews || 0, reviews: state.reviews || 0, must: state.reviewData?.must?.length ?? null, render: state.render?.result || null } };
   Object.assign(state, { segment: 2, stage: 'plan', waiting: null, stage2Asked: true, proposalApproved: false, planFeedback: null, planTries: 0, planNote: '', buildStarted: false,
     reviews: 0, reviewData: null, renderBase: null, render: null, renders: 0, renderTries: 0, renderPicked: false, renderItems: null, streak: {}, invalidRetries: 0, segBase: null,
-    selfReviews: 0, selfReviewDue: false });
+    selfReviews: 0, selfReviewDue: false, circuitBuilt: false, electricalTries: 0 });
   return state;
 }
 

@@ -57,6 +57,15 @@ if (/任務：自我檢查/.test(prompt)) {
     say({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'read-1', name: 'Read', input: { file_path: readme } }] } });
   } else { appendFileSync(readme, '\n修改紀錄：假代理\n'); tool('Edit', readme); }
   text = '修改完成';
+} else if (/segment2\.json` 的電控資料（電路圖用）要修正/.test(prompt)) {
+  // 電路圖（B1）：第一次第二段規劃沒寫 electrical，被退回後補上電盤元件、I/O 與軸
+  const f = join(cwd, '.studio/plan/segment2.json'), s = JSON.parse(readFileSync(f, 'utf8'));
+  const c = (id, kind, title, row, size = [50, 80, 70]) => ({ id, kind, title, size, row, role: 'power', category: 'dc', model: '示意' });
+  w(f, JSON.stringify({ ...s, cabinet: { ...s.cabinet, panel: [500, 700] },
+    components: [c('QS1', 'isolator', '總電源隔離開關', 1), c('QF1', 'breaker', '控制支路保護', 1), c('QF2', 'breaker', '動力支路保護', 1), c('PS1', 'psu', '24 VDC 電源', 1), c('K1', 'contactor', '監控接觸器', 1), c('PLC1', 'plc', '設備 PLC', 2, [90, 90, 85]), c('IO1', 'io', '現場 I/O', 2)],
+    electrical: { control: 'PLC1 / 規劃平台', links: [{ from: 'PLC1', to: 'IO1 現場 I/O', signals: '感測器與電磁閥' }], safety: { guards: 'GS1 防護門雙通道' },
+      axes: [{ id: 'X1', title: 'X 軸伺服' }], io: [{ signal: 'DI00', function: '工件到位' }, { signal: 'DO00', function: '氣缸伸出' }] } }));
+  text = '已補電控資料';
 } else if (/任務：第二段規劃/.test(prompt)) {
   // 第二段規劃：寫提案與元件表，並列出一個用戶名稱（測試名單同步）
   w(join(cwd, '.studio/plan/segment2.md'), '# 第二段提案\n\n電盤放東側\n');

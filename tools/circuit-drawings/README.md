@@ -6,7 +6,11 @@
 python tools/circuit-drawings/render.py
 python tools/circuit-drawings/render.py "shutter assembly"
 python tools/circuit-drawings/verify.py --render
+python tools/circuit-drawings/render.py --data <專案>/docs/electrical/circuit-data.json   # 指定資料檔（3D工作室的工作區專案），輸出在資料檔所在的 docs/
+python tools/circuit-drawings/verify.py --data <專案>/docs/electrical/circuit-data.json
 ```
+
+3D工作室（2026-12-19 起，內部產品化 B1）：專案組成有「電路圖」時，第二段的 `segment2.json` 另外寫 `electrical`，第二段完成後由 `studio/lib/circuit.mjs` 轉成本格式的 `circuit-data.json`，用 `--data` 跑 render 與 verify，再寫 I/O 表 xlsx（`vs3d circuit <專案>` 可以手動重產）。圖框的 DRAWING BY 讀 `drawing_style.drawn_by`（沒寫是 Codex）。
 
 需要 Python `reportlab`。Windows 預設使用 `C:/Windows/Fonts/msjh.ttc`，PDF 內嵌中文字型。其他環境可用 `CIRCUIT_FONT` 指定相容的繁中文字型 TTF／TTC 路徑。
 

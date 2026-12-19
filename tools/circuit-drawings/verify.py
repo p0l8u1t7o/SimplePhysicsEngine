@@ -1,6 +1,6 @@
 """Check generated circuit books and optionally render every PDF page for review.
 
-Usage: python tools/circuit-drawings/verify.py [--render]
+Usage: python tools/circuit-drawings/verify.py [--render] [--data <docs/electrical/circuit-data.json> ...]
 Set PDFTOPPM to override the Windows bundled renderer path.
 """
 from pathlib import Path
@@ -72,8 +72,9 @@ def render(item):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--render',action='store_true');args=parser.parse_args()
-    results=[check(p) for p in sorted(ROOT.glob('project-site/*/docs/electrical/circuit-data.json'))]
+    parser=argparse.ArgumentParser();parser.add_argument('--render',action='store_true');parser.add_argument('--data',action='append',default=[]);args=parser.parse_args()
+    # --data：只檢查指定的資料檔（3D工作室的工作區專案）
+    results=[check(p) for p in ([Path(f).resolve() for f in args.data] or sorted(ROOT.glob('project-site/*/docs/electrical/circuit-data.json')))]
     if not results:
         # docs/ 只留本機，新 clone 一定沒有；不能默默當成通過
         print('略過：沒有任何 project-site/*/docs/electrical/circuit-data.json（docs/ 只在本機）')

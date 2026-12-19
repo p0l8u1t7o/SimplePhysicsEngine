@@ -2,7 +2,7 @@
 //   node --test studio/test/productization.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { ADAPTERS } from '../lib/adapters/index.mjs';
@@ -275,4 +275,51 @@ test('B7 簡報資料：技術評估（節拍分項、物理、依據、界線�
   assert.deepEqual(out.lines.map(l => l.noPrice), [true, false]);
   assert.equal(out.cost.flags.noPrice, 1);
   assert.equal(out.tech.physics.length, 2);
+});
+
+// ---------------------------------------------------------------- B1 電路圖接進第二段
+import { checkElectrical, circuitData, ioWorkbook, electricalBomGaps, projectCode } from '../lib/circuit.mjs';
+const SEG2 = { cabinet: { panel: [600, 800] }, cameras: [{ id: 'CAM1' }],
+  components: [{ id: 'PLC1', kind: 'plc', title: '設備 PLC', size: [90, 90, 85], row: 2, ref: 'P-00001' }, { id: 'QS1', kind: 'isolator', title: '總電源', size: [54, 75, 65], row: 1 }],
+  electrical: { links: [{ from: 'PLC1', to: 'IO1', signals: 'I/O' }], axes: [{ id: 'X1', title: 'X 軸' }],
+    io: [{ signal: 'DI00', function: '到位' }, { signal: 'DI01', function: '夾緊' }, { signal: 'DO00', function: '氣缸', terminal: 'X9:1' }] } };
+
+test('B1 電控資料：檢查、轉成 circuit-data.json（端子與線號自動編、背板分列）、I/O 表、BOM 對照', () => {
+  const ok = checkElectrical(SEG2, { required: true });
+  assert.ok(ok.ok, ok.errors.join('；'));
+  assert.ok(ok.warnings.some(w => /缺 QF1、QF2、PS1、K1、IO1/.test(w)));
+  const bad = checkElectrical({ components: [{ id: 'A', kind: 'plc', title: 't', size: [1, 2] }], electrical: { io: [{ signal: 'X1', function: '' }, { signal: 'DI00', function: 'a' }, { signal: 'DI00', function: 'b' }] } }, { required: true });
+  assert.ok(bad.errors.some(e => /size 要是/.test(e)) && bad.errors.some(e => /signal 要是 DI00/.test(e)) && bad.errors.some(e => /要寫 function/.test(e)) && bad.errors.some(e => /signal 重複/.test(e)));
+  assert.match(checkElectrical({ components: SEG2.components }, { required: true }).errors[0], /沒有 electrical/);
+  const cd = circuitData(SEG2, { id: 'Demo-Station', title: '示範', date: '2026-12-19' });
+  assert.equal(cd.code, 'DEMO'); assert.equal(projectCode('pcb'), 'PCBX');
+  assert.deepEqual(cd.io.map(r => [r.terminal, r.wire]), [['XDI:01', 'W-DI00'], ['XDI:02', 'W-DI01'], ['X9:1', 'W-DO00']]);
+  assert.deepEqual(cd.links, [['PLC1', 'IO1', 'I/O']]);
+  assert.equal(cd.panels[0].rows.length, 2);
+  assert.deepEqual(cd.panels[0].rows.map(r => r.items[0].id), ['QS1', 'PLC1']);
+  assert.ok(cd.panels[0].rows[0].y > cd.panels[0].rows[1].y);
+  assert.equal(cd.aux, 'CAM1：依原廠電源設計');
+  assert.equal(cd.drawing_style.logo, 'TESTCODE');          // verify.py 要找圖框的 TESTCODE
+  assert.equal(ioWorkbook(cd).subarray(0, 2).toString(), 'PK');
+  assert.deepEqual(electricalBomGaps(SEG2, [{ code: 'P-00002' }]), ['PLC1「設備 PLC」引用 P-00001，成本表沒有這個元件']);
+  assert.deepEqual(electricalBomGaps(SEG2, [{ code: 'P-00001' }]), []);
+});
+
+const hasReportlab = spawnSync(process.env.VS3D_PYTHON || 'python', ['-c', 'import reportlab, pypdf'], { encoding: 'utf8' }).status === 0;
+test('B1 流程：組成有電路圖時第二段規劃要補電控資料；完成後產生圖冊、I/O 表並通過 verify.py', { skip: !hasReportlab && '沒有 Python 的 reportlab／pypdf' }, async () => {
+  await createProject(ws, { id: 'Circ', title: '電路圖流程', prompt: '輸送帶' });
+  const J = projectPaths(ws, 'Circ'), logs = [], U = await import('../lib/util.mjs');
+  U.writeJson(J.studioJson, { ...U.readJson(J.studioJson, {}), components: ['3d', 'electrical'] });
+  const opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, review: false, render: false, log: s => logs.push(s) };
+  let r = await runProject(ws, 'Circ', opts);
+  recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
+  r = await runProject(ws, 'Circ', opts);                         // 第一段完成 → 第二段卡片
+  assert.match(r.questions?.[0] || '', /^vs3d-stage2/, logs.join('\n'));
+  recordAnswer(J, loadQuestions(J).list.find(q => !q.answered), { choices: [0] });
+  r = await runProject(ws, 'Circ', opts);
+  assert.equal(r.status, 'done', logs.join('\n'));
+  assert.ok(logs.some(l => /segment2\.json 的電控資料要補：.*沒有 electrical/.test(l)), logs.join('\n'));
+  assert.ok(logs.some(l => /電路圖：\d+ 頁、元件 7、軸 1、I\/O 2，檢查通過/.test(l)), logs.join('\n'));
+  assert.ok(existsSync(join(J.dir, 'docs', 'circuit-diagrams.pdf')) && existsSync(join(J.dir, 'docs', 'electrical', 'Circ-IO表.xlsx')));
+  assert.equal(loadState(J).circuit.ok, true);
 });

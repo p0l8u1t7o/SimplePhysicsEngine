@@ -91,7 +91,7 @@ export function Assessment({ id, canEdit, busy, done }) {
 export function Components({ id, value = [], canEdit, onSaved }) {
   const [sel, setSel] = useState(value), [msg, setMsg] = useState('');
   useEffect(() => setSel(value), [value.join(',')]);     // eslint-disable-line
-  const ALL = [['assess', '評估＋成本'], ['3d', '3D 動畫'], ['aoi', 'AOI']];
+  const ALL = [['assess', '評估＋成本'], ['3d', '3D 動畫'], ['aoi', 'AOI'], ['electrical', '電路圖']];
   const dirty = sel.join(',') !== value.join(',');
   const save = async () => { setMsg(''); try { const r = await api.setComponents(id, sel); setMsg(r.resume ? '✓ 已加上 3D 動畫：按「續跑」開始第一段開發' : '✓ 已儲存'); onSaved?.(); } catch (e) { setMsg('✗ ' + e.message); } };
   return <div className="bar components">

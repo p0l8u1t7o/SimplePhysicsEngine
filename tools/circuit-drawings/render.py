@@ -1,6 +1,7 @@
 """Render each project's electrical/circuit-data.json to A3 PDF and editable SVG.
 
 Usage: python tools/circuit-drawings/render.py [project-folder ...]
+       python tools/circuit-drawings/render.py --data <docs/electrical/circuit-data.json> ...   (3D工作室的工作區專案；輸出在資料檔的 docs/)
 Requires reportlab; Chinese font is embedded in the PDF. No simulation is changed.
 """
 from pathlib import Path
@@ -43,9 +44,9 @@ def wrap(s, limit, size=12):
 
 
 class Drawing:
-    def __init__(self, data):
+    def __init__(self, data, docs=None):
         self.d = data
-        self.docs = ROOT / 'project-site' / data['project'] / 'docs'
+        self.docs = Path(docs) if docs else ROOT / 'project-site' / data['project'] / 'docs'
         self.out = self.docs / 'electrical'
         self.pdf = canvas.Canvas(str(self.docs / 'circuit-diagrams.pdf'), pagesize=(W, H), pageCompression=1)
         self.pdf.setTitle(data['title'] + ' - 電路圖 ' + data['revision'])
@@ -135,7 +136,7 @@ class Drawing:
         self.line(262,769,W-40,769)
         self.text(60,745,'TESTCODE',28)
         self.text(61,785,'ELECTRICAL ENGINEERING',10)
-        fields=[(280,733,'DATE',self.d['date'].replace('-','')),(427,733,'DRAWING BY','Codex'),(545,733,'DESIGNED BY','待確認'),(281,775,'CHECKED BY','待確認'),(545,775,'APPROVAL BY','待確認')]
+        fields=[(280,733,'DATE',self.d['date'].replace('-','')),(427,733,'DRAWING BY',(self.d.get('drawing_style') or {}).get('drawn_by') or 'Codex'),(545,733,'DESIGNED BY','待確認'),(281,775,'CHECKED BY','待確認'),(545,775,'APPROVAL BY','待確認')]
         for x,y,label,value in fields:
             self.text(x,y,label,7.5);self.text(x,y+12,value,14)
         self.text(666,733,'Project',8)
@@ -328,10 +329,11 @@ def workstation(g):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('projects',nargs='*');args=parser.parse_args()
-    files=[ROOT/'project-site'/p/'docs/electrical/circuit-data.json' for p in args.projects] if args.projects else sorted(ROOT.glob('project-site/*/docs/electrical/circuit-data.json'))
+    parser=argparse.ArgumentParser();parser.add_argument('projects',nargs='*');parser.add_argument('--data',action='append',default=[]);args=parser.parse_args()
+    # --data：直接給資料檔（3D工作室的工作區專案不在 project-site/），輸出寫在資料檔所在的 docs/
+    files=[Path(f).resolve() for f in args.data] or ([ROOT/'project-site'/p/'docs/electrical/circuit-data.json' for p in args.projects] if args.projects else sorted(ROOT.glob('project-site/*/docs/electrical/circuit-data.json')))
     for f in files:
-        d=json.loads(f.read_text(encoding='utf-8'));g=Drawing(d)
+        d=json.loads(f.read_text(encoding='utf-8'));g=Drawing(d,f.parent.parent if args.data else None)
         if d['code']=='WPM':
             import importlib.util
             spec=importlib.util.spec_from_file_location('wpm_circuit',ROOT/'project-site/WorkpieceMeasurement/tools/circuit_sheets.py')

@@ -299,6 +299,15 @@ node studio/vs3d.mjs users remove amy
 - 第一段完成後，app 讀站的 `review/physics-checks.json`、`dynamics-checks.json` 回填每項的 `result`（比照排程節拍回填）：有評估＋成本的存成可行性分析的新一版（`data.physics`，內文附「物理結果回填」），沒有的寫回 `physics.json`；宣告要用但 3D 沒做到的標出來，`assess check` 的 `physics` 列會警告。
 - `core/tools/check.mjs` 跑完在最後列出每站「略過的物理與工程計算」（`physics`、`dynamics`、`solar` 沒宣告而略過的）。
 
+### 電路圖接進第二段（B1）
+
+- 專案組成多了「電路圖」（`electrical`，新增專案與「專案組成」都可以勾；`vs3d new … --components 3d,electrical`）。
+- 第二段規劃：`segment2.json` 另外寫 `electrical`（`robot`、`control`、`links` 交握、`safety.guards`、`aux`、`axes`、`io`、`notes`），電盤元件照本庫電路圖的慣例代號（QS1、QF1、QF2、PS1、K1、PLC1、IO1），有元件編號的寫 `ref`。缺 `electrical`、元件沒有 size、I/O 信號格式不對或重複時，app 退回給規劃角色（最多 3 次）。格式與檢查在 `lib/circuit.mjs`（`checkElectrical`、`ELECTRICAL_PROMPT`）。
+- 第二段完成後：`circuitData` 轉成 `docs/electrical/circuit-data.json`（本庫 5 站共用 `tools/circuit-drawings` 的格式；端子 `XDI:01`、線號 `W-DI00` 沒寫就依序編，背板依元件的 `row` 分列），用 `render.py --data` 產生 `docs/circuit-diagrams.pdf`（A3）與 `docs/electrical/E*.svg`，`verify.py --data` 核對頁數、元件、軸、I/O 都出現在圖面與清單、文字重疊，再寫 `docs/electrical/<專案>-IO表.xlsx`（I/O、軸、電盤元件三個工作表）。結果記在 `state.json` 的 `circuit`；失敗只記錄、不擋流程。
+- 有評估＋成本時，segment2 元件的 `ref` 不在成本表的會提醒（電控元件與 BOM 一致）。
+- 需要 Python＋`reportlab`、`pypdf`（`requirements.txt`）與中文字型（`CIRCUIT_FONT`）；沒裝時只寫 `circuit-data.json` 與 I/O 表並提示。`vs3d circuit <專案>` 手動重產。
+- 部署版打包（A2）要一併帶 `tools/circuit-drawings/`。
+
 ### 評估簡報缺口（B7）
 
 - 新增「02 技術評估」一節（`lib/deck.mjs` 的 `techData`＋`tools/assessment_deck.py` 的 `tech_pages`，有內容的頁才出）：可行性分析「技術評估」章節的各子系統條列、選用 AOI 方案的平台檢查摘要、節拍分項（取 `evidence` 裡 `motion` 的每步秒數，附 3D 排程回填的每件節拍與瓶頸；沒有工具依據時用「節拍核算」章節）、物理適用性表（用的項目顯示回填的模擬數字）、工程計算依據（主題、計算、結論、判定）、模擬與實機的界線（固定說明＋依這個專案用到的計算補上）。原本的「可行性與風險」「成本分析」改為 03、04。

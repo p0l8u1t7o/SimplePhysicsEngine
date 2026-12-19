@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { readText, rel } from './util.mjs';
 import { formatAnswers } from './questions.mjs';
 import { PHYSICS_PROMPT } from './physics-fit.mjs';
+import { ELECTRICAL_PROMPT } from './circuit.mjs';
 
 const ROLE_TITLE = { change: '依要求修改', optics: '光學方案（AOI）', plan: '規劃（配置提案）', build: '開發（第一段）', fix: '修正', review: '審查', render: '渲染與細節補強' };
 const ROLE_TITLE2 = { plan: '第二段規劃（電控、電盤、配線、相機）', build: '開發（第二段）', fix: '修正（第二段）', review: '審查（第二段）', render: '渲染與細節補強 B（第二段）' };
@@ -185,7 +186,7 @@ ${check ? failureText(check) : '（沒有檢查結果）'}
 找出根因並修正：不要用 allow 規則蓋掉真的干涉，閃爍要改幾何。修完跑快速檢查確認。`,
 
   // 第二段：電控、電盤、配線、相機子畫面、視覺疊圖（第一段已經使用者確認）
-  plan2: () => `## 任務：第二段規劃（電控、電盤、配線、相機）
+  plan2: ({ components = [] } = {}) => `## 任務：第二段規劃（電控、電盤、配線、相機）
 
 第一段（場景、排程、視角、播放列、手機版面）已經完成並經使用者確認。讀 \`AGENTS.md\`（需求與已拍板事項）、\`.studio/plan/proposal.md\`（第一段提案）、\`docs/\` 的資料、現有的 \`web/js/\`，以及 \`core/examples/segment2/README.md\`（第二段的寫法、元件種類、相機模型與檢查），寫出：
 
@@ -214,7 +215,7 @@ ${check ? failureText(check) : '（沒有檢查結果）'}
 \`\`\`
 
 \`kind\`、\`role\`、\`category\` 的可用值見 \`core/examples/segment2/README.md\`。
-
+${components.includes('electrical') ? '\n' + ELECTRICAL_PROMPT + '\n' : ''}
 另外寫一份元件表 \`.studio/plan/parts-segment2.json\`（使用者確認提案後，app 會把它匯入公司的元件資料庫）：列出第二段新增的採購元件（PLC、I/O、驅動器、安全元件、電源、相機、鏡頭、光源、視覺電腦等；線材與自製件不用列），格式如下。\`ref\` 是沿用的元件編號（查 \`.studio/parts-catalog.md\`）；資料庫沒有合用的就不要寫 \`ref\`，app 會新增成「待確認」的新元件。
 
 \`\`\`json
