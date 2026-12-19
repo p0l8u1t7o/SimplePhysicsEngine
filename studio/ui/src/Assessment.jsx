@@ -44,7 +44,8 @@ export function Assessment({ id, canEdit, busy, done }) {
       {f && !edit && <>
         {data.summary && <p className="lead">{data.summary}</p>}
         {(data.conditions || []).length > 0 && <div><b>關鍵條件</b><ul>{data.conditions.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
-        {data.cycle && <p className="mute">節拍：目標 {data.cycle.target ?? '—'} s、估算 {data.cycle.estimate ?? '—'} s</p>}
+        {data.cycle && <p className="mute">節拍：目標 {data.cycle.target ?? '—'} s、估算 {data.cycle.estimate ?? '—'} s
+          {data.cycle.schedule != null && `、3D 排程 ${data.cycle.schedule} s${data.cycle.bottleneck ? `（瓶頸 ${data.cycle.bottleneck}）` : ''}`}</p>}
         <p className="mute small">v{f.version}　{f.created_at.slice(0, 16).replace('T', ' ')}　{f.source === 'user' ? `${f.created_by || '使用者'}在介面上修改` : '代理'}{f.note ? `：${f.note}` : ''}</p>
       </>}
       {edit && <div className="form">
@@ -64,9 +65,11 @@ export function Assessment({ id, canEdit, busy, done }) {
       {msg && <div className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</div>}
     </section>
 
+    {f && !edit && <TechBasis data={data} />}
+
     <section className="card">
       <h3>平台檢查</h3>
-      <ul className="checks">{d.checks.map(c => <li key={c.check} className={c.level}><b>{MARK[c.level]} {({ feasibility: '可行性分析', bom: 'BOM', cost: '成本表', aoi: 'AOI 方案' })[c.check] || c.check}</b>　{c.note}
+      <ul className="checks">{d.checks.map(c => <li key={c.check} className={c.level}><b>{MARK[c.level]} {({ feasibility: '可行性分析', bom: 'BOM', cost: '成本表', aoi: 'AOI 方案', physics: '物理適用性' })[c.check] || c.check}</b>　{c.note}
         {c.detail.length > 0 && <ul>{c.detail.slice(0, 12).map((x, i) => <li key={i} className="mute">{x}</li>)}</ul>}</li>)}</ul>
       <div className="bar">
         <span>匯出評估報告</span>
@@ -85,6 +88,37 @@ export function Assessment({ id, canEdit, busy, done }) {
     {f && !edit && <section className="card doc md" dangerouslySetInnerHTML={{ __html: mdToHtml(f.content) }} />}
     {d.proposal && <details className="card"><summary>配置提案（資料庫 v{d.proposal.version}）</summary><div className="doc md" dangerouslySetInnerHTML={{ __html: mdToHtml(d.proposal.content) }} /></details>}
   </div>;
+}
+
+// 技術依據（內部產品化 B2、B3）：物理適用性表（第一段完成後回填模擬數字）與工程計算依據（core/tools/eng.mjs 等的結果摘要，提案確認時嵌進資料庫）
+const TOOL = { reach: '可達', motion: '節拍分項', payload: '負載', physics: '物料流', optics: '光學' };
+function evidenceDetail(r) {
+  if (!r) return null;
+  if (r.steps) return <>合計 {r.total} s{r.target != null ? `（目標 ${r.target} s）` : ''}：{r.steps.map(([n, s]) => `${n} ${s} s`).join('、')}</>;
+  if (r.rows) return r.rows.map(([n, ok, v]) => `${ok ? '✓' : '✗'} ${n}${v !== '' ? ` ${v}` : ''}`).join('、');
+  return null;
+}
+export function TechBasis({ data }) {
+  const physics = Array.isArray(data.physics) ? data.physics : [], evidence = Array.isArray(data.evidence) ? data.evidence : [];
+  if (!physics.length && !evidence.length) return null;
+  const used = physics.filter(x => x.use);
+  return <section className="card">
+    <h3>技術依據</h3>
+    {physics.length > 0 && <>
+      <b>物理適用性</b>　<span className="mute">用到 {used.length} 項{used.length ? `：${used.map(x => x.item).join('、')}` : ''}；第一段完成後回填 3D 的模擬數字</span>
+      <div className="scroll"><table className="data"><thead><tr><th>項目</th><th>用</th><th>原因</th><th>模擬結果</th></tr></thead><tbody>
+        {physics.map((x, i) => <tr key={i}><td>{x.item}</td><td>{x.use ? '✓' : '—'}</td><td>{x.reason}</td><td className={x.use && !x.result ? 'mute' : ''}>{x.result || (x.use ? '還沒有（3D 完成後回填）' : '')}</td></tr>)}
+      </tbody></table></div>
+    </>}
+    {evidence.length > 0 && <>
+      <div style={{ marginTop: physics.length ? 14 : 0 }}><b>工程計算</b>　<span className="mute">規劃角色用計算工具算出的依據（結果摘要存在資料庫）</span></div>
+      <div className="scroll"><table className="data"><thead><tr><th>主題</th><th>計算</th><th>結論</th><th>判定</th></tr></thead><tbody>
+        {evidence.map((e, i) => <tr key={i}><td>{e.topic}</td><td>{TOOL[e.tool] || e.tool}</td>
+          <td>{e.summary}{evidenceDetail(e.result) && <div className="mute small">{evidenceDetail(e.result)}</div>}</td>
+          <td className={e.result ? (e.result.ok ? 'ok' : 'bad') : 'mute'}>{e.result ? (e.result.ok ? '✓ 通過' : '✗ 不通過') : '只有摘要'}</td></tr>)}
+      </tbody></table></div>
+    </>}
+  </section>;
 }
 
 // 專案組成（評估＋成本／3D 動畫／AOI）：之後可以再加項目

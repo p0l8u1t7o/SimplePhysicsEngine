@@ -320,6 +320,7 @@ node studio/vs3d.mjs users remove amy
 - 新站（`project.json` 的 `"strict": true`）提案時缺表或缺項，app 退回給規劃角色補寫（最多 3 次，之後停下）；`vs3d assess <站> --repo import` 也檢查。七項都不用時提醒，審查角色核對每項原因與 3D 是否做到。
 - 開發角色：標「用」的項目要接上 `core/physics` 的烘焙（`createProject` 回傳 `physics`）或 `verify.dynamics`。
 - 第一段完成後，app 讀站的 `review/physics-checks.json`、`dynamics-checks.json` 回填每項的 `result`（比照排程節拍回填）：有評估＋成本的存成可行性分析的新一版（`data.physics`，內文附「物理結果回填」），沒有的寫回 `physics.json`；宣告要用但 3D 沒做到的標出來，`assess check` 的 `physics` 列會警告。
+- 介面「可行性」分頁的「技術依據」卡片列出物理適用性表（含回填的模擬數字，宣告要用但還沒有數字的標出來）與工程計算依據（主題、計算、結論、每步秒數或每列判定、通過與否）；節拍那一行在回填後也顯示 3D 排程節拍與瓶頸。
 - `core/tools/check.mjs` 跑完在最後列出每站「略過的物理與工程計算」（`physics`、`dynamics`、`solar` 沒宣告而略過的）。
 
 ### 電路圖接進第二段（B1）
