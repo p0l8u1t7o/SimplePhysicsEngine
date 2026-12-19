@@ -7,14 +7,14 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { STUDIO, posix } from './util.mjs';
+import { STUDIO, dataDir, posix } from './util.mjs';
 import { isDeploy, subscriptionAllowed, SUBSCRIPTION_MODULE } from './edition.mjs';
 import { getKey, keyInfo, PROVIDERS } from './secrets.mjs';
 import { syncSkills, DEFAULT_SKILLS } from './skills.mjs';
 
 export const AUTH_MODES = { subscription: '訂閱帳號登入', apiKey: 'API 金鑰' };
 export const PROVIDER_OF = { claude: 'anthropic', codex: 'openai' };
-export const agentHome = cli => join(process.env.VS3D_AGENT_HOME || join(STUDIO, 'data', 'agent-home'), cli);
+export const agentHome = cli => join(process.env.VS3D_AGENT_HOME || join(dataDir(), 'agent-home'), cli);
 const subscription = () => import(pathToFileURL(SUBSCRIPTION_MODULE).href);
 
 // 系統設定（認證方式存在資料庫）；資料庫開不了（Node 太舊）時用預設值

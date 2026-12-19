@@ -4,9 +4,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { STUDIO, sha1, walk, sleep, readText } from './util.mjs';
+import { dataDir, sha1, walk, sleep, readText } from './util.mjs';
 
-export const thumbsDir = () => process.env.VS3D_THUMBS || join(STUDIO, 'data', 'thumbs');      // 環境變數：測試用暫存資料夾
+export const thumbsDir = () => process.env.VS3D_THUMBS || join(dataDir(), 'thumbs');      // 環境變數：測試用暫存資料夾
 export const thumbFile = id => join(thumbsDir(), `${id}.png`);
 
 // 掃 core/models 的 meta（不載入 three.js）：[{ id, name, category, hash }]

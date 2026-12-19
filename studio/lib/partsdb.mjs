@@ -14,7 +14,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
-import { STUDIO, now } from './util.mjs';
+import { dataDir, now } from './util.mjs';
 import { categoryOps, V5_CATEGORIES } from './categories.mjs';
 import { linkOps, V5_LINKS } from './part-links.mjs';
 import { versionOps, V6_VERSIONS } from './versions.mjs';
@@ -23,7 +23,7 @@ import { aoiOps, V7_AOI } from './aoi.mjs';
 import { enrichOps, V8_ENRICH } from './enrich.mjs';
 import { assessOps, V9_ASSESS } from './assess.mjs';
 
-export const defaultPartsDb = () => process.env.VS3D_DB || process.env.VS3D_PARTS_DB || join(STUDIO, 'data', 'studio.db');
+export const defaultPartsDb = () => process.env.VS3D_DB || process.env.VS3D_PARTS_DB || join(dataDir(), 'studio.db');
 
 // 附件：依副檔名分成幾類（系統設定決定哪幾類可以上傳；CAD 另有自己的大小上限），使用者另外標用途 kind
 export const FILE_TYPES = {

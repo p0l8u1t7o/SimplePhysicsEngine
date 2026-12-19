@@ -5,10 +5,10 @@
 //   給代理：每次執行前寫到專案的 .studio/lessons.md（依次數排序，最多 40 條；用戶名稱遮掉）。
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { STUDIO, readJson, writeJson, writeText, now } from './util.mjs';
+import { dataDir, readJson, writeJson, writeText, now } from './util.mjs';
 import { redactNames } from './workspace.mjs';
 
-export const lessonsFile = () => process.env.VS3D_LESSONS || join(STUDIO, 'data', 'lessons.json');
+export const lessonsFile = () => process.env.VS3D_LESSONS || join(dataDir(), 'lessons.json');
 const key = s => String(s || '').replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase();
 const load = () => readJson(lessonsFile(), { items: [] });
 const save = d => writeJson(lessonsFile(), d);

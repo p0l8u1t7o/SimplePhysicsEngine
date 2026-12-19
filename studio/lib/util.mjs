@@ -10,8 +10,11 @@ import { homedir } from 'node:os';
 export const STUDIO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO = resolve(STUDIO, '..');
 export const SOURCE_CORE = join(REPO, 'core');          // P1：直接用本庫的 core 當內附版本
+// 資料資料夾（資料庫、附件、帳號、金鑰、縮圖…；內部產品化 A2）：VS3D_DATA_DIR → APP_DATA_DIR\data（部署版的服務設定，程式資料夾升級時整個換掉）→ studio/data（開發機）
+export const dataDir = () => process.env.VS3D_DATA_DIR || (process.env.APP_DATA_DIR ? join(process.env.APP_DATA_DIR, 'data') : join(STUDIO, 'data'));
 
-export const defaultWorkspace = () => process.env.VS3D_WORKSPACE || join(homedir(), 'Documents', '3D-Studio');
+// 預設工作區：VS3D_WORKSPACE → APP_DATA_DIR\workspace（部署版的服務以 LocalSystem 執行，沒有一般使用者的文件資料夾）→ 文件\3D-Studio
+export const defaultWorkspace = () => process.env.VS3D_WORKSPACE || (process.env.APP_DATA_DIR ? join(process.env.APP_DATA_DIR, 'workspace') : join(homedir(), 'Documents', '3D-Studio'));
 
 export const posix = p => p.split(sep).join('/');
 export const rel = (from, p) => posix(relative(from, p));

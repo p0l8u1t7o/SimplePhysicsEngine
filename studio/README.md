@@ -282,6 +282,13 @@ node studio/vs3d.mjs users remove amy
 - 還原：`vs3d restore <備份資料夾> --to <資料夾> [--force]`——只寫到空的資料夾，核對資料庫雜湊、`integrity_check` 與每個附件檔。之後用 `vs3d parts search --db <資料夾>/studio.db` 確認，沒問題再停掉伺服器、把資料夾換成 `studio/data/`；工作區的專案在備份的 `workspace/`，整個搬回工作區。
 - **API 金鑰**：`secrets.json` 是 Windows DPAPI 加密，只有原本那個 Windows 使用者解得開；換機器或換服務帳號還原後要重新設定金鑰。
 
+### 部署版建置（A2，第一部分）
+
+- 資料一律放在程式資料夾外（`lib/util.mjs` 的 `dataDir`、`defaultWorkspace`）：`VS3D_DATA_DIR` → `APP_DATA_DIR\data` → `studio/data`（開發機）；資料庫、附件、帳號、操作紀錄、金鑰、常見錯誤清單、縮圖、代理設定目錄都跟著走（個別的 `VS3D_DB`、`VS3D_USERS`… 仍然優先）。有 `APP_DATA_DIR` 時預設工作區是 `APP_DATA_DIR\workspace`（服務以 LocalSystem 執行，沒有一般使用者的文件資料夾）。所以覆蓋安裝或升級換掉整個程式資料夾，資料不會動。
+- `node studio/tools/build-deploy.mjs [--version X.Y.Z] [--out 資料夾] [--skip-ui] [--no-sites] [--with-ffmpeg] [--no-node] [--no-zip]`（預設輸出 `TEMP/deploy/<版本>/`，版本預設是日期）：建前端 → 只取 git 追蹤的檔暫存 `app/`（`studio`、`core`、`tools/circuit-drawings`、`requirements.txt`，預設帶 `project-site` 當參考站；不含 `studio/data`、`studio/test`、`node_modules`、各站 `docs/`）→ 寫 `studio/edition.json`、刪 `lib/subscription.mjs` → 在暫存的 app 裡跑 `vs3d edition` 並核對部署版的預設值（同時執行 2、只用 API 金鑰、規劃角色不上網、資料在 `APP_DATA_DIR`）→ 寫 `version.json`、`files.json`（每個檔的 SHA-256）→ 壓 `3D-Studio-<版本>.zip`。預設帶這台建置機的 `node.exe`（`app/node/`）。輸出 `##progress`／`##error`／`##done` 行，之後的打包精靈直接接。
+- 手動啟動：`app\start-studio.cmd [--host 0.0.0.0 --pfx …]`（`APP_DATA_DIR` 預設 `%ProgramData%\3D-Studio`）；第一次先 `node\node.exe studio\vs3d.mjs users add <帳號> --level admin --password <密碼>`。
+- **還沒做**：Inno Setup 安裝包、WinSW 服務註冊（開機自動、當掉重啟）、遠端支援與網頁匯入升級包。這些照 deploy-kit 範本做，範本資料夾（`D:\Working Space\deploy-kit-template\`）到位後再接，見 `PENDING.md`。
+
 ### 多專案並行（A5）
 
 - 2026-12-19 拍板：部署版預設同時跑 **2** 個代理，開發機（本庫模式）一次一個。系統設定 `queue.parallel`（1～8，介面「設定」的「代理費用與並行」卡片；部署版預設 2、開發機版本別預設 1），改了馬上生效，名額變多時排隊中的立刻補上。

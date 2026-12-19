@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, appendFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
-import { STUDIO, readJson, writeJson, now } from './util.mjs';
+import { dataDir, readJson, writeJson, now } from './util.mjs';
 
 export const ROLE_LABEL = { admin: '管理者', editor: '一般', viewer: '唯讀' };
 const COOKIE = 'vs3d_session', DAYS = 7;
@@ -50,7 +50,7 @@ export function denied(role, method, [a]) {
 
 // 帳號檔的位置可以用環境變數 VS3D_USERS 改（測試用暫存檔）
 export const LOGIN_LIMIT = { max: 5, windowMs: 15 * 60e3, lockMs: 15 * 60e3 };
-export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data', 'users.json'), auditFile = join(dirname(file), 'audit.jsonl'), clock = Date.now, secure = false } = {}) {
+export function createAuth({ file = process.env.VS3D_USERS || join(dataDir(), 'users.json'), auditFile = join(dirname(file), 'audit.jsonl'), clock = Date.now, secure = false } = {}) {
   const failures = new Map();       // 'u:帳號'／'ip:位址' → { n, first, until }
   const locked = key => { const f = failures.get(key); return f && f.until > clock() ? Math.ceil((f.until - clock()) / 60e3) : 0; };
   const fail = key => {

@@ -4,10 +4,10 @@
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { STUDIO, readJson, writeJson, now } from './util.mjs';
+import { dataDir, readJson, writeJson, now } from './util.mjs';
 
 export const PROVIDERS = { anthropic: 'Anthropic（Claude Code）', openai: 'OpenAI（Codex）' };
-const file = () => process.env.VS3D_SECRETS || join(STUDIO, 'data', 'secrets.json');
+const file = () => process.env.VS3D_SECRETS || join(dataDir(), 'secrets.json');
 
 // DPAPI：金鑰經 stdin 交給 PowerShell（不放在命令列參數，其他程式看不到）
 function dpapi(op, base64) {
