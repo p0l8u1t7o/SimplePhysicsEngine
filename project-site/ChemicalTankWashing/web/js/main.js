@@ -55,7 +55,8 @@ function focusPosition(key) {
   if (key === 'gripper') return robot.tool.localToWorld(new THREE.Vector3(0, 80, ROBOT.grip * .65));
   if (key === 'agv' || key === 'agv2') return plant[key].root.position.clone().add(new THREE.Vector3(0, 750, 0));
   if (key === 'gantry') return line.gantryPivot.getWorldPosition(new THREE.Vector3());
-  if (key === 'stg') return plant.filling.group.getObjectByName('staging')?.getWorldPosition(new THREE.Vector3()).setY(S.st.stg.y) ?? null;
+  // staging 群組本身不動（龍門是 sBridge.x、sTrolley.z），改取 stg 軌的 Z 軸位置（與 drumWorld 的 'stg' 同一點）
+  if (key === 'stg') { const g = plant.filling.group.getObjectByName('staging'), p = S.st.stg; return g ? g.localToWorld(new THREE.Vector3(p.x, p.y, p.z)) : null; }
   if (key === 'auto') {
     key = ['robot', 'gantry', 'upender', 'upright', 'lying', 'stg', 'route'].map(mode => DRUM_KEYS.slice(0, 4).find(k => S.st[k].mode === mode)).find(Boolean)
       ?? DRUM_KEYS.slice(0, 4).find(k => S.st[k].water > 0 && S.st[k].mode === 'route');
@@ -274,6 +275,8 @@ function drawHud() {
 // ---------------------------------------------------------------- 繪製（stage.loop 只在有變化時呼叫）
 function draw() {
   washing.tick(player.T);
+  // 暫停不會重新呼叫 apply：三色燈依目前播放狀態補更新，與 HUD 的 AUTO／HOLD 一致
+  line.setTower(player.playing ? 'run' : 'wait');
   followFocus();
   drawHud(); stage.updateLabels(true);
   renderPip();
@@ -300,7 +303,7 @@ const cameraWindow = {
   get visible() { return !pipFrame.hidden; },
 };
 exposeSim({
-  seekTo, setView, views: Object.keys(VIEWS), play: () => player.play(), pause: () => player.pause(),
+  seekTo, setView, views: Object.keys(VIEWS), play: () => { player.play(); stage.invalidate(true); }, pause: () => { player.pause(); stage.invalidate(true); },
   get T() { return player.T; }, seq, get state() { return S; }, robot, total, focus, cameraWindow, camera, controls, focusPosition, player, workspace, stage,
 });
 
