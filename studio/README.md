@@ -290,6 +290,14 @@ node studio/vs3d.mjs users remove amy
 - 雜湊比對（`lib/isolation.mjs`）改成「本專案＋共用的 core 與規則檔＋沒人動過的其他專案」：其他專案正在跑（鎖有活著的持有者），或這段時間有人合法地動過它（活動記號 `<專案>/.studio/activity` 換了）就略過、不還原，記在 `skipped`，每輪紀錄印「同時在跑或這段時間有人動過的專案不比對」。專案開始與結束執行、介面寫入（回答問題、改專案組成）、建立、匯入與刪除都會換活動記號，所以代理執行中也能回答別的專案的問題、匯入交接包，不再擋 409。
 - 取捨：寫到「正在跑的其他專案」的越界，這一層偵測不到（那是對方的工作範圍）；第一層的沙箱與寫檔關卡照樣擋。`probe` 自我測試照樣偵測並還原 core 與沒在跑的專案。
 
+### 品質回歸基準（A7）
+
+- 固定案例在 `studio/bench/cases/*.json`（`{ id, title, prompt, components, stage2, maxRounds, notes }`；目前 3 個通用需求：輸送帶取放＋外觀檢查、轉盤壓合站、料盤高度量測，不含用戶名稱）。
+- `vs3d bench run [案例…] --cli <cli> [--model …] [--role …] [--label 名稱] [--keep-workspace] --yes`：每個案例在全新的工作區（`<app>/bench/<runId>/<案例>/`，開發機是 `TEMP/studio/bench/`）從頭跑一次完整流程，問題一律自動回答（建議項，沒有就第一項）、提案自動確認。資料庫用這次輸出資料夾裡的副本（元件庫有資料時先 `VACUUM INTO` 一份，`--db` 可以換來源），不動 `studio/data/` 與正式工作區。真的代理要加 `--yes`（每個案例約一段完整流程的費用與時間）。
+- 每個案例記下（`lib/bench.mjs` 的 `collectMetrics`）：結果與階段、代理輪數與各角色輪數、修正輪、快速／完整檢查的次數與失敗、第一次檢查有沒有過、提問數、首次審查必修與剩餘必修、費用（A4 的算法）、總時間與代理時間、越界次數、用的模型，以及提案節拍、3D 排程節拍與差距 %（B2 的驗收看這一欄）。結果寫在 `<runId>/result.json`。
+- `vs3d bench compare <A.json> <B.json> [--out 比較.md]` 對齊同一個案例輸出比較表；`vs3d bench save <result.json>` 複製到 `studio/bench/results/` 當基準（進版控）。
+- 真代理的第一次基準排在 2027-01 拿到公司 API 金鑰之後（和 A1 一起）。
+
 ### 工程計算工具（B2）
 
 - 計算在 core 的 `core/tools/eng.mjs`（core 1.25.0；輸入格式寫在檔案開頭），`vs3d tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]` 另開 node 行程轉呼叫。JSON 進出、同一份輸入逐字相同，結束碼 0 通過、1 有不通過的列、2 輸入錯誤。

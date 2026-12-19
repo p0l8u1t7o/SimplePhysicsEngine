@@ -29,6 +29,8 @@
 //   node studio/vs3d.mjs delete <名稱> --yes                      刪除工作區的專案（移到工作區的 .studio/trash/，可以搬回 projects/ 復原）
 //   node studio/vs3d.mjs backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace]   備份 studio/data/（資料庫、附件、帳號、金鑰）；沒給 --out 用系統設定
 //   node studio/vs3d.mjs tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]   工程計算（core/tools/eng.mjs）：手臂可達、節拍分項、負載、剛體物料流
+//   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
+//                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
 //   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）
 //   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
 //   node studio/vs3d.mjs trash [--purge <項目>｜--older-than <天>]   回收桶：列出刪除的專案；永久刪除一個或超過幾天的
@@ -59,7 +61,7 @@
 //   每段完成後預設自動審查與補強；--no-review、--no-render 關掉，--no-perf 不量效能，--pick 讓你先挑補強項目；--no-stage2 第一段完成後不問第二段
 //   開發後預設自我檢查 2 次（開發角色看自己的截圖修正）：--self-review <0～3> 改次數、--no-self-review 關掉（new 時指定會寫進 studio.json 的 selfReview）
 //   --no-references 這次不給參考站（本庫已完成的站；固定關掉用 studio.json 的 "references": []）
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -76,7 +78,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep']);
+const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -307,6 +309,33 @@ switch (cmd) {
     break;
   }
   // 電路圖（B1）：segment2.json → docs/electrical/circuit-data.json → A3 圖冊（render.py）＋verify.py＋I/O 表；第二段完成時 app 會自動跑，這裡是手動重產
+  // 品質回歸基準（內部產品化 A7，lib/bench.mjs）：固定案例在全新工作區從頭跑，記下輪數、必修數、費用、時間；換模型或改提示後比較
+  case 'bench': {
+    const B = await import('./lib/bench.mjs');
+    if (name === 'list' || !name) { for (const c of B.listCases()) console.log(`${c.id.padEnd(18)} ${c.title || ''}（${c.components.join('、')}${c.stage2 ? '、第二段' : ''}）`); break; }
+    if (name === 'compare') {
+      if (rest.length !== 2) fail('用法：vs3d bench compare <A 的 result.json> <B 的 result.json> [--out 比較.md]');
+      const md = B.compareResults(...rest.map(f => readJson(resolve(f), null) || fail(`讀不到結果：${f}`)));
+      if (o.out) { writeFileSync(resolve(o.out), md + '\n'); console.log(`比較：${resolve(o.out)}`); } else console.log(md);
+      break;
+    }
+    if (name === 'save') {
+      if (rest.length !== 1) fail('用法：vs3d bench save <result.json>（複製到 studio/bench/results/ 當基準，進版控）');
+      const r = readJson(resolve(rest[0]), null) || fail(`讀不到結果：${rest[0]}`), dest = join(B.RESULTS_DIR, `${r.runId}.json`);
+      mkdirSync(B.RESULTS_DIR, { recursive: true }); writeFileSync(dest, JSON.stringify(r, null, 2) + '\n'); console.log(`基準：${dest}`);
+      break;
+    }
+    if (name !== 'run') fail('用法：vs3d bench [list｜run [案例…]｜compare <A> <B>｜save <result.json>]');
+    const all = B.listCases(), pick = rest.length ? rest.map(id => all.find(c => c.id === id) || fail(`沒有這個案例：${id}（vs3d bench list）`)) : all;
+    // 真的代理會花錢：一個案例是完整的一段流程（約 60～75 分鐘），要明確加 --yes
+    if (o.cli !== 'fake' && !o.yes) fail(`要用真的代理跑 ${pick.length} 個案例（每個約一段完整流程的費用與時間），確定的話加 --yes`);
+    const { defaultPartsDb } = await import('./lib/partsdb.mjs');
+    const r = await B.runBench(pick, { out: resolve(o.out || join(paths(ws).app, 'bench')), label: o.label || '', cli: o.cli, model: o.model, roles: override.roles, keep: !!o['keep-workspace'],
+      sourceDb: o.db ? resolve(o.db) : defaultPartsDb(), runFlow: runProject,
+      flow: { timeoutMin: +(o.timeout || 90), review: !o['no-review'], reviewFix: !o['no-fix'], render: !o['no-render'], perf: !o['no-perf'], ...(selfReviewOpt() != null ? { selfReview: selfReviewOpt() } : {}) } });
+    process.exitCode = r.cases.every(c => c.status === 'done') ? 0 : 1;
+    break;
+  }
   case 'circuit': {
     const J = needProject(), { buildCircuit } = await import('./lib/circuit.mjs'), { componentsOf } = await import('./lib/assess.mjs');
     let bomLines = null;
