@@ -104,6 +104,8 @@ test('完整流程（假代理）：提問 → 回答 → 提案確認 → 開�
     const s = loadState(J);
     assert.equal(s.lastCheck.ok, true);
     assert.equal(s.round, 4);                          // plan、plan（續接）、build、fix
+    assert.equal(s.patternCited, 'conveyor-sorting');  // 方案樣式（C3）：提案寫了採用樣式，不用多一輪
+    assert.ok(Array.isArray(s.patterns) && s.patterns.length > 0, String(s.patterns));
     assert.equal(s.sessions.plan.sessionId.length > 0, true);
     const rounds = readFileSync(J.rounds, 'utf8').trim().split('\n').map(l => JSON.parse(l));
     const build = rounds.find(x => x.role === 'build');

@@ -4,6 +4,7 @@ import { readText, rel } from './util.mjs';
 import { formatAnswers } from './questions.mjs';
 import { PHYSICS_PROMPT } from './physics-fit.mjs';
 import { ELECTRICAL_PROMPT } from './circuit.mjs';
+import { PATTERN_PROMPT } from './patterns.mjs';
 
 const ROLE_TITLE = { change: '依要求修改', optics: '光學方案（AOI）', plan: '規劃（配置提案）', build: '開發（第一段）', fix: '修正', review: '審查', render: '渲染與細節補強' };
 const ROLE_TITLE2 = { plan: '第二段規劃（電控、電盤、配線、相機）', build: '開發（第二段）', fix: '修正（第二段）', review: '審查（第二段）', render: '渲染與細節補強 B（第二段）' };
@@ -50,6 +51,7 @@ export function handoff({ J, check, shotsDir, notes = [], violations = [], refer
   if (readText(join(J.plan, 'proposal.md'))) out.push(`- 配置提案：\`.studio/plan/proposal.md\``);
   if (readText(join(J.studio, 'lessons.md')).trim()) out.push(`- 常見錯誤清單：\`.studio/lessons.md\`（過去專案審查抓到的必修問題整理成的通則；動手前先看過，同樣的錯不要再犯。不要修改這個檔）`);
   if (readText(join(J.studio, 'parts-catalog.md'))) out.push(`- 元件資料庫清單：\`.studio/parts-catalog.md\`（過去專案用過的元件、規格與參考單價；選型、列元件表、估成本時先查，沿用的寫出元件編號，例如 P-00132；清單沒有的標「新元件」。不要修改這個檔）`);
+  if (readText(join(J.studio, 'patterns.md'))) out.push(`- 方案樣式：\`.studio/patterns.md\`（公司過去同類專案整理的站位骨架、典型節拍、BOM 骨架與常見風險；規劃時當骨架，開發與審查時拿來對照。不要修改這個檔）`);
   if (readText(join(J.plan, 'segment2.md'))) out.push(`- 第二段提案：\`.studio/plan/segment2.md\`、\`.studio/plan/segment2.json\`；寫法見 \`core/examples/segment2/README.md\``);
   if (check) out.push(`- 最近一次檢查（${check.quick ? '快速' : '完整'}）：${check.ok ? '全部通過' : `${check.failures.length} 項失敗`}`);
   if (shotsDir) out.push(`- 截圖：\`${rel(J.dir, shotsDir)}\``);
@@ -139,12 +141,13 @@ node ../../core/tools/eng.mjs physics .studio/plan/evidence/flow-in.json  --out 
 // 審查：有評估＋成本的專案另外對照可行性與 BOM（評估平台 Q6）
 // 物理適用性表（B3）：審查核對每項的原因與 3D 是否做到
 const PHYSICS_REVIEW = '- 有 `.studio/plan/physics.json`（物理適用性表）時一起核對：標「不用」的原因是否站得住（場景裡有輸送、落料、料箱、夾取、懸垂線、液體或重負載手臂，卻寫不需要的列必修）；標「用」的項目 3D 是否真的做了（烘焙結果、`verify.dynamics`），沒做的列必修。\n';
-const ASSESS_REVIEW = '- 這個專案有評估＋成本：另外讀 `.studio/plan/feasibility.md`、`feasibility.json` 與 `.studio/plan/bom-summary.md`（app 從資料庫寫出的成本表摘要）。必修另外看：可行性的結論、節拍與 3D 的排程、配置是否一致；BOM 有沒有漏列場景裡的設備，或列了場景沒有的設備；有 AOI 方案時是否符合檢測需求；feasibility.json 的 evidence（`.studio/plan/evidence/` 的工程計算結果）和 feasibility.md 的數字是否一致，節拍與可達是否只憑經驗沒有計算依據。\n';
+const PATTERN_REVIEW = '- 提案寫了「採用樣式：<id>」時，對照 `.studio/patterns/<id>.md` 的常見風險與典型節拍：3D 沒處理到的風險、節拍明顯超出樣式範圍又沒說明原因的，寫在 summary 提醒；同時違反需求或已拍板事項的才列必修。\n';
+const ASSESS_REVIEW ='- 這個專案有評估＋成本：另外讀 `.studio/plan/feasibility.md`、`feasibility.json` 與 `.studio/plan/bom-summary.md`（app 從資料庫寫出的成本表摘要）。必修另外看：可行性的結論、節拍與 3D 的排程、配置是否一致；BOM 有沒有漏列場景裡的設備，或列了場景沒有的設備；有 AOI 方案時是否符合檢測需求；feasibility.json 的 evidence（`.studio/plan/evidence/` 的工程計算結果）和 feasibility.md 的數字是否一致，節拍與可達是否只憑經驗沒有計算依據。\n';
 
 export const TASK = {
   plan: ({ components = ['3d'] } = {}) => `## 任務：配置提案
 
-讀 \`AGENTS.md\` 的需求與 \`docs/\` 裡的資料（圖片、PDF 也要看；Office 檔看 app 抽出的 \`docs/<檔名>.extract/text.md\` 與同資料夾的圖片），寫出配置提案到 \`.studio/plan/proposal.md\`，章節如下：
+讀 \`AGENTS.md\` 的需求與 \`docs/\` 裡的資料（圖片、PDF 也要看；Office 檔看 app 抽出的 \`docs/<檔名>.extract/text.md\` 與同資料夾的圖片），寫出配置提案到 \`.studio/plan/proposal.md\`，章節如下。${PATTERN_PROMPT}
 
 1. 製程流程：工站與順序
 2. 站位配置：各設備的位置與尺寸範圍（mm）
@@ -281,7 +284,7 @@ ${refs.length ? `\n使用者提供的參考資料（照片、圖面）：\n\n${r
 - **must（必修）只放違反已拍板事項、需求或工作區規則的問題**，例如順序做反、做了明講不做的東西、拍板的設備沒出現、畫面或檔案出現用戶名稱。外觀好不好看不算必修。
 - 必修項的 **lesson**：這個錯如果別的專案也可能犯，寫成一句通則（例如「夾爪閉合時不能和工件重疊，要留 1 mm 以上間隙」）；不要寫站名、用戶名稱、這個專案特有的尺寸或設備。只跟這個專案的拍板有關的就不寫。app 會把它累積到常見錯誤清單（\`.studio/lessons.md\`），之後的專案先看過。
 - **suggest（建議補強）**只放外觀：材質、細部幾何（倒角、螺絲、溝槽、管線、標示）、燈光、鏡頭構圖、標籤樣式；不可以要求改節拍、動作或站位。priority 1 最重要、3 最次要，最多 15 項。有參考站的話，拿它們的細節水準當比較基準。
-${components.includes('assess') && segment === 1 && !request ? ASSESS_REVIEW : ''}${segment === 1 && !request ? PHYSICS_REVIEW : ''}${segment === 2 ? '- 第二段的必修另外看：提案列的電控元件、相機與光源有沒有做出來，位置與視野是否照提案；電盤是否擋到動線或門打不開；線路或相機懸空沒有固定；相機子畫面與疊圖有沒有呈現；第一段的內容有沒有被改壞。\n- 第二段的建議補強集中在電盤內部（線槽、標籤、端子）、線材（束帶、固定座、彎曲）、相機與光源外觀。\n' : ''}- 沒有問題就給空陣列。寫完檔案就結束。`;
+${components.includes('assess') && segment === 1 && !request ? ASSESS_REVIEW : ''}${segment === 1 && !request ? PHYSICS_REVIEW + PATTERN_REVIEW : ''}${segment === 2 ? '- 第二段的必修另外看：提案列的電控元件、相機與光源有沒有做出來，位置與視野是否照提案；電盤是否擋到動線或門打不開；線路或相機懸空沒有固定；相機子畫面與疊圖有沒有呈現；第一段的內容有沒有被改壞。\n- 第二段的建議補強集中在電盤內部（線槽、標籤、端子）、線材（束帶、固定座、彎曲）、相機與光源外觀。\n' : ''}- 沒有問題就給空陣列。寫完檔案就結束。`;
 
 // 渲染與細節補強：只改「看起來」，不改「做了什麼」
 TASK.render = ({ items = [], focus = '', round = 1, segment = 1 }) => `## 任務：渲染與細節補強${segment === 2 ? ' B（第二段）' : ''}（第 ${round} 次）

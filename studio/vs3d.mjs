@@ -29,6 +29,7 @@
 //   node studio/vs3d.mjs delete <名稱> --yes                      刪除工作區的專案（移到工作區的 .studio/trash/，可以搬回 projects/ 復原）
 //   node studio/vs3d.mjs backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace]   備份 studio/data/（資料庫、附件、帳號、金鑰）；沒給 --out 用系統設定
 //   node studio/vs3d.mjs tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]   工程計算（core/tools/eng.mjs）：手臂可達、節拍分項、負載、剛體物料流
+//   node studio/vs3d.mjs patterns [<id>｜--text "需求"] [--json]     方案樣式庫（studio/patterns/patterns.json）：列出、看全文，或試挑選結果（專案用 studio.json 的 patterns 指定）
 //   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
 //                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
 //   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）
@@ -456,6 +457,24 @@ switch (cmd) {
     const args = [join(REPO, 'core', 'tools', 'eng.mjs'), name, ...(rest[0] ? [rest[0] === '-' ? '-' : resolve(rest[0])] : []), ...(o.out ? ['--out', resolve(o.out)] : [])];
     const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
     process.exitCode = r.status ?? 2;
+    break;
+  }
+  // 方案樣式庫（內部產品化 C3）：vs3d patterns 列出；vs3d patterns <id> 看全文；vs3d patterns --text "需求" 試挑選（和流程用同一套計分）
+  case 'patterns': {
+    const P = await import('./lib/patterns.mjs'), list = P.loadPatterns();
+    if (name) {
+      const p = list.find(x => x.id === name);
+      if (!p) fail(`沒有樣式「${name}」；可用的：${list.map(x => x.id).join('、')}`);
+      console.log(o.json ? JSON.stringify(p, null, 2) : P.patternMarkdown(p));
+    } else if (o.text || o['text-file']) {
+      const text = o['text-file'] ? readText(resolve(o['text-file'])) : o.text, ranked = P.rankPatterns(text, list), pick = P.pickPatterns({ J: {}, studioJson: {}, list, text });
+      if (o.json) console.log(JSON.stringify({ picked: pick.list.map(p => p.id), ranked: ranked.map(p => ({ id: p.id, score: p.score, hits: p.hits })) }, null, 2));
+      else {
+        console.log(`挑到：${pick.list.map(p => p.id).join('、') || '（沒有明顯符合的）'}`);
+        for (const p of ranked) console.log(`  ${p.score.toFixed(2).padStart(6)}  ${p.id.padEnd(18)} ${p.hits.join('、')}`);
+      }
+    } else if (o.json) console.log(JSON.stringify(list, null, 2));
+    else for (const p of list) console.log(`${p.id.padEnd(18)} ${p.name}\n${' '.repeat(19)}${p.summary}\n${' '.repeat(19)}例：${p.refs.join('、')}`);
     break;
   }
   // 光學計算（core/optics）：vs3d optics eval <方案.json> [--json]；方案引用的元件用元件庫的規格欄位補參數（代理與檢查用）

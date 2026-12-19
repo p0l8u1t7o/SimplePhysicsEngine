@@ -35,6 +35,7 @@ import { readRounds } from './dashboard.mjs';
 import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
 import { readdirSync } from 'node:fs';
+import { pickPatterns, writePatternsDoc, citedPattern, patternsDoc, PATTERN_PROMPT } from './patterns.mjs';
 
 const REVIEW_LIMIT = 3, RENDER_TRIES = 3;
 const pngs = dir => dir && existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.png') && !f.endsWith('.diff.png')).sort().map(f => join(dir, f)) : [];
@@ -79,6 +80,12 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
   try { const { writeCatalog, writePartsModels } = await import('./parts-catalog.mjs'); const names = readClientNames(ws), redact = s => redactNames(s, names); writeCatalog(J, { redact }); writePartsModels(J, { redact }); } catch { /* 沒有清單不影響流程 */ }
   // 常見錯誤清單（過去審查的必修項通則）寫一份到專案裡給代理看
   try { writeLessons(J, { names: readClientNames(ws) }); } catch { /* 沒有清單不影響流程 */ }
+  // 方案樣式（內部產品化 C3，lib/patterns.mjs）：依需求挑 1～2 個寫成 .studio/patterns.md 給規劃角色當骨架
+  try {
+    const pk = pickPatterns({ J, studioJson: readJson(J.studioJson, {}) }), ids = writePatternsDoc(J, pk);
+    if (pk.unknown.length) log(`  ! studio.json 的 patterns 找不到這些樣式：${pk.unknown.join('、')}`);
+    if (ids.join('|') !== (state.patterns || []).join('|')) { state.patterns = ids; if (ids.length) log(`  方案樣式（${pk.how === 'set' ? 'studio.json 指定' : '自動挑選'}）：${ids.join('、')}`); }
+  } catch (e) { log(`  ! 方案樣式沒有寫出：${String(e.message || e).split('\n')[0]}`); }
   // 規劃角色上網查規格的政策（系統設定；資料庫開不了就用預設值）
   const planWeb = planWebPolicy(await loadSystem().then(s => Object.keys(s).length ? s : systemDefaults()));
   // 提案確認後：把規劃角色寫的元件表匯入元件資料庫（沿用的加使用紀錄，新的標「待確認」）；沒有元件表或讀不了資料庫都不影響流程
@@ -421,6 +428,17 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
                 await round('plan', `物理適用性表（\`.studio/plan/physics.json\`）要修正：\n\n${pt.errors.map(e => `- ${e}`).join('\n')}\n\n${PHYSICS_PROMPT}\n寫完就結束這一輪。`, { resume: true });
                 break;
               }
+            }
+            // 方案樣式（C3）：第一段的提案要寫「採用樣式：<id>」（或「無」）；沒寫請規劃角色補一次，再沒寫只記下來、不擋
+            if (seg() === 1 && !state.proposalApproved && existsSync(patternsDoc(J))) {
+              const cited = citedPattern(proposal);
+              if (!cited && !state.patternAsked) {
+                state.patternAsked = true;
+                log('  提案沒有寫採用哪個方案樣式，請規劃角色補上');
+                await round('plan', `提案（\`.studio/plan/proposal.md\`）開頭要寫一行「採用樣式：<id>」。${PATTERN_PROMPT}\n補上這一行（需要時一併說明和樣式不同的地方）就結束這一輪。`, { resume: true });
+                break;
+              }
+              if (state.patternCited !== (cited || null)) { state.patternCited = cited || null; log(`  提案採用的方案樣式：${cited === 'none' ? '無（提案說明了原因）' : cited || '沒有寫'}`); }
             }
             if (state.proposalApproved || override.autoApprove) {
               await importParts();

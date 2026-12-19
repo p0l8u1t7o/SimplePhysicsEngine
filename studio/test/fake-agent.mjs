@@ -126,8 +126,14 @@ if (/任務：自我檢查/.test(prompt)) {
   writeAssess(cwd, true); text = '已修正格式';
 } else if (/物理適用性表（`\.studio\/plan\/physics\.json`）要修正/.test(prompt)) {
   writePhysics(cwd); text = '已補物理適用性表';
+} else if (/開頭要寫一行「採用樣式/.test(prompt)) {
+  // 方案樣式（C3）：補上採用樣式那一行
+  const pf = join(cwd, '.studio/plan/proposal.md');
+  w(pf, readFileSync(pf, 'utf8').replace(/^# 配置提案\n/, '# 配置提案\n\n採用樣式：conveyor-sorting\n'));
+  text = '已補採用樣式';
 } else if (/^使用者回答了你的問題/.test(prompt) || /要求修改/.test(prompt)) {
-  w(join(cwd, '.studio/plan/proposal.md'), '# 配置提案\n\n輸送帶在' + (/左邊/.test(prompt) ? '左邊' : '右邊') + '\n');
+  // FAKE_NO_PATTERN：第一次不寫「採用樣式」（測試 app 請規劃角色補上）
+  w(join(cwd, '.studio/plan/proposal.md'), '# 配置提案\n\n' + (process.env.FAKE_NO_PATTERN ? '' : '採用樣式：conveyor-sorting\n\n') + '輸送帶在' + (/左邊/.test(prompt) ? '左邊' : '右邊') + '\n');
   w(join(cwd, '.studio/plan/spec-summary.md'), '- 資料來源：使用者的需求原文（測試用假資料）\n- 製程流程：入料輸送 → 工作站加工 → 出料\n- 主要設備：輸送帶一條、工作台一座（示意尺寸）\n- 節拍：示意 10 秒一件\n');
   // 有「評估＋成本」的專案另外寫可行性分析與 BOM；第一次故意把市購的相機標成客製件（測試退回）
   if (!process.env.FAKE_NO_PHYSICS) writePhysics(cwd);     // FAKE_NO_PHYSICS：第一次不寫物理適用性表（測試新站退回）
