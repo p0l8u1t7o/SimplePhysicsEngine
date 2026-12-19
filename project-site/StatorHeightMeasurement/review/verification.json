@@ -78,17 +78,36 @@
     "stator": {
       "bakeMs": [
         147,
-        190
+        170
       ],
       "maxPenetration": [
         1.317,
         0
       ],
       "hash": [
-        "b02e1216",
+        "d98207ba",
         "4c97fdea"
       ],
       "lane": {
+        "detect": [
+          0.383,
+          0.383,
+          0.383,
+          0.383,
+          0.383,
+          0.383
+        ],
+        "rise": [
+          0.463,
+          0.463,
+          0.463,
+          0.463,
+          0.463,
+          0.463
+        ],
+        "alarms": 0,
+        "pinched": 0,
+        "nestTilt": 0.027,
         "exitSpeed": [
           835.585,
           835.946
@@ -101,9 +120,9 @@
         "impact": 911.582,
         "feed": 0.383,
         "queued": 1.717,
-        "maxTilt": 16.011,
-        "endTilt": 0.052,
-        "endYaw": 1.06,
+        "maxTilt": 16.04,
+        "endTilt": 0.054,
+        "endYaw": 1.055,
         "flipped": 0,
         "allQueued": true,
         "allSeated": true
@@ -117,24 +136,43 @@
         "minRowGap": 7.644,
         "pre": 40
       },
-      "pickPadErr": 0.397,
-      "pickJump": 0.394,
-      "pickTurn": 0.068
+      "pickPadErr": 0.157,
+      "pickJump": 0.153,
+      "pickTurn": 0.07
     },
     "rotor": {
       "bakeMs": [
-        134,
-        127
+        139,
+        139
       ],
       "maxPenetration": [
-        2.018,
+        4.223,
         0.115
       ],
       "hash": [
-        "f6d08bb5",
+        "1162c3f5",
         "fa0acf09"
       ],
       "lane": {
+        "detect": [
+          0.483,
+          0.533,
+          0.5,
+          0.483,
+          0.5,
+          0.85
+        ],
+        "rise": [
+          0.563,
+          0.613,
+          0.58,
+          0.563,
+          0.58,
+          0.93
+        ],
+        "alarms": 0,
+        "pinched": 0,
+        "nestTilt": 0.028,
         "exitSpeed": [
           806.841,
           836.285
@@ -145,11 +183,11 @@
         ],
         "exitYaw": 6.343,
         "impact": 897.565,
-        "feed": 0.55,
-        "queued": 1.733,
-        "maxTilt": 24.762,
-        "endTilt": 0.054,
-        "endYaw": 10.669,
+        "feed": 0.85,
+        "queued": 1.817,
+        "maxTilt": 15.162,
+        "endTilt": 0.046,
+        "endYaw": 12.543,
         "flipped": 0,
         "allQueued": true,
         "allSeated": true
@@ -163,27 +201,45 @@
         "minRowGap": 3.542,
         "pre": 40
       },
-      "pickPadErr": 0.205,
-      "pickJump": 0.202,
-      "pickTurn": 0.022
+      "pickPadErr": 0.202,
+      "pickJump": 0.201,
+      "pickTurn": 0.028
     }
   },
   "physicsCases": [
     {
       "part": "stator",
       "mu": 0.08,
+      "detect": [
+        0.3,
+        0.3,
+        0.3,
+        0.517,
+        0.3,
+        0.3
+      ],
+      "alarms": 0,
+      "pinched": 0,
       "feed": 0.533,
-      "seatedOk": true,
       "queued": null,
       "impact": 1223.862,
-      "maxTilt": 18.516,
+      "maxTilt": 18.484,
       "flipped": 0
     },
     {
       "part": "stator",
       "mu": 0.15,
+      "detect": [
+        0.533,
+        0.533,
+        0.533,
+        0.533,
+        0.533,
+        0.533
+      ],
+      "alarms": 0,
+      "pinched": 0,
       "feed": 0.533,
-      "seatedOk": true,
       "queued": 2.633,
       "impact": 654.201,
       "maxTilt": 10.801,
@@ -192,8 +248,17 @@
     {
       "part": "stator",
       "mu": 0.18,
+      "detect": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "alarms": 6,
+      "pinched": 0,
       "feed": null,
-      "seatedOk": false,
       "queued": null,
       "impact": 158.101,
       "maxTilt": 1.263,
@@ -202,38 +267,74 @@
     {
       "part": "stator",
       "v0": 400,
+      "detect": [
+        0.383,
+        0.383,
+        0.383,
+        0.383,
+        0.383,
+        0.383
+      ],
+      "alarms": 0,
+      "pinched": 0,
       "feed": 0.383,
-      "seatedOk": true,
       "queued": 1.45,
       "impact": 1015.414,
-      "maxTilt": 16.452,
+      "maxTilt": 16.501,
       "flipped": 0
     },
     {
       "part": "rotor",
       "mu": 0.08,
-      "feed": 0.417,
-      "seatedOk": true,
-      "queued": 1.5,
+      "detect": [
+        0.383,
+        0.383,
+        0.417,
+        0.367,
+        0.4,
+        0.417
+      ],
+      "alarms": 0,
+      "pinched": 0,
+      "feed": 0.45,
+      "queued": 1.467,
       "impact": 1183.97,
-      "maxTilt": 29.607,
+      "maxTilt": 14.543,
       "flipped": 0
     },
     {
       "part": "rotor",
       "mu": 0.15,
-      "feed": null,
-      "seatedOk": false,
+      "detect": [
+        1.183,
+        0.733,
+        0.8,
+        0.75,
+        0.7,
+        0.717
+      ],
+      "alarms": 0,
+      "pinched": 0,
+      "feed": 1.183,
       "queued": 2.05,
       "impact": 619.596,
-      "maxTilt": 23.573,
+      "maxTilt": 1.892,
       "flipped": 0
     },
     {
       "part": "rotor",
       "mu": 0.18,
+      "detect": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "alarms": 6,
+      "pinched": 0,
       "feed": null,
-      "seatedOk": false,
       "queued": null,
       "impact": 171.175,
       "maxTilt": 0.485,
@@ -242,11 +343,20 @@
     {
       "part": "rotor",
       "v0": 400,
-      "feed": 0.55,
-      "seatedOk": true,
-      "queued": 1.367,
+      "detect": [
+        0.767,
+        0.55,
+        0.633,
+        0.483,
+        0.483,
+        0.5
+      ],
+      "alarms": 0,
+      "pinched": 0,
+      "feed": 0.767,
+      "queued": 1.4,
       "impact": 968.834,
-      "maxTilt": 24.226,
+      "maxTilt": 17.673,
       "flipped": 0
     }
   ],

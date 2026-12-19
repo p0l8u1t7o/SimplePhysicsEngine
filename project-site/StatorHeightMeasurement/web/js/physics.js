@@ -6,8 +6,11 @@
 //     擺盒段定子用 19.5 × 45.5 × 22 方塊（軛 22 與齒靴 17 的平均寬，同列交錯擺放的鄰件間隙 1.5 mm 和實物相同）。
 //     質量照 spec（定子 0.075 kg、轉子 0.42 kg）換算密度。摩擦：疊片（有沖壓油）對鋼 0.12、對鐵盒 0.2，恢復係數 0.05。
 //   - 滑道段：每列的週期都一樣（手臂每 20 s 回來取一次），所以只烘焙「一個補料週期」的片段：擋銷放下 → 等待的工件滑進定位座 →
-//     側推靠基準壁 → 沖壓機出一顆、從滑道頭滑下排到擋銷前；六列同時烘焙、各列落料的偏位與偏擺不同（亂數由 seed 決定）。
+//     定位座光纖檢到料（lane.js DETECT）→ 擋銷升起、側推靠基準壁 → 沖壓機出一顆、從滑道頭滑下排到擋銷前；
+//     六列同時烘焙、各列落料的偏位與偏擺不同（亂數由 seed 決定）。
 //     顯示時每列每個週期重播該列的片段（片段開頭的等待件＝上一個片段結尾的姿態，先烘焙一次暖身取得）。
+//     擋銷升起時刻由模擬結果決定：先用「放下到逾時才升起」烘焙一次找出各列檢到料的時刻，再用這個時刻正式烘焙
+//     （檢到料之前兩次的擋銷姿態相同，所以等待件的軌跡、檢到料的時刻也相同）。
 //   - 擺盒段：每顆用 holds 吸在吸盤上、離盒底 1 mm 時放開（吸盤停止後的殘留振動 ±0.15 mm、12 Hz）；
 //     放置點加上 ±0.3 mm、±0.5° 的偏差（盒子定位殘差＋手臂重複精度），落定後量位移、傾倒與鄰件間隙。
 //     每顆之間沒有事情發生（3.33 s 裡只有前 0.3 s 在動），所以烘焙時把每顆壓縮成 0.6 s 的視窗，顯示時再把時間對回去。
@@ -16,7 +19,7 @@ import { speedAt } from '@core/physics/analysis.js';
 import { sin as dsin, cos as dcos, exp as dexp, atan2 as datan2, asin as dasin } from '@core/math/dmath.js';
 import { rng } from '@core/physics/collide.js';
 import { LAYOUT, BOX } from './spec.js';
-import { TILT, laneX, nestZ, pinZ, seatZ, toWorld, PIN, pusherX, escapement } from './lane.js';
+import { TILT, laneX, nestZ, pinZ, seatZ, toWorld, PIN, DETECT, riseOf, pusherX, escapement } from './lane.js';
 
 const LN = LAYOUT.lane;
 const MU = { part: .12, steel: .12, box: .2 }, REST = .05;
@@ -59,7 +62,8 @@ const frameOf = (b, x, f) => { const i = Math.max(0, Math.min(b.frames - 1, f)) 
 export const CLIP = { end: 5, drop: 1, v0: 150 };
 export const GRIP_TO_LIFT = .17;                                  // pickPlace：吸住（grip 標記）到上升完成（lifted）的時間
 // 選項：mu（工件與鋼的摩擦，敏感度試算用）、v0（出模後沿斜面的初速 mm/s）
-function laneSpec(part, { seed = 7, init = null, name = '滑道落料與整列', mu = MU.steel, v0 = CLIP.v0 } = {}) {
+// rise：各列擋銷開始升起的時刻（片段時間；預設全部到逾時才升起）
+function laneSpec(part, { seed = 7, init = null, name = '滑道落料與整列', mu = MU.steel, v0 = CLIP.v0, rise = null } = {}) {
   const rot = [TILT, 0, 0], W = (x, y, z) => toWorld(part, x, y, z), T = 10, statics = [], kinematics = [], drops = [];
   const [G0, G1] = LN.guide, ch = part.channel, R = rng(seed + (part.key === 'rotor' ? 100 : 0));
   const plate = (id, x0, x1, za, zb, yb, yt) => statics.push({ id, size: [x1 - x0, yt - yb, zb - za], pos: W((x0 + x1) / 2, (yb + yt) / 2, (za + zb) / 2), rot, friction: mu, restitution: REST });
@@ -79,8 +83,10 @@ function laneSpec(part, { seed = 7, init = null, name = '滑道落料與整列',
         rot: [TILT, a * 180 / Math.PI, 0], friction: mu, restitution: REST });
       plate(`${L}${side}通道壁`, s < 0 ? x - ch / 2 - T : x + ch / 2, s < 0 ? x - ch / 2 : x + ch / 2 + T, G1, LN.z1, LN.y, LN.y + 30);
     }
-    const esc = u => escapement(u, -GRIP_TO_LIFT, 0);
-    kinematics.push({ id: `${L}擋銷`, shape: 'box', size: [6, 18, 6], friction: mu, pose: u => ({ pos: W(x, PIN.up + (PIN.down - PIN.up) * esc(u).pin, pinZ(part)), rot }) });
+    const rk = rise?.[k] ?? DETECT.timeout, esc = u => escapement(u, -GRIP_TO_LIFT, 0, rk);
+    // 擋銷：只放上游半邊（擋住排隊件的那一面不變）。整支 6 mm 時，Rapier 圓柱對方塊的接觸在擋銷升起時會碰到
+    // 已經靠到擋塊的轉子（實際離它 1.75 mm），把它頂歪；下游面對物理沒有作用，畫面上仍是 Ø6 的銷
+    kinematics.push({ id: `${L}擋銷`, shape: 'box', size: [6, 18, 3], friction: mu, pose: u => ({ pos: W(x, PIN.up + (PIN.down - PIN.up) * esc(u).pin, pinZ(part) - 1.5), rot }) });
     kinematics.push({ id: `${L}側推墊`, shape: 'box', size: [4, 16, 16], friction: mu, pose: u => ({ pos: W(pusherX(part, k, esc(u).retract), LN.y + 14, seatZ(part) - .25), rot }) });
     // B：靠在擋銷前（暖身前用理想姿態）；C：從滑道頭落下（出模方向固定，偏位 ±20 mm、偏擺 ±8°），沿斜面初速 150 mm/s
     const b = init?.[k] || { pos: W(x, LN.y + part.h / 2, pinZ(part) - 3 - part.len / 2), rot };
@@ -90,12 +96,32 @@ function laneSpec(part, { seed = 7, init = null, name = '滑道落料與整列',
   }
   return { name, duration: CLIP.end, seed, statics, kinematics, drops };
 }
+// 定位座光纖：等待件（B）中心離定位點 ≤ tol 且速度 < v 的第一個取樣時刻（片段時間），沒檢到回 null
+export function detectAt(b, part, k) {
+  const B = b.bodies.find(o => o.id === `L${k + 1}-B`);
+  for (let f = 1; f < b.frames; f++) {
+    const fr = frameOf(b, B, f), s = planePose(part, fr.p, fr.q);
+    if (s.z >= seatZ(part) - DETECT.tol && speedAt(b, B, f / b.hz) < DETECT.v) return f / b.hz;
+  }
+  return null;
+}
 export async function bakeLane(part, opts = {}) {
   await useLengthUnit();
-  // 暖身：先用理想姿態烘一次，取每列 C 落定的姿態當 B 的起點（片段首尾接得起來）
+  // 1. 暖身：理想姿態的等待件，取每列 C 落定的姿態當 B 的起點（片段首尾接得起來；C 在擋銷升起後才到，升起時刻不影響它）
   const warm = await bake(laneSpec(part, opts)), last = warm.frames - 1;
-  const init = Array.from({ length: LN.n }, (_, k) => { const c = warm.bodies.find(o => o.id === `L${k + 1}-C`), f = frameOf(warm, c, last); return { pos: f.p.map(v => +v.toFixed(3)), rot: eulerOf(f.q).map(v => +v.toFixed(4)) }; });
-  return bake(laneSpec(part, { ...opts, init }));
+  // 轉子是圓柱：繞自身軸的轉角沒有意義，歸零
+  const init = Array.from({ length: LN.n }, (_, k) => {
+    const c = warm.bodies.find(o => o.id === `L${k + 1}-C`), f = frameOf(warm, c, last), r = eulerOf(f.q).map(v => +v.toFixed(4));
+    if (part.key === 'rotor') r[1] = 0;
+    return { pos: f.p.map(v => +v.toFixed(3)), rot: r };
+  });
+  // 2. 找光纖檢到料的時刻（擋銷放下到逾時才升起）
+  const probe = await bake(laneSpec(part, { ...opts, init }));
+  const trig = Array.from({ length: LN.n }, (_, k) => { const d = detectAt(probe, part, k); return { detect: d, ...riseOf(d) }; });
+  // 3. 正式烘焙：各列在檢到料＋延遲時升起擋銷（逾時就在逾時升起、報警）
+  const b = await bake(laneSpec(part, { ...opts, init, rise: trig.map(o => o.rise) }));
+  b.trigger = trig;                                                // 網頁與檢查共用的擋銷時刻（片段時間）
+  return b;
 }
 
 // ---------------------------------------------------------------- 擺盒段
@@ -164,7 +190,8 @@ export function laneStats(b, part) {
     }
     const end = pp(C, b.frames - 1), endB = pp(B, b.frames - 1);
     let maxTilt = 0; for (let f = f0; f < b.frames; f++) maxTilt = Math.max(maxTilt, pp(C, f).tilt, pp(B, f).tilt);
-    rows.push({ lane: k + 1, feed, exit, impact, vmax, queued, maxTilt, end: { dx: end.x - x, dz: end.z - qz, yaw: end.yaw, tilt: end.tilt }, nest: { dx: endB.x - x, dz: endB.z - seatZ(part), tilt: endB.tilt } });
+    const tr = b.trigger?.[k] || { detect: detectAt(b, part, k), ...riseOf(detectAt(b, part, k)) };
+    rows.push({ lane: k + 1, feed, ...tr, exit, impact, vmax, queued, maxTilt, end: { dx: end.x - x, dz: end.z - qz, yaw: end.yaw, tilt: end.tilt }, nest: { dx: endB.x - x, dz: endB.z - seatZ(part), tilt: endB.tilt } });
   }
   const val = (f, agg = Math.max) => agg(...rows.map(f));
   return {
@@ -173,6 +200,9 @@ export function laneStats(b, part) {
     exitYaw: val(r => Math.abs(r.exit?.yaw ?? 0)), impact: val(r => r.impact), feed: val(r => r.feed ?? Infinity), queued: val(r => r.queued ?? Infinity),
     maxTilt: val(r => r.maxTilt), endYaw: val(r => Math.abs(r.end.yaw)), allQueued: rows.every(r => r.queued != null && Math.abs(r.end.dz) < 2),
     allSeated: rows.every(r => r.feed != null), endTilt: val(r => Math.max(r.end.tilt, r.nest.tilt)),
+    detect: val(r => r.detect ?? Infinity), rise: val(r => r.rise), alarms: rows.filter(r => r.alarm).length,
+    // 頂歪：定位座工件落定後傾角 > 5°，或檢到料了卻沒靠到擋塊（擋銷升起時頂到工件）；逾時（沒檢到料）另外算 alarms
+    pinched: rows.filter(r => r.nest.tilt > 5 || (!r.alarm && r.nest.dz < -1.5)).length, nestTilt: val(r => r.nest.tilt),
     flipped: rows.filter(r => r.end.tilt > 20 || r.nest.tilt > 20).length,                    // 翻倒＝落定後傾角 > 20°（撞擋銷時的暫時搖擺另外看 maxTilt）
   };
 }

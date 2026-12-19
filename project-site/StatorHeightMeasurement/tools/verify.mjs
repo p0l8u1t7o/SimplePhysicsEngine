@@ -8,7 +8,6 @@ import { RATE, BOX, LAYOUT, PARTS, slot, capacity } from '../web/js/spec.js';
 import { QB } from '../web/js/qc-box.js';
 import { padOffset } from '../web/js/unloader.js';
 import { bakeLane, laneStats } from '../web/js/physics.js';
-import { PIN } from '../web/js/lane.js';
 
 const failures = [], rows = [], physics = {};
 const r3 = v => typeof v === 'number' ? +v.toFixed(3) : v;
@@ -56,7 +55,7 @@ for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) f
     const L = p.physStats.lane, Bx = p.physStats.box;
     physics[partKey] = {
       bakeMs: p.physics.map(b => Math.round(b.stats.ms)), maxPenetration: p.physics.map(b => r3(b.stats.maxPenetration)), hash: p.physics.map(b => b.stats.hash),
-      lane: { exitSpeed: L.exitSpeed.map(r3), exitDx: L.exitDx.map(r3), exitYaw: r3(L.exitYaw), impact: r3(L.impact), feed: r3(L.feed), queued: r3(L.queued), maxTilt: r3(L.maxTilt), endTilt: r3(L.endTilt), endYaw: r3(L.endYaw), flipped: L.flipped, allQueued: L.allQueued, allSeated: L.allSeated },
+      lane: { detect: L.rows.map(r => r3(r.detect)), rise: L.rows.map(r => r3(r.rise)), alarms: L.alarms, pinched: L.pinched, nestTilt: r3(L.nestTilt), exitSpeed: L.exitSpeed.map(r3), exitDx: L.exitDx.map(r3), exitYaw: r3(L.exitYaw), impact: r3(L.impact), feed: r3(L.feed), queued: r3(L.queued), maxTilt: r3(L.maxTilt), endTilt: r3(L.endTilt), endYaw: r3(L.endYaw), flipped: L.flipped, allQueued: L.allQueued, allSeated: L.allSeated },
       box: { maxDisp: r3(Bx.maxDisp), finalDisp: r3(Bx.finalDisp), maxTilt: r3(Bx.maxTilt), settle: r3(Bx.settle), minGap: r3(Bx.minGap), minRowGap: r3(Bx.minRowGap), pre: p.physics[1].bodies.length },
       pickPadErr: r3(padErr), pickJump: r3(jump), pickTurn: r3(turn),
     };
@@ -83,11 +82,11 @@ for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) f
   rows.push({ plan, part: partKey, total: +p.total.toFixed(1), qcPerBox: +(p.cycleQc / 60).toFixed(2), rate: +rate.toFixed(1), ng: p.ngs.length, placeErr: +maxErr.toFixed(3) });
 }
 
-// 5. 物理敏感度（只記錄，不擋）：摩擦與出模速度改變時，滑道還能不能補料、會不會翻倒
+// 5. 物理敏感度（只記錄，不擋）：摩擦與出模速度改變時，滑道還能不能補料、擋銷（光纖觸發）會不會頂歪、會不會逾時報警、會不會翻倒
 const cases = [];
 for (const partKey of ['stator', 'rotor']) for (const o of [{ mu: .08 }, { mu: .15 }, { mu: .18 }, { v0: 400 }]) {
   const L = laneStats(await bakeLane(PARTS[partKey], o), PARTS[partKey]);
-  cases.push({ part: partKey, ...o, feed: L.allSeated ? r3(L.feed) : null, seatedOk: L.allSeated && L.feed < PIN.open, queued: L.allQueued ? r3(L.queued) : null, impact: r3(L.impact), maxTilt: r3(L.maxTilt), flipped: L.flipped });
+  cases.push({ part: partKey, ...o, detect: L.rows.map(r => r3(r.detect)), alarms: L.alarms, pinched: L.pinched, feed: L.allSeated ? r3(L.feed) : null, queued: L.allQueued ? r3(L.queued) : null, impact: r3(L.impact), maxTilt: r3(L.maxTilt), flipped: L.flipped });
 }
 
 const result = { ok: !failures.length, rows, physics, physicsCases: cases, failures };

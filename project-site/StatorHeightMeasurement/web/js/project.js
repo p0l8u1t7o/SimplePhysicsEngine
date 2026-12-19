@@ -16,7 +16,7 @@ import { createPieceStation, QP } from './qc-piece.js';
 import { solve, atHeight, padAt, evalSegs, pickPlace } from './motion.js';
 import { partMesh } from './parts.js';
 import { createMeasurementEffects } from './measurement-effects.js';
-import { TILT, PIN, escapement, pusherX } from './lane.js';
+import { TILT, PIN, DETECT, escapement, flashAt, pusherX } from './lane.js';
 import { bakeLane, bakeBox, laneStats, boxStats, bodySampler, CLIP, WIN, tauOf } from './physics.js';
 import { sin as dsin, cos as dcos } from '@core/math/dmath.js';
 
@@ -382,8 +382,9 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
       showBody(M.queue, M.C(c.u), [0, 0, 0]);
       let pin = 0, retract = 0;
       for (let j = k; j < 40; j += LAYOUT.lane.n) {
-        const e = escapement(t, tGrip(j), tLift(j)); pin += e.pin; retract += e.retract;
-        const tf = tLift(j) + PIN.open + .25; if (t >= tf && t < tf + .15) flash = true;   // 側推夾好後相機確認
+        // 擋銷升起時刻＝這一列烘焙出來的光纖檢到料＋延遲（逾時就在逾時升起），每次取料重播同一個片段
+        const rise = laneBake.trigger[k].rise, e = escapement(t, tGrip(j), tLift(j), rise); pin += e.pin; retract += e.retract;
+        const tf = tLift(j) + flashAt(rise); if (t >= tf && t < tf + .15) flash = true;   // 側推夾好後相機確認
       }
       // 畫面上擋銷與側推墊只取兩個端點（物理裡是 0.05／0.1 s 的斜坡）：中間位置的端面會和底板、通道壁的面重合（scene 的重合面檢查）
       AL.pins[k].position.y = pin >= .5 ? PIN.down : PIN.up;
@@ -534,7 +535,8 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
       { group: '擺盒', name: '同列間隙 ≥ 1.5 mm（大於盒子定位後的殘差）', ok: gapRow >= 1.5 - 1e-6, value: `${gapRow.toFixed(1)} mm` },
       { group: '翻盒', name: '基準板離盒壁 ≥ 13 mm（折板盒公差 ±3＋浮動）', ok: gapPlate() >= 13, value: `${gapPlate().toFixed(1)} mm／邊` },
       // core/physics 量到的數字（physics.js；門檻是本站的設計條件）
-      { group: '物理', name: '滑道：放下擋銷後等待件滑進定位座 < 擋銷放下時間', ok: LP.allSeated && LP.feed < PIN.open, value: `${LP.feed.toFixed(2)} s／${PIN.open} s` },
+      { group: '物理', name: `滑道：放下擋銷到定位座光纖檢到料 < 逾時 ${DETECT.timeout} s`, ok: LP.alarms === 0 && LP.allSeated, value: `${LP.detect.toFixed(2)} s（再 ${DETECT.delay} s 升起擋銷）` },
+      { group: '物理', name: '滑道：擋銷升起時沒有頂歪定位座的工件', ok: LP.pinched === 0, value: `定位座工件落定後傾角 ${LP.nestTilt.toFixed(2)}°` },
       { group: '物理', name: '滑道：新的一顆在同一列下次取料前排到擋銷前', ok: LP.allQueued && LP.queued < LAYOUT.lane.n * C - CLIP.drop, value: `出模後 ${LP.queued.toFixed(2)} s（同列每 ${(LAYOUT.lane.n * C).toFixed(1)} s 取一顆）` },
       { group: '物理', name: '滑道：沒有翻倒（落定後傾角 < 20°）', ok: LP.flipped === 0, value: `撞擋銷時最大搖擺 ${LP.maxTilt.toFixed(1)}°、落定後 ${LP.endTilt.toFixed(1)}°` },
       { group: '物理', name: '擺盒：釋放後位移 < 同列間隙的一半', ok: BP.maxDisp < 1.5 / 2, value: `${BP.maxDisp.toFixed(2)} mm` },
