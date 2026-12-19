@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';
 import { createStation } from '../web/js/station.js';
 import { createSequence } from '../web/js/sequence.js';
 import { RECIPES } from '../web/js/recipes.js';
 import { cameraSource, stationPreviewTime, sensorViewport, SENSOR_ASPECT } from '../web/js/camera-view.js';
 
-globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 let frames = 0;
 for (const [key, recipe] of Object.entries(RECIPES)) {
   for (const insert of recipe.multiPad ? ['single', 'bar'] : ['single']) {

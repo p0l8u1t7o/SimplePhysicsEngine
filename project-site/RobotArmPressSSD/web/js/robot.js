@@ -90,8 +90,8 @@ export function createRobot() {
   const camMount = cam.root; camMount.position.copy(camCenter);
   camMount.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), camAxis); tool.add(camMount);
   const pipCam = cam.camera;
-  // 機身標籤留在站內（不用模型的 label 選項）：模型只在載入時已有 document 才建立標籤，
-  // 而本站與根目錄的 verify 腳本是載入模組之後才補 document，交給模型的話那些檢查會少一個相機零件
+  // 機身標籤目前仍由站內 decal 建立（不用模型的 label 選項）。core 相機模型在建立當下以 hasDom() 判斷要不要建標籤，
+  // 檢查腳本先載入模組、之後才補 document 也會建立；改用模型標籤會改變外觀與場景，另列待辦處理
   decal(camMount,25,12,[0,17.7,-3],[-Math.PI/2,0,0],['VISION','20 MP'],{color:'#c5d0d8',center:true});
   // Route along the outside of the mounting plate, on the tool side of the
   // flange; the previous rearward loop entered the rotating wrist envelope.

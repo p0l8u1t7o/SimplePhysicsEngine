@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
+import '@core/verify/dom-stub.mjs';
 import {createRobot,TOOL} from '../web/js/robot.js';
-globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
 const robot=createRobot();
 let checks=0;
 for(const compression of [0,.5,1.5,TOOL.padStroke]){

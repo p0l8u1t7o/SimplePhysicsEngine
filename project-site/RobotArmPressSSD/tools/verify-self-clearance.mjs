@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';
 import { createStation } from '../web/js/station.js';
 import { createSequence } from '../web/js/sequence.js';
 import { RECIPES } from '../web/js/recipes.js';
 import { cameraArmClearance } from './self-clearance.mjs';
 
-globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const report = [];
 for (const [key, recipe] of Object.entries(RECIPES)) {
   for (const insert of recipe.multiPad ? ['bar', 'single'] : ['single']) {

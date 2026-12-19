@@ -2,12 +2,12 @@
 // 壓合力上限、手臂對固定結構與產品的碰撞（接觸與接近步驟只允許壓頭進入產品包絡），結束時的接頭狀態，以及連續播放。
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import '@core/verify/dom-stub.mjs';   // 貼圖畫布與幾何、運動檢查無關
 import { createStation } from '../web/js/station.js';
 import { createSequence, SPEC, ARRIVAL } from '../web/js/sequence.js';
 import { createArrivalGate } from '@core/anim/arrival.js';
 import { RECIPES } from '../web/js/recipes.js';
 import { cameraArmClearance } from './self-clearance.mjs';
-globalThis.document = { createElement: () => ({ width: 1024, height: 512, getContext: () => ({ fillRect() {}, fillText() {} }) }) };
 const failures = [], report = [];
 const cases = [];
 for (const [key, recipe] of Object.entries(RECIPES)) {
