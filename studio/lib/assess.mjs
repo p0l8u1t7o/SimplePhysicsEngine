@@ -4,7 +4,7 @@
 //   在提案確認時存進資料庫：assessments（提案、可行性，每次修改一版）、專案的 BOM（lib/bom.mjs；重新匯入前自動留快照）。
 //   檢查（平台這一側，直接讀資料庫）：feasibility（章節、結構、節拍）、bom（市購品都引用元件、客製件只能是加工件類）、cost（只警告）。
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { readJson, readText, writeJson, writeText } from './util.mjs';
 
 export const COMPONENTS = { assess: '評估＋成本', '3d': '3D 動畫', aoi: 'AOI' };
@@ -38,7 +38,43 @@ const num = v => v === '' || v == null ? null : Number(v);
 const isArr = Array.isArray;
 
 // 可行性分析：章節與 feasibility.json 的結構；scheduleTotal（有 3D 時排程的總長，秒）給了就和 cycle.estimate 對照
-export function checkFeasibility(md, data, { scheduleTotal = null } = {}) {
+// 工程計算依據（內部產品化 B2）：evidence: [{ topic, tool, file, summary }]，file 是 core/tools/eng.mjs（vs3d tool）的輸出，放在 .studio/plan/ 底下。
+//   提案確認前（loadEvidence 給了）核對檔案在、工具相符；匯入資料庫時把結果摘要嵌進 result（之後的檢查讀 result）。
+export const EVIDENCE_TOOLS = ['reach', 'motion', 'payload', 'physics', 'optics', 'parts'];
+// 結果摘要：只留判斷需要的數字（完整輸出留在專案的 .studio/plan/）
+export function evidenceDigest(r) {
+  if (!r || typeof r !== 'object') return null;
+  const d = { tool: r.tool, ok: r.ok !== false, ...(r.inputHash ? { inputHash: r.inputHash } : {}) };
+  if (r.tool === 'motion') Object.assign(d, { total: r.total, target: r.target, steps: (r.steps || []).map(s => [s.name, s.seconds]) });
+  else if (Array.isArray(r.rows)) d.rows = r.rows.map(x => [x.name, !!x.ok, x.value ?? '']);
+  if (r.tool === 'physics') Object.assign(d, { hash: r.hash, analysis: r.analysis });
+  if (r.status) d.ok = r.status !== 'fail';     // optics eval 的結果
+  return d;
+}
+function checkEvidence(data, md, loadEvidence, errors, warnings) {
+  const ev = data.evidence;
+  if (ev !== undefined && !isArr(ev)) { errors.push('evidence 要是陣列'); return; }
+  const list = ev || [];
+  list.forEach((e, i) => {
+    const at = `evidence 第 ${i + 1} 項${text(e?.topic) ? `（${text(e.topic)}）` : ''}`;
+    if (!text(e?.topic) || !text(e?.tool)) { errors.push(`${at} 要有 topic 與 tool`); return; }
+    if (!EVIDENCE_TOOLS.includes(e.tool)) errors.push(`${at} 的 tool 只能是 ${EVIDENCE_TOOLS.join('、')}`);
+    let r = e.result || null;
+    const loaded = loadEvidence && text(e.file) ? loadEvidence(text(e.file)) : null;
+    if (loadEvidence && text(e.file) && (loaded || !r)) {      // 檔案不在、但資料庫寫回的版本已有摘要時沿用摘要
+      r = loaded;
+      if (!r) { errors.push(`${at} 的檔案 ${e.file} 不存在或不是 JSON（放在 .studio/plan/ 底下，例如 evidence/cycle.json）`); return; }
+      if (['reach', 'motion', 'payload', 'physics'].includes(e.tool) && r.tool !== e.tool) errors.push(`${at} 的檔案是 ${r.tool || '不明'} 工具的輸出，和 tool「${e.tool}」不符`);
+      r = evidenceDigest(r);
+    } else if (!r && !text(e.summary)) warnings.push(`${at} 沒有檔案也沒有摘要`);
+    if (r && r.ok === false) warnings.push(`${at} 的計算結果不通過（${e.tool}），可行性分析要說明怎麼處理`);
+  });
+  const has = tool => list.some(e => e?.tool === tool);
+  if (data.cycle?.estimate != null && !has('motion')) warnings.push('估算節拍沒有工具依據：用 vs3d tool motion（core/tools/eng.mjs）算各步驟秒數，結果放進 evidence');
+  if (/手臂|機械手|robot/i.test(String(md || '')) && !has('reach')) warnings.push('有手臂但工作點可達沒有工具依據：用 vs3d tool reach 核對取放點，結果放進 evidence');
+}
+
+export function checkFeasibility(md, data, { scheduleTotal = null, loadEvidence = null } = {}) {
   const errors = [], warnings = [];
   const heads = String(md || '').split(/\r?\n/).filter(l => /^#{1,4}\s/.test(l)).map(l => l.replace(/^#+\s*/, ''));
   if (!text(md)) errors.push('沒有 feasibility.md');
@@ -60,6 +96,7 @@ export function checkFeasibility(md, data, { scheduleTotal = null } = {}) {
         warnings.push(`可行性的估算節拍 ${c.estimate} s 和 3D 排程的總長 ${scheduleTotal.toFixed(2)} s 不一致（相差超過 5%）`);
     }
   }
+  checkEvidence(data, md, loadEvidence, errors, warnings);
   return { ok: !errors.length, errors, warnings };
 }
 
@@ -191,10 +228,19 @@ export function readPlanFiles(J) {
   return { proposal: readText(join(plan, 'proposal.md')), feasibility: { md: readText(join(plan, 'feasibility.md')), data: readJson(join(plan, 'feasibility.json'), null) },
     bom: existsSync(join(plan, 'bom.json')) ? readJson(join(plan, 'bom.json'), null) : null };
 }
+// 依據檔：只讀 .studio/plan/ 底下的 JSON（擋 .. 與絕對路徑）
+export function planEvidenceLoader(J) {
+  const root = resolve(J.plan);
+  return file => {
+    const p = resolve(root, String(file).replace(/^\.studio[\\/]plan[\\/]/, ''));
+    if (!p.startsWith(root + sep) || !existsSync(p)) return null;
+    return readJson(p, null);
+  };
+}
 // 檢查規劃角色的評估檔（提案確認前）；回傳錯誤清單（空的是通過）
 export function checkPlanFiles(J, db) {
   const f = readPlanFiles(J), errors = [];
-  const fe = checkFeasibility(f.feasibility.md, f.feasibility.data);
+  const fe = checkFeasibility(f.feasibility.md, f.feasibility.data, { loadEvidence: planEvidenceLoader(J) });
   errors.push(...fe.errors);
   if (!f.bom) errors.push('沒有 .studio/plan/bom.json');
   else errors.push(...checkBomJson(f.bom, { findByCode: db ? c => db.findByCode(c) : null }).errors);
@@ -204,7 +250,12 @@ export function checkPlanFiles(J, db) {
 export function importAssessment(db, project, J, { by = '', redact = s => s, note = '' } = {}) {
   const f = readPlanFiles(J), out = {};
   if (text(f.proposal)) out.proposal = db.assess.save(project, 'proposal', { content: redact(f.proposal), by, note }).version;
-  if (text(f.feasibility.md)) out.feasibility = db.assess.save(project, 'feasibility', { content: redact(f.feasibility.md), data: JSON.parse(redact(JSON.stringify(f.feasibility.data || {}))), by, note }).version;
+  if (text(f.feasibility.md)) {
+    // 依據檔的結果摘要嵌進資料庫（工作區刪掉後仍看得到計算依據）
+    const data = { ...(f.feasibility.data || {}) }, load = planEvidenceLoader(J);
+    if (isArr(data.evidence)) data.evidence = data.evidence.map(e => { const r = text(e?.file) ? evidenceDigest(load(text(e.file))) : null; return r ? { ...e, result: r } : e; });
+    out.feasibility = db.assess.save(project, 'feasibility', { content: redact(f.feasibility.md), data: JSON.parse(redact(JSON.stringify(data))), by, note }).version;
+  }
   if (f.bom) out.bom = importBom(db, project, f.bom, { by, redact });
   return out;
 }

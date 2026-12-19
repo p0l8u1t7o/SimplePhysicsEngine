@@ -28,6 +28,7 @@
 //   node studio/vs3d.mjs cancel <名稱>                            取消進行中的流程，回到「完成」（已提交的內容不動；第一段還沒完成的專案不能取消）
 //   node studio/vs3d.mjs delete <名稱> --yes                      刪除工作區的專案（移到工作區的 .studio/trash/，可以搬回 projects/ 復原）
 //   node studio/vs3d.mjs backup [list] [--out 資料夾] [--keep N] [--with-workspace｜--no-workspace]   備份 studio/data/（資料庫、附件、帳號、金鑰）；沒給 --out 用系統設定
+//   node studio/vs3d.mjs tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]   工程計算（core/tools/eng.mjs）：手臂可達、節拍分項、負載、剛體物料流
 //   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
 //   node studio/vs3d.mjs trash [--purge <項目>｜--older-than <天>]   回收桶：列出刪除的專案；永久刪除一個或超過幾天的
 // 本庫模式：--repo（或 --workspace 指到本庫根目錄）就能對 project-site/ 的站下 review／render／stage2／change／check／export；
@@ -400,6 +401,17 @@ switch (cmd) {
     needProject();
     let r; try { r = await isolationProbe(ws, name, { cli: o.cli || 'claude', model: o.model, other: o.other, simulate: !!o.simulate }); } catch (e) { fail(e.message); }
     process.exitCode = r.ok ? 0 : 1;
+    break;
+  }
+  // 工程計算（core/tools/eng.mjs，內部產品化 B2）：vs3d tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]
+  // 另開 node 行程跑（eng.mjs 自己註冊 three 與 @core/ 的 loader，不影響 vs3d 本身）；光學用 vs3d optics eval，選型與單價用 vs3d parts search
+  case 'tool': {
+    const tools = ['reach', 'motion', 'payload', 'physics', 'robots'];
+    if (!tools.includes(name) || (name !== 'robots' && !rest[0])) fail(`用法：vs3d tool <${tools.join('|')}> <輸入.json|-> [--out 結果.json]（輸入格式見 core/tools/eng.mjs 開頭；光學用 vs3d optics eval，元件用 vs3d parts search）`);
+    const { spawnSync } = await import('node:child_process');
+    const args = [join(REPO, 'core', 'tools', 'eng.mjs'), name, ...(rest[0] ? [rest[0] === '-' ? '-' : resolve(rest[0])] : []), ...(o.out ? ['--out', resolve(o.out)] : [])];
+    const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
+    process.exitCode = r.status ?? 2;
     break;
   }
   // 光學計算（core/optics）：vs3d optics eval <方案.json> [--json]；方案引用的元件用元件庫的規格欄位補參數（代理與檢查用）

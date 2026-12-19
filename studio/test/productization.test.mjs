@@ -118,3 +118,82 @@ test('A3 備份與還原：資料庫、附件（第二份用硬連結）、帳�
   assert.throws(() => restoreData(b2.path, join(ws, 'restored2')), /雜湊/);
   assert.ok(statSync(out).isDirectory());
 });
+
+// ---------------------------------------------------------------- B2 工程計算工具（core/tools/eng.mjs、vs3d tool）
+import { spawnSync } from 'node:child_process';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { checkFeasibility, evidenceDigest, planEvidenceLoader } from '../lib/assess.mjs';
+const ENG = fileURLToPath(new URL('../../core/tools/eng.mjs', import.meta.url));
+const VS3D = fileURLToPath(new URL('../vs3d.mjs', import.meta.url));
+const runEng = (args, input) => {
+  const r = spawnSync(process.execPath, [ENG, ...args], { input: input && JSON.stringify(input), encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr, json: r.stdout.trim().startsWith('{') ? JSON.parse(r.stdout) : null };
+};
+const PTS = [{ name: 'pick', pos: [450, 200, 0] }, { name: 'up', pos: [450, 300, 0] }, { name: 'place', pos: [0, 300, 450] }];
+
+test('B2 reach／motion：同一份輸入兩次結果逐字相同；到不了的點不通過', () => {
+  const input = { robot: 'denso-vs068', tcp: [0, 0, 120], points: [...PTS, { name: 'far', pos: [1500, 200, 0] }] };
+  const a = runEng(['reach', '-'], input), b = runEng(['reach', '-'], input);
+  assert.equal(a.out, b.out);
+  assert.equal(a.code, 1);                 // 有到不了的點：結束碼 1
+  assert.deepEqual(a.json.rows.map(r => r.ok), [true, true, true, false]);
+  assert.ok(a.json.joints.pick && a.json.inputHash.length === 40);
+  const m = runEng(['motion', '-'], { robot: 'denso-vs068', tcp: [0, 0, 120], use: 0.7, target: 5, points: PTS,
+    steps: [{ name: '下降', lin: { from: 'up', to: 'pick', v: 500 } }, { name: '夾', wait: 0.3 }, { name: '移', ptp: ['up', 'place'] }, { name: '帶', axis: { dist: 300, v: 400, a: 2000 } }] });
+  assert.equal(m.code, 0);
+  assert.equal(m.json.steps.length, 4);
+  assert.equal(m.json.steps[0].seconds, 0.375);                    // 1.875 × 100 / 500
+  assert.equal(m.json.steps[3].seconds, 0.95);                     // 300/400 + 400/2000
+  assert.ok(m.json.total < 5 && /J1 轉 90°/.test(m.json.steps[2].basis));
+});
+
+test('B2 envelope、payload、physics 與錯誤輸入', () => {
+  const e = runEng(['reach', '-'], { robot: 'denso-hsr065', base: { at: [0, 800, 0] }, points: [{ name: 'a', pos: [500, 900, 0] }, { name: 'b', pos: [100, 900, 0] }] });
+  assert.equal(e.json.method, 'envelope');
+  assert.deepEqual(e.json.rows.map(r => r.ok), [true, false]);     // 半徑 100 < 內徑 194
+  const p = runEng(['payload', '-'], { robot: 'denso-vs068', payload: { mass: 3, com: [0, 0, 80] } });
+  assert.equal(p.code, 0);
+  assert.ok(p.json.rows.some(r => r.name === 'J5 負載力矩' && r.ok));
+  assert.equal(runEng(['payload', '-'], { robot: 'fanuc-m710ic', payload: { mass: 3 } }).code, 2);   // 沒有動力學參數
+  const spec = { duration: 2, statics: [{ id: 'floor', size: [2000, 20, 1000], pos: [0, -10, 0] }],
+    drops: [{ id: 'd', t: 0.1, pos: [0, 300, 0], item: { shape: 'box', size: [50, 50, 50] } }],
+    kinematics: [{ id: 'k', shape: 'box', size: [20, 20, 20], keys: [{ t: 0, pos: [500, 100, 0] }, { t: 2, pos: [600, 100, 0] }] }] };
+  const ph = runEng(['physics', '-'], { spec, analyze: { settle: { speed: 5 }, landings: { region: { min: [-100, 0, -100], max: [100, 40, 100] } } } });
+  const ph2 = runEng(['physics', '-'], { spec, analyze: { settle: { speed: 5 }, landings: { region: { min: [-100, 0, -100], max: [100, 40, 100] } } } });
+  assert.equal(ph.out, ph2.out);
+  assert.ok(ph.json.analysis.landings[0].t > 0.1 && Array.isArray(ph.json.analysis.landings[0].pos));
+  assert.ok(!('ms' in ph.json.stats));
+  assert.equal(runEng(['nope', '-'], {}).code, 2);
+  // vs3d tool 轉呼叫
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-b2-'));
+  try {
+    writeFileSync(join(dir, 'in.json'), JSON.stringify({ robot: 'denso-vs068', tcp: [0, 0, 120], points: PTS }));
+    const r = spawnSync(process.execPath, [VS3D, 'tool', 'reach', join(dir, 'in.json'), '--out', join(dir, 'out.json')], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'out.json'), 'utf8')).tool, 'reach');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('B2 可行性的依據：檔案要在、工具要符合；沒有依據時提醒；匯入時嵌入摘要', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-b2e-'));
+  try {
+    const J = { plan: dir };
+    mkdirSync(join(dir, 'evidence'));
+    const cycle = runEng(['motion', '-'], { steps: [{ name: '帶', axis: { dist: 300, v: 400, a: 2000 } }], target: 2 }).json;
+    writeFileSync(join(dir, 'evidence', 'cycle.json'), JSON.stringify(cycle));
+    const md = '# 結論\n# 需求\n# 技術評估\n手臂取放\n# 節拍\n# 風險\n# POC\n# 拍板\n# 假設\n';
+    const base = { verdict: '可行', summary: 's', risks: [{ risk: 'r', mitigation: 'm' }], cycle: { target: 2, estimate: 0.95 } };
+    const none = checkFeasibility(md, base, { loadEvidence: planEvidenceLoader(J) });
+    assert.ok(none.ok && none.warnings.some(w => /估算節拍沒有工具依據/.test(w)) && none.warnings.some(w => /可達沒有工具依據/.test(w)));
+    const good = checkFeasibility(md, { ...base, evidence: [{ topic: '節拍', tool: 'motion', file: 'evidence/cycle.json' }] }, { loadEvidence: planEvidenceLoader(J) });
+    assert.ok(good.ok && !good.warnings.some(w => /節拍沒有/.test(w)));
+    const bad = checkFeasibility(md, { ...base, evidence: [{ topic: '可達', tool: 'reach', file: 'evidence/cycle.json' }, { topic: 'x', tool: 'motion', file: '../outside.json' }] }, { loadEvidence: planEvidenceLoader(J) });
+    assert.ok(!bad.ok && bad.errors.some(e => /和 tool「reach」不符/.test(e)) && bad.errors.some(e => /不存在/.test(e)));
+    const d = evidenceDigest(cycle);
+    assert.deepEqual([d.tool, d.ok, d.total, d.steps[0][0]], ['motion', true, 0.95, '帶']);
+    // 資料庫寫回的版本（有 result、檔案不在）：沿用摘要、不算錯
+    const back = checkFeasibility(md, { ...base, evidence: [{ topic: '節拍', tool: 'motion', file: 'evidence/gone.json', result: d }] }, { loadEvidence: planEvidenceLoader(J) });
+    assert.ok(back.ok);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

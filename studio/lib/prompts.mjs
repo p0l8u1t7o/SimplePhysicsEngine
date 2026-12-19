@@ -98,8 +98,24 @@ const ASSESS_TASK = `另外寫可行性分析與 BOM（app 會先檢查格式，
   "conditions": ["關鍵條件"], "metrics": [{ "name": "節拍", "target": "≤ 10 s", "estimate": "8.5 s" }],
   "cycle": { "target": 10, "estimate": 8.5 },
   "risks": [{ "risk": "風險", "level": "高", "mitigation": "對策" }], "poc": [{ "item": "打樣項目", "why": "原因" }],
-  "decisions": ["要拍板的事"], "assumptions": ["假設值與依據"] }
+  "decisions": ["要拍板的事"], "assumptions": ["假設值與依據"],
+  "evidence": [{ "topic": "節拍", "tool": "motion", "file": "evidence/cycle.json", "summary": "取放一輪 8.2 s，瓶頸是 PTP 移到放料 1.4 s" },
+               { "topic": "取放點可達", "tool": "reach", "file": "evidence/reach.json", "summary": "4 個點都到得了，J5 最大 63°" }] }
 \`\`\`
+
+**數字要有計算依據**：節拍、手臂可達、手腕負載、物料流不要只憑經驗估，先用 core 的工程計算工具算（JSON 進出、同一份輸入結果相同；輸入格式寫在 \`../../core/tools/eng.mjs\` 開頭）：
+
+\`\`\`
+node ../../core/tools/eng.mjs robots                                                       支援的手臂與能用的工具
+node ../../core/tools/eng.mjs reach   .studio/plan/evidence/reach-in.json --out .studio/plan/evidence/reach.json     工作點可達（IK，各點關節角）
+node ../../core/tools/eng.mjs motion  .studio/plan/evidence/cycle-in.json --out .studio/plan/evidence/cycle.json     節拍分項（PTP／直線／單軸／等待）
+node ../../core/tools/eng.mjs payload .studio/plan/evidence/load-in.json  --out .studio/plan/evidence/load.json      手腕負載力矩與峰值扭矩（目前只有 VS-068）
+node ../../core/tools/eng.mjs physics .studio/plan/evidence/flow-in.json  --out .studio/plan/evidence/flow.json      剛體物料流（產能、落點、料箱堆積、夾取滑移）
+\`\`\`
+
+- 結果檔放在 \`.studio/plan/evidence/\`，在 feasibility.json 的 \`evidence\` 列出（topic、tool、file 相對於 \`.studio/plan/\`、summary 一句話）；feasibility.md 的技術評估與節拍核算引用同一批數字。
+- 有手臂就要有 reach，有估算節拍就要有 motion（沒有的話平台會提醒）。結果不通過時照實寫，並說明對策（換位置、換型號、改節拍），不要改輸入湊數字。
+- 光學的數字照 AOI 方案的平台檢查（core/optics），元件選型與單價照元件清單；這兩項不必另外算。
 
 **\`.studio/plan/bom.json\`**：提案裡要採購、加工、施工的每一項，依子系統分段（不用另外寫 parts.json）：
 
@@ -119,7 +135,7 @@ const ASSESS_TASK = `另外寫可行性分析與 BOM（app 會先檢查格式，
 `;
 
 // 審查：有評估＋成本的專案另外對照可行性與 BOM（評估平台 Q6）
-const ASSESS_REVIEW = '- 這個專案有評估＋成本：另外讀 `.studio/plan/feasibility.md`、`feasibility.json` 與 `.studio/plan/bom-summary.md`（app 從資料庫寫出的成本表摘要）。必修另外看：可行性的結論、節拍與 3D 的排程、配置是否一致；BOM 有沒有漏列場景裡的設備，或列了場景沒有的設備；有 AOI 方案時是否符合檢測需求。\n';
+const ASSESS_REVIEW = '- 這個專案有評估＋成本：另外讀 `.studio/plan/feasibility.md`、`feasibility.json` 與 `.studio/plan/bom-summary.md`（app 從資料庫寫出的成本表摘要）。必修另外看：可行性的結論、節拍與 3D 的排程、配置是否一致；BOM 有沒有漏列場景裡的設備，或列了場景沒有的設備；有 AOI 方案時是否符合檢測需求；feasibility.json 的 evidence（`.studio/plan/evidence/` 的工程計算結果）和 feasibility.md 的數字是否一致，節拍與可達是否只憑經驗沒有計算依據。\n';
 
 export const TASK = {
   plan: ({ components = ['3d'] } = {}) => `## 任務：配置提案
