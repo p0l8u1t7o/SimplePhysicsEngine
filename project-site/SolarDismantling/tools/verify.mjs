@@ -12,7 +12,7 @@ import { evaluate } from '../web/js/selection.js';
 const report = { scenarios: {}, selection: evaluate().map(c => ({ model: c.model, results: c.results.map(r => ({ req: r.req, ok: r.ok, reasons: r.reasons })) })) };
 let allOk = true;
 for (const fault of [false, true]) {
-  const scene = new THREE.Scene(), project = createProject({ scene, fault });
+  const scene = new THREE.Scene(), project = await createProject({ scene, fault });
   const { sequence: seq, robot } = project;
   const failures = [], notes = {};
   const tcp = () => robot.tcp.getWorldPosition(new THREE.Vector3());
@@ -56,17 +56,18 @@ for (const fault of [false, true]) {
   if (gapB < 50) failures.push(`手臂與移載機在交接台區的間距只有 ${Math.round(gapB)} mm`);
   if (fault) { notes.faultMove = +faultMove.toFixed(3); if (!seq.steps.some(s => s.fault)) failures.push('故障情境沒有故障步驟'); if (faultMove > .01) failures.push(`故障期間仍在搬料（移動 ${faultMove.toFixed(2)} mm）`); }
 
-  // 4. 最後狀態：層壓板在出料工位、長邊鋁框在料車、短邊鋁框在抽屜料箱、接線盒在料箱；A 工位用完／滿、改用 B
+  // 4. 最後狀態：層壓板在出料工位、長邊鋁框在料車、短邊鋁框在抽屜料箱（鋁框由物理烘焙，落點細項在 tools/physics.mjs）、接線盒在料箱；A 工位用完／滿、改用 B
   project.apply(project.total);
-  const inside = (box, [x0, x1], [y0, y1], [z0, z1]) => box.min.x >= x0 - .5 && box.max.x <= x1 + .5 && box.min.y >= y0 - .5 && box.max.y <= y1 + .5 && box.min.z >= z0 - .5 && box.max.z <= z1 + .5;
+  // 容差：排程擺放的零件 0.5 mm；鋁框由 core/physics 烘焙，靜止時和料箱底、箱壁、其他鋁框本來就有 1～2 mm 的接觸穿透，用 3 mm
+  const inside = (box, [x0, x1], [y0, y1], [z0, z1], e = .5) => box.min.x >= x0 - e && box.max.x <= x1 + e && box.min.y >= y0 - e && box.max.y <= y1 + e && box.min.z >= z0 - e && box.max.z <= z1 + e;
   const st = seq.sample(project.total).state;
   for (let k = 0; k < CYCLES; k++) {
     const m = project.movers[k];
     if (st['lam' + k] !== PLAN[k].to) failures.push(`第 ${k + 1} 片層壓板最後不在 ${PLAN[k].to}`);
     m.frames.forEach((g, i) => {
       const b = new THREE.Box3().setFromObject(g);
-      const ok = i < 2 ? inside(b, SCRAP.cart.x, [152, SCRAP.cart.h], SCRAP.cart.z)
-        : inside(b, i === 2 ? SCRAP.bin.x : [-SCRAP.bin.x[1], -SCRAP.bin.x[0]], [SCRAP.bin.y[0] + 10, SCRAP.bin.y[1]], SCRAP.bin.z);
+      const ok = i < 2 ? inside(b, SCRAP.cart.x, [152, SCRAP.cart.h], SCRAP.cart.z, 3)
+        : inside(b, i === 2 ? SCRAP.bin.x : [-SCRAP.bin.x[1], -SCRAP.bin.x[0]], [SCRAP.bin.y[0] + 10, SCRAP.bin.y[1]], SCRAP.bin.z, 3);
       if (!ok) failures.push(`${g.name} 沒有落在${i < 2 ? '長框料車' : '抽屜料箱'}內`);
     });
     if (!inside(new THREE.Box3().setFromObject(m.jbox), SCRAP.tote.x, [12, SCRAP.tote.h], SCRAP.tote.z)) failures.push(`第 ${k + 1} 片接線盒不在料箱內`);

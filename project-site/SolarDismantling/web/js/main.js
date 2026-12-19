@@ -23,7 +23,7 @@ const stage = createStage({
   controls: { minDistance: 400, maxDistance: 28000 },
 });
 const { renderer, scene, camera, controls } = stage;
-const project = createProject({ scene, fault });
+const project = await createProject({ scene, fault });          // 載入時烘焙鋁框落料（core/physics，約 0.x s）
 const { sequence: seq, robot, cell, stationStart } = project;
 
 // ---------------------------------------------------------------- 相機視窗：拆框機內部的監看相機（虛擬），看拆框與剝線盒

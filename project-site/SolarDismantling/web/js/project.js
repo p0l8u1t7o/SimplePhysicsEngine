@@ -2,7 +2,9 @@
 // 太陽能板拆框機的機器人上下料（第二版）：FANUC M-710iC/45M＋置中吸盤架負責棧板 ⇄ 交接台，懸臂移載機負責交接台 ⇄ 拆框機；
 // 入出料 A/B 雙工位、拆框機訊號交握、餘料送到機台外大料車。配置與尺寸在 layout.js，排程在 sequence.js。
 // 情境：createProject({ scene, fault: true }) 示範拆框機故障（project.json 的 variants）。
+// 鋁框落料（承板退開 → 翻落 → 長邊經輸送帶進料車、短邊進抽屜料箱）用 core/physics 烘焙（scrap-physics.js），載入時烘焙一次，apply(t) 只取樣。
 import * as THREE from 'three';
+import { sampler } from '@core/physics/physics.js';
 import { createCell, FULL_BEAM_Y } from './cell.js';
 import { createDismantler, CHUTE } from './machine.js';
 import { createTransfer } from './transfer.js';
@@ -11,6 +13,7 @@ import { createRobot, RATING } from './robot.js';
 import { createPanelParts, placeParts, FRAME_OUT } from './panel.js';
 import { createSequence, linPose, STATIONS, CYCLES, PLAN } from './sequence.js';
 import { evaluate } from './selection.js';
+import { frameDropSpec, bakeFrames, releaseTime, FRAME_OFFSET, frameId, BELT_V, VISUAL_LIFT, VISUAL_LIFT_RAMP } from './scrap-physics.js';
 import { PANEL, MACHINE, GRIP, BAYS, TABLE, LOADER, GLASS_Y, FENCE, SCRAP, IN_MAX, OUT_MAX, OUT_WARN, inGlassY, outGlassY } from './layout.js';
 
 export { STATIONS };
@@ -20,7 +23,10 @@ const isPanel = m => PANEL_MESH.test(m.name);
 const named = re => m => re.test(m.name);
 const pair = (a, b, f, g) => (f(a) && g(b)) || (f(b) && g(a));
 
-export function createProject({ scene, fault = false }) {
+// 物理段：兩片之間（約 50 s）鋁框都已靜止，烘焙時把間隔壓成 PHYS_GAP 秒（tools/physics.mjs 檢查 PHYS_GAP 前已靜止），PHYS_TAIL 是最後一片之後的長度
+export const PHYS_GAP = 6, PHYS_TAIL = 6;
+
+export async function createProject({ scene, fault = false }) {
   const cell = createCell(scene);
   const machine = createDismantler(scene);
   const transfer = createTransfer(scene);
@@ -29,6 +35,21 @@ export function createProject({ scene, fault = false }) {
   const movers = Array.from({ length: CYCLES }, (_, k) => createPanelParts(scene, 'p' + k));
   const electrical = createElectrical(scene, { transfer });
   const { seq, poses, cycle } = createSequence(robot, { fault });
+
+  // ---------------------------------------------------------------- 鋁框落料（core/physics）
+  // 每片在「壓指翻開、承板退開」中、承板內緣退過鋁框重心的那一刻交給物理；畫面上的長框輸送帶從那一刻跑到「長邊鋁框落入料車」結束
+  const release = seq.steps.filter(s => s.action === '壓指翻開、承板退開').map(releaseTime);
+  const beltEnd = seq.steps.filter(s => s.action === '長邊鋁框落入料車').map(s => s.start + s.dur);
+  const physics = await bakeFrames(frameDropSpec({ name: '鋁框落料', releases: release.map((_, k) => k * PHYS_GAP), duration: (release.length - 1) * PHYS_GAP + PHYS_TAIL }));
+  const physAt = sampler(physics), physDt = 1 / physics.hz;
+  const physTime = t => {                         // 排程時間 → 烘焙時間（兩片之間的靜止期壓掉）
+    let k = -1; while (k + 1 < release.length && t >= release[k + 1] - 1e-9) k++;
+    if (k < 0) return null;
+    const u = t - release[k];
+    return k * PHYS_GAP + (k < release.length - 1 ? Math.min(u, PHYS_GAP - physDt) : u);
+  };
+  const beltAt = t => BELT_V * release.reduce((a, r, k) => a + Math.min(Math.max(t - r, 0), beltEnd[k] - r), 0);
+  const _fq = new THREE.Quaternion(), _fo = new THREE.Vector3();
 
   const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), I = new THREE.Quaternion();
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -60,30 +81,29 @@ export function createProject({ scene, fault = false }) {
     let q = st.q;
     if (step.robot === 'lin' && smp.u > 0 && smp.u < 1) q = robot.track(linPose(step, smp.e), st.q);
     robot.setJoints(q);
-    machine.set(st);
+    machine.set({ ...st, belt: beltAt(t) });
     transfer.set({ z: st.lz, y: st.ly, center: st.ctr });
     electrical.set({ z: st.lz, y: st.ly, action: step.action, motion: !!(step.robot || step.loader) && !st.fault });
 
+    const tp = physTime(t), phys = tp == null ? null : new Map(physAt(tp).map(o => [o.id, o]));
     for (let k = 0; k < CYCLES; k++) {
       const parts = movers[k], [pos, rot] = lamPose(st['lam' + k], k, st);
       placeParts(parts, pos, rot);
-      // 鋁框：長邊（i 0、1）落到輸送帶 → 送往東側料車；短邊（i 2、3）落入抽屜料箱（第 k 片疊在第 k 層）
+      // 鋁框：外拉（frm 0～1）照排程；承板退過重心後交給物理（長邊經輸送帶進料車、短邊進抽屜料箱）
       const f = st['frm' + k];
-      if (f > 0) parts.frames.forEach((g, i) => {
-        const d = FRAME_OUT[i], out = MACHINE.pull * Math.min(f, 1), long = i < 2, below = PANEL.T - PANEL.lip;
-        let x = MACHINE.x + d[0] * out, y = GLASS_Y, z = MACHINE.z + d[2] * out;
-        const yBelt = SCRAP.conveyor.top + below, yBin = SCRAP.bin.y[0] + 10 + below + k * (PANEL.T + 1);
-        if (f > 1) y = GLASS_Y + ((long ? yBelt : yBin) - GLASS_Y) * Math.min(f - 1, 1);
-        if (long && f > 2) x += 1900 * Math.min(f - 2, 1);
-        if (long && f > 3) {                                       // 滑出輸送帶尾端 → 落入料車
-          const u = f - 3, slide = Math.min(u / .5, 1), drop = Math.max(0, (u - .5) / .5);
-          x += 450 * slide;
-          y = yBelt + (140 + 12 + below + k * (PANEL.T + 1) - yBelt) * drop * drop;            // 料車底板頂 152
+      parts.frames.forEach((g, i) => {
+        const o = phys?.get(frameId(k, i));
+        g.userData.physics = !!o?.visible;            // 交給物理的期間：全場干涉的穿插門檻放寬到 verify.physics.restTol（和 createPhysicsView 的網格相同）
+        if (o?.visible) {                             // 方塊中心 → 群組原點（板座標的原點）：p − q·offset
+          // 畫面上抬 VISUAL_LIFT（翻落開始後 VISUAL_LIFT_RAMP 秒內漸進）：方塊貼帶面時穿透約 0.5 mm，不抬會和帶面重合閃爍
+          const lift = VISUAL_LIFT * Math.min(1, Math.max(0, tp - k * PHYS_GAP) / VISUAL_LIFT_RAMP);
+          _fq.set(...o.quat); _fo.set(...FRAME_OFFSET[i]).applyQuaternion(_fq);
+          g.position.set(o.pos[0] - _fo.x, o.pos[1] - _fo.y + lift, o.pos[2] - _fo.z); g.quaternion.copy(_fq);
+          return;
         }
-        g.position.set(x, y, z); g.quaternion.identity();
-        if (f > 1 && f < 2) {
-          const u = f - 1, wobble = Math.sin(Math.PI * u) * (1 - u), c = (long ? PANEL.W : PANEL.L) / 2 - PANEL.edge / 2;
-          rotateAt(g, V(d[0] * c, -14, d[2] * c), new THREE.Euler(long ? 0 : .04 * wobble, .006 * wobble, long ? .03 * wobble : 0));
+        if (f > 0) {
+          const d = FRAME_OUT[i], out = MACHINE.pull * Math.min(f, 1);
+          g.position.set(MACHINE.x + d[0] * out, GLASS_Y, MACHINE.z + d[2] * out); g.quaternion.identity();
         }
       });
       // 接線盒：0 在背板；0～1 被刮刀往北推；1～2 經漏斗落到滑槽起點；2～3 沿滑槽滑下再落入料箱
@@ -182,7 +202,9 @@ export function createProject({ scene, fault = false }) {
   return {
     total: seq.total, sequence: seq, timeline: seq, apply, layoutChecks, stationStart: seq.stationStart,
     cycleTime: cycle, robot, machine, transfer, movers, cell, electrical, presentation, selection: evaluate(), fault,
+    physics, physicsTime: physTime, release,
     verify: {
+      physics: { restTol: 8, budgetMs: 5000 },
       cables: { obstacles: () => electrical.obstacles, interval: .2, minRoutes: 40 },
       allow: [
         { why: '腕部線束第 0 段端口接續前臂固定外皮；僅此端點配對', test: (a, b) => pair(a, b, named(/^forearm dress pack$/), named(/^wrist dress segment 0$/)) },

@@ -1,0 +1,767 @@
+{
+  "model": {
+    "frame": "鋁框 L 形斷面以外框 35×35 方塊近似；長邊 1650 mm、短邊 922 mm",
+    "kg": {
+      "long": 0.834,
+      "short": 0.466
+    },
+    "density": 412.6,
+    "friction": 0.4,
+    "restitution": 0.25,
+    "beltSpeed": 600,
+    "dt": 480,
+    "prediction": 2,
+    "release": "承板內緣退過鋁框重心 2 mm（夾爪外移 134.5 mm）時開始翻落；承板以固定邊緣代替"
+  },
+  "scenarios": {
+    "正常": {
+      "ok": true,
+      "bodies": 8,
+      "maxPenetration": 7.488,
+      "peakPenetration": 16.144,
+      "hash": "3572898d",
+      "release": [
+        30.28,
+        82.23
+      ],
+      "frames": [
+        {
+          "id": "p0 frame 0",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 4.52,
+          "bounce": 8.3,
+          "entered": 4.22,
+          "landedAt": [
+            2335.5,
+            635.8,
+            550.1
+          ],
+          "settle": 4.63,
+          "final": [
+            2381.7,
+            169.4,
+            528.5
+          ],
+          "tilt": 0,
+          "roll": 180,
+          "inside": true,
+          "beamClear": -7
+        },
+        {
+          "id": "p0 frame 1",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 0.32,
+          "bounce": 5.5,
+          "entered": 4.22,
+          "landedAt": [
+            2336.6,
+            634.3,
+            -521.2
+          ],
+          "settle": 4.73,
+          "final": [
+            2377.8,
+            169.4,
+            -637.4
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": -6.9
+        },
+        {
+          "id": "p0 frame 2",
+          "kind": "短邊",
+          "into": "東側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 0.5,
+          "entered": 0.4,
+          "landedAt": [
+            868.8,
+            597.3,
+            0
+          ],
+          "settle": 0.7,
+          "final": [
+            825.9,
+            127.3,
+            0.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p0 frame 3",
+          "kind": "短邊",
+          "into": "西側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 5.9,
+          "entered": 0.4,
+          "landedAt": [
+            -868.6,
+            595.9,
+            0
+          ],
+          "settle": 0.87,
+          "final": [
+            -823.6,
+            127.4,
+            -0.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p1 frame 0",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": null,
+          "bounce": 0,
+          "entered": 4.22,
+          "landedAt": [
+            2335.5,
+            635.8,
+            550.1
+          ],
+          "settle": 4.83,
+          "final": [
+            2458.5,
+            169.4,
+            711
+          ],
+          "tilt": 0,
+          "roll": 90,
+          "inside": true,
+          "beamClear": -7
+        },
+        {
+          "id": "p1 frame 1",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 0.32,
+          "bounce": 5.5,
+          "entered": 4.22,
+          "landedAt": [
+            2336.6,
+            634.3,
+            -521.2
+          ],
+          "settle": 4.67,
+          "final": [
+            2380.8,
+            169.4,
+            -600.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": -6.9
+        },
+        {
+          "id": "p1 frame 2",
+          "kind": "短邊",
+          "into": "東側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 3.5,
+          "entered": 0.4,
+          "landedAt": [
+            868.8,
+            597.3,
+            0
+          ],
+          "settle": 0.67,
+          "final": [
+            823.7,
+            161.6,
+            0.9
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p1 frame 3",
+          "kind": "短邊",
+          "into": "西側短框料箱",
+          "firstImpact": null,
+          "bounce": 0,
+          "entered": 0.4,
+          "landedAt": [
+            -868.6,
+            595.9,
+            0
+          ],
+          "settle": 0.73,
+          "final": [
+            -907.8,
+            127.4,
+            0.9
+          ],
+          "tilt": 0,
+          "roll": 90,
+          "inside": true,
+          "beamClear": null
+        }
+      ],
+      "failures": [],
+      "warnings": [
+        "p0 frame 0 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 7 mm）",
+        "p0 frame 1 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 6.9 mm）",
+        "p1 frame 0 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 7 mm）",
+        "p1 frame 1 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 6.9 mm）"
+      ]
+    },
+    "拆框機故障": {
+      "ok": true,
+      "bodies": 8,
+      "maxPenetration": 7.488,
+      "peakPenetration": 16.144,
+      "hash": "3572898d",
+      "release": [
+        30.28,
+        90.13
+      ],
+      "frames": [
+        {
+          "id": "p0 frame 0",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 4.52,
+          "bounce": 8.3,
+          "entered": 4.22,
+          "landedAt": [
+            2335.5,
+            635.8,
+            550.1
+          ],
+          "settle": 4.63,
+          "final": [
+            2381.7,
+            169.4,
+            528.5
+          ],
+          "tilt": 0,
+          "roll": 180,
+          "inside": true,
+          "beamClear": -7
+        },
+        {
+          "id": "p0 frame 1",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 0.32,
+          "bounce": 5.5,
+          "entered": 4.22,
+          "landedAt": [
+            2336.6,
+            634.3,
+            -521.2
+          ],
+          "settle": 4.73,
+          "final": [
+            2377.8,
+            169.4,
+            -637.4
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": -6.9
+        },
+        {
+          "id": "p0 frame 2",
+          "kind": "短邊",
+          "into": "東側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 0.5,
+          "entered": 0.4,
+          "landedAt": [
+            868.8,
+            597.3,
+            0
+          ],
+          "settle": 0.7,
+          "final": [
+            825.9,
+            127.3,
+            0.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p0 frame 3",
+          "kind": "短邊",
+          "into": "西側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 5.9,
+          "entered": 0.4,
+          "landedAt": [
+            -868.6,
+            595.9,
+            0
+          ],
+          "settle": 0.87,
+          "final": [
+            -823.6,
+            127.4,
+            -0.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p1 frame 0",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": null,
+          "bounce": 0,
+          "entered": 4.22,
+          "landedAt": [
+            2335.5,
+            635.8,
+            550.1
+          ],
+          "settle": 4.83,
+          "final": [
+            2458.5,
+            169.4,
+            711
+          ],
+          "tilt": 0,
+          "roll": 90,
+          "inside": true,
+          "beamClear": -7
+        },
+        {
+          "id": "p1 frame 1",
+          "kind": "長邊",
+          "into": "長框料車",
+          "firstImpact": 0.32,
+          "bounce": 5.5,
+          "entered": 4.22,
+          "landedAt": [
+            2336.6,
+            634.3,
+            -521.2
+          ],
+          "settle": 4.67,
+          "final": [
+            2380.8,
+            169.4,
+            -600.2
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": -6.9
+        },
+        {
+          "id": "p1 frame 2",
+          "kind": "短邊",
+          "into": "東側短框料箱",
+          "firstImpact": 0.55,
+          "bounce": 3.5,
+          "entered": 0.4,
+          "landedAt": [
+            868.8,
+            597.3,
+            0
+          ],
+          "settle": 0.67,
+          "final": [
+            823.7,
+            161.6,
+            0.9
+          ],
+          "tilt": 0,
+          "roll": 0,
+          "inside": true,
+          "beamClear": null
+        },
+        {
+          "id": "p1 frame 3",
+          "kind": "短邊",
+          "into": "西側短框料箱",
+          "firstImpact": null,
+          "bounce": 0,
+          "entered": 0.4,
+          "landedAt": [
+            -868.6,
+            595.9,
+            0
+          ],
+          "settle": 0.73,
+          "final": [
+            -907.8,
+            127.4,
+            0.9
+          ],
+          "tilt": 0,
+          "roll": 90,
+          "inside": true,
+          "beamClear": null
+        }
+      ],
+      "failures": [],
+      "warnings": [
+        "p0 frame 0 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 7 mm）",
+        "p0 frame 1 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 6.9 mm）",
+        "p1 frame 0 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 7 mm）",
+        "p1 frame 1 帶尾翻落時後段上翹碰到端樑底面（模擬壓進 6.9 mm）"
+      ]
+    }
+  },
+  "capacity": [
+    {
+      "name": "短框抽屜料箱（東西各一，每片各進 1 支）",
+      "period": 1.5,
+      "count": 90,
+      "wall": 600,
+      "warn": 83,
+      "full": null,
+      "spill": null,
+      "maxPenetration": 39.146,
+      "peakPenetration": 39.146,
+      "bodies": 180,
+      "every5": [
+        {
+          "n": 5,
+          "binE": {
+            "top": 179.2,
+            "outside": []
+          },
+          "binW": {
+            "top": 179.5,
+            "outside": []
+          }
+        },
+        {
+          "n": 10,
+          "binE": {
+            "top": 220.8,
+            "outside": []
+          },
+          "binW": {
+            "top": 209.9,
+            "outside": []
+          }
+        },
+        {
+          "n": 15,
+          "binE": {
+            "top": 279,
+            "outside": []
+          },
+          "binW": {
+            "top": 214.5,
+            "outside": []
+          }
+        },
+        {
+          "n": 20,
+          "binE": {
+            "top": 279.6,
+            "outside": []
+          },
+          "binW": {
+            "top": 248.6,
+            "outside": []
+          }
+        },
+        {
+          "n": 25,
+          "binE": {
+            "top": 283.7,
+            "outside": []
+          },
+          "binW": {
+            "top": 278.4,
+            "outside": []
+          }
+        },
+        {
+          "n": 30,
+          "binE": {
+            "top": 345.2,
+            "outside": []
+          },
+          "binW": {
+            "top": 311,
+            "outside": []
+          }
+        },
+        {
+          "n": 35,
+          "binE": {
+            "top": 370.7,
+            "outside": []
+          },
+          "binW": {
+            "top": 410.3,
+            "outside": []
+          }
+        },
+        {
+          "n": 40,
+          "binE": {
+            "top": 356.4,
+            "outside": []
+          },
+          "binW": {
+            "top": 340.9,
+            "outside": []
+          }
+        },
+        {
+          "n": 45,
+          "binE": {
+            "top": 436.5,
+            "outside": []
+          },
+          "binW": {
+            "top": 369.3,
+            "outside": []
+          }
+        },
+        {
+          "n": 50,
+          "binE": {
+            "top": 454,
+            "outside": []
+          },
+          "binW": {
+            "top": 368.1,
+            "outside": []
+          }
+        },
+        {
+          "n": 55,
+          "binE": {
+            "top": 451.6,
+            "outside": []
+          },
+          "binW": {
+            "top": 411.2,
+            "outside": []
+          }
+        },
+        {
+          "n": 60,
+          "binE": {
+            "top": 448.2,
+            "outside": []
+          },
+          "binW": {
+            "top": 441.4,
+            "outside": []
+          }
+        },
+        {
+          "n": 65,
+          "binE": {
+            "top": 446.3,
+            "outside": []
+          },
+          "binW": {
+            "top": 464.7,
+            "outside": []
+          }
+        },
+        {
+          "n": 70,
+          "binE": {
+            "top": 441.1,
+            "outside": []
+          },
+          "binW": {
+            "top": 460.1,
+            "outside": []
+          }
+        },
+        {
+          "n": 75,
+          "binE": {
+            "top": 488.9,
+            "outside": []
+          },
+          "binW": {
+            "top": 469.2,
+            "outside": []
+          }
+        },
+        {
+          "n": 80,
+          "binE": {
+            "top": 487.1,
+            "outside": []
+          },
+          "binW": {
+            "top": 514.9,
+            "outside": []
+          }
+        },
+        {
+          "n": 85,
+          "binE": {
+            "top": 575,
+            "outside": []
+          },
+          "binW": {
+            "top": 543.9,
+            "outside": []
+          }
+        },
+        {
+          "n": 90,
+          "binE": {
+            "top": 565,
+            "outside": []
+          },
+          "binW": {
+            "top": 539.3,
+            "outside": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "長框料車（每片 2 支）",
+      "period": 5,
+      "count": 80,
+      "wall": 640,
+      "warn": null,
+      "full": null,
+      "spill": null,
+      "maxPenetration": 35.973,
+      "peakPenetration": 37.926,
+      "bodies": 160,
+      "every5": [
+        {
+          "n": 5,
+          "cart": {
+            "top": 221.5,
+            "outside": []
+          }
+        },
+        {
+          "n": 10,
+          "cart": {
+            "top": 269.4,
+            "outside": []
+          }
+        },
+        {
+          "n": 15,
+          "cart": {
+            "top": 266.3,
+            "outside": []
+          }
+        },
+        {
+          "n": 20,
+          "cart": {
+            "top": 309.9,
+            "outside": []
+          }
+        },
+        {
+          "n": 25,
+          "cart": {
+            "top": 385.2,
+            "outside": []
+          }
+        },
+        {
+          "n": 30,
+          "cart": {
+            "top": 340,
+            "outside": []
+          }
+        },
+        {
+          "n": 35,
+          "cart": {
+            "top": 358.1,
+            "outside": []
+          }
+        },
+        {
+          "n": 40,
+          "cart": {
+            "top": 388.2,
+            "outside": []
+          }
+        },
+        {
+          "n": 45,
+          "cart": {
+            "top": 358.1,
+            "outside": []
+          }
+        },
+        {
+          "n": 50,
+          "cart": {
+            "top": 448.8,
+            "outside": []
+          }
+        },
+        {
+          "n": 55,
+          "cart": {
+            "top": 415.1,
+            "outside": []
+          }
+        },
+        {
+          "n": 60,
+          "cart": {
+            "top": 444.7,
+            "outside": []
+          }
+        },
+        {
+          "n": 65,
+          "cart": {
+            "top": 459.5,
+            "outside": []
+          }
+        },
+        {
+          "n": 70,
+          "cart": {
+            "top": 467.7,
+            "outside": []
+          }
+        },
+        {
+          "n": 75,
+          "cart": {
+            "top": 487.3,
+            "outside": []
+          }
+        },
+        {
+          "n": 80,
+          "cart": {
+            "top": 482.8,
+            "outside": []
+          }
+        }
+      ]
+    }
+  ],
+  "ok": true
+}

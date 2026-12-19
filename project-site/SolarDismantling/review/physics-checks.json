@@ -1,0 +1,49 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "bakes": 1,
+      "bodies": 8,
+      "rest": 7.488,
+      "rows": [
+        {
+          "name": "鋁框落料",
+          "kind": "rigid",
+          "bodies": 8,
+          "steps": 5760,
+          "rest": 7.488,
+          "peak": 16.144,
+          "hash": "3572898d"
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "拆框機故障",
+      "params": {
+        "fault": true
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 1,
+      "bodies": 8,
+      "rest": 7.488,
+      "rows": [
+        {
+          "name": "鋁框落料",
+          "kind": "rigid",
+          "bodies": 8,
+          "steps": 5760,
+          "rest": 7.488,
+          "peak": 16.144,
+          "hash": "3572898d"
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

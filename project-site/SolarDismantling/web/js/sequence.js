@@ -7,9 +7,9 @@
 // 狀態鍵：
 //   q  手臂關節角（rad，逐項插值）；直線段另外在 step.lin 記起訖位姿，apply 時沿直線追蹤；vac 手臂吸盤真空
 //   lz ly lvac   移載機吸盤面中心的 Z、高度與真空；ctr 交接台置中氣缸
-//   press clamp pull open scrape belt   拆框機動作；fault 拆框機故障（0／1）
+//   press clamp pull open scrape   拆框機動作；fault 拆框機故障（0／1）；長框輸送帶的行程由 project.js 依物理段計算
 //   lam0 lam1   第 k 片層壓板在哪：inA inB robot table loader machine outA outB（步驟結束才切換）
-//   frm0 frm1   第 k 片鋁框：0 在板上、0～1 外拉、1～2 落下（長邊到輸送帶、短邊到抽屜料箱）、2～3 輸送、3～4 落入長框料車
+//   frm0 frm1   第 k 片鋁框：0 在板上、0～1 外拉；之後的翻落、輸送、落入料車／料箱由 core/physics 烘焙（project.js），2～4 只當 HMI 計數與步驟標記
 //   box0 box1   第 k 片接線盒：0 在板上、0～1 被刮刀推、1～2 經漏斗落到滑槽、2～3 沿滑槽滑進料箱
 import * as THREE from 'three';
 import { createStepSequence } from '@core/anim/sequence.js';
@@ -35,7 +35,7 @@ export function createSequence(robot, { fault = false } = {}) {
   const TABLE_UP = P([TABLE.x, TRANSFER_Y, TABLE.z]), TABLE_SEAT = P([TABLE.x, GLASS_Y, TABLE.z]);
   const high = b => { const v = new THREE.Vector3(b.x, 0, b.z).sub(R).multiplyScalar(2100 / Math.hypot(b.x - R.x, b.z - R.z)).add(R); return P([v.x, TRANSFER_Y, v.z]); };
   const q0 = robot.solve(HOME);
-  const base = { q: q0, vac: 0, lz: LOADER.zPark, ly: LOADER.yPark, lvac: 0, ctr: 0, press: 0, clamp: 0, pull: 0, open: 0, scrape: 0, belt: 0, fault: 0 };
+  const base = { q: q0, vac: 0, lz: LOADER.zPark, ly: LOADER.yPark, lvac: 0, ctr: 0, press: 0, clamp: 0, pull: 0, open: 0, scrape: 0, fault: 0 };
   PLAN.forEach((p, k) => Object.assign(base, { ['lam' + k]: p.from, ['frm' + k]: 0, ['box' + k]: 0 }));
   const seq = createStepSequence({ base, nested: true, latch: LAM_KEYS, stations: STATIONS });
 
@@ -67,7 +67,6 @@ export function createSequence(robot, { fault = false } = {}) {
   }
 
   hold(0, 1, '待命：手臂在等待位、移載機在機內高位', '拆框機待料；入料 A 剩 1 片、B 滿疊；出料 A 再 1 片就滿', {});
-  let belt = 0;
   PLAN.forEach((p, k) => {
     const n = k + 1, lam = 'lam' + k, frm = 'frm' + k, box = 'box' + k;
     const bin = BAYS[p.from], bout = BAYS[p.to];
@@ -116,8 +115,7 @@ export function createSequence(robot, { fault = false } = {}) {
     }
     hold(3, .9, '壓指翻開、承板退開', '鋁框失去支撐', { clamp: 0, open: 1 });
     hold(3, .7, '鋁框落下', '長邊落到輸送帶、短邊落入抽屜料箱；接線盒沿滑槽滑進料箱', { [frm]: 2, [box]: 3 }, { easeKeys: { [frm]: fall } });
-    belt += 1900;
-    hold(3, 2.2, '壓板上升、夾爪復位；長框輸送', '拆框機「拆框完成」ON；輸送帶把長邊鋁框送往東側料車', { press: 0, pull: 0, open: 0, [frm]: 3, belt });
+    hold(3, 2.2, '壓板上升、夾爪復位；長框輸送', '拆框機「拆框完成」ON；輸送帶把長邊鋁框送往東側料車', { press: 0, pull: 0, open: 0, [frm]: 3 });
     hold(3, .8, '長邊鋁框落入料車', '料車滿料由反射式光電偵測，通知人員換車', { [frm]: 4 });
     // ---------------------------------------------------------------- S5 移載機取出無框板
     load(4, LOADER.zMachine, LOADER.ySlide, '移載機移到機台中心上方', '');
