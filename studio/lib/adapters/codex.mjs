@@ -44,10 +44,11 @@ export const codex = {
     return [...new Set([...(configured ? [configured] : []), ...this.models])];
   },
 
-  // search：開啟網路搜尋（codex --search；只有元件補全用）
-  command({ prompt, sessionId, model, effort, images = [], search = false }) {
+  // search：開啟網路搜尋（codex --search；元件補全、規劃角色查規格）
+  // skipGitCheck：工作資料夾不在 git 庫裡也照跑（元件補全的工作資料夾在資料庫旁邊；部署版不在任何 git 庫內，codex exec 預設會拒絕）
+  command({ prompt, sessionId, model, effort, images = [], search = false, skipGitCheck = false }) {
     const { cmd, pre } = resolveCodex();
-    const common = ['--json', '-c', 'sandbox_mode="workspace-write"', '-c', 'approval_policy="never"'];
+    const common = ['--json', ...(skipGitCheck ? ['--skip-git-repo-check'] : []), '-c', 'sandbox_mode="workspace-write"', '-c', 'approval_policy="never"'];
     if (model) common.push('-m', model);
     if (effort) common.push('-c', `model_reasoning_effort="${effort}"`);
     // 審查截圖：用 --image=路徑，避免 -i 的多值參數把後面的工作階段 ID 與提示 "-" 也當成圖片
@@ -66,6 +67,12 @@ export const codex = {
       if (it.type === 'command_execution') out.push({ kind: 'tool_result', ok: it.exit_code === 0, detail: short(it.aggregated_output, 160), id: it.id });
       if (it.type === 'file_change') out.push({ kind: 'tool', name: 'edit', detail: short((it.changes || []).map(c => `${c.kind || ''} ${c.path}`).join('、')), id: it.id, paths: (it.changes || []).map(c => c.path).filter(Boolean), done: true });
       if (it.type === 'error') out.push({ kind: 'warn', message: it.message || '' });
+      // 網路搜尋（--search）：item.completed 的 web_search 項目帶 query（新版另有 action：search 的 query／queries、open_page 的 url）。
+      //   格式不確定，寬鬆地收集所有查詢字串與網址；web 是完整內容（上網紀錄比對用戶名稱，lib/web-policy.mjs），detail 只給畫面看
+      if (/web_?search/i.test(it.type || '')) {
+        const act = it.action || {}, web = [it.query, act.query, ...(Array.isArray(act.queries) ? act.queries : []), it.url, act.url, act.pattern].filter(x => typeof x === 'string' && x.trim()).join(' ');
+        out.push({ kind: 'tool', name: 'web_search', detail: short(web || JSON.stringify(act)), web: web || JSON.stringify(act), id: it.id });
+      }
     }
     if (e.type === 'turn.completed') out.push({ kind: 'usage', usage: e.usage });
     // 只有 turn.failed 算失敗；頂層 error 多半是重新連線之類的暫時狀況

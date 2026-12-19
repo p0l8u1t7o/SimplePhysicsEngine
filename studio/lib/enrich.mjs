@@ -247,8 +247,8 @@ export async function runEnrichJob(db, jobId, { rc, log = console.log, timeoutMi
     log(`▶ 元件補全 #${job.id}：${part.code} ${part.name}（${adapter.label}${rc.model ? ' ' + rc.model : ''}${job.fields.length ? `；只查 ${job.fields.join('、')}` : ''}）`);
     const res = await runAgent(adapter, {
       cwd: dir, prompt, model: rc.model || undefined, effort: rc.effort || undefined, allowWrite: [dir], denyWrite: [],
-      // Claude：只能讀寫檔與上網，不能用 shell；Codex：開網路搜尋，沙箱只能寫工作資料夾
-      tools: { allow: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'], deny: ['Bash', 'NotebookEdit'] }, search: true,
+      // Claude：只能讀寫檔與上網，不能用 shell；Codex：開網路搜尋，沙箱只能寫工作資料夾（工作資料夾不在 git 庫內，略過 git 檢查）
+      tools: { allow: ['Read', 'Write', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch'], deny: ['Bash', 'NotebookEdit'] }, search: true, skipGitCheck: true,
       env: auth.env, unsetEnv: auth.unset, settings: auth.settings, logFile: join(dir, 'agent.jsonl'), timeoutMs: timeoutMin * 60000,
     }, e => { if (e.kind === 'tool') log(`  · ${e.name} ${e.detail}`); if (e.kind === 'warn') log(`  ! ${e.message}`); });
     if (!res.ok && !existsSync(out)) return db.enrich.finish(job.id, { error: `代理執行失敗（${res.timedOut ? `超過 ${timeoutMin} 分鐘` : `exit ${res.code}`}）：${cut(res.stderr || res.text, 300)}`, cost: res.costUsd });

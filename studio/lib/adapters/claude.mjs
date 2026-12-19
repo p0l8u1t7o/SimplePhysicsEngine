@@ -40,7 +40,7 @@ export const DISALLOWED_TOOLS = [
 ];
 
 const short = (s, n = 120) => (s = String(s ?? '').replace(/\s+/g, ' ').trim()).length > n ? s.slice(0, n) + '…' : s;
-const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
+const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']), WEB_TOOLS = new Set(['WebSearch', 'WebFetch']);
 const toolDetail = (name, i = {}) => short(i.file_path || i.notebook_path || i.command || i.pattern || i.path || i.query || i.url || i.description || '');
 
 export const claude = {
@@ -78,7 +78,9 @@ export const claude = {
     if (e.type === 'assistant') for (const c of e.message?.content || []) {
       if (c.type === 'text' && c.text.trim()) out.push({ kind: 'text', text: c.text });
       // id 與 paths 給本庫模式的併改偵測（lib/repo.mjs 的 createEditTracker）：寫檔工具寫了哪些檔、哪個 tool_result 是它的結束
-      if (c.type === 'tool_use') out.push({ kind: 'tool', name: c.name, detail: toolDetail(c.name, c.input), id: c.id, ...(EDIT_TOOLS.has(c.name) ? { paths: [c.input?.file_path || c.input?.notebook_path].filter(Boolean) } : {}) });
+      // web：上網工具的完整查詢字串與網址（detail 會截短；上網紀錄比對用戶名稱要看完整內容，lib/web-policy.mjs）
+      if (c.type === 'tool_use') out.push({ kind: 'tool', name: c.name, detail: toolDetail(c.name, c.input), id: c.id, ...(EDIT_TOOLS.has(c.name) ? { paths: [c.input?.file_path || c.input?.notebook_path].filter(Boolean) } : {}),
+        ...(WEB_TOOLS.has(c.name) ? { web: [c.input?.query, c.input?.url].filter(x => typeof x === 'string' && x.trim()).join(' ') } : {}) });
     }
     if (e.type === 'user') for (const c of e.message?.content || []) if (c.type === 'tool_result') {
       const text = Array.isArray(c.content) ? c.content.map(x => x.text || '').join(' ') : c.content;

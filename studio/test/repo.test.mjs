@@ -142,8 +142,15 @@ test('本庫模式：代理執行中你改的是代理沒碰的檔 → 不是併
 
 // 開發機的新建（2026-11-14）：直接建在 project-site/，保留範本的規則檔與寫檔關卡、不另建 git 庫、在本機分支只提交這一站
 test('本庫模式：new 建在 project-site/、保留規則檔與寫檔關卡、開分支只提交這一站', () => {
-  const r = vs3d('new', 'NewSite', '--prompt', '輸送帶＋龍門取放', '--title', '新站', '--create-only');
+  // 目前停在 Demo 的 vs3d 分支：新站要從 main 開分支（切換工作樹），第一個測試留下的站外追蹤檔改動（根目錄 AGENTS.md）會擋下
+  assert.match(repoGit.branch(projectPaths(root, 'Demo')), /^demo\/vs3d-/);
+  let r = vs3d('new', 'NewSite', '--prompt', '輸送帶＋龍門取放', '--title', '新站', '--create-only');
+  assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /未提交的追蹤檔改動[\s\S]*AGENTS\.md/);
+  assert.ok(!existsSync(join(root, 'project-site', 'NewSite')), '停下時還沒建站');
+  writeFileSync(join(root, 'AGENTS.md'), git(root, ['show', 'HEAD:AGENTS.md']));      // 當成使用者處理好了
+  r = vs3d('new', 'NewSite', '--prompt', '輸送帶＋龍門取放', '--title', '新站', '--create-only');
   assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(git(root, ['rev-parse', 'HEAD~2']).trim(), git(root, ['rev-parse', 'main']).trim(), '新站的分支從 main 開，不含 Demo 的流程 commit');
   const J = projectPaths(root, 'NewSite');
   assert.ok(J.repo && existsSync(join(root, 'project-site', 'NewSite', 'web', 'index.html')));
   assert.ok(existsSync(join(J.dir, '.claude', 'settings.json')), '寫檔關卡要保留');

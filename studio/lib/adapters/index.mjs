@@ -55,9 +55,12 @@ export function runAgent(adapter, opts, onEvent = () => {}) {
     child.stderr.on('data', d => { stderr += d; });
     const kill = () => { if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }); else child.kill('SIGTERM'); };
     const timer = opts.timeoutMs ? setTimeout(() => { timedOut = true; kill(); }, opts.timeoutMs) : null;
-    opts.signal?.addEventListener('abort', () => { aborted = true; kill(); });
+    // 同一個 AbortSignal 會傳給一個流程的每一輪：結束時要拿掉這一輪的 listener，不然中斷時會對舊的 PID（可能已被別的程式重用）taskkill
+    const onAbort = () => { aborted = true; kill(); };
+    opts.signal?.addEventListener('abort', onAbort, { once: true });
     child.on('error', e => { stderr += String(e); });
     child.on('close', code => {
+      opts.signal?.removeEventListener('abort', onAbort);
       if (buf) line(buf);
       clearTimeout(timer);
       const ok = !aborted && !timedOut && code === 0 && !state.failed && state.ok !== false;

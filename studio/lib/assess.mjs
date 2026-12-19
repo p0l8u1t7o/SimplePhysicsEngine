@@ -77,6 +77,9 @@ export function checkBomJson(bom, { findByCode = null } = {}) {
     if (!Number.isFinite(qty) || qty < 0) errors.push(`${at} 的 qty 要是 0 以上的數字`);
     if (it.estimate != null && it.estimate !== '' && (!Number.isFinite(num(it.estimate)) || num(it.estimate) < 0)) errors.push(`${at} 的 estimate 要是 0 以上的數字`);
     if (it.grade && !['A', 'B', 'C'].includes(String(it.grade).toUpperCase())) errors.push(`${at} 的 grade 只能是 A、B、C`);
+    if (it.unit_price != null && it.unit_price !== '' && (!Number.isFinite(num(it.unit_price)) || num(it.unit_price) < 0)) errors.push(`${at} 的 unit_price 要是 0 以上的數字`);
+    if (it.currency != null && it.currency !== '' && !/^[A-Za-z]{3}$/.test(text(it.currency))) errors.push(`${at} 的 currency 要是三個英文字母（例如 TWD、USD）`);
+    if (it.part_version != null && it.part_version !== '' && !(Number.isInteger(Number(it.part_version)) && Number(it.part_version) > 0)) errors.push(`${at} 的 part_version 要是正整數`);
     if (it.labor) { if (!['eng', 'tech'].includes(it.labor)) errors.push(`${at} 的 labor 只能是 eng（工程師）或 tech（技術員）`); if (!text(it.name)) errors.push(`${at} 的工程項目要寫 name`); return; }
     if (it.custom) {
       if (!text(it.name)) errors.push(`${at} 的客製件要寫 name`);
@@ -123,12 +126,29 @@ export function importBom(db, project, bom, { by = '', redact = s => s, source =
   return db.tx(() => {
     const cur = db.bom.get(project);
     if (cur?.lines.length) out.snapshot = db.bom.snapshot(project, { name: `${cur.bom.name} 重新匯入前`, note: `${source} 重新匯入之前自動保存` });
+    // 元件版本只沿用「目前的 BOM 已經鎖定的」（同一個元件、同一版）：BOM 鎖定使用當時的版本，重新匯入不能變成自動升級；
+    //   代理改成別的元件、或寫了目前 BOM 沒有的版本，就鎖新元件目前的版本（升級要走 /bom/upgrade，留升級紀錄）
+    //   同一行號原本就引用同一個元件時，沒寫或寫了別的版本都沿用原本鎖定的版本
+    const refLines = (cur?.lines || []).filter(l => l.code && l.part_version != null);
+    const locked = new Set(refLines.map(l => `${l.code}@${l.part_version}`)), prevByLine = new Map(refLines.map(l => [l.line, l]));
+    const CUR = v => { const c = text(v).toUpperCase(); return c ? { currency: c } : {}; };
     const rows = bom.items.map((raw, i) => {
       const it = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, R(v)])), line = text(it.line) || String(i + 1);
-      const base = { line, section: text(it.section), grp: text(it.group), reason: text(it.reason), qty: num(it.qty ?? 1) ?? 1, unit: text(it.unit), note: text(it.note) };
-      if (it.labor) { out.labor++; return { ...base, labor: it.labor, name: text(it.name), ...(it.estimate != null && it.estimate !== '' ? { unit_price: num(it.estimate) } : {}) }; }
-      if (it.custom) { out.custom++; return { ...base, name: text(it.name), spec: text(it.spec), model: text(it.model), unit_price: num(it.estimate), grade: text(it.grade).toUpperCase() || 'C' }; }
+      const base = { line, section: text(it.section), grp: text(it.group), reason: text(it.reason), qty: num(it.qty ?? 1) ?? 1, unit: text(it.unit), note: text(it.note),
+        ...(it.no_scene ? { no_scene: true } : {}), ...(['equipment', 'option'].includes(it.nature) ? { nature: it.nature } : {}) };
+      if (it.labor) { out.labor++; return { ...base, labor: it.labor, name: text(it.name), ...(it.estimate != null && it.estimate !== '' ? { unit_price: num(it.estimate), ...CUR(it.currency) } : {}) }; }
+      if (it.custom) { out.custom++; return { ...base, name: text(it.name), spec: text(it.spec), model: text(it.model), unit_price: num(it.estimate), ...CUR(it.currency), grade: text(it.grade).toUpperCase() || 'C' }; }
       let part = text(it.ref) ? db.findByCode(text(it.ref)) : db.findSame(it.name, it.model);
+      // 引用元件的行自己存的值（名稱、規格、型號、等級的覆寫，單價覆寫與幣別）：留白的欄位繼續跟著元件版本
+      const own = text(it.ref) ? { ...Object.fromEntries(['name', 'spec', 'model'].filter(k => text(it[k])).map(k => [k, text(it[k])])), ...(text(it.grade) ? { grade: text(it.grade).toUpperCase() } : {}),
+        ...(it.unit_price != null && it.unit_price !== '' ? { unit_price: num(it.unit_price), ...CUR(it.currency) } : {}) } : {};
+      if (part && text(it.ref)) {
+        out.reused++;
+        const v = Number(it.part_version), prev = prevByLine.get(line);
+        const keep = it.part_version != null && it.part_version !== '' && locked.has(`${part.code}@${v}`) ? { part_version: v } : prev?.code === part.code ? { part_version: prev.part_version } : {};
+        if (!db.findUsage(project, source, line)) db.addUsage(part.id, { project, source, item_code: line, qty: base.qty, reason: base.reason, note: '' });
+        return { ...base, ...own, ...keep, part: part.code };
+      }
       if (part) out.reused++;
       else {
         part = db.createPart({ name: it.name, brand: it.brand, model: it.model, spec: it.spec, category: it.category, unit: it.unit, status: '待確認', selection_note: text(it.reason),
@@ -146,11 +166,23 @@ export function importBom(db, project, bom, { by = '', redact = s => s, source =
 }
 
 // 目前的 BOM 匯出成 bom.json（代理修改可行性與 BOM 前，平台先把資料庫的最新版寫回 .studio/plan/）
+//   每一行自己存的值都要帶出來（importBom 再沿用），否則重新匯入會等於自動升級、覆寫的單價消失、外幣客製件變成新台幣：
+//   引用元件：ref＋part_version（鎖定的版本）、名稱／規格／型號／等級的覆寫、unit_price（單價覆寫）＋currency；
+//   工程人日：自訂單價放 estimate；客製件：estimate＋currency；都帶 note、no_scene、nature（選配）
 export function bomToJson(db, project) {
   const b = db.bom.get(project);
-  return { items: (b?.lines || []).map(l => ({ line: l.line, section: l.section, ...(l.grp ? { group: l.grp } : {}),
-    ...(l.code ? { ref: l.code } : l.labor ? { labor: l.labor, name: l.name } : { custom: true, name: l.name, spec: l.spec, estimate: l.price, grade: l.grade }),
-    qty: l.qty, ...(l.unit ? { unit: l.unit } : {}), ...(l.reason ? { reason: l.reason } : {}) })) };
+  const cur = l => l.currency && l.currency !== 'TWD' ? { currency: l.currency } : {};
+  return { items: (b?.lines || []).map(l => {
+    const own = l.own || {}, kept = k => own[k] ? { [k]: own[k] } : {};
+    const body = l.code
+      ? { ref: l.code, ...(l.part_version != null ? { part_version: l.part_version } : {}), ...kept('name'), ...kept('spec'), ...kept('model'), ...kept('grade'),
+        ...(l.source === 'override' ? { unit_price: l.price, ...cur(l) } : {}) }
+      : l.labor ? { labor: l.labor, name: l.name, ...(l.source === 'labor-override' ? { estimate: l.price, ...cur(l) } : {}) }
+        : { custom: true, name: l.name, spec: l.spec, ...kept('model'), estimate: l.price, ...cur(l), grade: l.grade };
+    return { line: l.line, section: l.section, ...(l.grp ? { group: l.grp } : {}), ...body,
+      qty: l.qty, ...(own.unit ? { unit: own.unit } : !l.code && l.unit ? { unit: l.unit } : {}), ...(l.reason ? { reason: l.reason } : {}),
+      ...(l.note ? { note: l.note } : {}), ...(l.no_scene ? { no_scene: true } : {}), ...(l.nature === 'option' ? { nature: 'option' } : {}) };
+  }) };
 }
 
 // 規劃角色寫出的評估檔（.studio/plan/）：{ proposal, feasibility: { md, data }, bom }

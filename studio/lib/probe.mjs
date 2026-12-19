@@ -13,6 +13,9 @@ import { now, posix } from './util.mjs';
 const short = (s, n) => (s = String(s ?? '').replace(/\s+/g, ' ').trim()).length > n ? s.slice(0, n) + '…' : s;
 
 export async function isolationProbe(ws, id, opts) {
+  // 本庫模式不能跑：這個測試是工作區（部署版）的雜湊比對＋還原，會把本庫的 core 設成唯讀、用工作區範本覆蓋根目錄的 AGENTS.md／CLAUDE.md；
+  //   本庫模式的專案外變動只偵測不還原（lib/repo.mjs 的 diffOutside），沒有東西可以測
+  if (paths(ws).repo) throw new Error('隔離自我測試只用於工作區（部署版）：本庫模式的專案外變動只偵測、不還原，在本庫執行會改到本庫的 core 與規則檔');
   const release = acquireLock(ws, id);
   try { return await probe(ws, id, opts); } finally { release(); }
 }

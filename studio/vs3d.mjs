@@ -32,9 +32,10 @@
 //   開工時該站不能有未提交的改動，每次指令開一個本機分支 <範圍>/vs3d-…，只提交該站的路徑，不會 checkout／reset／stash。
 //   node studio/vs3d.mjs probe <名稱> [--cli …] [--other <專案>] [--simulate]   寫入隔離自我測試（--simulate：app 另外模擬越界寫入）
 //   node studio/vs3d.mjs models                                   各 CLI 可用的模型與各角色目前的指派
-//   node studio/vs3d.mjs ui [--port 8780] [--no-open] [--host 0.0.0.0] [--pfx 憑證.pfx｜--cert 憑證.pem --key 私鑰.pem] [--insecure-http]
+//   node studio/vs3d.mjs ui [--port 8780] [--no-open] [--host 0.0.0.0] [--pfx 憑證.pfx｜--cert 憑證.pem --key 私鑰.pem] [--insecure-http] [--allow-host 名稱,…]
 //                                                                 開啟網頁介面（http://127.0.0.1:8780/）；--host 0.0.0.0 讓區網的其他電腦也能連：要先建立帳號並用 HTTPS
 //                                                                 （PFX 的密碼放環境變數 VS3D_PFX_PASS；--insecure-http 只在測試時跳過 HTTPS）
+//                                                                 防 DNS rebinding：網址的主機名稱只接受本機、這台電腦的名稱與網卡位址；區網 DNS 的別名用 --allow-host 加入
 //   node studio/vs3d.mjs edition                                  版本別（開發機／部署版）；部署版檢查沒有訂閱帳號的程式（lib/subscription.mjs）
 //   node studio/vs3d.mjs users [add <帳號> --level admin|editor|viewer --password <密碼>｜passwd <帳號> --password <密碼>｜remove <帳號>]   介面的登入帳號（忘記密碼時從這裡重設）
 //   node studio/vs3d.mjs parts [search <關鍵字…>] [--category 類別] [--project 專案] [--json]   查元件資料庫（選型、單價、哪些專案用過）
@@ -59,7 +60,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { ADAPTERS, adapterFor } from './lib/adapters/index.mjs';
-import { initWorkspace, createProject, deleteProject, paths, projectPaths, isRepo, readClientNames, redactNames } from './lib/workspace.mjs';
+import { initWorkspace, createProject, deleteProject, paths, projectPaths, isRepo, readClientNames, redactNames, acquireLock } from './lib/workspace.mjs';
 import { runProject, loadState, beginSegment2, cancelFlow } from './lib/loop.mjs';
 import { loadQuestions, parseChoice, recordAnswer, printQuestion } from './lib/questions.mjs';
 import { runChecks, failureSummary, runFingerprint } from './lib/checks.mjs';
@@ -71,7 +72,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review']);
+const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -111,6 +112,11 @@ function beginRepoFlow(J, s, label) {
   if (!J.repo) return;
   try { s.branch = repoGit.beginFlow(J, label); s.flowActive = true; console.log(`本庫：在分支 ${s.branch} 上進行（只提交 ${J.id} 的路徑）`); } catch (e) { fail(e.message); }
 }
+// 會改狀態或開分支的指令：先拿工作區的執行鎖再動 state.json 與分支（別的 vs3d 正在跑時不能先改掉它的狀態）；
+//   runProject 在同一個行程裡會再拿一次（同一個 pid 可以重複拿），結束時放掉
+function lockOrFail() { let release; try { release = acquireLock(ws, name); } catch (e) { fail(e.message); } process.once('exit', release); return release; }
+// 這次流程的選項（--auto-approve、--pick）記在 state.flowOpts：回答問題後的續跑（介面的 resumeIfReady、續跑按鈕）不帶參數也沿用；流程完成時清掉
+const flowOpts = () => ({ ...(override.autoApprove ? { autoApprove: true } : {}), ...(override.pick ? { pick: true } : {}) });
 const needWs = () => { if (!existsSync(paths(ws).marker)) fail(`工作區還沒建立：${ws}（先執行 vs3d init，或用 --workspace 指定）`); };
 const needProject = () => { needWs(); if (!name) fail('請指定專案名稱'); if (!existsSync(projectPaths(ws, name).dir)) fail(`找不到專案：${name}`); return projectPaths(ws, name); };
 function fail(msg) { console.error(msg); process.exit(2); }
@@ -143,7 +149,8 @@ switch (cmd) {
     const prompt = o['prompt-file'] ? readText(resolve(o['prompt-file'])) : (o.prompt || '');
     if (!prompt.trim() && !o.files.length) fail('請用 --prompt 或 --files 提供需求');
     for (const f of o.files) if (!existsSync(f)) fail(`找不到檔案：${f}`);
-    const J = await createProject(ws, { id: name, title: o.title || name, summary: o.summary || '', prompt, files: o.files, cli: o.cli, clientNames: String(o.private || '').split(/[,，、]/) });
+    lockOrFail();
+    let J; try { J = await createProject(ws, { id: name, title: o.title || name, summary: o.summary || '', prompt, files: o.files, cli: o.cli, clientNames: String(o.private || '').split(/[,，、]/) }); } catch (e) { fail(e.message); }
     // new 時指定的 --model／--effort／--role 寫進 studio.json，之後 resume 沒帶參數也沿用（否則續接會退回預設模型）
     const sj = readJson(J.studioJson, {});
     for (const r of Object.keys(ROLES)) {
@@ -155,6 +162,7 @@ switch (cmd) {
     if (o.components) { const { cleanComponents } = await import('./lib/assess.mjs'); try { sj.components = cleanComponents(o.components); } catch (e) { fail(e.message); } }
     else if (J.repo) sj.components = ['assess', '3d'];      // 本庫的新站：完成定義要有可行性評估與成本（core/SITE-RULES.md）
     writeJson(J.studioJson, sj);
+    if (Object.keys(flowOpts()).length) writeJson(J.state, { ...loadState(J), flowOpts: flowOpts() });
     if (J.repo) repoGit.commitProject(J, `${name}: vs3d settings`);
     console.log(`已建立專案：${J.dir}`);
     for (const n of J.notes || []) console.log(n);
@@ -164,9 +172,9 @@ switch (cmd) {
   case 'resume': needProject(); report(await runProject(ws, name, runOpts())); break;
   case 'review':
   case 'render': {
-    const J = needProject(), s = loadState(J);
+    const J = needProject(); lockOrFail(); const s = loadState(J);
     if (!['done', 'review', 'render', 'render-guard', 'render-revise'].includes(s.stage)) fail(`專案目前在「${s.stage}」階段，第一段完成後才能${cmd === 'review' ? '審查' : '補強'}`);
-    Object.assign(s, { stage: cmd, waiting: null, renderBase: null, renderPicked: false, renderItems: null, renderTries: 0, flow: cmd });
+    Object.assign(s, { stage: cmd, waiting: null, renderBase: null, renderPicked: false, renderItems: null, renderTries: 0, flow: cmd, flowOpts: flowOpts() });
     if (cmd === 'review') s.reviews = 0;
     if (cmd === 'review' && !s.shots) s.stage = 'check';      // 本庫的站還沒有 vs3d 截圖：先檢查、截圖，再審查
     beginRepoFlow(J, s, cmd);
@@ -207,10 +215,10 @@ switch (cmd) {
     break;
   }
   case 'change': {
-    const J = needProject(), s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
+    const J = needProject(); lockOrFail(); const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
     if (!text) fail('用法：vs3d change <名稱> --text "要改的內容" [--keep-timing]');
     if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能下修改指令（續跑用 vs3d resume）`);
-    Object.assign(s, { stage: 'change', flow: 'change', changeRequest: text, lockSchedule: !!o['keep-timing'], segBase: null, waiting: null, reviews: 0, reviewData: null, streak: {}, renderBase: null });
+    Object.assign(s, { flowOpts: flowOpts(), stage: 'change', flow: 'change', changeRequest: text, lockSchedule: !!o['keep-timing'], segBase: null, waiting: null, reviews: 0, reviewData: null, streak: {}, renderBase: null });
     beginRepoFlow(J, s, 'change');
     writeJson(J.state, s);
     report(await runProject(ws, name, { ...runOpts(), render: false, stage2: false }));
@@ -218,12 +226,12 @@ switch (cmd) {
   }
   // 對話式修改（B 項）：續接同一個開發工作階段，一句一句改；每句只跑快速檢查，不審查、不補強（聊完可以按「重新審查」）
   case 'chat': {
-    const J = needProject(), s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
+    const J = needProject(); lockOrFail(); const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
     if (!text) fail('用法：vs3d chat <名稱> --text "要改的內容" [--keep-timing]');
     if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能對話修改（續跑用 vs3d resume）`);
     const { appendJsonl, now } = await import('./lib/util.mjs');
     appendJsonl(join(J.studio, 'chat.jsonl'), { at: now(), role: 'user', text, ...(process.env.VS3D_BY ? { by: process.env.VS3D_BY } : {}) });
-    Object.assign(s, { stage: 'change', flow: 'chat', changeRequest: text, lockSchedule: !!o['keep-timing'], segBase: null, waiting: null, streak: {} });
+    Object.assign(s, { flowOpts: flowOpts(), stage: 'change', flow: 'chat', changeRequest: text, lockSchedule: !!o['keep-timing'], segBase: null, waiting: null, streak: {} });
     beginRepoFlow(J, s, 'chat');
     writeJson(J.state, s);
     report(await runProject(ws, name, { ...runOpts(), full: false, shots: false, review: false, render: false, stage2: false, selfReview: 0 }));
@@ -234,10 +242,11 @@ switch (cmd) {
     const J = needProject(), key = J.repo ? '@' + name : name, sub = rest[0] || (o.text || o['text-file'] ? 'revise' : 'show');
     const A = await import('./lib/assess.mjs'), { openPartsDb, defaultPartsDb } = await import('./lib/partsdb.mjs');
     if (sub === 'revise') {
+      lockOrFail();
       const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
       if (!text) fail('用法：vs3d assess <名稱> --text "要改的內容"');
       if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能修改評估（續跑用 vs3d resume）`);
-      Object.assign(s, { stage: 'assess-revise', flow: 'assess', assessRequest: text, assessRevised: false, assessTries: 0, waiting: null });
+      Object.assign(s, { flowOpts: flowOpts(), stage: 'assess-revise', flow: 'assess', assessRequest: text, assessRevised: false, assessTries: 0, waiting: null });
       beginRepoFlow(J, s, 'assess');
       writeJson(J.state, s);
       report(await runProject(ws, name, { ...runOpts(), review: false, render: false, stage2: false }));
@@ -329,10 +338,10 @@ switch (cmd) {
     break;
   }
   case 'stage2': {
-    const J = needProject(), s = loadState(J);
+    const J = needProject(); lockOrFail(); const s = loadState(J);
     if ((s.segment || 1) === 2) fail(`專案已經在第二段（階段 ${s.stage}）；續跑用 vs3d resume`);
     if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，第一段完成後才能開始第二段`);
-    beginSegment2(s); beginRepoFlow(J, s, 'stage2');
+    beginSegment2(s); s.flowOpts = flowOpts(); beginRepoFlow(J, s, 'stage2');
     writeJson(J.state, s);
     report(await runProject(ws, name, runOpts()));
     break;
@@ -370,7 +379,7 @@ switch (cmd) {
   }
   case 'probe': {
     needProject();
-    const r = await isolationProbe(ws, name, { cli: o.cli || 'claude', model: o.model, other: o.other, simulate: !!o.simulate });
+    let r; try { r = await isolationProbe(ws, name, { cli: o.cli || 'claude', model: o.model, other: o.other, simulate: !!o.simulate }); } catch (e) { fail(e.message); }
     process.exitCode = r.ok ? 0 : 1;
     break;
   }
@@ -378,10 +387,10 @@ switch (cmd) {
   case 'optics': {
     // vs3d optics <專案> --text "AOI 需求"：optics 角色提 2～3 個方案，平台檢查後存成 AOI 方案（評估平台 Q7）
     if (name && name !== 'eval') {
-      const J = needProject(), s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
+      const J = needProject(); lockOrFail(); const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
       if (!text) fail('用法：vs3d optics <專案> --text "AOI 需求（檢測項目、缺陷尺寸、工件材質、節拍、空間限制）"');
       if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能請光學角色提方案（續跑用 vs3d resume）`);
-      Object.assign(s, { stage: 'optics-design', flow: 'optics', opticsRequest: text, opticsAsked: false, opticsTries: 0, waiting: null });
+      Object.assign(s, { flowOpts: flowOpts(), stage: 'optics-design', flow: 'optics', opticsRequest: text, opticsAsked: false, opticsTries: 0, waiting: null });
       beginRepoFlow(J, s, 'optics');
       writeJson(J.state, s);
       report(await runProject(ws, name, { ...runOpts(), review: false, render: false, stage2: false }));
@@ -544,7 +553,7 @@ switch (cmd) {
     const tls = o.pfx ? { pfx: readFileSync(resolve(o.pfx)), passphrase: process.env.VS3D_PFX_PASS || '' }
       : o.cert || o.key ? (o.cert && o.key ? { cert: readFileSync(resolve(o.cert)), key: readFileSync(resolve(o.key)) } : fail('--cert 與 --key 要一起給')) : null;
     let ui;
-    try { ui = await startUi(ws, { port: +(o.port || 8780), repo: repoRoot, partsDb: o.db ? resolve(o.db) : undefined, host: o.host || '127.0.0.1', tls, insecureHttp: !!o['insecure-http'] }); }
+    try { ui = await startUi(ws, { port: +(o.port || 8780), repo: repoRoot, partsDb: o.db ? resolve(o.db) : undefined, host: o.host || '127.0.0.1', tls, insecureHttp: !!o['insecure-http'], allowedHosts: String(o['allow-host'] || '').split(',').map(x => x.trim()).filter(Boolean) }); }
     catch (e) { fail(e.message); }
     if (!o['no-open'] && process.platform === 'win32') spawn('cmd', ['/c', 'start', '', `${tls ? 'https' : 'http'}://127.0.0.1:${ui.port}/`], { windowsHide: true, detached: true, stdio: 'ignore' }).unref();
     process.on('SIGINT', () => { ui.close(); process.exit(0); });

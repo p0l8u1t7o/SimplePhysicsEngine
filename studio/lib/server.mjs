@@ -28,9 +28,10 @@
 import { createServer, request as httpRequest } from 'node:http';
 import { createServer as createHttpsServer } from 'node:https';
 import { createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
-import { join, extname, normalize, basename } from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { join, extname, normalize, basename, resolve, relative, sep, isAbsolute } from 'node:path';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { hostname, networkInterfaces } from 'node:os';
 import { STUDIO, readJson, writeJson, readText, inside, freePort, findFfmpeg } from './util.mjs';
 import { paths, projectPaths, initWorkspace, deleteProject, listTrash, purgeTrash, readClientNames, redactNames } from './workspace.mjs';
 import { componentsOf } from './assess.mjs';
@@ -50,6 +51,7 @@ import { coreModels, withThumbs, renderThumbs, thumbFile } from './thumbs.mjs';
 import { authStatus, authMode, AUTH_MODES } from './agent-auth.mjs';
 import { setKey, keyInfo, PROVIDERS } from './secrets.mjs';
 import { edition, subscriptionAllowed } from './edition.mjs';
+import { systemDefaults } from './settings.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -59,10 +61,45 @@ const FILE_AREAS = /^(TEMP|docs|\.studio\/(plan|reviews|render))(\/|$)/;
 
 const LOCAL = new Set(['127.0.0.1', 'localhost', '::1']);
 const listen = (server, port, host) => new Promise((ok, fail) => server.listen(port, host, ok).on('error', fail));
+// 非同步執行外部程式（ffmpeg）：回傳結束代碼；超過 timeoutMs 就結束它（回 null）。同步執行會卡住整台伺服器
+const runAsync = (cmd, args, timeoutMs) => new Promise(done => {
+  let child; try { child = spawn(cmd, args, { windowsHide: true, stdio: 'ignore' }); } catch { return done(null); }
+  const timer = setTimeout(() => { try { child.kill(); } catch { /* 已結束 */ } done(null); }, timeoutMs);
+  child.on('error', () => { clearTimeout(timer); done(null); });
+  child.on('close', code => { clearTimeout(timer); done(code); });
+});
+
+// Host 標頭 → 主機名稱（小寫、去掉 port 與 IPv6 的中括號、結尾的點）
+export function hostName(header) {
+  let h = String(header || '').trim().toLowerCase();
+  if (h.startsWith('[')) h = h.slice(1, h.indexOf(']') < 0 ? undefined : h.indexOf(']'));
+  else if (h.indexOf(':') === h.lastIndexOf(':')) h = h.replace(/:\d*$/, '');
+  return h.replace(/\.$/, '');
+}
+// DNS rebinding 防護：瀏覽器打開惡意網站時，對方可以把自己的網域解析到 127.0.0.1，Origin 與 Host 都是對方的網域（同源檢查擋不到），
+//   沒有帳號時 API 又不必登入。所以 Host 標頭只接受：本機名稱；開放給區網（host 不是本機）時再加上監聽的位址、這台電腦的名稱與網卡位址；
+//   以及啟動時給的 allowedHosts（--allow-host 或環境變數 VS3D_ALLOWED_HOSTS，逗號分隔；例如區網 DNS 的別名）
+export function allowedHostSet(host = '127.0.0.1', extra = []) {
+  const set = new Set([...LOCAL]);
+  if (!LOCAL.has(host)) {
+    if (host && host !== '0.0.0.0' && host !== '::') set.add(hostName(host));
+    set.add(hostname().toLowerCase());
+    for (const list of Object.values(networkInterfaces())) for (const n of list || []) set.add(String(n.address).toLowerCase().replace(/%.*$/, ''));
+  }
+  for (const h of [...extra, ...String(process.env.VS3D_ALLOWED_HOSTS || '').split(',')]) if (String(h).trim()) set.add(hostName(h));
+  return set;
+}
+const hostDenied = (req, allowed, res) => {
+  if (allowed.has(hostName(req.headers.host))) return false;
+  res.writeHead(421, { 'Content-Type': MIME['.txt'], 'Cache-Control': 'no-store' });
+  res.end('Host 不在允許清單（防 DNS rebinding）：用 127.0.0.1 或 localhost 開啟；區網的別名請用 vs3d ui --allow-host <名稱> 加入');
+  return true;
+};
 
 // 預覽的代理：把請求原封不動轉給只聽本機的 serve.mjs；有帳號時先看登入的 cookie（cookie 不分 port，所以主畫面登入後這裡也認得）
-function previewProxy(target, { tls, auth }) {
+function previewProxy(target, { tls, auth, allowed }) {
   const handler = (req, res) => {
+    if (hostDenied(req, allowed, res)) return;
     if (auth.enabled() && !auth.fromRequest(req)) { res.writeHead(401, { 'Content-Type': MIME['.html'] }); res.end('<meta charset="utf-8"><p>請先登入 3D工作室。</p>'); return; }
     // 剛啟動時 serve.mjs 可能還沒開始聽：GET／HEAD 連不上就每 250 ms 重試，最多約 5 秒
     const retry = req.method === 'GET' || req.method === 'HEAD';
@@ -83,8 +120,10 @@ function previewProxy(target, { tls, auth }) {
 // repo：本庫根目錄（本庫模式，計畫書 4.10）；給了就同時列出 project-site/ 的各站，專案代號用 @<名稱>
 // host：預設只聽本機；要讓區網的其他電腦連就給 0.0.0.0：必須先有帳號，而且要 HTTPS（tls：{ cert, key } 或 { pfx, passphrase }），
 //       只在測試時用 insecureHttp 跳過 HTTPS 的要求
-export async function startUi(ws, { port = 8780, log = console.log, repo = null, partsDb, host = '127.0.0.1', authFile, tls = null, insecureHttp = false } = {}) {
+// allowedHosts：Host 標頭另外接受的名稱（區網 DNS 的別名等；本機名稱、這台電腦的名稱與網卡位址不用列，見 allowedHostSet）
+export async function startUi(ws, { port = 8780, log = console.log, repo = null, partsDb, host = '127.0.0.1', authFile, tls = null, insecureHttp = false, allowedHosts = [] } = {}) {
   const auth = createAuth({ ...(authFile ? { file: authFile } : {}), secure: !!tls });
+  const allowed = allowedHostSet(host, allowedHosts);
   if (!LOCAL.has(host) && !auth.enabled()) throw new Error('要開放給其他電腦連線，先建立管理者帳號：node studio/vs3d.mjs users add <帳號> --level admin --password <密碼>');
   if (!LOCAL.has(host) && !tls && !insecureHttp) throw new Error('開放給其他電腦連線時要用 HTTPS：加 --pfx <憑證.pfx>（密碼放環境變數 VS3D_PFX_PASS）或 --cert <憑證.pem> --key <私鑰.pem>；只在測試時用 --insecure-http 跳過');
   if (!paths(ws).repo) initWorkspace(ws, { log, refreshCore: true });      // 部署版的工作區：core 比 app 舊就自動換新、規則檔重寫（開發機的工作區就是本庫，不動）
@@ -110,13 +149,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   // serve.mjs 只聽本機（previewInner），對外的是代理（previewPort）
   const previewInner = await freePort();
   const preview = spawn(process.execPath, [join(P.core, 'tools', 'serve.mjs'), '--port', String(previewInner), '--host', '127.0.0.1', '--no-open'], { cwd: ws, windowsHide: true, stdio: 'ignore' });
-  const previewServer = previewProxy(previewInner, { tls, auth }), previewPort = await freePort();
+  const previewServer = previewProxy(previewInner, { tls, auth, allowed }), previewPort = await freePort();
   await listen(previewServer, previewPort, host);
 
   // 本庫的站另開一個預覽伺服器（本庫 core 的 serve.mjs 從 project-site/ 找專案）
   const repoInner = repo ? await freePort() : 0;
   const repoPreview = repo ? spawn(process.execPath, [join(repo, 'core', 'tools', 'serve.mjs'), '--port', String(repoInner), '--host', '127.0.0.1', '--no-open'], { cwd: repo, windowsHide: true, stdio: 'ignore' }) : null;
-  const repoServer = repo ? previewProxy(repoInner, { tls, auth }) : null, repoPort = repo ? await freePort() : 0;
+  const repoServer = repo ? previewProxy(repoInner, { tls, auth, allowed }) : null, repoPort = repo ? await freePort() : 0;
   if (repoServer) await listen(repoServer, repoPort, host);
   const loc = raw => raw.startsWith('@') ? { root: repo, name: raw.slice(1), repo: true } : { root: ws, name: raw, repo: false };
   const Jof = raw => { const l = loc(raw); return projectPaths(l.root, l.name); };
@@ -193,7 +232,10 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   const resumeIfReady = (id, by) => { const J = Jof(id); if (!busyWith(id) && !loadQuestions(J).list.some(q => !q.answered)) start('resume', id, [], by); };
 
   const handler = async (req, res) => {
-    const url = new URL(req.url, 'http://x'), seg = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    if (hostDenied(req, allowed, res)) return;
+    // 壞掉的 %xx 不能讓 decodeURIComponent 在 try 外面丟例外（async 處理函式沒接住的 rejection 會讓行程結束）：換成 NUL，之後一律找不到
+    const dec = s => { try { return decodeURIComponent(s); } catch { return '\0'; } };
+    const url = new URL(req.url, 'http://x'), seg = url.pathname.split('/').filter(Boolean).map(dec);
     const user = auth.fromRequest(req);
     const json = (code, v, headers = {}) => {
       // 操作紀錄：登入的人做了會改東西的請求
@@ -209,6 +251,14 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
       return Buffer.concat(chunks);
     };
     const jbody = async () => { const b = await body(); return b.length ? JSON.parse(b.toString('utf8')) : {}; };
+    // 送檔：先確認是一般檔案（不存在或是資料夾回 404），串流一律掛 error（讀檔失敗沒接住的話整個伺服器行程會結束）
+    const sendFile = (file, headers) => {
+      let st = null; try { st = statSync(file); } catch { /* 不存在 */ }
+      if (!st?.isFile()) { res.writeHead(404, { 'Content-Type': MIME['.txt'] }); res.end('404'); return; }
+      const s = createReadStream(file);
+      s.on('error', () => { if (!res.headersSent) { res.writeHead(500, { 'Content-Type': MIME['.txt'] }); res.end('讀檔失敗'); } else res.destroy(); });
+      s.once('open', () => { res.writeHead(200, headers); s.pipe(res); });
+    };
     try {
       // 會改東西的請求如果是別的網站送來的（Origin 不是自己）就拒絕
       if (req.method !== 'GET' && req.headers.origin) { let o = ''; try { o = new URL(req.headers.origin).host; } catch { /* 不是網址 */ } if (o !== req.headers.host) return json(403, { error: '請求來源不符' }); }
@@ -249,7 +299,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
         if (a === 'models') {
           if (!id) return json(200, models());
           const f = thumbFile(id.replace(/[^\w-]/g, ''));
-          if (b === 'thumb' && existsSync(f)) { res.writeHead(200, { 'Content-Type': MIME['.png'], 'Cache-Control': 'no-store' }); createReadStream(f).pipe(res); return; }
+          if (b === 'thumb' && existsSync(f)) return sendFile(f, { 'Content-Type': MIME['.png'], 'Cache-Control': 'no-store' });
           return json(404, { error: '沒有這張渲染圖' });
         }
         if (a === 'events') {
@@ -346,19 +396,26 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             const item = runner.queued(id);
             if (!item) return json(404, { error: '找不到這筆排隊（可能已經開始執行）' });
             if (!canEditProject(user, await membersOf(item.id))) return json(403, { error: '你不是這個專案的成員，不能取消它的排隊' });
-            return json(200, { cancelled: runner.cancel(id) });
+            const cancelled = runner.cancel(id);
+            // 元件補全的工作：取消排隊不會有子程序結束（onExit），工作要在這裡改成失敗，不然永遠顯示「排隊中」
+            if (cancelled && String(cancelled.id).startsWith('enrich:')) { const st = await store(); st?.enrich.failStale(cancelled.id.slice(7), '已取消排隊'); }
+            return json(200, { cancelled });
           }
           return json(200, { running: runner.current, queue: runner.queue });
         }
         if (a === 'uploads' && req.method === 'POST') {
           const token = (url.searchParams.get('token') || '').replace(/[^\w-]/g, '') || randomUUID(), name = basename(url.searchParams.get('name') || 'file');
+          // 大小上限：系統設定的附件上限（CAD 檔用 CAD 的上限，其他用一般附件與 CAD 兩者較大的；影片、Office 檔不在元件附件的類型裡）
+          let system = systemDefaults(); try { system = (await parts()).system(); } catch { /* 資料庫開不了就用預設 */ }
+          const mb = CAD.test(name) ? system['attachment.cadMaxMB'] : Math.max(system['attachment.maxMB'], system['attachment.cadMaxMB']);
+          let data; try { data = await body(mb * 1048576); } catch (e) { if (e.code === 'TOO_LARGE') return json(413, { error: `檔案超過上限 ${mb} MB（系統設定的附件上限）` }); throw e; }
           const dir = join(P.app, 'uploads', token); mkdirSync(dir, { recursive: true });
-          const file = join(dir, name); writeFileSync(file, await body());
+          const file = join(dir, name); writeFileSync(file, data);
           const files = [name];
-          if (VIDEO.test(name) && ffmpeg) {     // 代理看不了影片：每 5 秒擷取一張影格，最多 30 張
+          if (VIDEO.test(name) && ffmpeg) {     // 代理看不了影片：每 5 秒擷取一張影格，最多 30 張（非同步，不卡住其他請求；最多 5 分鐘）
             const stem = name.replace(/\.[^.]+$/, '');
-            const r = spawnSync(ffmpeg, ['-loglevel', 'error', '-y', '-i', file, '-vf', 'fps=1/5', '-frames:v', '30', '-q:v', '3', join(dir, `${stem}-影格-%02d.jpg`)], { windowsHide: true });
-            if (r.status === 0) files.push(...readdirSync(dir).filter(f => f.startsWith(`${stem}-影格-`)).sort());
+            const code = await runAsync(ffmpeg, ['-loglevel', 'error', '-y', '-i', file, '-vf', 'fps=1/5', '-frames:v', '30', '-q:v', '3', join(dir, `${stem}-影格-%02d.jpg`)], 5 * 60e3);
+            if (code === 0) files.push(...readdirSync(dir).filter(f => f.startsWith(`${stem}-影格-`)).sort());
           }
           // Office 檔在建立專案時才抽取（createProject）；舊格式先提示
           const notice = OLD_OFFICE.test(name) ? '舊版格式：代理讀不了，請另存成新格式（.pptx／.docx／.xlsx）後重新上傳'
@@ -540,8 +597,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           if (b === 'answer' && req.method === 'POST') {
             const v = await jbody(), J = Jof(id), q = loadQuestions(J).list.find(x => x.id === v.qid);
             if (!q) return json(404, { error: `找不到問題 ${v.qid}` });
+            // 重送（按兩下、網路重試）：已經回答過就拒絕，不然站的 AGENTS.md「已拍板事項」會多記一行
+            if (q.answered) return json(409, { error: `問題 ${v.qid} 已經回答過` });
             if (othersRunning(id)) return json(409, { error: `目前在執行 ${runner.current.id}，等它這輪結束再回答（答案會寫進本專案的 AGENTS.md）` });
-            const parsed = v.text ? { choices: [], text: v.text } : parseChoice(q, (v.choices || []).map(i => i + 1).join(','));
+            let parsed;
+            try { parsed = String(v.text || '').trim() ? { choices: [], text: String(v.text).trim() } : parseChoice(q, (Array.isArray(v.choices) ? v.choices : []).map(i => Number(i) + 1).join(',')); }
+            catch (e) { return json(400, { error: e.message }); }
+            if (!parsed) return json(400, { error: '選「其他」時請輸入說明文字' });
             recordAnswer(J, q, { ...parsed, note: v.note || '' });
             resumeIfReady(id, user?.name || '');
             return json(200, { ok: true, running: runner.current, queue: runner.queue });
@@ -561,9 +623,8 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           let api; try { api = await parts(); } catch (e) { return json(500, { error: e.code === 'ERR_UNKNOWN_BUILTIN_MODULE' ? '元件資料庫需要 Node.js 22.13 以上（內建 node:sqlite）' : String(e.message || e) }); }
           const r = await api.handle({ method: req.method, seg: seg.slice(1), query: url.searchParams, body: jbody, raw: body, user });
           if (r.file) {      // 附件：下載，或圖片與 PDF 直接顯示（inline）
-            res.writeHead(200, { 'Content-Type': r.file.inline ? r.file.mime : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
+            return sendFile(r.file.path, { 'Content-Type': r.file.inline ? r.file.mime : 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
               'Content-Disposition': `${r.file.inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(r.file.name)}`, 'Cache-Control': 'no-store' });
-            createReadStream(r.file.path).pipe(res); return;
           }
           return json(r.code, r.body);
         }
@@ -572,18 +633,19 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
       if (seg[0] === 'files' && seg[1]) {
         // 專案代號要是現有的專案：seg 已經 decode，%2F 會變成真的 ../，不檢查的話 J.dir 可以指到工作區外
         if (!projectIds().includes(seg[1])) { res.writeHead(404); res.end('404'); return; }
-        const J = Jof(seg[1]), relPath = seg.slice(2).join('/');
-        const file = normalize(join(J.dir, relPath));
-        if (!FILE_AREAS.test(relPath) || !inside(J.dir, file) || !existsSync(file) || statSync(file).isDirectory()) { res.writeHead(404); res.end('404'); return; }
-        res.writeHead(200, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-        createReadStream(file).pipe(res); return;
+        // 每一段 decode 之後不能含 / \ : 或是 . ..（%2F、%5C 會在 decode 後變成分隔符號，..%2F 可以繞過下面的範圍比對）；
+        //   正規化後的「相對於專案」路徑再比對允許的範圍，不拿原始字串比
+        const J = Jof(seg[1]), parts = seg.slice(2);
+        const bad = !parts.length || parts.some(p => !p || p === '.' || p === '..' || /[\\/:\0]/.test(p));
+        const file = bad ? null : resolve(J.dir, ...parts), relPath = file ? relative(J.dir, file).split(sep).join('/') : '';
+        if (!file || !relPath || relPath.startsWith('../') || relPath === '..' || isAbsolute(relPath) || !FILE_AREAS.test(relPath) || !inside(J.dir, file)) { res.writeHead(404); res.end('404'); return; }
+        return sendFile(file, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       }
       // 前端（studio/ui/dist），單頁應用：找不到的路徑都回 index.html
       if (!existsSync(dist)) { res.writeHead(200, { 'Content-Type': MIME['.html'] }); res.end('<meta charset="utf-8"><p>前端還沒建置：<code>npm --prefix studio/ui install</code> 後 <code>npm --prefix studio/ui run build</code>。</p>'); return; }
       let file = normalize(join(dist, ...seg));
       if (!inside(dist, file) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
-      res.writeHead(200, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': file.endsWith('index.html') ? 'no-store' : 'max-age=3600' });
-      createReadStream(file).pipe(res);
+      sendFile(file, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': file.endsWith('index.html') ? 'no-store' : 'max-age=3600' });
     } catch (e) { json(500, { error: String(e.message || e) }); }
   };
   const server = tls ? createHttpsServer(tls, handler) : createServer(handler);

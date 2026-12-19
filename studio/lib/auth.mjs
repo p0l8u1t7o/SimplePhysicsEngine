@@ -1,11 +1,11 @@
 // 登入帳號與權限（2026-10-05）。帳號存在本機 studio/data/users.json（不進版控），密碼只存 scrypt 雜湊；操作紀錄在 studio/data/audit.jsonl。
 // - 還沒有任何帳號時不需要登入（單機模式，和以前一樣）；建立第一個管理者之後，介面、API、專案檔案都要登入。
 // - 命令列不經過這裡：能在這台電腦開終端機的人本來就能動檔案。
-// - 角色：admin 管理者（全部，含帳號與設定）、editor 一般（執行流程、改元件、建立與刪除專案）、viewer 唯讀（只能看）。
+// - 角色：admin 管理者（全部，含帳號與設定）、editor 一般（執行流程、改元件、建立與刪除專案、改角色與模型）、viewer 唯讀（只能看）。
 // - 登入狀態是簽章過的 cookie（帳號、到期時間、帳號的版本號）；改密碼、改角色、停用、刪除帳號都會讓舊的 cookie 失效。
 // - 登入失敗次數限制（2026-10-06）：同一個帳號或同一個來源 IP 在 15 分鐘內錯 5 次，鎖 15 分鐘（記在記憶體，重開伺服器就清掉）。
 // - 依專案分權限（2026-10-06）：專案有成員（擁有者、成員）時，只有成員與管理者能執行與修改；還沒有成員的專案（舊的、本庫的站）所有一般帳號都能動。
-import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { randomBytes, scryptSync, createHmac, timingSafeEqual } from 'node:crypto';
 import { STUDIO, readJson, writeJson, now } from './util.mjs';
@@ -40,7 +40,8 @@ export function denied(role, method, [a]) {
   if (a === 'trash') return role === 'admin' ? null : '只有管理者可以管理回收桶';
   if (method === 'GET') return null;
   if (role === 'viewer') return '唯讀帳號不能修改';
-  if ((a === 'settings' || a === 'system') && role !== 'admin') return '只有管理者可以改設定';
+  // 角色與模型（/api/settings：defaultCli、roles）一般帳號也能改（README「設定」）；系統設定只有管理者
+  if (a === 'system' && role !== 'admin') return '只有管理者可以改設定';
   if (a === 'categories' && role !== 'admin') return '只有管理者可以改分類與欄位範本';
   if (a === 'fx' && role !== 'admin') return '只有管理者可以改匯率';
   return null;
@@ -57,8 +58,18 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
     cur.n++; if (cur.n >= LOGIN_LIMIT.max) cur.until = t + LOGIN_LIMIT.lockMs;
     failures.set(key, cur);
   };
-  let data = readJson(file, null) || { secret: randomBytes(32).toString('hex'), users: [] };
-  const save = () => writeJson(file, data);
+  // 帳號檔可能被另一個程序改（命令列 vs3d users add／passwd／remove）：每次用到帳號前看檔案的修改時間與大小，變了就重讀，
+  //   不然伺服器一直用記憶體裡的舊資料（命令列重設的密碼不生效），之後介面的 save() 還會把命令列的改動蓋回去
+  const stamp = () => { try { const s = statSync(file); return `${s.mtimeMs}:${s.size}`; } catch { return ''; } };
+  let data = readJson(file, null) || { secret: randomBytes(32).toString('hex'), users: [] }, seen = stamp();
+  const fresh = () => {
+    const now = stamp();
+    if (now === seen) return;
+    let disk; try { disk = readJson(file, null); } catch { return; }       // 另一個程序寫到一半：先用舊的，下次再讀
+    seen = now;
+    data = disk || { secret: data.secret, users: [] };      // 檔案被刪掉＝沒有帳號（簽章的密鑰沿用）
+  };
+  const save = () => { writeJson(file, data); seen = stamp(); };
   const find = name => data.users.find(u => u.name.toLowerCase() === String(name || '').toLowerCase());
   const admins = () => data.users.filter(u => u.role === 'admin' && !u.disabled);
   const sign = body => createHmac('sha256', data.secret).update(body).digest('base64url');
@@ -67,10 +78,11 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
 
   return {
     file,
-    enabled: () => data.users.length > 0,
-    list: () => data.users.map(pub),
+    enabled: () => { fresh(); return data.users.length > 0; },
+    list: () => { fresh(); return data.users.map(pub); },
     // 第一個帳號一定是管理者
     create({ name, display = '', role = 'editor', password }) {
+      fresh();
       name = String(name || '').trim();
       if (!NAME_RE.test(name)) bad('帳號用英數開頭，2～32 個字，可以含 . _ -');
       if (find(name)) bad('已經有這個帳號');
@@ -90,6 +102,7 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
     },
     // 可以改顯示名稱、角色、停用、密碼；不能讓系統沒有可用的管理者
     update(name, v) {
+      fresh();
       const u = find(name) || bad('找不到帳號', 404);
       const role = v.role ?? u.role, disabled = v.disabled ?? u.disabled;
       checkRole(role);
@@ -100,6 +113,7 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
       save(); return pub(u);
     },
     remove(name) {
+      fresh();
       const u = find(name) || bad('找不到帳號', 404);
       if (u.role === 'admin' && !u.disabled && admins().length === 1) bad('至少要留一個可用的管理者');
       data.users = data.users.filter(x => x !== u); save();
@@ -110,6 +124,7 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
       const keys = [`u:${String(name || '').toLowerCase()}`, ...(ip ? [`ip:${ip}`] : [])];
       const wait = Math.max(...keys.map(locked));
       if (wait) bad(`登入失敗次數太多，請 ${wait} 分鐘後再試`, 429);
+      fresh();
       const u = find(name);
       const ok = u && !u.disabled && same(hash(password, u.salt), u.hash);
       if (!u) hash(password, 'x');                                   // 帳號不存在時也算一次雜湊，回應時間差不多
@@ -120,6 +135,7 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
     },
     verify(token) {
       const m = String(token || '').match(/^([\w-]+)\.(\d+)\.(\d+)\.([\w-]+)$/);
+      fresh();
       if (!m || !same(sign(`${m[1]}.${m[2]}.${m[3]}`), m[4]) || +m[2] < Date.now()) return null;
       const u = find(Buffer.from(m[1], 'base64url').toString('utf8'));
       return u && !u.disabled && u.ver === +m[3] ? pub(u) : null;
@@ -130,7 +146,7 @@ export function createAuth({ file = process.env.VS3D_USERS || join(STUDIO, 'data
     },
     cookie: token => `${COOKIE}=${token || ''}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${token ? DAYS * 86400 : 0}${secure ? '; Secure' : ''}`,
     // 給專案成員的選單：可以登入的帳號（不含停用的）
-    names: () => data.users.filter(u => !u.disabled).map(u => ({ name: u.name, display: u.display || u.name, role: u.role })),
+    names: () => { fresh(); return data.users.filter(u => !u.disabled).map(u => ({ name: u.name, display: u.display || u.name, role: u.role })); },
     // 操作紀錄：誰、什麼時候、做了什麼（只記會改東西的請求）
     audit(entry) { try { mkdirSync(dirname(auditFile), { recursive: true }); appendFileSync(auditFile, JSON.stringify({ at: now(), ...entry }) + '\n'); } catch { /* 記不了不影響操作 */ } },
     recent(limit = 100) {

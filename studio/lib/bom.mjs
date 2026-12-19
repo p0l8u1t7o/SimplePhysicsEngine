@@ -143,11 +143,13 @@ export function bomOps({ all, get, run, insert, update, tx, now, fail, findPart,
     upgrades: bomId => all('SELECT u.*, p.code FROM bom_upgrades u LEFT JOIN parts p ON p.id = u.part_id WHERE u.bom_id = ? ORDER BY u.id DESC LIMIT 100', bomId),
     updateSettings(project, v) { const b = ops.ensure(project); run('UPDATE boms SET settings = ?, updated_at = ? WHERE id = ?', JSON.stringify(cleanSettings(v, b.settings)), now(), b.id); return ops.get(project); },
     // 加一行：引用元件時鎖定元件目前的版本；labor 是工程人日；都沒有是客製件
+    //   part_version：沿用原本鎖定的版本（重新匯入 bom.json 時，lib/assess.mjs 的 importBom）；那一版不存在就鎖目前的版本
     addItem(project, v) {
       const b = ops.ensure(project);
       const part = v.part != null && v.part !== '' ? findPart(v.part) || fail(`找不到元件（${v.part}）`, 404) : null;
       const o = cleanItem(v, { part_id: part?.id });
-      const id = insert('bom_items', { bom_id: b.id, sort: v.sort != null ? Number(v.sort) : nextSort(b.id), nature: 'equipment', qty: 1, ...o, part_id: part?.id ?? null, part_version: part ? part.version : null });
+      const keep = part && v.part_version != null && Number.isInteger(Number(v.part_version)) && Number(v.part_version) <= part.version && versions.get(part.id, Number(v.part_version)) ? Number(v.part_version) : null;
+      const id = insert('bom_items', { bom_id: b.id, sort: v.sort != null ? Number(v.sort) : nextSort(b.id), nature: 'equipment', qty: 1, ...o, part_id: part?.id ?? null, part_version: part ? keep ?? part.version : null });
       touchBom(b.id);
       return line(get('SELECT * FROM bom_items WHERE id = ?', id), b.settings);
     },

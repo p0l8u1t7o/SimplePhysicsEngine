@@ -26,7 +26,8 @@ export function webTools(policy, cli) {
 export const isWebEvent = e => e?.kind === 'tool' && /^(WebSearch|WebFetch|web_search)$/i.test(e.name || '');
 export function webLeaks(events, names = []) {
   const low = names.map(n => String(n).toLowerCase()).filter(n => n.length >= 2);
-  return events.filter(isWebEvent).filter(e => low.some(n => String(e.detail || '').toLowerCase().includes(n)))
+  // 比對完整的查詢字串與網址（e.web；舊事件沒有時退回畫面用的 detail，那是截短過的）
+  return events.filter(isWebEvent).filter(e => low.some(n => String(e.web ?? e.detail ?? '').toLowerCase().includes(n)))
     .map(e => ({ area: '上網查詢含用戶名稱', path: `${e.name}：${e.detail}`, change: 'sent', restored: false }));
 }
 

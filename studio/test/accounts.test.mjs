@@ -61,10 +61,10 @@ test('帳號：角色、停用、至少留一個管理者', () => temp(dir => {
   assert.deepEqual(auth.recent().map(a => a.action || a.path), ['登入', '/api/parts'], '新的在前');
 }));
 
-test('權限：唯讀只能看、一般不能管帳號與設定、管理者全部', () => {
+test('權限：唯讀只能看、一般不能管帳號與系統設定（角色與模型可以改）、管理者全部', () => {
   for (const [role, method, path, ok] of [
     ['viewer', 'GET', ['projects'], true], ['viewer', 'POST', ['projects'], false], ['viewer', 'DELETE', ['parts', '3'], false], ['viewer', 'POST', ['auth', 'password'], true], ['viewer', 'GET', ['users'], false],
-    ['editor', 'POST', ['projects', 'X', 'run'], true], ['editor', 'PUT', ['settings'], false], ['editor', 'GET', ['settings'], true], ['editor', 'POST', ['users'], false],
+    ['editor', 'POST', ['projects', 'X', 'run'], true], ['editor', 'PUT', ['settings'], true], ['editor', 'PUT', ['system'], false], ['viewer', 'PUT', ['settings'], false], ['editor', 'GET', ['settings'], true], ['editor', 'POST', ['users'], false],
     ['admin', 'PUT', ['settings'], true], ['admin', 'DELETE', ['users', 'amy'], true],
   ]) assert.equal(denied(role, method, path) === null, ok, `${role} ${method} /api/${path.join('/')}`);
 });

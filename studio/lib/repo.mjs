@@ -1,7 +1,8 @@
 // 本庫模式的 git 操作（計畫書 4.10）。使用者也在同一個工作目錄改檔，所以：
 //   - 絕不執行 checkout／restore／stash／reset --hard／clean；回滾一律「逐檔寫回」（git show <commit>:<路徑> 的內容寫回檔案）。
 //   - 只 add／commit 該專案路徑（pathspec `.`，工作目錄是專案資料夾），不會把使用者在其他路徑的改動帶進來。
-//   - 開工時目標專案有未提交的改動就拒絕開始；每次指令開一個本機分支 <範圍>/vs3d-<日期時間>（從目前的 HEAD，不動檔案）。
+//   - 開工時目標專案有未提交的改動就拒絕開始；每次指令開一個本機分支 <範圍>/vs3d-<日期時間>（從目前的 HEAD，不動檔案；
+//     目前停在別站的 vs3d 分支時改從 main 開，要切換工作樹，所以只在追蹤檔沒有未提交改動時才做，見 switchNew）。
 //   - 專案外被改動只偵測、不自動還原（分不出是代理還是使用者同時在改），停下來讓使用者確認。
 //   - 併改偵測：代理執行中使用者也改了代理改的檔案時，這一輪不提交、轉成提問（createEditTracker，lib/loop.mjs 的 round）。
 import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync, statSync } from 'node:fs';
@@ -47,10 +48,31 @@ export function stationChanges(repoRoot, dir = 'project-site') {
 }
 
 const stamp = (d = new Date()) => `${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
-// 本庫模式的 new（開發機，2026-11-14）：站還不存在，從本庫根目錄開分支 <站>/vs3d-new-<月日-時分>（不改任何檔案）
+// 開新的流程分支。一般從目前的 HEAD 開（不改任何檔案，未提交的其他改動照樣留著）；
+//   但目前停在別站的 vs3d 流程分支（<範圍>/vs3d-…，上一站的流程還沒合併）時，從那裡開的話新分支會疊在別站的 commit 上，
+//   PR 夾帶別站的改動會被 scope.yml 擋下，所以改從基準分支（main，沒有就 master）開。這要切換工作樹：
+//   只在追蹤中的檔案沒有未提交改動時用 git switch -c <新> <基準>（不 stash、不強制）；有改動就停下，請使用者先處理。
+const VS3D_BRANCH = /^[^/]+\/vs3d-/;
+export function baseBranch(dir) {
+  for (const b of ['main', 'master']) { try { git(dir, ['rev-parse', '--verify', '-q', `refs/heads/${b}`]); return b; } catch { /* 沒有這個分支 */ } }
+  return null;
+}
+// need：基準分支上必須有的路徑（站的 project.json；站只在別的流程分支上時不能切過去，不然切換後站就不見了）
+function switchNew(dir, name, cur, need = null) {
+  if (!VS3D_BRANCH.test(cur)) { git(dir, ['switch', '-q', '-c', name]); return; }
+  const base = baseBranch(dir);
+  if (!base) throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}，找不到基準分支（main／master）可以開新分支；請先切到要當基準的分支再開始`);
+  const dirty = parseStatusZ(git(dir, ['status', '--porcelain=v1', '-z', '--untracked-files=no'])).map(c => c.path);
+  if (dirty.length) throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}；新流程要從 ${base} 開分支（不然 PR 會夾帶那個分支的 commit），得切換工作樹，`
+    + `但本庫有未提交的追蹤檔改動（${dirty.slice(0, 5).join('、')}${dirty.length > 5 ? '…' : ''}）。app 不會 stash 或強制切換：請先提交或處理這些改動，或自己切到要當基準的分支，再開始`);
+  if (need) { try { git(dir, ['cat-file', '-e', `${base}:${need}`]); } catch { throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}，但 ${base} 上還沒有這一站（${need}）；請先合併該站的分支，或自己切到要當基準的分支再開始`); } }
+  try { git(dir, ['switch', '-q', '-c', name, base]); }
+  catch (e) { throw new Error(`沒辦法從 ${base} 開分支 ${name}（${String(e.stderr || e.message).trim().split('\n')[0]}）；請自行處理後再開始`); }
+}
+// 本庫模式的 new（開發機，2026-11-14）：站還不存在，從本庫根目錄開分支 <站>/vs3d-new-<月日-時分>
 export function beginNewSiteBranch(root, id) {
   const name = `${slugOf(id)}/vs3d-new-${stamp()}`;
-  git(root, ['switch', '-q', '-c', name]);
+  switchNew(root, name, git(root, ['rev-parse', '--abbrev-ref', 'HEAD']).trim());
   return name;
 }
 // 開工檢查＋開分支：目前已經在本專案的 vs3d 分支上就沿用
@@ -60,7 +82,7 @@ export function beginFlow(J, label) {
   const cur = branch(J), slug = slugOf(J.id);
   if (cur.startsWith(`${slug}/vs3d-`)) return cur;
   const name = `${slug}/vs3d-${label}-${stamp()}`;
-  git(J.dir, ['switch', '-q', '-c', name]);        // 從目前的 HEAD 開新分支：不改任何檔案，未提交的其他改動照樣留著
+  switchNew(J.dir, name, cur, `${prefix(J)}project.json`);
   return name;
 }
 
@@ -137,7 +159,8 @@ export function diffOutside(J, before) {
 //   - 代理改過、也被別人改過的檔案＝併改：這一輪不提交、轉成提問（lib/loop.mjs）。
 // 限制：代理的 shell 指令執行期間別人改的檔案會被算成代理的；代理只用 shell 改的檔案不算「代理改過」（別人也改了不會被當成併改）；
 // Codex 的 file_change 是改完才送，代理寫之前別人改的抓不到。
-const READ_ONLY_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite', 'WebFetch', 'WebSearch', 'BashOutput']);
+// web_search：Codex 的網路搜尋（只有 item.completed、沒有對應的 tool_result；當成會動檔案的工具的話，之後的查核點都會被擋掉）
+const READ_ONLY_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite', 'WebFetch', 'WebSearch', 'BashOutput', 'web_search']);
 const TRACK_SKIP = r => APP_AREA.test(r) || /(^|\/)(node_modules|\.git)$/.test(r);
 export function createEditTracker(dir, { skip = TRACK_SKIP } = {}) {
   const cache = new Map();          // 相對路徑 → { m, s, h }：修改時間與大小沒變就不重算雜湊

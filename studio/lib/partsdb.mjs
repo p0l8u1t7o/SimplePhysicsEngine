@@ -12,7 +12,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { STUDIO, now } from './util.mjs';
 import { categoryOps, V5_CATEGORIES } from './categories.mjs';
@@ -433,7 +433,12 @@ export function openPartsDb(file = defaultPartsDb()) {
       touch(f.part_id);
       return get('SELECT * FROM files WHERE id = ?', f.id);
     },
-    fileOf(id) { const f = need('files', id, '附件'); return { ...f, path: blobPath(f.sha256), type: fileType(f.name) }; },
+    // 附件的內容檔不存在（sha256 是空的、資料庫旁的 files/ 被搬走或刪掉）就回 404：空的 sha256 會讓路徑指到 files/ 資料夾本身
+    fileOf(id) {
+      const f = need('files', id, '附件'), path = filesDir && f.sha256 ? blobPath(f.sha256) : null;
+      if (!path || !existsSync(path) || !statSync(path).isFile()) throw new PartsError(`附件「${f.name}」的內容檔不見了`, 404);
+      return { ...f, path, type: fileType(f.name) };
+    },
     deleteFile(id) { const f = need('files', id, '附件'); run('DELETE FROM files WHERE id = ?', f.id); dropBlobs([f.sha256]); touch(f.part_id); return { deleted: f.id }; },
     // createCategory：用文字指定分類時，找不到就建立（預設；代理提案帶進來的元件不建，放在群組底下或未分類）
     createPart(v, { createCategory = true } = {}) {

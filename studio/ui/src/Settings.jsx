@@ -188,6 +188,7 @@ function Lessons({ canEdit }) {
 
 export function Settings({ info, user }) {
   const isAdmin = !user || user.role === 'admin';       // 還沒有帳號的單機模式等同管理者
+  const canEditRoles = !user || user.role !== 'viewer';   // 角色與模型：一般帳號也能改（其他設定只有管理者）
   const [data, setData] = useState(null);
   const [roles, setRoles] = useState({});
   const [defaultCli, setDefaultCli] = useState('claude');
@@ -221,7 +222,9 @@ export function Settings({ info, user }) {
             <td><EffortSelect cli={eff} options={opts} value={roles[r]?.effort} onChange={v => set(r, 'effort', v)} defaultLabel="（預設）" /></td>
             <td className="mute">{data?.resolved?.[r] ? `${data.resolved[r].cli} ${data.resolved[r].model || '（帳號預設）'}${data.resolved[r].effort ? ` ${data.resolved[r].effort}` : ''}` : ''}</td></tr>; })}
         </tbody></table></div>
-        <div className="bar"><button className="primary" disabled={!data} title={data ? undefined : '設定還沒載入，不能儲存'} onClick={() => save().catch(e => setMsg('✗ ' + e.message))}>儲存</button><span className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</span></div>
+        {/* 角色與模型：管理者與一般帳號都能改（README「設定」）；唯讀帳號只能看 */}
+        {canEditRoles ? <div className="bar"><button className="primary" disabled={!data} title={data ? undefined : '設定還沒載入，不能儲存'} onClick={() => save().catch(e => setMsg('✗ ' + e.message))}>儲存</button><span className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</span></div>
+          : <p className="mute hint">唯讀帳號不能修改。</p>}
       </section>
       <SystemSettings canEdit={isAdmin} />
       {isAdmin && <FxRates />}

@@ -63,6 +63,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
   try { release = acquireLock(ws, id); } catch (e) { log(`■ ${e.message}`); return { status: 'stopped', message: e.message }; }
   const state = loadState(J);
   const save = () => writeJson(J.state, state);
+  // 流程開始時給的 --auto-approve、--pick（vs3d.mjs 記在 state.flowOpts）：回答問題後的續跑不帶參數也沿用，流程完成時清掉
+  override = { ...override, autoApprove: !!(override.autoApprove || state.flowOpts?.autoApprove), pick: !!(override.pick || state.flowOpts?.pick) };
   if (J.repo && state.flowActive && state.branch && repoGit.branch(J) !== state.branch) {
     release();
     const msg = `本庫的 ${id} 有進行中的 vs3d 流程在分支 ${state.branch}，目前是 ${repoGit.branch(J)}；請切回該分支再續跑（app 不會替你切換分支）`;
@@ -203,7 +205,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     let edits = null;
     if (tracker) try { edits = tracker.finish(); } catch (e) { log(`  ! 併改偵測中斷（${e.message}），這一輪照舊提交`); }
     // 本庫模式：專案外的變動只警告（可能是使用者同時在改；代理已被寫檔關卡與沙箱擋在專案外），不自動還原
-    const iso = J.repo ? { violations: [], warnings: repoGit.diffOutside(J, snap) } : verifyAndRestore(ws, id, snap), roleViol = enforceRoleScope(role, J, startHead);
+    //   本庫模式的角色範圍檢查：別人同時改的檔（edits.others）不算越界；沒有併改偵測結果時只警告、不寫回
+    const iso = J.repo ? { violations: [], warnings: repoGit.diffOutside(J, snap) } : verifyAndRestore(ws, id, snap), roleViol = enforceRoleScope(role, J, startHead, edits);
     for (const w of iso.warnings || []) log(`  ! 專案外有變動：${w.path}（${w.change}）；可能是你同時在改，app 沒有動它，請自行確認`);
     const refViol = refSnap ? diffRefs(refs, refSnap) : [];
     for (const w of refViol) log(`  ! 參考站有變動：${w.area} ${w.path}（${w.change}）；那是本庫的工作目錄，app 沒有還原，請自行確認`);
@@ -211,9 +214,9 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     if (webEvents.length) log(`  上網 ${webEvents.length} 次${webViol.length ? `，其中 ${webViol.length} 次含用戶名稱` : ''}`);
     const violations = [...iso.violations, ...roleViol, ...refViol, ...webViol];
     if (role === 'plan') syncClientNames();
-    for (const v of violations) log(`  ⚠ 越界：${v.area} ${v.path}（${v.change}）${v.restored ? '→ 已還原' : '→ 未能自動還原，請檢查'}`);
+    for (const v of violations) log(`  ⚠ 越界：${v.area} ${v.path}（${v.change}）${v.restored ? '→ 已還原' : v.warnOnly ? `→ ${v.why}，app 沒有動它，請檢查` : '→ 未能自動還原，請檢查'}`);
     const message = `${J.repo ? 'vs3d ' : ''}Round ${n} (${role}): ${short(res.text.split('\n').find(l => l.trim()) || 'no summary', 60)}`;
-    if (edits?.others.length) log(`  ! 代理執行中，本站還有 ${edits.others.length} 個檔案被別人改過（代理沒有改它們）：${short(edits.others.join('、'), 200)}；沒有和代理重疊，會一起提交`);
+    if (edits?.others.length) log(`  ! 代理執行中，本站還有 ${edits.others.length} 個檔案被別人改過（代理沒有改它們）：${short(edits.others.join('、'), 200)}；沒有和代理重疊，不算越界、不還原，會一起提交`);
     // core 缺功能：代理寫的 .studio/core-requests.json 由 app 登記（代理改不到 core/REQUESTS.md）
     try {
       const cr = registerCoreRequests(ws, J, { names: readClientNames(ws) });
@@ -417,7 +420,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             await withDb(db => writePlanFiles(db, pkey, J));
             const req = String(state.assessRequest || '').split('\n').map(l => '> ' + l).join('\n');
             await round('plan', [header({ ...ctxFor({ role: 'plan' }), role: 'plan' }), '', '## 任務：修改評估', '', '使用者要求修改配置提案、可行性分析或 BOM：', '', req, '',
-              '`.studio/plan/` 的 proposal.md、feasibility.md、feasibility.json、bom.json 是資料庫目前的版本（使用者可能在介面上改過，以它為準）。照要求修改這幾個檔，格式和原本的規劃任務相同（bom.json 的市購品用 ref 引用元件、客製件只能是加工件類、不要自己加總成本）。只寫 `.studio/plan/` 與 `.studio/questions/`；要求不清楚就寫問題檔。'].join('\n'),
+              '`.studio/plan/` 的 proposal.md、feasibility.md、feasibility.json、bom.json 是資料庫目前的版本（使用者可能在介面上改過，以它為準）。照要求修改這幾個檔，格式和原本的規劃任務相同（bom.json 的市購品用 ref 引用元件、客製件只能是加工件類、不要自己加總成本；沒要求改的行原樣保留，特別是 part_version（鎖定的元件版本，換成別的元件時才拿掉）、unit_price、currency、note、no_scene）。只寫 `.studio/plan/` 與 `.studio/questions/`；要求不清楚就寫問題檔。'].join('\n'),
               { resume: !!state.sessions[sk('plan')] });
             state.assessRevised = true; break;
           }
@@ -665,6 +668,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             state.waiting = { askedBy: 'app', ids: [qid] };
             break;
           }
+          state.flowOpts = null;      // 這次流程的選項到此為止（下一個流程由啟動它的指令重新給）
           if (!has('3d')) { log(`\n✔ 評估完成：提案、可行性分析與成本表在資料庫（介面的「可行性」「成本表」分頁可以修改與匯出），共 ${state.round} 輪。`); save(); return { status: 'done', rounds: state.round }; }
           log(`\n✔ ${seg() === 2 ? '第二段' : '第一段'}完成：${state.lastCheck?.ok ? '檢查全部通過' : '依你的選擇結束（檢查未全過）'}，共 ${state.round} 輪。`);
           if (state.selfReviews) log(`  自我檢查 ${state.selfReviews} 次`);
@@ -767,15 +771,25 @@ export function roleScope(role, J) {
 }
 
 // 用 git 檢查這一輪追蹤中的變更；不在角色範圍內的檔案退回開工前的版本（工作區的專案由 app 管理，可以直接還原）
-function enforceRoleScope(role, J, startHead) {
+// edits：本庫模式的併改偵測結果（createEditTracker 的 finish()）。本庫的工作目錄使用者也在改，所以：
+//   - edits.others（代理執行中別人改的、代理沒碰的檔）不是代理越界，不列也不寫回（會和這一輪一起提交，見 round 的提醒）
+//   - edits.conflicts（代理和別人都改了）只記錄、不寫回：寫回會連使用者的改動一起丟掉；這一輪本來就不提交、轉成提問
+//   - 沒有 edits（併改偵測沒啟動或中斷）：分不出是誰改的，只警告、不寫回（warnOnly）
+export function enforceRoleScope(role, J, startHead, edits = null) {
   // 已 stage 的改名拆成兩筆：新路徑當成新增（要移除）、原路徑當成刪除（要寫回），保護的檔案被改名走也抓得到
   const changed = (J.repo ? repoGit.changes(J) : repoGit.parseStatusZ(git(J.dir, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])))
     .flatMap(c => c.from != null && c.code[0] === 'R' ? [{ code: 'A ', path: c.path }, { code: 'D ', path: c.from }] : [c]);
-  const bad = changed.filter(c => role === 'plan' || role === 'review' || role === 'optics' || ['AGENTS.md', 'CLAUDE.md', 'studio.json', '.gitignore'].includes(c.path) || c.path.startsWith('.claude/'));
+  const others = new Set(J.repo ? edits?.others || [] : []), conflicts = new Set(J.repo ? edits?.conflicts || [] : []);
+  const bad = changed.filter(c => !others.has(c.path))
+    .filter(c => role === 'plan' || role === 'review' || role === 'optics' || ['AGENTS.md', 'CLAUDE.md', 'studio.json', '.gitignore'].includes(c.path) || c.path.startsWith('.claude/'));
   const out = [];
   for (const c of bad) {
     let restored = false;
-    const added = c.code.includes('?') || c.code[0] === 'A';
+    const added = c.code.includes('?') || c.code[0] === 'A', change = added ? 'added' : c.code.includes('D') ? 'deleted' : 'modified';
+    if (J.repo && (!edits || conflicts.has(c.path))) {
+      out.push({ area: `角色 ${role} 範圍`, path: c.path, change, restored: false, warnOnly: true, why: edits ? '代理和別人都改了這個檔' : '分不出是代理還是別人改的' });
+      continue;
+    }
     try {
       if (J.repo) repoGit.writeBack(J, startHead, c.path);     // 本庫不用 clean／checkout
       else if (c.code.includes('?')) git(J.dir, ['clean', '-fq', '--', c.path]);
@@ -783,7 +797,7 @@ function enforceRoleScope(role, J, startHead) {
       else git(J.dir, ['checkout', '-q', startHead, '--', c.path]);
       restored = true;
     } catch { /* 留給使用者 */ }
-    out.push({ area: `角色 ${role} 範圍`, path: c.path, change: added ? 'added' : c.code.includes('D') ? 'deleted' : 'modified', restored });
+    out.push({ area: `角色 ${role} 範圍`, path: c.path, change, restored });
   }
   return out;
 }
