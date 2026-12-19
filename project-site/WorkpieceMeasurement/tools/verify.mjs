@@ -7,7 +7,7 @@ import { SPECS, SCENARIOS, LIMIT, DEMO, YT, YS, fixedBodies, transferBodies, tra
 import { createSequence } from '../web/js/sequence.js';
 import { clearance } from '../web/js/collision.js';
 
-const MIN_GAP = 0.2, DT = 0.02, failures = [], report = { generated: new Date().toISOString(), minGap: MIN_GAP, cases: [] };
+const MIN_GAP = 0.2, DT = 0.02, failures = [], report = { minGap: MIN_GAP, cases: [] };
 const fail = (where, msg) => { failures.push(`${where}: ${msg}`); };
 const held = (st, s) => { const p = partPose(st, s); return { id: 'heldPart', kind: 'cyl', p0: [p.x, p.y, p.z], p1: [p.x, p.y + s.len, p.z], r: s.od / 2 + (s.flare ? s.flare.dr : 0) }; };
 

@@ -44,7 +44,8 @@ export function createProject({ scene, headless = false, spec = 'B', scenario = 
     const done = cur.completed, judged = done.has('judge'), t = cur.state.time;
     machine.setTower(judged && m.result !== 'OK' ? sc.tower : done.has('err0') ? 'yellow' : playing || t >= total ? 'green' : 'yellow');
     machine.hood.visible = hood;
-    if (!beams) machine.root.traverse(o => { if (o.material && o.material.blending === THREE.AdditiveBlending) o.visible = false; });
+    // 只切整個光束群組；子網格的 visible 由 machine.apply 依工位決定，不在這裡逐一改（逐一改會漏掉巢狀的共焦光束，勾回後不再出現）
+    machine.beams.visible = beams;
   }
   function apply(t, opts = {}) {
     const cur = sequence.sample(Number.isFinite(t) ? THREE.MathUtils.clamp(t, 0, total) : 0);
