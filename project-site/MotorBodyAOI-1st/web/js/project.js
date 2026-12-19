@@ -9,7 +9,7 @@ import { std } from '@core/geom/materials.js';
 import { createTimeline, linear, smooth } from '@core/anim/track.js';
 import { VS068_DYNAMICS } from '@core/robot/dynamics/denso-vs068.js';
 import { bodyGeometry } from './body.js';
-import { decode } from './codec.js';
+import { decode } from '@core/geom/codec.js';
 import { COVER_MESH } from './endcover-mesh.js';
 import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming, RAMP_DEG } from './body-optics.js';
 import { brightnessPlan, strobeSequence } from './brightness.js';

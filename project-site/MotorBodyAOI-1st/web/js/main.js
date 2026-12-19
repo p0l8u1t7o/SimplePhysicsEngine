@@ -130,18 +130,26 @@ const player = createPlayer({
 });
 
 // ---------------------------------------------------------------- 相機視窗：拍攝中的新增相機（本體）；端蓋模式看既有模組
-let lastCam = NEW_CAMERAS[0].id;
+// 小窗顯示哪一段只由時間決定（不記上一次看過的相機，連播與跳播結果相同）：
+// 拍攝中取最早開始的那一段（兩站同時拍時維持先開始的那台）；沒有拍攝時顯示下一段要用的相機，之後沒有就第一台
+const shotTracks = [timeline.tracks.shot3, timeline.tracks.shot4];
+const shotList = shotTracks.flatMap(t => t.steps.filter(s => s.end.seg)).sort((a, b) => a.start - b.start);
+function viewSeg(T) {
+  const cur = shotTracks.map(t => t.at(T).step).filter(s => s?.end.seg).sort((a, b) => a.start - b.start);
+  if (cur.length) return { seg: cur[0].end.seg, active: true };
+  return { seg: shotList.find(s => s.start > T)?.end.seg ?? null, active: false };
+}
 const coverCam = new THREE.PerspectiveCamera(30, 1.3, 20, 6000);
 function render() {
-  const segs = shotSegs(player.T), seg = segs.find(x => NEW_CAMERAS.some(c => c.id === lastCam && c.segs.includes(x))) ?? segs[0];
+  const { seg: viewed, active } = viewSeg(player.T), seg = active ? viewed : null;
   if (mode === 'body') {
-    const id = NEW_CAMERAS.find(c => c.segs.includes(seg))?.id ?? lastCam; lastCam = id;
+    const id = NEW_CAMERAS.find(c => c.segs.includes(viewed))?.id ?? NEW_CAMERAS[0].id;
     const u = optics.units[id], s = SEGMENTS.find(x => x.id === seg);
     workspace.renderCamera({ renderer, scene, camera: u.viewCam, title: `${id} ${RIGS[id].name}`, result: s ? `拍攝中：${s.name}` : '待拍', marks: { time: player.T }, aspect: u.dv.fovW / u.dv.fovH });
   } else {
-    const M = COVER_MODULE[seg === 'M2' ? 'M2' : 'M1'];
+    const mk = viewed === 'M2' ? 'M2' : 'M1', M = COVER_MODULE[mk];
     coverCam.position.set(...M.cam); coverCam.lookAt(...M.present);
-    workspace.renderCamera({ renderer, scene, camera: coverCam, title: `既有端蓋檢測模組 ${seg === 'M2' ? 'M2' : 'M1'}（示意）`, result: seg ? '拍攝中' : '待拍', marks: { time: player.T } });
+    workspace.renderCamera({ renderer, scene, camera: coverCam, title: `既有端蓋檢測模組 ${mk}（示意）`, result: seg ? '拍攝中' : '待拍', marks: { time: player.T } });
   }
   workspace.renderOverview(renderer, scene);
 }
@@ -162,7 +170,7 @@ if (qp.has('movie')) {
     project: decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1)),
     title: document.querySelector('.brand .title')?.textContent || document.title,
     scene, renderer, camera, controls, render, setView, total: project.total, steps: timeline.events,
-    sample: t => { project.apply(t); updatePanels(t); },
+    sample: t => { curT = t; project.apply(t); updatePanels(t); },   // curT 給 heldPart：錄影時焦點才會跟工件
     focus: () => { const m = heldPart(); return m ? new THREE.Vector3().setFromMatrixPosition(m.matrixWorld) : new THREE.Vector3(INDEX.c[0], TABLE + 200, INDEX.c[1]); },
     offset: [-900, 800, 1200],
   });

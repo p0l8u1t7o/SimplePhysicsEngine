@@ -22,7 +22,7 @@ import { evaluate } from '@core/optics/optics.js';
 import { encodePng } from '@core/tools/png.mjs';
 import { bodyData, faceTriangles, FACES } from '../web/js/body.js';
 import { derive, lightPoints, jawBoxes, SENSORS, LAMBDA } from '../web/js/optics-plan.js';
-import { boxTriangles } from '../web/js/raycast.js';
+import { boxTriangles } from '@core/optics/raycast.js';
 import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming, CAMERA_PART } from '../web/js/body-optics.js';
 import { brightnessPlan, strobeSequence } from '../web/js/brightness.js';
 import { coverageReport } from '../web/js/coverage.js';
