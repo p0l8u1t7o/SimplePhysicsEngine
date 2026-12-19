@@ -2,6 +2,7 @@
 import { objectRegion } from '@core/ui/vision-overlay.js';
 import { KINDS } from './items.js';
 import { LAYOUT as L } from './layout.js';
+import { BELT_V, TRIGGER_PITCH } from './schedule.js';
 
 // 共用視窗按鈕的 aria-pressed 同時涵蓋停靠與獨立視窗；隱藏時不切換製程時間。
 export function renderVisionFrame(project, scene, source, draw, requested) {
@@ -16,7 +17,8 @@ export function withVisionFrame(project, scene, source, draw) {
   const front = source === 'CAM3' || source === 'CAM4' || (!['CAM1', 'CAM2'].includes(source) && !!st.chapter.front);
   const index = source === 'CAM2' || source === 'CAM4' ? 1 : source === 'CAM1' || source === 'CAM3' ? 0 : st.electrical.triggerIndex % 2;
   const cam = (front ? project.frontCameras : project.visionCameras)[index], stationX = front ? L.front.x : L.vision.x;
-  const captureTime = project.timing.timeAt(st.electrical.triggerIndex);
+  // 第 n 次觸發發生在帶面行程 n × 觸發間距，換成製程時間 τ 再反算主時間
+  const captureTime = project.timing.timeAt(st.electrical.triggerIndex * TRIGGER_PITCH / BELT_V);
   const savedMarks = project.marks.visible;
   const savedPatch = project.lightPatch.visible, frontPatch = project.front.lightPatch, savedFront = frontPatch.visible;
   try {

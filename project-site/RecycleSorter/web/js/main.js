@@ -215,7 +215,7 @@ function updatePanels(T) {
   const st = project.state;
   if (!st) return;
   const front = !!st.chapter.front, act = front ? st.abb.action : st.action, sub = front ? st.abb.sub || st.chapter.note : st.sub;
-  const key = `${act}|${sub}|${st.station}|${st.counts.A}|${st.counts.B}|${st.counts.other}|${st.counts.missed}|${st.counts.abb}|${st.counts.handoff}|${st.chapter.id}|${st.tau.toFixed(1)}`;
+  const key = `${act}|${sub}|${st.station}|${st.counts.A}|${st.counts.B}|${st.counts.other}|${st.counts.missed}|${st.counts.abb}|${st.counts.handoff}|${st.chapter.id}|${st.tau.toFixed(1)}|${T >= project.total - 1e-6}`;   // 最後一段速率為 0、τ 不變，結尾的「完成」要另外進 key
   if (key === shown) return; shown = key;
   ui.action.textContent = act;
   ui.substep.textContent = sub || '';
@@ -290,7 +290,7 @@ exposeSim({
 });
 
 // ---------------------------------------------------------------- 錄影（?movie：core/movie 依敘事段落運鏡；core/tools/export-mp4.mjs 用 ?movie&auto 全自動輸出 MP4）
-// 時間軸用網頁的主時間（0～96 s），不用製程時間 τ：project.apply 吃的就是主時間，慢動作段的帶速、手臂與節拍
+// 時間軸用網頁的主時間（0～120 s），不用製程時間 τ：project.apply 吃的就是主時間，慢動作段的帶速、手臂與節拍
 // 一起放慢、AI 分析段整體凍結，錄影和網頁播放看到同一套敘事。每個敘事段落（CHAPTERS）是一個步驟，
 // station 填段落序號，讓每段各有一張標題卡（movie.js 以 station 判斷換段）。兩處只剪掉完全靜止的畫面：
 //   開頭待機 0～8 s（帶子與手臂都不動）由片頭全景取代，第一步從 8 s 起、含 9.5～10.3 s 的啟動；

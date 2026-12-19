@@ -14,6 +14,7 @@ import { KINDS } from './items.js';
 export const CT = 1.40;                        // 同類連抓的節拍（s/瓶），開案報告第 4、8 頁規格
 export const BELT_V = LAYOUT.belt.v;           // 200 mm/s
 export const VISION_TO_PICK = LAYOUT.pick.cx - LAYOUT.vision.x;   // 取像站到抓取點 850 mm
+export const TRIGGER_PITCH = 200;              // 編碼器每 200 mm 帶面行程輸出一次取像觸發（mm）
 
 // 混合料流的組成假設（示意，待客戶提供實際比例）：目標 HDPE 中食品類佔 60%、稼動率 85%。
 // 已拍板「以混合料流加權平均承諾」（ct-mixed）：產能以 mixedCT() 的加權平均節拍換算，

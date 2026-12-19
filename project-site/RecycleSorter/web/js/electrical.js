@@ -15,6 +15,7 @@ import { motor } from '@core/geom/hardware.js';
 import { ELECTRICAL_SPEC as S } from './electrical-spec.js';
 import { CAB_BODY } from './frontline.js';
 import { cameraDetails, curtainSign, dressRoute, cabinetDetails, lightAdjusters, fineCable } from './electrical-details.js';
+import { TRIGGER_PITCH } from './schedule.js';
 
 // 動力需經兩顆接觸器；元件清單的支路來源 QF2 展開為實際串聯路徑。
 export const SCHEDULE = S.rows.map(r => ({ y: r.y, items: S.components.filter(c => c.row === r.row)
@@ -260,7 +261,7 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
   lampMats.forEach(m=>{m.emissive=m.color.clone();});
   const flashMat=leds[0].material.clone();
   function set(st) {
-    const phase=((st.s%200)+200)%200;
+    const phase=((st.s%TRIGGER_PITCH)+TRIGGER_PITCH)%TRIGGER_PITCH;
     const capture=st.rate>.01 && phase<.4;
     const analysis=st.chapter.id==='ai';
     for(const lens of leds) lens.material=flashMat;
@@ -268,7 +269,7 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
     for(const [i,m] of lampMats.entries()) {m.emissiveIntensity=(i===0?st.alarm:i===1?!st.alarm&&st.rate<.01:!st.alarm&&st.rate>.01)?.7:0; towerLights[i].material=m;}
     // 未排入遮斷事件；保留第一段運轉，漏抓警報不冒充光幕遮斷。
     curtain.material.color.setHex(safetyColor);
-    const key=`${st.counts.A}/${st.counts.B}/${st.counts.other}/${st.counts.missed}/${st.action}/${Math.floor(st.s/200)}`;
+    const key=`${st.counts.A}/${st.counts.B}/${st.counts.other}/${st.counts.missed}/${st.action}/${Math.floor(st.s/TRIGGER_PITCH)}`;
     if(ctx?.fillText && key!==displayKey) {
       displayKey=key; ctx.fillStyle='#10232d';ctx.fillRect(0,0,960,540);
       const line=(text,y,color='#d8eef6',size=36)=>{ctx.fillStyle=color;ctx.font=`${size}px sans-serif`;ctx.fillText(text,32,y);};
@@ -285,12 +286,12 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
       ctx.fillStyle='#d4e5df';ctx.fillRect(700,225,65,50);ctx.fillRect(718,213,29,12);
       ctx.strokeStyle='#55d9b0';ctx.lineWidth=3;ctx.strokeRect(682,204,101,92);
       ctx.fillStyle='#edf5f4';ctx.font='22px sans-serif';ctx.fillText('CAM-L／ROI · SIM／示意',588,177);
-      ctx.fillText(`取像 #${Math.floor(st.s/200)}`,588,342);
+      ctx.fillText(`取像 #${Math.floor(st.s/TRIGGER_PITCH)}`,588,342);
       line(st.alarm?'警報：目標間距不足':st.action,395,st.alarm?'#ff9c64':'#55d9b0',29);
       line('光幕位置為示意 · 安全距離待實機評估',470,'#e4ce70',25);
       texture.needsUpdate=true;
     }
-    return {capture,analysis,triggerIndex:Math.floor(st.s/200),safetyBlocked:false};
+    return {capture,analysis,triggerIndex:Math.floor(st.s/TRIGGER_PITCH),safetyBlocked:false};
   }
   return {panel,rc,cameras,wires,set,curtain,curtainPlate};
 }
