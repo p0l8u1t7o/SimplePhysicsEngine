@@ -83,3 +83,4 @@
 - **焊接方式**：熱風焊條環焊：手臂帶熱風焊槍繞管一圈，焊條定力下壓填滿錐面　<!-- q-welding -->
 - **確認提案**：要修改（提案內容沒問題，請補 2D 規劃圖讓使用者先看懂配置：(1) 寫 .studio/plan/layout2d.json（俯視配置資料，座標照提案第 2 節，id 和提案、BOM 對得起來；格式、kind 與範例照 studio/lib/layout2d.mjs 的 LAYOUT_PROMPT，疊放的設備用 on 標出），app 會畫成 layout2d.svg 並檢查重疊與出界；(2) 在 .studio/plan/sketches/ 畫 2～3 張 SVG 示意圖：孔的剖面隨工序的變化（來料→錐面→插管→焊接→切平，標 SUS、襯板、錐面、保留 1 mm、接管、焊道）、一片桶蓋的工序與工具順序，其他你覺得有助理解的；不能有 script、事件屬性、外部連結、foreignObject。提案內文在第 2 節加一句指向配置圖。）　<!-- vs3d-proposal-r2 -->
 - **確認提案**：確認，開始開發　<!-- vs3d-proposal-r3 -->
+- **補強結果**：接受　<!-- vs3d-render-accept-r16 -->
