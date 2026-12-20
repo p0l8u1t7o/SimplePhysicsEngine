@@ -83,3 +83,13 @@ test('給代理用的元件清單：依群組與類別分段、沿用編號、�
     assert.match(handoff({ J }), /元件資料庫清單：`\.studio\/parts-catalog\.md`/);
   } finally { rmSync(ws, { recursive: true, force: true }); }
 });
+
+// 2026-12-20 真代理實測：規劃角色照提示跑了快速檢查，寫出的 review/*.json 被判越界。規劃角色只給不寫檔的用戶名稱檢查
+test('提示開頭：規劃角色只給用戶名稱檢查，其他角色給快速檢查', async () => {
+  const { header } = await import('../lib/prompts.mjs');
+  const J = { repo: true, id: 'Demo', dir: 'D:/repo/project-site/Demo' }, adapter = { loadsParentRules: true };
+  const plan = header({ ws: 'D:/repo', J, role: 'plan', adapter, scope: '.studio/plan/' });
+  assert.match(plan, /--quick --only names/); assert.doesNotMatch(plan, /- 快速檢查：/);
+  const build = header({ ws: 'D:/repo', J, role: 'build', adapter, scope: '本站' });
+  assert.match(build, /- 快速檢查：`node \.\.\/\.\.\/core\/tools\/check\.mjs "Demo" --quick`/); assert.doesNotMatch(build, /--only names/);
+});

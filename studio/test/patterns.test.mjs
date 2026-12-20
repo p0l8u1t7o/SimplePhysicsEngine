@@ -20,10 +20,12 @@ test('樣式資料：格式正確、引用的站都在本庫', () => {
   assert.ok(list.length >= 8);
   const stations = existsSync(join(REPO, 'project-site')) ? readdirSync(join(REPO, 'project-site')) : null;
   assert.deepEqual(checkPatterns(list, { stations }), []);
-  // 本庫每一站至少被一個樣式引用（新站完成後記得補進樣式庫）
+  // 本庫每一站至少被一個樣式引用（新站完成後記得補進樣式庫）。
+  //   3D工作室正在規劃或開發的站（本機 .studio/state.json 的 stage 不是 done）還沒有可以寫進樣式的數字，先不算（2026-12-20：新建一站就讓測試失敗）
   if (stations) {
     const cited = new Set(list.flatMap(p => [...p.refs, ...p.cycle.examples.map(e => e.site)]));
-    assert.deepEqual(stations.filter(s => existsSync(join(REPO, 'project-site', s, 'project.json')) && !cited.has(s)), []);
+    const inFlow = s => { try { return JSON.parse(readFileSync(join(REPO, 'project-site', s, '.studio', 'state.json'), 'utf8')).stage !== 'done'; } catch { return false; } };
+    assert.deepEqual(stations.filter(s => existsSync(join(REPO, 'project-site', s, 'project.json')) && !cited.has(s) && !inFlow(s)), []);
   }
   assert.ok(checkPatterns([{ id: 'Bad Id', keywords: ['A'] }]).length > 3);
 });

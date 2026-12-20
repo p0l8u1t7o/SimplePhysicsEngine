@@ -147,12 +147,23 @@ export function revertToCommit(J, base, message) {
 
 // 專案外的保護：本庫追蹤中的檔案（不含本專案、各站 TEMP/docs/.studio、studio/ui/dist、node_modules）
 const SKIP_OUTSIDE = (pre) => r => r.startsWith(pre) || /^(\.git|TEMP|logs|\.private|node_modules)(\/|$)/.test(r) || /^project-site\/[^/]+\/(TEMP|docs|\.studio)(\/|$)/.test(r) || /^studio\/ui\/(dist|node_modules)(\/|$)/.test(r) || /(^|\/)node_modules(\/|$)/.test(r);
+// 只看 git 追蹤中的檔與沒被忽略的新檔：被忽略的本機資料（.codegraph、tools/bin 的 ffmpeg、studio/data 的資料庫…）
+//   不是代理的工作範圍，整棵樹算雜湊會誤報（別的工具在背景寫入）也拖慢每一輪（2026-12-20）
+function hashOutside(root, skip) {
+  const map = {};
+  for (const r of git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { maxBuffer: 256 * 1024 * 1024 }).split('\0')) {
+    if (!r || skip(r)) continue;
+    let buf; try { buf = readFileSync(join(root, r)); } catch { continue; }      // 已刪除的追蹤檔、子模組資料夾
+    map[r] = sha1(buf);
+  }
+  return map;
+}
 export function snapshotOutside(J) {
   const root = J.ws, pre = prefix(J);
-  return { pre, files: hashTree(root, SKIP_OUTSIDE(pre)) };
+  return { pre, files: hashOutside(root, SKIP_OUTSIDE(pre)) };
 }
 export function diffOutside(J, before) {
-  const after = hashTree(J.ws, SKIP_OUTSIDE(before.pre)), out = [];
+  const after = hashOutside(J.ws, SKIP_OUTSIDE(before.pre)), out = [];
   for (const k of new Set([...Object.keys(before.files), ...Object.keys(after)])) if (before.files[k] !== after[k]) out.push({ area: '本庫（專案外）', path: k, change: !(k in after) ? 'deleted' : !(k in before.files) ? 'added' : 'modified', restored: false });
   return out;
 }

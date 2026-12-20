@@ -177,7 +177,7 @@ export function writeProvisionalSpec(J, { title = '', summary = '', prompt = '',
   const after = cur.slice(m.index + m[0].length), next = after.search(/^## /m), body = next < 0 ? after : after.slice(0, next);
   if (body.split(/\r?\n/).some(l => l.trim() && !/^（[^）]*）$/.test(l.trim()))) return false;      // 已經有內容：不動
   const flat = s => String(s).replace(/\s+/g, ' ').trim();
-  const excerpt = flat(prompt.split(/\r?\n/).filter(l => l.trim() && !/^#/.test(l.trim())).slice(0, 6).join('；'));
+  const excerpt = flat(prompt.split(/\r?\n/).map(l => l.trim().replace(/^([-*>]|\d+[.、])\s*/, '').replace(/[。；]$/, '')).filter(l => l && !/^#/.test(l)).slice(0, 6).join('；'));
   const lines = [
     '- 狀態：規劃中。這一節是建站時依使用者需求寫的暫定摘要，提案確認後由規劃角色整理的規格摘要（`.studio/plan/spec-summary.md`）取代。',
     `- 專案：${flat(title)}${summary && flat(summary) !== flat(title) ? `——${flat(summary)}` : ''}`,

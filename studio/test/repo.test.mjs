@@ -143,6 +143,19 @@ test('本庫模式：代理執行中你改的是代理沒碰的檔 → 不是併
   assert.equal(git(root, ['status', '--porcelain', '--', 'project-site/Demo/web/user-note.txt']).trim(), '', '沒有重疊：照舊一起提交');
 });
 
+// 專案外的變動只看追蹤中與沒被忽略的檔：別的工具在被忽略的資料夾寫入（例如 .codegraph 的索引）不算（2026-12-20）
+test('本庫模式：專案外比對不看被 git 忽略的檔', () => {
+  const J = projectPaths(root, 'Demo'), cache = join(root, '.toolcache');
+  mkdirSync(cache, { recursive: true }); writeFileSync(join(cache, '.gitignore'), '*\n'); writeFileSync(join(cache, 'index.db'), 'a');
+  const snap = repoGit.snapshotOutside(J);
+  assert.ok(!Object.keys(snap.files).some(f => f.startsWith('.toolcache/')));
+  writeFileSync(join(cache, 'index.db'), 'b');                       // 被忽略：不報
+  writeFileSync(join(root, 'outside-new.txt'), 'x');                 // 沒被忽略的新檔：照樣報
+  const d = repoGit.diffOutside(J, snap);
+  assert.deepEqual(d.map(x => `${x.path}:${x.change}`), ['outside-new.txt:added']);
+  rmSync(join(root, 'outside-new.txt')); rmSync(cache, { recursive: true, force: true });
+});
+
 // 開發機的新建（2026-11-14）：直接建在 project-site/，保留範本的規則檔與寫檔關卡、不另建 git 庫、在本機分支只提交這一站
 test('本庫模式：new 建在 project-site/、保留規則檔與寫檔關卡、開分支只提交這一站', () => {
   // 目前停在 Demo 的 vs3d 分支：新站要從 main 開分支（切換工作樹），第一個測試留下的站外追蹤檔改動（根目錄 AGENTS.md）會擋下
