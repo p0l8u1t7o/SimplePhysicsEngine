@@ -16,6 +16,69 @@
 
 ## 待處理
 
+### 新模型：伺服旋轉台（中空、≥ 300 kg 負載）
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：桶蓋每孔要轉到手臂側 ±25° 扇區才到得了；治具下方要留淨空給向下穿出的接管與背光盤，需要中空旋轉台
+- 暫代：web/js/cell.js 用圓柱與方塊暫代旋轉台本體與轉盤，轉角由排程的 turn 值驅動
+- 期望介面：create({ diameter, height, bore, load }) → { root, set({ angle }) }，tagPart 可掛料號
+- 影響：重載定位類案子（大工件分度加工、焊接、檢查）都會用到
+
+### 新模型：ATC 電主軸（含可縮回吸屑罩）與 ATC 刀座、對刀器
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：錐面與切平要換倒角刀與平刀，換刀時吸屑罩要讓開刀座
+- 暫代：web/js/tools.js 的 spindleTool、cutter、createToolRack 暫代：主軸本體、散熱鰭片、吸屑罩群組（set({ hood }) 縮回 60 mm）、6 位刀座與對刀器
+- 期望介面：spindle.create({ power, rpm, hood: true }) → { root, set({ spin, hood }) }；atcRack.create({ slots, pitch }) → { root, slots[] }；toolSetter.create()
+- 影響：手臂加工（去毛邊、倒角、修平）類案子
+
+### 新模型：手臂快換工具架（前開式導軌停放位）與快換盤
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：單臂換 4 支工具，停放位要能水平推入、拉出，避免手臂伸到又高又近、J5 到不了的位置
+- 暫代：web/js/tools.js 的 createToolRack 與 base() 暫代：後立柱＋懸臂導軌、前立柱降到 760；快換盤用圓柱暫代
+- 期望介面：toolRack.create({ slots: [{ x, yaw }], railLength, height, frontOpen: true }) → { root, slotPose(k) }；toolChanger.create({ payload }) → { armSide, toolSide }
+- 影響：所有多工具單臂案子；slotPose 可以直接給路徑規劃用
+
+### 新模型：熱風焊條焊槍（送條機、下壓滑靴、紅外線測溫）
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：PFA/PTFE 接管與襯板環焊用熱風焊條，焊槍要帶送條機與下壓滑靴
+- 暫代：web/js/tools.js 的 weldTool 用方塊與圓柱暫代，熱風用效果錐面
+- 期望介面：hotAirWelder.create({ angle, rodD }) → { root, tcp, inlet, set({ heat, force }) }
+- 影響：塑膠焊接（PP、PVDF、PFA）類案子
+
+### 新模型：背光盤、渦電流感測器、XY 浮動頭、集塵機、管束平衡器吊桿
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：背光找 SUS 管孔中心、渦電流量 SUS 面、插管被動浮動、切削集塵、焊槍管束吊掛都是本站用到但 core 沒有的元件
+- 暫代：web/js/cell.js（背光盤、集塵機）、tools.js（渦電流探頭、浮動頭）、hose.js（平衡器吊桿）以基本幾何暫代，BOM 列為新元件
+- 期望介面：backlight.create({ w, d }) → { root, set({ on }) }；eddySensor.create({ d }) → { root }；floatHead.create({ d, stroke }) → { root }；dustCollector.create({ flow }) → { root, inlet }；balancerBoom.create({ h, reach }) → { root, hook }
+- 影響：視覺定位、量測、組裝與加工站常用
+
+### DENSO VM-60B1 補動力學參數
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：負載 6.9 kg（主軸工具）在 1298 mm 臂長下要算各軸扭矩；目前 VM-60B1 沒有連桿質量與慣量，扭矩計算只能不做
+- 暫代：project.js 只算負載率（質量 ÷ 額定 13 kg、重心距離）放進 layoutChecks；verify.dynamics 不宣告
+- 期望介面：createVM60B1() 回傳的 arm 帶 dynamics: { links: [{ mass, com, inertia }], motorTorque, gear }，可給 core/robot 的扭矩計算用
+- 影響：所有用 VM-60B1 的站都能做扭矩與加減速檢查
+
+### 相機、馬達模型自動帶 coreModel 標記
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：BOM 比對要靠 userData.coreModel，但 camera.create 與 motor 模型沒有自己設，每站都要手動補
+- 暫代：tools.js 與 cell.js 建立後手動 Object.assign(root.userData, { coreModel: 'camera' | 'motor' })
+- 期望介面：camera.create()、motor.create() 回傳的 root.userData.coreModel 預設為模型名稱
+- 影響：所有用到相機、馬達的站少一段樣板程式，也避免 BOM 漏比對
+
+### 產生 parts-models.js（fromPart 對照表）
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：任務要求用 fromPart 從料號建模型，但本站沒有可用的 parts-models 對照，部分市購品只能 create＋tagPart
+- 暫代：市購品一律用各模型的 create 再 tagPart(料號)
+- 期望介面：core/models/parts-models.js 匯出 fromPart(partNo, opts) → 依 parts-catalog 對到的模型建立並自動 tagPart
+- 影響：所有站建市購品時少寫料號對照，BOM 一致性更好
+
+### IK 支援 J6 連續旋轉（超過 ±360°）的展開解
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：環焊每孔 2 道、每道約 380°，J6 累積角度會超過 IK 建立時複製的 ±360 限制
+- 暫代：project.js 的 solveFree：先把參考姿態 J6 折回 ±180 內解，再把 360° 的整數倍加回去，並在排程檢查實際值在手臂限制內
+- 期望介面：arm.ik.solve(obj, target, quat, iters, { unwrap: { j6: refAngle } }) 或 ik.setLimits(limits) 可動態放寬
+- 影響：環焊、繞圈點膠、旋轉檢查等連續 J6 路徑
+
 ### 伺服轉台（中空旋轉平台）的共用模型
 - 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）
 - 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）
