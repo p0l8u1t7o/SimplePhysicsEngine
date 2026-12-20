@@ -61,9 +61,10 @@ label('工具架（4 支工具＋ATC 刀座）', V(R.x, 1080, R.z - 220), 2);   
 label('接管料架', V(LAYOUT.pipeRack.x, 900, LAYOUT.pipeRack.z + 220), 2);
 label('加工位：伺服旋轉台＋定位治具', () => V(W, 700, 420), 3);
 label('上下料位（圍籬外）', V(Ld.x, 300, 780), 2);
-// 天車本體（大樑 Y 4300）在全景畫面外：標籤跟著吊鉤走（吊鉤座頂約 hookY + 525）
+// 天車本體（大樑 Y 4300）在全景畫面外：標籤跟著吊鉤走（吊鉤座頂約 hookY + 525）。
+// 吊鉤升到 HOOK_UP 2300 時吊鉤座頂已出畫面，錨點夾在 Y 2450 以下（落在吊具／吊鉤上），全景時標籤才不會跑到畫布上緣外
 const hookObj = project.cell.crane.hook;
-label('廠內既有天車吊鉤（不採購）', () => V(Ld.x, hookObj.position.y + 620, 0), 1);
+label('廠內既有天車吊鉤（不採購）', () => V(Ld.x, Math.min(hookObj.position.y + 620, 2450), 0), 1);
 label('重載滑台 1200 mm', V(2300, 300, -420), 1);
 label('安全光柵', V(LAYOUT.curtain.x, 1560, -LAYOUT.curtain.span / 2), 1);
 label('操作台（HMI、急停）', V(LAYOUT.hmi.x, 1560, LAYOUT.hmi.z), 1);
