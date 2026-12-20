@@ -92,7 +92,7 @@ export function createSection() {
   line([-65, -17], [-61, -19]);
   const caption = (text, u, v, width, fg = '#ecf5ff', bg = '#203340') =>
     plate(root, [text], width, 36, [...P(u, v), 20], 0, { bg, fg, w: width * 3, h: 108, font: 'bold 69px "Microsoft JhengHei",sans-serif' });
-  caption('保留 1.0 mm（錐面底至 SUS）', -44, -19, 300, '#ffda68');
+  caption('保留 1.0 mm（錐面底至 SUS）', -40, -19, 350, '#ffda68');
   caption('SUS 底板', 48, -5, 142);
   caption('PTFE / PFA  6.5 mm', 48, 11, 236);
   caption('錐面 ' + H.angle + '°', -48, 11, 154);

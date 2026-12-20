@@ -5,7 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
-import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y, ORIENTATION } from './spec.js';
+import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y } from './spec.js';
 import { BOARD } from './section.js';
 import { EXHAUST } from './cell.js';
 import { prepareDisplay } from './render-budget.js';
@@ -13,7 +13,7 @@ import { createElectricalInspector } from '@core/electrical/electrical-inspector
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
-import { createVisionPresentation } from './vision.js';
+import { createVisionPresentation, drawScan } from './vision.js';
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -59,12 +59,14 @@ routingLegend();
 const W = LAYOUT.work.x, R = LAYOUT.toolRack, Ld = LAYOUT.load;
 const VIEWS = {
   iso: [[1000, 4200, 4500], [800, 650, -150]],     // 從前側（+Z）斜上方看：人員與 HMI 在畫面右側，不擋加工位
-  work: [[1350, 1450, 950], [620, 860, 0]],
+  work: phone && innerHeight>innerWidth
+    ? [[894, 1890, 639], [736, 954, 0]]
+    : [[1230, 1720, 930], [670, 962, 0]],
   weld: [[866, 1080, 314], [550, Y.top + 32, 0]],
   rack: [[600, 1980, 210], [120, 946, R.z]],      // 從加工位前上方看工具架（避開排氣風管的垂直段）
   load: [[5200, 4400, -2150], [Ld.x, 1280, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
   section: [[BOARD.x, BOARD.y + 330, BOARD.z + 1250], [BOARD.x, BOARD.y + 300, BOARD.z]],
-  electrical: [[-4100, 1500, -700], [-1100, 1000, -700]], // 含櫃頂接頭、橋架與底層 RC8A／UPS
+  electrical: [[-4100, 1180, -565], [-1100, 1050, -248]], // 含櫃頂接頭、橋架與底層 RC8A／UPS
 };
 // 以分度完成後的孔心為基準，換孔才平移，環焊時鏡頭不隨腕部旋轉。
 let closeUp = false, closeX = 550;
@@ -96,6 +98,8 @@ document.querySelectorAll('.views [data-view]').forEach(b => b.onclick = () => s
 // ---------------------------------------------------------------- 3D 標籤
 const label = (html, getPos, priority = 0) => stage.addLabel(html, getPos, '', { anchor: 'above', priority });
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const scanAnchor=V(W+200,Y.top+15,0);
+label('方向掃描帶（示意） · R200 × 110 mm',()=>project.electrical.band.visible?scanAnchor:null,5);
 label('VM-60B1 手臂（立座 H400）', V(0, 1900, 0), 3);
 label('工具架（4 支工具＋ATC 刀座）', V(R.x, 1080, R.z - 220), 2);   // 立柱頂 1052 上方；放低避開全景的手臂標籤
 label('接管料架', V(LAYOUT.pipeRack.x, 900, LAYOUT.pipeRack.z + 220), 2);
@@ -163,29 +167,32 @@ const player = createPlayer({
   onChange: T => { updatePanels(T); stage.invalidate(true); },
 });
 
+window.addEventListener('electrical-view',e=>project.electrical.setDuctView(e.detail.mode!=='shell'));
 const electricalInspector = createElectricalInspector({ scene, camera, controls, canvas,
   onEnter: () => setView('electrical', true, { preserveElectricalSelection: true }), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）' });
 document.querySelector('#electrical-inspector [data-overview]').onclick = () => setView('electrical', true);
 let movieTime = null;
+const silhouette = new THREE.MeshBasicMaterial({color:0x17232e,side:THREE.DoubleSide});
+const surfaces = [];
+project.lid.root.traverse(m => {
+  if (m.isMesh && !m.userData.fx) surfaces.push([m,m.material]);
+});
 function render() {
   const time = movieTime ?? player.T, v = visionPresentation(time), cam = project.visionCamera;
   electricalInspector.update({time,playing:player.playing,action:ui.action.textContent,motion:player.playing,vision:v.capture});
   if (autoCamera.checked) showCamera.checked = v.capture && !['section', 'electrical'].includes(selectedView)
     && !document.body.classList.contains('viewer-compact');
-  const visible = visionEffects.map(o => o.visible);
-  visionEffects.forEach(o => { o.visible = false; });
-  const lidAngle = project.lid.root.rotation.y, tableAngle = project.cell.slide.rot.rotation.y;
-  // 子畫面保留曝光角度的影像；主畫面維持連續旋轉，渲染後還原姿態。
   if (v.scanTurn !== null) {
-    project.lid.root.rotation.y = (v.scanTurn - ORIENTATION.offset) * Math.PI / 180;
-    project.cell.slide.rot.rotation.y = v.scanTurn * Math.PI / 180;
-    scene.updateMatrixWorld(true);
-  }
-  try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v}); }
-  finally {
-    project.lid.root.rotation.y = lidAngle; project.cell.slide.rot.rotation.y = tableAngle;
-    if (v.scanTurn !== null) scene.updateMatrixWorld(true);
-    visionEffects.forEach((o, i) => { o.visible = visible[i]; });
+    workspace.renderImage({...v, time, aspect:cam.aspect, draw:(ctx,w,h)=>drawScan(ctx,w,h,v,project.lid.holes)});
+  } else {
+    const visible = visionEffects.map(o => o.visible);
+    visionEffects.forEach(o => { o.visible = false; });
+    if (v.backlit) for (const [mesh] of surfaces) mesh.material = silhouette;
+    try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v}); }
+    finally {
+      if (v.backlit) for (const [mesh,material] of surfaces) mesh.material = material;
+      visionEffects.forEach((o, i) => { o.visible = visible[i]; });
+    }
   }
   workspace.renderOverview(renderer, scene);
 }

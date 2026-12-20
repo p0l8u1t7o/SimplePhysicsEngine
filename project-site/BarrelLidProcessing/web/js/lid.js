@@ -80,7 +80,7 @@ export function createLid() {
   root.add(new THREE.Mesh(lathe([[LID.linerR + .2, sy], [LID.linerR + .2, sy + .5], [LID.linerR, sy + .5]], 144), std(0xf5da86, .6, 0)));
   const bore = new THREE.MeshBasicMaterial({ color: 0x223649, side: THREE.BackSide });
   const edge = new THREE.MeshBasicMaterial({ color: 0x447b99 });
-  const glow = new THREE.MeshBasicMaterial({ color: 0xfaffff, transparent: true, depthWrite: false });
+  const glow = new THREE.MeshBasicMaterial({ color: 0xfaffff, toneMapped:false, transparent: true, depthWrite: false });
   // 襯板（孔做成錐面上緣的大小，錐面區另外用錐殼補滿）
   const linerHoles = HOLES.map(h => { const [x, z] = holeXZ(h); return { x, z, r: h.rc }; });
   const liner = new THREE.Mesh(holedDisk(LID.linerR, linerHoles, LID.liner), LID_MAT.liner); liner.name = 'liner'; liner.position.y = sy; liner.castShadow = liner.receiveShadow = true; root.add(liner);
@@ -117,7 +117,7 @@ export function createLid() {
     const rim = new THREE.Mesh(lathe([[h.rc, top + .12], [h.rc - .85, top + .12]], 64), edge);
     flush.add(rim);
     const light = new THREE.Mesh(new THREE.CircleGeometry(h.rh - .25, 40), glow);
-    light.rotation.x = -Math.PI / 2; light.position.y = top - .3; light.userData.fx = true; g.add(light);
+    light.rotation.x = -Math.PI / 2; light.position.y = top + .24; light.userData.fx = true; g.add(light);
     return { h, i, light, group: g, x, z, residual, shells, pipe, stubG, stubH, beads, beadMat, flush };
   });
 

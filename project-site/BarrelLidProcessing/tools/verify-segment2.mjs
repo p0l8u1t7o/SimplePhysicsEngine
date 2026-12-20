@@ -33,6 +33,11 @@ for (const [i, step] of scans.entries()) {
     assert.ok(v.capture && v.title.includes(`方向掃描 ${i+1}/12`));
     assert.equal(v.scanTurn,-180+i*30,'子畫面保留每 30° 的曝光角');
     assert.ok(!v.result.includes('OK'),'12 張拍完前不得提前顯示成功');
+    assert.ok(p.electrical.band.visible,'方向掃描帶應出現在主畫面');
+    if (i===2) {
+      assert.ok(v.circles.some(c=>c.partial && c.id==='H6'),'左緣裁切孔仍需顯示');
+      assert.ok(v.result.includes('部分亮圓（不計）') && v.result.includes('完整亮圓 0 個'));
+    }
     assert.ok(v.marks.marks.every(m=>m.status==='preview'));
     v.marks.marks.forEach(m=>observed.add(m.id));
     assert.ok(p.cell.slide.rot.getObjectByName('backlight-diffuser').material.emissiveIntensity>1);
@@ -40,6 +45,7 @@ for (const [i, step] of scans.entries()) {
 }
 assert.deepEqual([...observed].sort(),['scan-H1','scan-H2','scan-H3','scan-H4','scan-H6'],'掃描帶內的五孔都被取像');
 p.apply(resultStep.start+.1);
+assert.ok(view(resultStep.start+.1).summary,'完成時切換比對示意圖');
 assert.ok(view(resultStep.start+.1).result.includes('方向 +67.5°（第 3 個孔距）· 5/5 孔吻合'));
 assert.ok(view(resultStep.start+.1).marks.marks.some(m=>m.id==='orientation-result' && m.status==='ok'));
 assert.ok(resultStep.start<captures[0].start,'方向完成後才逐孔定位');
@@ -51,6 +57,8 @@ assert.ok(Math.abs(fov[0]-132.03125)<.001 && Math.abs(fov[1]-110.46875)<.001);
 for (const step of captures) {
   const t = step.start + step.dur*.8, s=p.apply(t); scene.updateMatrixWorld(true);
   const v=view(t), h=p.lid.holes[s.focus];
+  assert.equal(v.backlit,step.station===1,'只有定位取像切換暗底');
+  assert.equal(p.electrical.band.visible,false,'逐孔取像時關閉方向掃描帶');
   assert.ok(v.capture && v.title.includes('SIM／示意'));
   assert.ok(v.marks.marks.length>=2);
   for(const m of v.marks.marks) for(const point of m.points) assert.ok(point.toArray().every(Number.isFinite));

@@ -4,10 +4,11 @@ import { component, electricalDevice, robotController } from '@core/electrical/e
 import { cabinetShell, controlPanel, entryGland, panelFeed } from '@core/electrical/electrical-cabinet.js';
 import { cable, cableTray, support, carrier, solidMeshes, CABLE } from '@core/electrical/cable-routing.js';
 import { block, plate } from '@core/geom/shapes.js';
+import { Y } from './spec.js';
 import { MAT } from '@core/geom/materials.js';
 import { tagPart } from '@core/models/parts.js';
 import { ELECTRICAL as E } from './electrical-spec.js';
-import { LAYOUT } from './spec.js';
+import { panelDetails, glandKit, junctionDetails, harnessDetails, floorCover } from './electrical-details.js';
 
 export const SCHEDULE = E.cabinet.rows.map(r => ({ y: r.y, items: E.components.filter(c => c.row === r.row).map(component) }));
 const spec = id => E.components.find(c => c.id === id);
@@ -25,6 +26,12 @@ export function createElectrical(scene, { cell, arm, tools }) {
     block(door, [292, 1670, 3], [x, -10, 248.5], MAT.alu).name = 'CB1 / split door';
     block(door, [14, 140, 16], [x < 0 ? -30 : 30, 100, 258], MAT.black);
   }
+  const pocket=shell.group.children.at(-1);
+  block(pocket,[222,222,4],[150,-370,244.5],MAT.steelDark);
+  block(pocket,[204,268,1],[150,-340,242],MAT.alu);
+  block(pocket,[220,142,3],[150,-410,239.5],MAT.black);
+  const print=plate(pocket,['CB1   /   E-01','WIRING DIAGRAM'],185,65,[150,-269,240.4],Math.PI);
+  if (print) print.material.side=THREE.DoubleSide;
   const panel = controlPanel(cab, 'CB1 / 控制背板', { center: [0, 170, -205], width: 560, height: 1300, backZ: -247, schedule: SCHEDULE });
   for (const [id, o] of panel.devices) if (partIds[id]) tagPart(o, partIds[id]);
   Object.assign(panel.devices.get('QS1').userData.electrical, { description: '三相 220 V 60 Hz 已確認；約 14 kVA、開關容量示意。' });
@@ -44,6 +51,8 @@ export function createElectrical(scene, { cell, arm, tools }) {
   const ups = electricalDevice(cab, component(spec('UPS1')), [195, -728, -240]); tagPart(ups, 'P-00077');
   block(cab, [154, 4, 404], [195, -845, -40], MAT.steelDark).name = 'UPS shelf';
   { const p=pin('QF5'),y=p[1]-15; net('UPS1 / 控制支路','QF5','UPS1',[p,[p[0],y,p[2]],[p[0],y,-185],[-278,y,-185],[-278,-700,-185],[-278,-700,175],[195,-700,175],[195,-700,164]],'ac'); }
+  const setDuctView=panelDetails(cab,panel,rc,ups);
+  glandKit(cab,E.cabinet.entries);
   const feedColors = [CABLE.power, CABLE.power, CABLE.power, CABLE.signal, CABLE.power, CABLE.power, CABLE.power, CABLE.signal, CABLE.power, CABLE.signal];
   const glandWorld = [];
   E.cabinet.entries.forEach((e, i) => {
@@ -55,7 +64,7 @@ export function createElectrical(scene, { cell, arm, tools }) {
   // 外接盒貼在既有立座／滑座上。電氣模型原點在背面，因此先換算半深。
   const jb1 = electricalDevice(root, component(spec('JB1')), [-315, 200, -30]);
   const jb2 = electricalDevice(cell.slide.car, component(spec('JB2')), [310, 360, -310]);
-  for (const jb of [jb1, jb2]) { jb.userData.cableHost = false; plate(jb, [jb.userData.electrical.id + ' 遠端 I/O／閥島（示意）'], 160, 30, [0, 0, jb.userData.electrical.size[2] + 5]); }
+  for (const jb of [jb1, jb2]) { jb.userData.cableHost = false; junctionDetails(jb); plate(jb, [jb.userData.electrical.id + ' 遠端 I/O／閥島（示意）'], 160, 30, [0, 0, jb.userData.electrical.size[2] + 5]); }
   block(root, [20, 220, 180], [-260, 200, 120], MAT.steelDark).name = 'JB1 mount';
 
   // 固定線槽：附蓋地槽可剖視；上方線架有櫃頂支腳與 HB1 托架。
@@ -71,6 +80,7 @@ export function createElectrical(scene, { cell, arm, tools }) {
         if (tr.id === 'FD2') a.x += 65; // 交會口不跨壓 FD1 中間隔板。
         const lid = block(root, [a.distanceTo(b), 3, tr.width + 2], a.clone().add(b).multiplyScalar(.5).add(new THREE.Vector3(0, tr.height / 2 + 2, 0)).toArray(), MAT.steelDark);
         lid.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x); lid.userData.electricalCover = true;
+        floorCover(lid,tr.id==='FD1' && i===2);
       }
     }
   }
@@ -87,7 +97,40 @@ export function createElectrical(scene, { cell, arm, tools }) {
   for (const y of [300,900,1500]) support(root, 'LC2 / 圍籬線夾', [1378,y,580],[1390,y,530],3);
   support(root, 'HB1 / 管束供給線托架', [-65,2460,-516],[-65,2360,-450],4);
 
-  const route = (parent, name, ps, radius = 3, color = CABLE.signal) => cable(parent, name, ps, { radius, color, clips: 3 });
+  // 櫃頂從垂直出線漸轉入線架。大線徑在槽口上方繞入，避免被 110 mm 高差限制。
+  const route = (parent, name, ps, radius = 3, color = CABLE.signal) => {
+    const index=glandWorld.indexOf(ps[0]);
+    if (index<0) return cable(parent,name,ps,{radius,color,clips:3});
+    const [x,y,z]=ps[0], R=Math.max(70,12*radius);
+    const level=Math.max(1950,y+R+8);
+    const tail=ps.slice(3);
+    // G1 接到廠務端。G2 的接頭已與橫架同列，直接沿 X 進架。
+    if (index===0) tail[0]=[-990,level,-980];
+    if (index===1) tail.shift();
+    const lead=new THREE.Vector3(tail[0][0]-x,0,tail[0][2]-z).normalize();
+    const start=new THREE.Vector3(x,level-R,z);
+    const elbow=new THREE.Curve();
+    elbow.getPoint=(t,out=new THREE.Vector3())=>{
+      const a=t*Math.PI/2;
+      out.copy(start).addScaledVector(lead,R*(1-Math.cos(a)));
+      out.y+=R*Math.sin(a);
+      return out;
+    };
+    const exit=elbow.getPoint(1);
+    tail[0]=[tail[0][0],level,tail[0][2]];
+    const group=cable(parent,name,[exit.toArray(),...tail],{radius,color,clips:3,ends:false});
+    const tube=group.children[0], curve=new THREE.CurvePath();
+    curve.add(new THREE.LineCurve3(new THREE.Vector3(x,y,z),start));
+    curve.add(elbow);
+    for (const segment of tube.geometry.parameters.path.curves) curve.add(segment);
+    // 外皮與檢查點共用完整路徑。入口每條線獨立繪製，避免長線跨過彎頭。
+    tube.geometry.dispose();
+    tube.geometry=new THREE.TubeGeometry(curve,Math.ceil(curve.getLength()/14),radius,8,false);
+    const data=group.userData.cable;
+    data.points=curve.getPoints(12).map(p=>p.toArray());
+    data.length=curve.getLength();
+    return group;
+  };
   // 櫃頂接頭先垂直離開，再進 OT0；橋架沿 HB1 的外側下降。
   const trunk = (i, lane = 0) => {
     const a = glandWorld[i];
@@ -103,7 +146,8 @@ export function createElectrical(scene, { cell, arm, tools }) {
   route(root, 'G3 / 主軸動力 → JB1', [...trunk(2, -2), [-472, 35, 120], [-380, 35, 120], [-380, 190, 120], [-370, 190, 120]], 8, CABLE.power);
   route(root, 'G4 / IPC 專用 GigE・量測 → JB1', [...trunk(3, 15), [-455, 35, 145], [-385, 35, 145], [-385, 220, 145], [-370, 220, 145]], 8);
   route(root, 'G5 / 滑台固定馬達', [...slidePath(4), [2750, 120, -365], [2860, 120, -365], [2860, 120, -100], [2860, 134, -85]], 7, CABLE.power);
-  route(root, 'G6 / CH1 固定端', [...slidePath(5), [1400, 120, -365], [1400, 165, -395], [1350,165,-395]], 9, CABLE.power);
+  // G6 從導槽外側升高後由左接入固定端，避開底板與拖鏈回彎。
+  route(root, 'G6 / CH1 固定端', [...slidePath(5), [1210,120,-365], [1250,120,-442], [1270,180,-442], [1300,174,-395], [1350,165,-395]], 9, CABLE.power);
   const wp = trunk(6, 0); wp.pop();
   route(root, 'G7 / HC1 → 焊槍懸垂管束', [...wp, [-470, 2360, -850], [-65, 2360, -450], [-25, 2360, -450], [-25,2370,-450]], 9, CABLE.power);
   route(root, 'G8 / 安全與 HMI', [...fencePath(7), [-800, 1850, 1200], [1350, 1850, 1200], [1410, 1850, 1200], [1410, 40, 1200], [1600, 40, 1200], [1600, 40, 980], [1600, 1350, 980], [1600, 1350, 950]], 6);
@@ -152,15 +196,26 @@ export function createElectrical(scene, { cell, arm, tools }) {
   route(bl, 'BL1 / 拖鏈移動端 → 背光盤', [[32,12,-405],[32,12,-330],[32,12,-290]], 3);
   support(bl, 'BL1 / 移動端支架', [32,12,-282],[32,12,-405],4);
   for (const g of [cell.slide.car, cell.slide.rot, vision.root]) g.userData.cableHost = false;
+  harnessDetails(root,arm);
   const obstacles = () => {
     const roots = ['robot','tools','slide','lid','pipes','tool-rack','pipe-rack','dust-collector','hose-boom','fence','door','hmi-stand','cabinet','light-curtain','crane'];
     return [...roots.flatMap(n => { const o = scene.getObjectByName(n); return o ? solidMeshes(o) : []; }), ...solidMeshes(shell.group)]
       .filter(m => !m.userData.fx && !m.material?.transparent && !m.userData.electricalCover);
   };
+  const band=new THREE.Mesh(new THREE.RingGeometry(145,255,128),
+    new THREE.MeshBasicMaterial({color:0x149cc7,transparent:true,opacity:.22,depthWrite:false}));
+  band.rotation.x=-Math.PI/2; band.userData.fx=true;
+  root.add(band);
+  const halo=new THREE.Mesh(new THREE.RingGeometry(25,54,64),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.54,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  halo.userData.fx=true; halo.position.z=191.5; vision.root.add(halo);
   const diffuser = cell.slide.rot.getObjectByName('backlight-diffuser');
-  return { root, panel, shell, camera: vision.cam, obstacles, set(s) {
+  return { root, panel, shell, band, setDuctView, camera: vision.cam, obstacles, set(s) {
     lift.set(-65 - 200 * s.back);
     const capture = s.tool === 'vision' && ['capture', 'scan', 'scan-result'].includes(s.mode);
+    band.position.set(s.slide,Y.top+.65,0);
+    band.visible = capture && s.mode!=='capture';
+    halo.visible = capture && !s.light;
     vision.ring.set({light:capture && !s.light ? 1 : 0});
     diffuser.material.emissiveIntensity = .05 + (capture && s.light ? 1.6 : 0);
   } };

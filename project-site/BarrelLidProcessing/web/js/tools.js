@@ -51,7 +51,7 @@ function visionTool() {
   const cam = createCamera({ sensorW: 8.45, sensorH: 7.07, focal: 16, ring: 0, lensD: 30, lensL: 40, body: 44 });
   cam.root.rotation.x = -Math.PI / 2; cam.root.position.z = 185; g.add(cam.root);
   Object.assign(cam.root.userData, { coreModel: 'camera' }); tagPart(cam, 'P-00132');
-  const ring = ringLight.create({ diameter: 92, bore: 50, height: 12 });
+  const ring = ringLight.create({ diameter: 92, bore: 50, height: 12, color:0xffffff, on:4 });
   ring.root.rotation.x = -Math.PI / 2; ring.root.position.z = 190; g.add(ring.root); tagPart(ring, 'P-00042');
   // 雷射位移計（+X）與渦電流感測器（−X），量同一圈的襯板面與 SUS 面
   block(g, [20, 24, 76], [70, 0, 116], TOOL_MAT.body).name = 'sensor-post';
@@ -62,7 +62,7 @@ function visionTool() {
   // 效果：雷射光束、相機視野（不是實體）
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 8), TOOL_MAT.beam); beam.rotation.x = Math.PI / 2; beam.userData.fx = true; beam.visible = false; g.add(beam);
   const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
-    [[-47,-36], [47,-36], [47,36], [-47,36]].map(([x,y]) => new THREE.Vector3(x, y, TCP.cam[2] - 1))
+    [[-66,-55], [66,-55], [66,55], [-66,55]].map(([x,y]) => new THREE.Vector3(x, y, TCP.cam[2] - 1))
   ), new THREE.LineBasicMaterial({ color: 0x00bfe7 }));
   const point = new THREE.Mesh(new THREE.CircleGeometry(3.8, 20), new THREE.MeshBasicMaterial({ color: 0xff1427 }));
   point.rotation.x = Math.PI;
@@ -72,7 +72,8 @@ function visionTool() {
     key: 'vision', root: g, cam, ring,
     // 量測：光束從雷射頭（或渦電流頭）打到工件；mode 'capture'｜'meas'｜'laser'｜null
     set({ mode = null, light = 0 } = {}) {
-      ring.set({ light }); frame.visible = fov.visible = mode === 'capture';
+      ring.set({ light }); frame.visible = mode === 'capture' || mode === 'scan' || mode === 'scan-result';
+      fov.visible = frame.visible;
       point.visible = beam.visible = mode === 'meas' || mode === 'laser';
       if (beam.visible) { const x = mode === 'meas' ? -70 : 70, z0 = mode === 'meas' ? 217 : 217, z1 = 232; point.position.set(x, 0, z1 - .8); beam.position.set(x, 0, (z0 + z1) / 2); beam.scale.y = z1 - z0; }
     },
