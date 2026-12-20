@@ -5,7 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
-import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET } from './spec.js';
+import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y } from './spec.js';
 import { BOARD } from './section.js';
 import { EXHAUST } from './cell.js';
 
@@ -17,6 +17,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const canvas = $('c');
 const stage = createStage({
   canvas, look: 'cell', extent: { center: [700, 900, 0], radius: 2700 },
+  extraLights: [{ color: 0xffedda, intensity: .32, position: [2200, 2350, -1650], target: [750, 820, 0] }],
   camera: { near: 5, far: 40000 },
   controls: { minDistance: 150, maxDistance: 14000 },
 });
@@ -32,7 +33,7 @@ const workspace = createViewerWorkspace({
   camera, controls, canvas, resize: stage.resize,
   getFocus: () => project.focusPoint(player.T, focusVec),
   focusOffset: [-500, 650, 700],
-  onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
+  onFocus: () => { closeUp = false; stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
 { const b = document.querySelector('.viewer-tools button[aria-label="顯示／隱藏相機視窗"]'); if (b) { b.hidden = true; b.style.display = 'none'; } }
 $('pipFrame')?.setAttribute('hidden', '');
@@ -42,14 +43,26 @@ const W = LAYOUT.work.x, R = LAYOUT.toolRack, Ld = LAYOUT.load;
 const VIEWS = {
   iso: [[1000, 4200, 4500], [800, 650, -150]],     // 從前側（+Z）斜上方看：人員與 HMI 在畫面右側，不擋加工位
   work: [[1350, 1450, 950], [620, 860, 0]],
-  rack: [[1350, 2100, 250], [130, 950, R.z]],      // 從加工位前上方看工具架（避開排氣風管的垂直段）
-  load: [[3600, 3300, -1800], [Ld.x, 900, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
+  weld: [[866, 1080, 314], [550, Y.top + 32, 0]],
+  rack: [[600, 1980, 210], [120, 946, R.z]],      // 從加工位前上方看工具架（避開排氣風管的垂直段）
+  load: [[5200, 4400, -2150], [Ld.x, 1280, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
   section: [[BOARD.x, BOARD.y + 330, BOARD.z + 1250], [BOARD.x, BOARD.y + 300, BOARD.z]],
 };
+// 以分度完成後的孔心為基準，換孔才平移，環焊時鏡頭不隨腕部旋轉。
+let closeUp = false, closeX = 550;
+const offset = new THREE.Vector3();
+function trackHole(s) {
+  if (!closeUp) return;
+  const x = s.focus >= 0 ? W - HOLES[s.focus].r : 550;
+  if (x !== closeX) stage.shiftView(offset.set(x - closeX, 0, 0));
+  closeX = x;
+}
 function setView(name, instant = false) {
   const v = VIEWS[name]; if (!v) return;
   workspace.stopFollowing();
+  closeUp = name === 'weld'; closeX = 550;
   stage.goTo(v[0], v[1], instant);
+  if (closeUp) trackHole(seq.sample(player.T).state);
   document.querySelectorAll('.views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
 document.querySelectorAll('.views [data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -74,9 +87,6 @@ label('集塵機', V(LAYOUT.dust.x, 1400, LAYOUT.dust.z), 1);
 label('焊接局部排氣＋吸屑口', V(EXHAUST.x, EXHAUST.y + EXHAUST.h / 2 + 30, EXHAUST.z - 80), 1);
 // 錨在吊點下方 400 mm（標籤框往上蓋住吊點與平衡器鋼索）：錨在吊點上方時全景投影貼著畫布上緣，標籤框會被推到畫布外
 label('焊槍管束（平衡器吊掛）', V(LAYOUT.hosePick[0], LAYOUT.hosePick[1] - 400, LAYOUT.hosePick[2]), 1);
-// 孔剖面板的標籤只在注視剖面板、相機又夠近時顯示（全景時字太小又會和板上圖重疊）
-const boardC = V(BOARD.x, BOARD.y + 300, BOARD.z);
-for (const [html, pos] of project.section.labels) label(html, () => controls.target.distanceTo(boardC) < 900 && camera.position.distanceTo(boardC) < 2600 ? pos : null, 4);
 
 // ---------------------------------------------------------------- 站別按鈕
 const stationBar = $('stations');
@@ -121,7 +131,7 @@ function updatePanels(T) {
 const events = seq.events;
 const player = createPlayer({
   total: project.total,
-  apply: T => project.apply(T),
+  apply: T => { const s = project.apply(T); trackHole(s); return s; },
   events: events.map(e => ({ time: e.time, label: `S${e.station + 1} · ${e.label}` })),
   onChange: T => { updatePanels(T); stage.invalidate(true); },
 });
@@ -129,7 +139,7 @@ const player = createPlayer({
 function render() { workspace.renderOverview(renderer, scene); }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
-if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
+if (qp.has('cam')) { closeUp = false; const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
 $('loading').classList.add('hide');
 stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
 
@@ -145,7 +155,7 @@ if (qp.has('movie')) {
     project: decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1)),
     title: document.querySelector('.brand .title')?.textContent || document.title,
     scene, renderer, camera, controls, render, setView, total: project.total, steps: chapters,
-    sample: t => { movieT = t; project.apply(t); updatePanels(t); },
+    sample: t => { movieT = t; trackHole(project.apply(t)); updatePanels(t); },
     focus: () => project.focusPoint(movieT, new THREE.Vector3()),
     offset: [-700, 750, 950],
   });

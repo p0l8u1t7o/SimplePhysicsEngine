@@ -9,14 +9,14 @@ import { create as createCamera } from '@core/models/camera.js';
 import { ringLight } from '@core/models/lights.js';
 import { ftSensor } from '@core/models/sensors.js';
 import { tagPart } from '@core/models/parts.js';
-import { LAYOUT, TOOLS, TCP, TOOL_Y, HOLES, ORDER, PIPE } from './spec.js';
+import { LAYOUT, TOOLS, TCP, Y, TOOL_Y, HOLES, ORDER, PIPE } from './spec.js';
 import { lathe, holedDisk } from './lid.js';
 
 const D2R = Math.PI / 180;
 export const TOOL_MAT = {
   qc: std(0x8c96a0, .35, .8), qcArm: std(0x5f6973, .4, .7),
   body: std(0x2f3a45, .5, .4), bodyLight: std(0xb9c2ca, .45, .5),
-  spindle: std(0xd4d9de, .3, .7), hood: std(0x26303a, .6, .2, { transparent: true, opacity: .55 }),
+  spindle: std(0xd4d9de, .3, .7), hood: std(0x799eb2, .3, .2, { transparent: true, opacity: .28, depthWrite: false }),
   brush: std(0x15191d, .9, 0),
   gun: std(0x6d7882, .4, .6), nozzle: std(0x8a8f94, .35, .8, { emissive: 0xff5a14, emissiveIntensity: 0 }),
   feeder: std(0x1f6fb2, .5, .3), rod: std(0xe8eef0, .4, 0),
@@ -31,6 +31,13 @@ export const TOOL_MAT = {
 // 共同：工具側快換盤＋停放板
 function base(g) {
   const qc = cylinder(g, 45, 22, [0, 0, 29], TOOL_MAT.qc, 'z', 32); qc.name = 'qc-tool';
+  // 快換盤端面保留中央鎖緊區，氣接頭與訊號座分置兩側。
+  for (const x of [-57, 57]) {
+    cylinder(g, 8, 11, [x, -21, 34.5], TOOL_MAT.cutter, 'z', 6);
+    cylinder(g, 5, 6, [x, -21, 26], TOOL_MAT.feeder, 'z', 12);
+  }
+  block(g, [42, 16, 13], [0, 57, 33.5], TOOL_MAT.body);
+  block(g, [31, 8, 2], [0, 57, 26], TOOL_MAT.cutter);
   const park = block(g, [150, 150, 8], [0, 0, 44], TOOL_MAT.bodyLight); park.name = 'park-plate';
 }
 // 沿兩點的圓柱（工具座標）
@@ -54,14 +61,20 @@ function visionTool() {
   cylinder(g, 9, 53, [-70, 0, 190.5], TOOL_MAT.chuck, 'z', 20).name = 'eddy-probe';
   // 效果：雷射光束、相機視野（不是實體）
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 8), TOOL_MAT.beam); beam.rotation.x = Math.PI / 2; beam.userData.fx = true; beam.visible = false; g.add(beam);
+  const frame = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(
+    [[-47,-36], [47,-36], [47,36], [-47,36]].map(([x,y]) => new THREE.Vector3(x, y, TCP.cam[2] - 1))
+  ), new THREE.LineBasicMaterial({ color: 0x00bfe7 }));
+  const point = new THREE.Mesh(new THREE.CircleGeometry(3.8, 20), new THREE.MeshBasicMaterial({ color: 0xff1427 }));
+  point.rotation.x = Math.PI;
+  point.userData.fx = frame.userData.fx = true; g.add(point, frame);
   const fov = new THREE.Mesh(new THREE.ConeGeometry(65, 250, 4, 1, true), TOOL_MAT.fov); fov.rotation.x = -Math.PI / 2; fov.rotation.y = Math.PI / 4; fov.position.z = 185 + 125; fov.userData.fx = true; fov.visible = false; g.add(fov);
   return {
     key: 'vision', root: g, cam, ring,
     // 量測：光束從雷射頭（或渦電流頭）打到工件；mode 'capture'｜'meas'｜'laser'｜null
     set({ mode = null, light = 0 } = {}) {
-      ring.set({ light }); fov.visible = mode === 'capture';
-      beam.visible = mode === 'meas' || mode === 'laser';
-      if (beam.visible) { const x = mode === 'meas' ? -70 : 70, z0 = mode === 'meas' ? 217 : 217, z1 = 232; beam.position.set(x, 0, (z0 + z1) / 2); beam.scale.y = z1 - z0; }
+      ring.set({ light }); frame.visible = fov.visible = mode === 'capture';
+      point.visible = beam.visible = mode === 'meas' || mode === 'laser';
+      if (beam.visible) { const x = mode === 'meas' ? -70 : 70, z0 = mode === 'meas' ? 217 : 217, z1 = 232; point.position.set(x, 0, z1 - .8); beam.position.set(x, 0, (z0 + z1) / 2); beam.scale.y = z1 - z0; }
     },
   };
 }
@@ -71,29 +84,32 @@ function spindleTool() {
   const g = new THREE.Group(); g.name = 'tool-spindle'; base(g);
   block(g, [110, 110, 50], [0, 0, 73], TOOL_MAT.body).name = 'spindle-clamp';
   cylinder(g, 40, 172, [0, 0, 184], TOOL_MAT.spindle, 'z', 32).name = 'spindle-body';
-  for (let k = 0; k < 5; k++) cylinder(g, 42, 4, [0, 0, 112 + k * 14], TOOL_MAT.body, 'z', 32).name = 'spindle-fin';
+  for (let k = 0; k < 8; k++) cylinder(g, 44, 4, [0, 0, 112 + k * 14], TOOL_MAT.body, 'z', 32).name = 'spindle-fin';
   cylinder(g, 30, 18, [0, 0, 279], TOOL_MAT.chuck, 'z', 28).name = 'spindle-nose';
   // 吸屑罩＋毛刷（罩底在刀尖上方 30 mm）；氣動縮回 60 mm（換刀、對刀時讓開刀座）
   // lathe 的軸是 Y：轉成工具 Z（y → z）
+  cylinder(g, 10, 14, [-39, -39, 105], TOOL_MAT.chuck, 'z', 6);
+  cylinder(g, 7, 12, [-39, -39, 118], TOOL_MAT.sensor, 'z', 12);
   const hoodG = new THREE.Group(); hoodG.name = 'dust-hood-slide'; hoodG.userData.cableHost = false; g.add(hoodG);
   const hood = new THREE.Mesh(lathe([[44, 248], [56, 248], [56, 292], [44, 292], [44, 248]], 36), TOOL_MAT.hood); hood.rotation.set(Math.PI / 2, 0, 0); hood.name = 'dust-hood'; hoodG.add(hood);
   const brush = new THREE.Mesh(lathe([[46, 292], [54, 292], [54, 302], [46, 302], [46, 292]], 36), TOOL_MAT.brush); brush.rotation.set(Math.PI / 2, 0, 0); brush.name = 'dust-brush'; hoodG.add(brush);
   bar(hoodG, [46, 34, 262], [50, 92, 130], 10, TOOL_MAT.hood, 'dust-hose-stub');
-  // 切屑（效果點）
-  const N = 48, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
-  const chips = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xf6f6f2, size: 3.2, sizeAttenuation: true })); chips.userData.fx = true; chips.visible = false; chips.frustumCulled = false; g.add(chips);
+  // 薄片切屑共用一份幾何。
+  const N = 26, chip = new THREE.Object3D();
+  const chips = new THREE.InstancedMesh(new THREE.BoxGeometry(1.8, .85, 5.2), std(0xfafafa, .62, 0), N); chips.userData.fx = true; chips.visible = false; chips.frustumCulled = false; g.add(chips);
   return {
     key: 'spindle', root: g, chips,
     // 主軸轉動時噴出的切屑：位置只由時間決定（不累加）；hood 0 罩下、1 縮回
     set({ spin = false, t = 0, hood = 0 } = {}) {
       hoodG.position.z = -60 * hood;
       chips.visible = spin; if (!spin) return;
-      const a = geo.attributes.position.array;
       for (let i = 0; i < N; i++) {
-        const ph = (t * 3.1 + i * .618) % 1, ang = i * 2.399 + t * 9, rr = 10 + ph * 46;
-        a[i * 3] = Math.cos(ang) * rr; a[i * 3 + 1] = Math.sin(ang) * rr; a[i * 3 + 2] = TCP.cutter[2] - 4 - ph * 34 + ph * ph * 30;
+        const ph = (t * 3.1 + i * .618) % 1, ang = i * 2.399 + t * 9, rr = 8 + ph * 32;
+        chip.position.set(Math.cos(ang) * rr, Math.sin(ang) * rr, TCP.cutter[2] - 5 - ph * 45);
+        chip.rotation.set(ang, ph * 12, i);
+        chip.updateMatrix(); chips.setMatrixAt(i, chip.matrix);
       }
-      geo.attributes.position.needsUpdate = true;
+      chips.instanceMatrix.needsUpdate = true;
     },
   };
 }
@@ -105,7 +121,15 @@ export function cutter(kind, angle = 120) {
   else {
     const half = angle / 2 * D2R, R = 8, hTip = R / Math.tan(half);
     cylinder(g, 8, 26 - hTip, [0, 0, 18 + (26 - hTip) / 2], TOOL_MAT.shank, 'z', 24).name = 'cutter-shank';
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(R, hTip, 24), TOOL_MAT.cutter); tip.rotation.x = Math.PI / 2; tip.position.z = 44 - hTip / 2; tip.name = 'cutter'; g.add(tip);
+    // 三道排屑槽直接切入錐面輪廓，刀尖與刀長維持不變。
+    const cone = new THREE.ConeGeometry(R, hTip, 48, 1, true);
+    const pos = cone.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const f = [0, 1, 2].includes(i % 16) ? .56 : 1;
+      pos.setXYZ(i, pos.getX(i) * f, pos.getY(i), pos.getZ(i) * f);
+    }
+    cone.computeVertexNormals();
+    const tip = new THREE.Mesh(cone, TOOL_MAT.cutter); tip.rotation.x = Math.PI / 2; tip.position.z = 44 - hTip / 2; tip.name = 'cutter'; g.add(tip);
   }
   return g;
 }
@@ -150,11 +174,28 @@ function weldTool() {
   // 紅外線測溫（看焊道）
   bar(g, [-30, 34, 214], [-6, 20, 262], 8, TOOL_MAT.sensor, 'ir-thermo');
   // 熱風（效果）
-  const plume = new THREE.Mesh(new THREE.ConeGeometry(9, 30, 16, 1, true), TOOL_MAT.heat); plume.userData.fx = true; plume.visible = false;
-  plume.position.copy(tip).addScaledVector(dir, -10); plume.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(plume);
+  // 熱風沿焊嘴軸向由亮轉淡，尾端落在接觸點附近。
+  const jet = new THREE.CylinderGeometry(3, 10, 10, 16, 1, true);
+  const colors = [];
+  for (let i = 0; i < jet.attributes.position.count; i++) colors.push(1, .29, .035, jet.attributes.position.getY(i) > 0 ? .8 : 0);
+  jet.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  const plume = new THREE.Mesh(jet, new THREE.MeshBasicMaterial({ transparent: true, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  plume.position.copy(tip).addScaledVector(dir, 3); plume.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const halo = new THREE.Mesh(new THREE.RingGeometry(3, 16, 32), TOOL_MAT.heat);
+  halo.rotation.x = Math.PI; halo.position.copy(tip);
+  plume.userData.fx = halo.userData.fx = true; g.add(plume, halo);
   return {
     key: 'weld', root: g, ft,
-    set({ heat = 0, force = 0 } = {}) { TOOL_MAT.nozzle.emissiveIntensity = heat * 1.6; plume.visible = heat > .5; ft.setForce(force); },
+    set({ heat = 0, force = 0 } = {}) {
+      TOOL_MAT.nozzle.emissiveIntensity = heat * 1.6;
+      plume.visible = heat > .5;
+      // 板面熱暈投影到實際襯板高度，退槍及換工具時隱藏。
+      halo.position.copy(tip).applyQuaternion(g.quaternion).add(g.position);
+      halo.visible = plume.visible && Math.abs(halo.position.y - Y.top) < 8;
+      halo.position.y = Y.top + .6;
+      g.worldToLocal(halo.position);
+      ft.setForce(force);
+    },
   };
 }
 
@@ -189,6 +230,19 @@ export function createToolRack() {
   // 焊槍停放位的隔熱板（掛在架後側立柱外）與高溫標示
   block(g, [260, 520, 8], [TOOLS.weld.slot, 800, z0 - 4], std(0x9aa3ab, .5, .6)).name = 'heat-shield';
   plate(g, ['高溫 > 300 °C'], 160, 40, [TOOLS.weld.slot + 50, 1010, z0 + 1.5], 0, { bg: '#f4c542', fg: '#161a20' });
+  // 前樑與後樑分別提供正視、俯視辨識。
+  const names = { weld: '熱風焊槍', gripper: '接管夾爪', spindle: 'ATC 主軸', vision: '視覺量測' };
+  for (const [key, T] of Object.entries(TOOLS)) {
+    const opt = { bg: key === 'weld' ? '#ffba48' : '#d3e8ef', fg: '#132a43', w: 480, h: 105, font: 'bold 68px "Microsoft JhengHei",sans-serif' };
+    plate(g, [names[key]], 156, 34, [T.slot, FRONT_H - 20, z1 + 1], 0, opt);
+    const tag = plate(g, [names[key]], 155, 28, [T.slot, railY + 21, z0 + 35], 0, opt);
+    if (tag) tag.rotation.x = -Math.PI / 2;
+  }
+  block(g, [248, 6, 248], [TOOLS.weld.slot, 665, -684], MAT.alu);
+  for (const x of [-371, -129]) block(g, [6, 126, 248], [x, 731, -684], MAT.steel);
+  block(g, [236, 46, 4], [-250, 691, -562], MAT.steelDark);
+  block(g, [6, 125, 42], [-129, 731, -829], MAT.steel);
+  plate(g, ['⚠ 高溫'], 110, 36, [-250, 693, -559], 0, { bg: '#ffbf33', fg: '#301e0a' });
   // ATC 刀具架：直立板＋6 個刀座（懸臂環），刀具朝下掛
   block(g, [10, 120, 380], [620, 950, -640], MAT.steelDark).name = 'cutter-plate';
   block(g, [30, 600, 30], [620, 590, -650], MAT.frame).name = 'cutter-post';           // 刀具架立柱（從下層板起）
@@ -228,13 +282,22 @@ export function createPipeRack(pipeMat) {
   const SHELF = 380;
   block(g, [R.w - 4, 20, R.d - 4], [R.x, SHELF, R.z], MAT.steelDark).name = 'pipe-rack-shelf';
   // 墊塊與支柱（動畫用的 6 支在前排；後排是備品管，靜態）
-  const pad = (x, z, len) => { const yb = PIPE_TOP - len; block(g, [60, 10, 60], [x, yb - 5, z], MAT.steelBlue).name = 'pipe-pad'; block(g, [20, yb - 10 - SHELF - 10, 20], [x, (yb - 10 + SHELF + 10) / 2, z], MAT.frame).name = 'pad-post'; };
-  HOLES.forEach((h, i) => { const sl = pipeSlot(i); pad(sl.x, sl.z, h.len); });
+  const stop = new THREE.InstancedMesh(new THREE.BoxGeometry(48, 25, 4), MAT.steelBlue, 12);
+  g.add(stop);
+  let index = 0;
+  const pad = (x, z, len, size) => {
+    const label = plate(g, [size], 74, 24, [x, TOP_Y + 16, z + 50], 0,
+      { bg: '#193853', fg: '#f4fcff', w: 300, h: 96, font: 'bold 61px "Microsoft JhengHei",sans-serif' });
+    if (label) label.rotation.x = -Math.PI / 2;
+    stop.setMatrixAt(index++, new THREE.Matrix4().makeTranslation(x, PIPE_TOP - len + 12.5, z - 28));
+    const yb = PIPE_TOP - len; block(g, [60, 10, 60], [x, yb - 5, z], MAT.steelBlue).name = 'pipe-pad'; block(g, [20, yb - 10 - SHELF - 10, 20], [x, (yb - 10 + SHELF + 10) / 2, z], MAT.frame).name = 'pad-post'; };
+  HOLES.forEach((h, i) => { const sl = pipeSlot(i); pad(sl.x, sl.z, h.len, h.size); });
   spares.forEach((sz, k) => {
     const p = PIPE[sz], len = 240, x = R.x - 225 + k * 90, z = R.z + 70, ro = p.od / 2, ri = ro - p.wall;
-    pad(x, z, len);
+    pad(x, z, len, sz);
     const m = new THREE.Mesh(lathe([[ri, -len], [ro, -len], [ro, 0], [ri, 0], [ri, -len]], 28), pipeMat); m.position.set(x, PIPE_TOP, z); m.name = 'spare-pipe'; m.castShadow = true; g.add(m);
   });
+  plate(g, ['補料側'], 172, 36, [R.x, TOP_Y + 7, z1 + 1], 0, { bg: '#f5bc46', fg: '#172b3e' });
   plate(g, ['接管料架（依管徑分格）'], 300, 50, [R.x, TOP_Y - 60, z0 - 2], Math.PI, {});
   return { root: g };
 }

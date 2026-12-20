@@ -9,6 +9,7 @@ import { hmi, signalTower, estop } from '@core/models/indicators.js';
 import { lightCurtain } from '@core/models/sensors.js';
 import { doorSwitch, frl } from '@core/models/motion.js';
 import { tagPart } from '@core/models/parts.js';
+import { slideProtection, cabinetTrim, collectorTrim } from './trim.js';
 import { LAYOUT, LID, Y } from './spec.js';
 import { lathe, boltXZ } from './lid.js';
 
@@ -104,11 +105,13 @@ function slide(scene) {
   const bl = new THREE.Group(); bl.name = 'backlight'; rot.add(bl);
   cylinder(bl, B.r, B.t, [0, B.t / 2, 0], CELL_MAT.backlight, 'y', 64).name = 'backlight-body';
   const dif = cylinder(bl, B.r - 6, 2, [0, B.t + 1, 0], CELL_MAT.diffuser, 'y', 64); dif.name = 'backlight-diffuser';
+  const protect = slideProtection(g, car, S);
   const blTop = 735 - y0, blLow = blTop - B.travel;            // 背光盤頂面（相對台面）：升起 y 735、降下 y 535
   return {
     root: g, car, rot,
     // x：治具中心的世界 X；turn：旋轉台角度（度）；back：背光盤 0 降下～1 升起；light：背光亮度；clamp：0 鬆開～1 夾緊
     set({ x, turn, back, light = 0, clamp }) {
+      protect(x);
       car.position.x = x; rot.rotation.y = turn * D2R;
       const topY = blLow + (blTop - blLow) * back; bl.position.y = topY - B.t - 2;
       for (const r of rods) { const y0r = Fx.base + 30, y1r = bl.position.y; r.scale.y = y1r - y0r; r.position.y = (y0r + y1r) / 2; }
@@ -128,6 +131,7 @@ function cabinet(scene) {
   for (const dz of [-C.d / 4, C.d / 4]) block(body, [4, C.h - 180, C.d / 2 - 12], [fx, 100 + (C.h - 100) / 2, C.z + dz], std(0xc9ced3, .45, .25)).name = 'cabinet-door';
   for (const dz of [-30, 30]) block(body, [14, 140, 16], [fx - 9, 1050, C.z + dz], MAT.black).name = 'cabinet-handle';
   plate(body, ['電控櫃（RC8A、KV-X、伺服驅動、IPC）'], 420, 60, [fx - 4, 1600, C.z], -Math.PI / 2);
+  cabinetTrim(body, fx, C.z);
   const f = frl.create(); f.root.position.set(C.x, 1150, C.z + C.d / 2 + 44); g.add(f.root); tagPart(f, 'P-00072');
   block(g, [180, 30, 20], [C.x, 1150, C.z + C.d / 2 + 10], MAT.steelDark).name = 'frl-bracket';
   return { root: g };
@@ -141,6 +145,7 @@ function dust(scene) {
   block(g, [D.w, 60, D.d], [D.x, 290, D.z], CELL_MAT.dust).name = 'dust-hopper';
   cylinder(g, 270, 820, [D.x, 730, D.z], CELL_MAT.dust, 'y', 40).name = 'dust-filter';
   cylinder(g, 150, 160, [D.x, 1220, D.z], MAT.steelBlue, 'y', 32).name = 'dust-fan';
+  collectorTrim(g, D);
   // 風管：集塵機頂 → 升到 2200（高過電控櫃與圍籬）→ 沿手臂後方往 −Z → 沿後側圍籬正上方（z −1200）走到加工位旁 → 轉進圍籬、垂直下到側吸罩
   // 側吸罩同時吸錐面／切平的切屑與焊接時 PTFE 的分解氣體；風管走後側，不擋前側的觀看視線
   const H = EXHAUST, duct = std(0x8a949c, .5, .4);

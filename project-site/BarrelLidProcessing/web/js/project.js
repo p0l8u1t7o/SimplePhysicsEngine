@@ -345,7 +345,7 @@ export async function createProject({ scene } = {}) {
     if (s.lidOn === 'crane') { lid.root.position.set(LOADX, s.hookY - LIFT_DROP - LID.sus, 0); lid.root.rotation.set(0, 0, 0); }
     else { lid.root.position.set(s.slide, Y.susBottom, 0); lid.root.rotation.set(0, s.turn * D2R, 0); }
     lid.root.updateMatrixWorld(true);
-    HOLES.forEach((_, i) => lid.setHole(i, { cone: s.cone[i], weld: s.weld[i], heat: s.heat[i], flat: s.flat[i] }));
+    HOLES.forEach((_, i) => lid.setHole(i, { light: s.light, cone: s.cone[i], weld: s.weld[i], heat: s.heat[i], flat: s.flat[i] }));
     // 工具：裝在手臂上（世界矩陣＝手臂工具座）或停在工具架
     for (const [k, T] of Object.entries(tools.list)) {
       if (s.tool === k) { arm.tool.getWorldPosition(T.root.position); arm.tool.getWorldQuaternion(T.root.quaternion); }
