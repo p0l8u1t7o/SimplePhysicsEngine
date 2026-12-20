@@ -380,6 +380,20 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     save();
   }
 
+  // 「要開始第二段嗎？」是第一段完成後的選擇性卡片：還沒回答就開始別的流程（修改評估、修改指令、重新審查…，階段不再是 done）時收起來，
+  //   不然流程會一直停在這張卡片上；之後用 vs3d stage2 或介面的「開始第二段」開始
+  if (state.stage !== 'done') {
+    const stale = loadQuestions(J).list.filter(q => !q.answered && q.id.startsWith('vs3d-stage2'));
+    if (stale.length) {
+      mkdirSync(join(J.questions, 'cancelled'), { recursive: true });
+      for (const q of stale) renameSync(join(J.questions, q.file), join(J.questions, 'cancelled', q.file));
+      if (state.waiting) state.waiting = { ...state.waiting, ids: state.waiting.ids.filter(x => !stale.some(q => q.id === x)) };
+      if (!state.waiting?.ids.length) state.waiting = null;
+      save();
+      log('  「要開始第二段嗎？」先收起來（之後用 vs3d stage2 或介面的「開始第二段」）');
+    }
+  }
+
   // ---------------------------------------------------------------- 主迴圈
   try {
     for (;;) {

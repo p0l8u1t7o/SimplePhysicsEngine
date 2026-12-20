@@ -198,6 +198,25 @@ test('審查必修分派：target plan 交給規劃角色、其他交給修正�
   }
 });
 
+test('「要開始第二段嗎？」還沒回答就開始修改指令：卡片收進 cancelled/，流程照常跑完', async () => {
+  await createProject(ws, { id: 'Stage2Card', title: '測試 S2C', prompt: '輸送帶＋龍門' });
+  const J = projectPaths(ws, 'Stage2Card'), logs = [];
+  const opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, review: false, render: false, log: s => logs.push(s) };
+  await runProject(ws, 'Stage2Card', opts);
+  recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
+  let r = await runProject(ws, 'Stage2Card', opts);
+  assert.equal(r.status, 'waiting', logs.join('\n')); assert.match(r.questions[0], /^vs3d-stage2/);
+  // 和 vs3d change 一樣設定狀態後續跑
+  const s = loadState(J);
+  Object.assign(s, { stage: 'change', flow: 'change', changeRequest: '加一個檔', waiting: null });
+  writeFileSync(J.state, JSON.stringify(s));
+  r = await runProject(ws, 'Stage2Card', { ...opts, stage2: false });
+  assert.equal(r.status, 'done', logs.join('\n'));
+  assert.ok(existsSync(join(J.dir, 'web', 'change.txt')));
+  assert.ok(readdirSync(join(J.questions, 'cancelled')).some(f => f.startsWith('vs3d-stage2')));
+  assert.match(logs.join('\n'), /「要開始第二段嗎？」先收起來/);
+});
+
 test('補強後選「整批還原」：回到補強前的 commit', async () => {
   await createProject(ws, { id: 'Delta', title: '測試 D', prompt: 'x' });
   const J = projectPaths(ws, 'Delta'), opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, stage2: false, log: () => {} };
