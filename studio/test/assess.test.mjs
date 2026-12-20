@@ -135,6 +135,9 @@ test('只做評估的專案（假代理）：格式不對退回 → 提案確認
     assert.equal(db.bom.snapshots('Quote').length, 1);
   } finally { db.close(); }
   assert.equal(loadState(J).stage, 'done');
+  // 評估改了：完成時重產評估簡報（截圖沒變也要重產），之後清掉標記
+  assert.ok(logs.some(l => /評估簡報重產（修改評估）/.test(l)), logs.filter(l => /簡報/.test(l)).join('\n'));
+  assert.equal(loadState(J).deckDirty, null);
 });
 
 test('光學代理（假代理）：提 2 個方案 → 一個沒通過被退回 → 修正後存成 AOI 方案', async () => {
@@ -179,5 +182,15 @@ test('評估＋3D（假代理）：第一段完成後把排程節拍回填到可
       assert.match(fe.content, /物理結果回填（[\d-]+）：\n> - 物料流：宣告要用/);
       assert.equal(fe.data.physics.length, 7);
     } finally { db.close(); }
+    // 第二段接受了核准的排程變更：完成時再回填一次節拍，並標記要重產評估簡報（只回填一次）
+    writeJson(J.state, { ...loadState(J), segment: 2, stage: 'done', seg2ScheduleAccepted: true });
+    r = await runProject(ws, 'Both', opts);
+    assert.equal(r.status, 'done', logs.join('\n'));
+    let db2 = openPartsDb(dbFile);
+    try { const fe = db2.assess.latest('Both', 'feasibility'); assert.equal(fe.version, 4); assert.equal(fe.note, '第二段排程變更：排程節拍回填'); } finally { db2.close(); }
+    assert.equal(loadState(J).seg2CycleBackfilled, true);
+    r = await runProject(ws, 'Both', opts);
+    db2 = openPartsDb(dbFile);
+    try { assert.equal(db2.assess.latest('Both', 'feasibility').version, 4, '不重複回填'); } finally { db2.close(); }
   } finally { delete process.env.FAKE_ASSESS_OK; }
 });

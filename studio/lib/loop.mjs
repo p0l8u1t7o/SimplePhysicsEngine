@@ -572,6 +572,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           await importAssess(`依要求修改：${short(state.assessRequest, 80)}`);
           relayout();
           Object.assign(state, { assessRevised: false, assessRequest: null, flow: null });
+          state.deckDirty = '修改評估';     // 評估改了：完成時重產評估簡報（截圖沒變也要重產，不然簡報還是舊的數字）
           state.stage = 'done'; break;
         }
         case 'change': {   // 修改指令（本庫的站與完成的專案）：開發角色照使用者的要求改，之後檢查 → 審查
@@ -813,9 +814,11 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             appendJsonl(join(J.studio, 'chat.jsonl'), { at: now(), role: 'app', ok: !!lc?.ok, text: lc ? (lc.ok ? `快速檢查通過（${lc.rows} 項）` : `快速檢查有 ${lc.failures.length} 項沒過：${lc.failures.slice(0, 3).map(f => f.check).join('、')}`) : '沒有檢查結果' });
             state.flow = null;
           }
-          // 評估＋3D：第一段完成後，把排程的節拍與瓶頸回填到可行性分析（存成新的一版；評估平台 Q9）；要在產生評估簡報之前
-          if (seg() === 1 && has('assess') && has('3d') && state.buildStarted && !state.cycleBackfilled) {
-            state.cycleBackfilled = true;
+          // 評估＋3D：第一段完成後，把排程的節拍與瓶頸回填到可行性分析（存成新的一版；評估平台 Q9）；要在產生評估簡報之前。
+          //   第二段接受了使用者核准的排程變更（節拍改了）時再回填一次，並重產評估簡報（2026-12-20：方向掃描 +15 s 沒進簡報，簡報兩種節拍並存）
+          const seg2Cycle = seg() === 2 && state.seg2ScheduleAccepted && !state.seg2CycleBackfilled;
+          if (has('assess') && has('3d') && state.buildStarted && ((seg() === 1 && !state.cycleBackfilled) || seg2Cycle)) {
+            if (seg2Cycle) { state.seg2CycleBackfilled = true; state.deckDirty = '第二段排程變更'; } else state.cycleBackfilled = true;
             const cy = await runCycle(ws, id).catch(e => ({ ok: false, error: e.message }));
             if (cy.ok) await withDb(db => {
               const fe = db.assess.latest(pkey, 'feasibility'); if (!fe) return;
@@ -823,7 +826,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               const bn = /^\d+$/.test(String(cy.bottleneck)) ? (cy.stations.length <= 1 ? '單一工作站（各步驟見節拍分項）' : `工作站 ${cy.bottleneck}`) : cy.bottleneck;
               const top = cy.stations.slice(0, 3).map(s => `${s.station}（佔用 ${s.busy} s、${Math.round(s.util * 100)}%）`).join('、');
               const md = `${fe.content.trimEnd()}\n\n> 3D 排程回填（${now().slice(0, 10)}）：動畫總長 ${cy.total} s、每件節拍 ${cy.cycle} s；瓶頸 ${bn}；佔用最多的站：${top}。\n`;
-              db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, cycle: { ...(fe.data.cycle || {}), schedule: cy.cycle, bottleneck: cy.bottleneck } }, source: 'agent', note: '3D 完成：排程節拍回填', by: 'vs3d' });
+              db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, cycle: { ...(fe.data.cycle || {}), schedule: cy.cycle, bottleneck: cy.bottleneck } }, source: 'agent', note: seg2Cycle ? '第二段排程變更：排程節拍回填' : '3D 完成：排程節拍回填', by: 'vs3d' });
               log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${bn}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
             }).catch(e => log(`  ! 節拍沒有回填：${e.message}`));
             else log(`  ! 節拍分析失敗，沒有回填：${String(cy.error || '').split('\n')[0]}`);
@@ -869,8 +872,10 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           }
           // 新站（project.json 的 strict）的評估簡報與成本表（core/SITE-RULES.md）：開發機在第一段完成後寫到 docs/assessment/（不進版控）；
           //   部署版維持下載時才產生。有新的截圖（第一段、審查或補強之後）才重產；失敗只記錄、不擋流程
-          if (seg() === 1 && has('assess') && !isDeploy() && readJson(join(J.dir, 'project.json'), {}).strict === true && state.deckShots !== (state.shots || '')) {
-            state.deckShots = state.shots || ''; save();
+          //   第一段以外（第二段、修改評估）只在評估內容改了（deckDirty）時重產；重產後目視檢查可以再送一次內容修改
+          if (has('assess') && !isDeploy() && readJson(join(J.dir, 'project.json'), {}).strict === true && ((seg() === 1 && state.deckShots !== (state.shots || '')) || state.deckDirty)) {
+            if (state.deckDirty) { log(`\n▶ 評估簡報重產（${state.deckDirty}）`); state.deckRevised = false; }
+            state.deckShots = state.shots || ''; state.deckDirty = null; save();
             await assessmentDeck();
           }
           if (J.repo && state.flowActive) { state.flowActive = false; log(`\n本庫：成果在本機分支 ${state.branch}（只提交了 ${id} 的路徑）；要推送與開 PR 用 vs3d push "${id}" 或介面的按鈕`); }
