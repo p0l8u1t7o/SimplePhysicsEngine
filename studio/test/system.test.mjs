@@ -13,7 +13,13 @@ import { createPartsApi } from '../lib/parts-api.mjs';
 import { readSystem, cleanSystem, attachmentRule, systemDefaults } from '../lib/settings.mjs';
 import { denied } from '../lib/auth.mjs';
 
-const temp = fn => { const dir = mkdtempSync(join(tmpdir(), 'vs3d-sys-')); try { return fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); } };
+// fn 可以是 async：等它結束才刪（之前同步的 finally 在 async 測試一開始就刪了，之後建的 studio.db 留在暫存資料夾，2026-12-20 累積 61 個）
+const temp = fn => {
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-sys-')), done = () => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  let r; try { r = fn(dir); } catch (e) { done(); throw e; }
+  if (r && typeof r.then === 'function') return r.finally(done);
+  done(); return r;
+};
 const sha = b => createHash('sha256').update(b).digest('hex');
 
 // 第 3 版的結構（附件存在 parts-files/<id>-<檔名>）

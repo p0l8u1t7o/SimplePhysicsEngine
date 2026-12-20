@@ -1,6 +1,6 @@
 // 無頭 Chrome／Edge（DevTools Protocol）：Node 22+ 內建 WebSocket，不需 npm 套件。
 import { spawn } from 'node:child_process';
-import { existsSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, rmSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -17,9 +17,25 @@ export const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 單一 CDP 指令的逾時：Chrome 當掉或卡住時讓呼叫端拿到錯誤，不要永遠等（長時間的 evaluate 可以自己傳 timeout）
 const SEND_TIMEOUT = 180000;
 
+// 暫存設定檔（core-cdp-<pid>-<時間>）：Chrome 結束後子行程還會鎖住檔案一下，立刻刪會失敗（2026-12-20 暫存資料夾累積了 42 個、262 MB）。
+//   刪除時等行程結束並重試；啟動時順便清掉 12 小時以前、已經沒有人用的舊設定檔（當掉或被中斷的執行留下的）
+const removeProfile = dir => { try { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { } };
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function sweepProfiles() {
+  try {
+    for (const name of readdirSync(tmpdir())) {
+      const m = /^core-cdp-(\d+)-(\d+)$/.exec(name);
+      if (!m || Date.now() - +m[2] < 12 * 3600e3 || (+m[1] !== process.pid && alive(+m[1]) && Date.now() - statSync(join(tmpdir(), name)).mtimeMs < 12 * 3600e3)) continue;
+      removeProfile(join(tmpdir(), name));
+    }
+  } catch { }
+}
+const waitExit = (proc, ms = 3000) => proc.exitCode !== null || proc.signalCode !== null ? Promise.resolve() : Promise.race([new Promise(r => proc.once('exit', r)), sleep(ms)]);
+
 export async function openBrowser({ width = 1680, height = 1000 } = {}) {
   const exe = BROWSERS.find(existsSync);
   if (!exe) throw new Error('找不到 Chrome／Edge，可用環境變數 CHROME_PATH 指定');
+  sweepProfiles();
   // port 交給 Chrome 自己挑（0），從設定檔的 DevToolsActivePort 讀回：之前隨機挑 9300～9899，
   // 平行跑 shots／ui-check／snap 時撞到別的 Chrome 會直接操作到它的分頁（2026-12-19）
   // 受限權杖的沙箱（Codex 的 workspace-write 等）裡，Chrome 的 GPU 與渲染行程會以 STATUS_ACCESS_DENIED 結束：GPU 先掛時 Chrome 整個關掉，
@@ -38,7 +54,7 @@ export async function openBrowser({ width = 1680, height = 1000 } = {}) {
         if (port > 0) target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
       } catch { }
     }
-    if (!target) proc.kill();
+    if (!target) { proc.kill(); await waitExit(proc); removeProfile(profile); }
     return { proc, profile, target, exited };
   };
   // CDP_NO_SANDBOX=1（3D工作室替 Codex 代理設定）：一開始就帶 --no-sandbox——渲染行程在連上之後才掛，重試接不到；
@@ -86,6 +102,6 @@ export async function openBrowser({ width = 1680, height = 1000 } = {}) {
       const r = await send('Page.captureScreenshot', { format, ...(format === 'jpeg' ? { quality } : {}) });
       return Buffer.from(r.result.data, 'base64');
     },
-    async close() { try { ws.close(); } catch { } proc.kill(); await sleep(300); try { rmSync(profile, { recursive: true, force: true }); } catch { } },
+    async close() { try { ws.close(); } catch { } proc.kill(); await waitExit(proc); removeProfile(profile); },
   };
 }
