@@ -142,7 +142,7 @@ function buildPlan() {
     line(st, 'pool', '', '提起 8 mm 離開導軌', 'flange', q, p, T.yaw, {}, { v: 100 });
     line(st, 'pool', '', '沿導軌水平拉出', 'flange', p, f, T.yaw, {}, { v: 400 });
     if (k === 'spindle') {
-      // M1 基準路徑實測會碰停放視覺工具；此第一段避讓修正獨立列於 README，待另行確認。
+      // M1 基準路徑實測會碰停放視覺工具；使用者已於 q-m1-tool-path 獨立核准此避讓修正，證據見 README。
       line(st, 'pool', '主軸避讓：收罩並垂直抬高', '主軸收罩、垂直抬高離開相鄰工具', 'flange', f, [T.slot, ATC_Y + 60, FRONT_Z], T.yaw, { hood: 1 }, { v: 300 });
     }
   }
