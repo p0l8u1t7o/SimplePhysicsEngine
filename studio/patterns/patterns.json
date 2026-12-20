@@ -265,7 +265,8 @@
         "range": "以路徑長度 × 速度計（例如焊接 0.15 m/min、開槽 1 m/min），整件以小時計",
         "basis": "動畫要壓縮時間並在畫面標示倍率；多工位共用工具時用資源互鎖排程。",
         "examples": [
-          { "site": "TeflonWelding", "value": "約 2.6 h／桶（單臂）、1.4 h／桶（雙工位雙臂）", "note": "焊道約 6.7 m，6 道工序" }
+          { "site": "TeflonWelding", "value": "約 2.6 h／桶（單臂）、1.4 h／桶（雙工位雙臂）", "note": "焊道約 6.7 m，6 道工序" },
+          { "site": "BarrelLidProcessing", "value": "約 1604 s ≈ 26.7 分／片（6 孔示意，每多一孔約 +180 s）", "note": "單臂換 4 支工具＋伺服旋轉台；熱風焊條環焊是瓶頸（約 47%）" }
         ]
       },
       "bom": [
@@ -286,7 +287,7 @@
         "製程參數（溫度、速度、壓力）多是假設，要標待確認",
         "人員進入補修時手臂必須在安全位置，流程裡要檢查"
       ],
-      "refs": ["TeflonWelding"]
+      "refs": ["TeflonWelding", "BarrelLidProcessing"]
     },
     {
       "id": "lab-liquid",

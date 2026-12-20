@@ -22,6 +22,7 @@
 - 暫代：web/js/electrical-batch.js 的 batchElectrical／compactTube 僅在 prepareDisplay 合併靜態電控與固定線材，保留原物件作選取代理、完整 userData 與工程幾何，連線使用原材質維持高亮；electrical.js 只在升降座標改變時呼叫 lift.set。
 - 期望介面：batchElectricalDisplay(root, { preserveSources: true, exclude, anchors }) 回傳來源頂點範圍與可釋放的展示批次；cable 提供保持輪廓的直線簡化或 segments 選項；carrier.set 在座標未變且參數不變時重用結果。
 - 影響：所有第二段含電盤背板、端子、線槽、銘牌、線材及電控檢視器的站。
+- 相關：下方「`cable()` 的管子分段依長度」（同一個 `cable` 分段參數，一個要加密轉角、一個要減少長直線的段數，要一起設計）。
 
 ### 檢視器提供相機顯示與電控元件選取 API
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
@@ -37,13 +38,12 @@
 - 期望介面：cabinetShell({doors:2})；controllerLeads 可指定 sideClearance、terminal 與 servicePlane。
 - 影響：600 mm 狹窄電盤、櫃底放 RC8A 或 UPS 的站。
 
-### 新模型：伺服旋轉台（中空、≥ 300 kg 負載）
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：桶蓋每孔要轉到手臂側 ±25° 扇區才到得了；治具下方要留淨空給向下穿出的接管與背光盤，需要中空旋轉台
-- 暫代：web/js/cell.js 用圓柱與方塊暫代旋轉台本體與轉盤，轉角由排程的 turn 值驅動
-- 期望介面：create({ diameter, height, bore, load }) → { root, set({ angle }) }，tagPart 可掛料號
-- 影響：重載定位類案子（大工件分度加工、焊接、檢查）都會用到
-
+### 新模型：伺服旋轉台（中空旋轉平台）
+- 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）、BarrelLidProcessing（2026-12-20，3D工作室代理自動登記）
+- 現象：MilitaryGradePC 轉托盤取像；BarrelLidProcessing 桶蓋每孔轉到手臂側 ±25° 扇區，治具下方要留淨空給向下穿出的接管與背光盤（中空、≥ 300 kg 負載）
+- 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）；`project-site/BarrelLidProcessing/web/js/cell.js` 用圓柱與方塊暫代本體與轉盤，轉角由排程的 turn 值驅動
+- 期望介面：`rotaryTable.create({ r, height, plate: [w, d], motor: 'side'|'below', hollow, bore, load })` ＋ `set({ angle })`，`root.userData.partRef` 可標元件編號
+- 影響：轉動工件取像、分度組裝或加工的站（AOI、鎖付、點膠、大工件分度加工與焊接）
 ### 新模型：ATC 電主軸（含可縮回吸屑罩）與 ATC 刀座、對刀器
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：錐面與切平要換倒角刀與平刀，換刀時吸屑罩要讓開刀座
@@ -78,19 +78,6 @@
 - 暫代：project.js 只算負載率（質量 ÷ 額定 13 kg、重心距離）放進 layoutChecks；verify.dynamics 不宣告
 - 期望介面：createVM60B1() 回傳的 arm 帶 dynamics: { links: [{ mass, com, inertia }], motorTorque, gear }，可給 core/robot 的扭矩計算用
 - 影響：所有用 VM-60B1 的站都能做扭矩與加減速檢查
-
-### 產生 parts-models.js（fromPart 對照表）
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：任務要求用 fromPart 從料號建模型，但本站沒有可用的 parts-models 對照，部分市購品只能 create＋tagPart
-- 暫代：市購品一律用各模型的 create 再 tagPart(料號)
-- 期望介面：core/models/parts-models.js 匯出 fromPart(partNo, opts) → 依 parts-catalog 對到的模型建立並自動 tagPart
-- 影響：所有站建市購品時少寫料號對照，BOM 一致性更好
-
-### 伺服轉台（中空旋轉平台）的共用模型
-- 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）
-- 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）
-- 期望介面：`rotaryTable.create({ r, height, plate: [w, d], motor: 'side'|'below', hollow })` ＋ `set({ angle })`，`root.userData.partRef` 可標元件編號
-- 影響：之後要轉動工件取像、分度組裝的站（AOI、鎖付、點膠）
 
 ### 截圖與 UI 檢查支援網址參數（情境）
 - 提出：MilitaryGradePC（2026-12-16，v2 情境用 `?layout=v2` 切換）
@@ -163,6 +150,7 @@
 - 暫代：`project-site/RecycleSorter/web/js/electrical-details.js` 的 `fineCable()`（沿同一條中心線重建管子，每段 ≤ 6 mm；線夾、端子、`userData.cable` 不動）
 - 期望介面：`cable(…, { segmentLength = 6 })`，分段數 `ceil(長度 ÷ segmentLength)`；或只在轉角附近加密（頂點數對手機幀率的影響要量）
 - 影響：所有有配線的站（外觀與 scene 結果都會變，要跑全站截圖與 scene）
+- 相關：上方「電控展示批次保留選取代理…」（BarrelLidProcessing 要的是長直線少分段）。
 
 ### scene 干涉檢查：InstancedMesh 不檢查、薄板可能落在取樣點之間
 - 提出：MilitaryGradePC（2026-11-08，修 S1 相機線時看到）
