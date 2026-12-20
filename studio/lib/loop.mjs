@@ -780,10 +780,12 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             const cy = await runCycle(ws, id).catch(e => ({ ok: false, error: e.message }));
             if (cy.ok) await withDb(db => {
               const fe = db.assess.latest(pkey, 'feasibility'); if (!fe) return;
+              // 站用數字編號時（例如整站只有一個手臂工作站）「瓶頸 0」沒有意義
+              const bn = /^\d+$/.test(String(cy.bottleneck)) ? (cy.stations.length <= 1 ? '單一工作站（各步驟見節拍分項）' : `工作站 ${cy.bottleneck}`) : cy.bottleneck;
               const top = cy.stations.slice(0, 3).map(s => `${s.station}（佔用 ${s.busy} s、${Math.round(s.util * 100)}%）`).join('、');
-              const md = `${fe.content.trimEnd()}\n\n> 3D 排程回填（${now().slice(0, 10)}）：動畫總長 ${cy.total} s、每件節拍 ${cy.cycle} s；瓶頸 ${cy.bottleneck}；佔用最多的站：${top}。\n`;
+              const md = `${fe.content.trimEnd()}\n\n> 3D 排程回填（${now().slice(0, 10)}）：動畫總長 ${cy.total} s、每件節拍 ${cy.cycle} s；瓶頸 ${bn}；佔用最多的站：${top}。\n`;
               db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, cycle: { ...(fe.data.cycle || {}), schedule: cy.cycle, bottleneck: cy.bottleneck } }, source: 'agent', note: '3D 完成：排程節拍回填', by: 'vs3d' });
-              log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${cy.bottleneck}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
+              log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${bn}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
             }).catch(e => log(`  ! 節拍沒有回填：${e.message}`));
             else log(`  ! 節拍分析失敗，沒有回填：${String(cy.error || '').split('\n')[0]}`);
           }

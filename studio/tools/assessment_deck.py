@@ -13,7 +13,12 @@ from pathlib import Path
 
 
 def chunks(items, n):
-    return [items[i:i + n] for i in range(0, len(items), n)] or [[]]
+    # 平均分頁：每頁不超過 n，頁數最少，各頁數量接近（避免最後一頁只剩一兩點）
+    if not items:
+        return [[]]
+    pages = -(-len(items) // n)
+    size = -(-len(items) // pages)
+    return [items[i:i + size] for i in range(0, len(items), size)]
 
 
 def clip(s, n):

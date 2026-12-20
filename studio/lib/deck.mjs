@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync, rmSync } f
 import { join, basename, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { STUDIO, readJson } from './util.mjs';
+import { STUDIO, readJson, readText } from './util.mjs';
 import { reportData } from './report.mjs';
 import { costWorkbook } from './cost-xlsx.mjs';
 import { redactNames, readClientNames, readProjectNames } from './workspace.mjs';
@@ -35,13 +35,19 @@ export function findDeckKit(env = process.env) {
 
 // Markdown 的章節 → { 標題: [條列文字] }；拿掉粗體、行內程式碼、連結等標記（簡報不轉 Markdown）
 const plain = s => String(s).replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim();
+//   H1 是文件標題（「配置提案：…（第 2 版）」），不算章節，底下到第一個 H2 前的文字也不收；表格的表頭列（下一行是 |---|）不收
 export function mdSections(md) {
-  const out = {}; let cur = null;
+  const out = {}; let cur = null, inTable = false, first = -1;
   for (const raw of String(md || '').split(/\r?\n/)) {
-    const h = /^#{1,4}\s+(.*)$/.exec(raw);
-    if (h) { cur = plain(h[1]).replace(/^\d+[.、]\s*/, ''); out[cur] = []; continue; }
-    if (!cur || !raw.trim() || /^\s*\|?\s*-{3,}/.test(raw)) continue;
-    if (/^\s*\|/.test(raw)) { out[cur].push(raw.split('|').slice(1, -1).map(c => plain(c)).filter(Boolean).join('：')); continue; }   // 表格列併成一行
+    const h = /^(#{1,4})\s+(.*)$/.exec(raw);
+    if (h) { inTable = false; cur = h[1].length === 1 ? null : plain(h[2]).replace(/^\d+[.、]\s*/, ''); if (cur) out[cur] = []; continue; }
+    if (!cur || !raw.trim()) { inTable = false; continue; }
+    if (/^\s*\|?\s*:?-{3,}/.test(raw)) { if (inTable && first === out[cur].length - 1) out[cur].pop(); first = -1; continue; }
+    if (/^\s*\|/.test(raw)) {   // 表格列併成一行
+      out[cur].push(raw.split('|').slice(1, -1).map(c => plain(c)).filter(Boolean).join('：'));
+      first = inTable ? -1 : out[cur].length - 1; inTable = true; continue;
+    }
+    inTable = false;
     out[cur].push(plain(raw));
   }
   return out;
@@ -53,11 +59,18 @@ const clip = (s, n = 70) => (s = String(s ?? '')).length > n ? s.slice(0, n - 1)
 // 簡報放 4 張截圖：shots.mjs 的檔名是 <視角>@<秒>.png；全景 iso 優先（取最後一張，設備都在動作中），每個視角一張
 //   map- 開頭的視角是「取像對照」的配圖（mapShots），不算在這 4 張
 const viewOf = p => basename(p, '.png').replace(/@[\d.]+$/, '');
-export function pickShots(paths, n = 4) {
+//   labels：視角 id → 中文名稱（站的 web/index.html 的視角按鈕，見 viewLabels）；沒有的照 id
+export function pickShots(paths, n = 4, labels = {}) {
   const byView = new Map();
   for (const p of [...paths].sort()) if (!viewOf(p).startsWith('map-')) byView.set(viewOf(p), p);      // 同一個視角留時間最晚的（依檔名排序）
   const views = [...byView.keys()].sort((a, b) => (b === 'iso') - (a === 'iso') || a.localeCompare(b));
-  return views.slice(0, n).map(v => ({ path: byView.get(v), caption: v }));
+  return views.slice(0, n).map(v => ({ path: byView.get(v), caption: labels[v] || v }));
+}
+// 站的視角名稱：web/index.html 的 <button data-view="iso">全景</button>
+export function viewLabels(J) {
+  const html = readText(join(J.dir, 'web', 'index.html')), out = {};
+  for (const m of html.matchAll(/data-view="([\w-]+)"[^>]*>([^<]+)</g)) out[m[1]] = m[2].trim();
+  return out;
 }
 
 export function mapShots(paths, n = 3) {
@@ -95,10 +108,19 @@ export function techData(data, feas, d, red = s => s) {
   const ev = Array.isArray(data.evidence) ? data.evidence : [];
   const motion = ev.find(e => e?.tool === 'motion' && Array.isArray(e.result?.steps));
   const cy = data.cycle || {};
+  // 節拍分項表一頁放得下 10 列（加表頭與合計）：步驟太多時留最久的 9 步（照原順序），其餘併成一列
+  const all = motion ? motion.result.steps : [], MAX = 10;
+  const keep = new Set(all.map((x, i) => [i, +x[1] || 0]).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, MAX - 1).map(([i]) => i));
+  const rest = all.filter((_, i) => !keep.has(i));
+  const steps = all.length > MAX ? [...all.filter((_, i) => keep.has(i)), [`其餘 ${rest.length} 項（較短的步驟）`, +rest.reduce((a, [, sec]) => a + (+sec || 0), 0).toFixed(2)]] : all;
+  // 排程回填的瓶頸是站名；站用數字編號（單一工作站）時沒有意義，改用工程計算裡最久的步驟
+  const longest = all.length ? all.reduce((a, b) => (+b[1] > +a[1] ? b : a)) : null, tot = motion?.result.total;
+  const bottleneck = cy.bottleneck != null && !/^\d+$/.test(String(cy.bottleneck)) ? String(cy.bottleneck)
+    : longest ? `${longest[0]} ${(+longest[1]).toFixed(0)} s${tot ? `（${Math.round(longest[1] / tot * 100)}%）` : ''}` : '';
   const cycle = {
-    steps: motion ? motion.result.steps.slice(0, 14).map(([name, sec]) => [red(clip(name, 30)), sec]) : [],
+    steps: steps.map(([name, sec]) => [red(clip(name, 30)), sec]),
     total: motion?.result.total ?? null, target: motion?.result.target ?? cy.target ?? null,
-    estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: cy.bottleneck ? red(clip(cy.bottleneck, 40)) : '',
+    estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: bottleneck ? red(clip(bottleneck, 40)) : '',
     notes: motion ? [] : pick(feas, /節拍/, 8).map(x => red(clip(x, 80))),
   };
   const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(x.reason, 50)), result: red(clip(x.result || '', 60)) }));
@@ -148,7 +170,7 @@ export function deckData(d, { names = [] } = {}) {
     tech: techData(data, feas, d, red),
     aoi: (d.aoi || []).filter(a => a.status === 'chosen').map(a => ({ name: red(a.name), rows: (a.result?.results || []).filter(r => r.status !== 'info' || r.value != null).slice(0, 10)
       .map(r => ({ label: red(r.label), value: r.value == null ? '—' : `${r.value}${r.unit ? ' ' + r.unit : ''}`, status: r.status || '', note: red(clip(r.note || '', 40)) })) })),
-    shots: pickShots(d.shots),
+    shots: pickShots(d.shots, 4, d.viewLabels || {}),
     // 手臂動作與空間檢查（提案裡標題含「手臂動作」或「空間」的章節條列）
     motion: mdBullets(d.proposal?.content, /手臂動作|空間檢查/).map(x => red(clip(x, 90))),
     mapping: (() => { const t = mdTable(d.proposal?.content); return t && { headers: t.headers.map(red), rows: t.rows.map(r => r.map(c => red(clip(c, 40)))), figures: mapShots(d.shots) }; })(),
@@ -204,13 +226,13 @@ export function simFaces(J) {
 export function buildProjectDeck(db, ws, J, { shotsDir = null, outDir, log = () => {} } = {}) {
   const pj = readJson(join(J.dir, 'project.json'), {}), state = readJson(J.state, {});
   return buildAssessmentDeck(db, { project: J.repo ? '@' + J.id : J.id, name: J.id, title: pj.title || J.id, components: componentsOf(readJson(J.studioJson, {})),
-    shots: projectShots(J, { shotsDir, state }), sims: simShots(J), faces: simFaces(J), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
+    shots: projectShots(J, { shotsDir, state }), viewLabels: viewLabels(J), sims: simShots(J), faces: simFaces(J), outDir, names: [...new Set([...readClientNames(ws), ...readProjectNames(J)])] });
 }
 
 // 產生簡報與成本表。project：資料庫裡的專案代號（本庫的站是 @<名稱>）；outDir：輸出資料夾（站的 docs/assessment/）
 //   回傳 { pptx, xlsx, warnings }；沒有任何評估資料時丟出錯誤
-export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], sims = [], faces = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
-  const d = { ...reportData(db, { project, title, components, shots }), shots, sims, faces };      // reportData 只留前 6 張；簡報自己挑（pickShots）
+export function buildAssessmentDeck(db, { project, name, title, components = [], shots = [], viewLabels = {}, sims = [], faces = [], outDir, names = [], kit = findDeckKit(), python = process.env.VS3D_PYTHON || 'python' }) {
+  const d = { ...reportData(db, { project, title, components, shots }), shots, viewLabels, sims, faces };      // reportData 只留前 6 張；簡報自己挑（pickShots）
   if (!d.feasibility && !d.bom) throw new Error(`${project} 還沒有可行性分析與成本表：先寫 .studio/plan/ 的評估檔並匯入（vs3d assess <站> --repo import）`);
   mkdirSync(outDir, { recursive: true });
   const stamp = d.at.toISOString().slice(0, 10).replace(/-/g, ''), base = `${name}-${'評估簡報'}-${stamp}`, warnings = [];

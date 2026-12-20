@@ -1,18 +1,33 @@
 // 評估簡報（lib/deck.mjs）的純函式：Markdown 章節、截圖挑選、給 Python 的資料（名稱遮蔽、成本分段）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mdSections, pickShots, deckData, findDeckKit } from '../lib/deck.mjs';
+import { mdSections, pickShots, deckData, findDeckKit, techData } from '../lib/deck.mjs';
 
-test('mdSections：章節取條列、拿掉 Markdown 標記、表格列併成一行', () => {
-  const s = mdSections('# 配置提案\n\n## 1. 製程流程\n\n- **入料**輸送\n- 視覺 `cam`\n\n## 2. 站位配置\n\n| 項目 | 尺寸 |\n|---|---|\n| 輸送線 | 4.5 m |\n');
+test('mdSections：章節取條列、拿掉 Markdown 標記、表格列併成一行（表頭列不收）；H1 文件標題不算章節', () => {
+  const s = mdSections('# 配置提案：甲（第 2 版）\n\n採用樣式：x\n\n## 1. 製程流程\n\n- **入料**輸送\n- 視覺 `cam`\n\n## 2. 站位配置\n\n| 項目 | 尺寸 |\n|---|---|\n| 輸送線 | 4.5 m |\n| 龍門 | 2 m |\n');
   assert.deepEqual(s['製程流程'], ['入料輸送', '視覺 cam']);
-  assert.deepEqual(s['站位配置'], ['項目：尺寸', '輸送線：4.5 m']);
+  assert.deepEqual(s['站位配置'], ['輸送線：4.5 m', '龍門：2 m']);
+  assert.deepEqual(Object.keys(s), ['製程流程', '站位配置']);      // 「配置提案：…」不會被當成「配置」章節
+});
+
+test('節拍分項最多 10 列（留最久的 9 步、照原順序，其餘併一列）；瓶頸是站的數字編號時改用最久的步驟', () => {
+  const steps = Array.from({ length: 15 }, (_, i) => [`步驟 ${i + 1}`, i === 5 ? 100 : i === 13 ? 50 : 10]);
+  const t = techData({ evidence: [{ tool: 'motion', topic: '節拍', result: { steps, total: 240 } }], cycle: { schedule: 240, bottleneck: '0' } }, {}, {});
+  assert.equal(t.cycle.steps.length, 10);
+  assert.deepEqual(t.cycle.steps.slice(0, 9).map(x => x[0]), ['步驟 1', '步驟 2', '步驟 3', '步驟 4', '步驟 5', '步驟 6', '步驟 7', '步驟 8', '步驟 14']);
+  assert.deepEqual(t.cycle.steps[9], ['其餘 6 項（較短的步驟）', 60]);
+  assert.equal(t.cycle.bottleneck, '步驟 6 100 s（42%）');
+  assert.equal(techData({ cycle: { bottleneck: '焊接站' } }, {}, {}).cycle.bottleneck, '焊接站');
 });
 
 test('pickShots：iso 優先、每個視角一張（時間最晚）、圖說拿掉時間', () => {
   const r = pickShots(['d/abb@37.2.png', 'd/iso@0.png', 'd/iso@116.4.png', 'd/line@14.4.png', 'd/zz@1.png', 'd/aa@2.png'], 3);
   assert.deepEqual(r.map(x => x.caption), ['iso', 'aa', 'abb']);
   assert.equal(r[0].path, 'd/iso@116.4.png');
+});
+
+test('pickShots：有視角名稱時圖說用中文名稱', () => {
+  assert.deepEqual(pickShots(['d/iso@0.png', 'd/load@3.png'], 4, { iso: '全景', load: '上下料' }).map(x => x.caption), ['全景', '上下料']);
 });
 
 test('deckData：用戶名稱遮掉、站位不撞文件標題、成本依子系統分段', () => {
