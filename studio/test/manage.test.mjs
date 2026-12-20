@@ -92,4 +92,15 @@ test('提示開頭：規劃角色只給用戶名稱檢查，其他角色給快�
   assert.match(plan, /--quick --only names/); assert.doesNotMatch(plan, /- 快速檢查：/);
   const build = header({ ws: 'D:/repo', J, role: 'build', adapter, scope: '本站' });
   assert.match(build, /- 快速檢查：`node \.\.\/\.\.\/core\/tools\/check\.mjs "Demo" --quick`/); assert.doesNotMatch(build, /--only names/);
+  assert.match(build, /不要 `cd` 到站外/);
+});
+
+test('開發任務：本庫的站沒有 parts-models.js，改用 tagPart；工作區專案用 fromPart；審查必修有 target', async () => {
+  const { TASK } = await import('../lib/prompts.mjs');
+  const repo = TASK.build({ J: { repo: true } }), wsp = TASK.build({ J: {} });
+  assert.match(repo, /本庫的站沒有 `parts-models\.js`/); assert.doesNotMatch(repo, /清單在 `web\/js\/parts-models\.js`/);
+  assert.match(wsp, /fromPart\('P-xxxxx'\)/);
+  assert.match(TASK.review({}), /"target": "scene"/);
+  const rv = TASK.reviewRevise({ items: [{ id: 'M2', issue: '配置圖漏了立柱', fix: '補上' }], assess: true });
+  assert.match(rv, /\*\*M2\*\* 配置圖漏了立柱/); assert.match(rv, /bom\.json/);
 });

@@ -35,6 +35,7 @@ export function header({ ws, J, role, adapter, scope, segment = 1, web = null })
     `- 規則：本站的 \`AGENTS.md\`（規格與已拍板事項）、\`core/SITE-RULES.md\`（站實作規範：開工、實作規則、完成定義，必讀），以及本庫根目錄的 \`AGENTS.md\`（必讀；你是從本站資料夾啟動的子專案代理，只能改本站）`,
     `- 這一輪可以寫的範圍：${scope}`,
     `- **不要執行 git commit、checkout、restore、stash、reset、clean、switch**：使用者也在這個工作目錄工作，版本控制由 app 負責，每輪結束只提交本站的路徑`,
+    `- shell 指令留在本站資料夾執行，不要 \`cd\` 到站外、也不要把輸出導到站外（會被權限擋下）：本庫的工具用相對路徑（例如 \`node ../../studio/vs3d.mjs parts search …\`），暫存輸出放本站的 \`TEMP/\``,
     checkLine(J, role),
     ...snapLine(J, role, web),
   ].join('\n');
@@ -174,11 +175,11 @@ ${LAYOUT_PROMPT}
 需要使用者拍板的事（例如兩種站位方案、設備選型、規格不清楚的地方）寫成問題檔，一輪最多 4 題。
 這一輪只寫 \`.studio/plan/\` 與 \`.studio/questions/\`，不要建立或修改網頁與程式檔。`,
 
-  build: ({ components = [] } = {}) => `## 任務：第一段開發
+  build: ({ components = [], J = {} } = {}) => `## 任務：第一段開發
 
 依配置提案（\`.studio/plan/proposal.md\`）與 \`AGENTS.md\`「已拍板事項」，完成第一段：
 
-- 場景：設備與工件寫在 \`web/js/project.js\`，能用 \`core/models\` 的模型就用；元件庫有的設備用 \`fromPart('P-xxxxx')\`（\`core/models/parts.js\`，清單在 \`web/js/parts-models.js\`）建立，模型根會帶 \`partRef\`，平台的 bom 檢查靠它對成本表；自己畫的設備用 \`tagPart(group, 'P-xxxxx')\` 標編號，現場既有、不採購的設備在根群組標 \`userData.noBom = '原因'\`
+- 場景：設備與工件寫在 \`web/js/project.js\`，能用 \`core/models\` 的模型就用；${J.repo ? '市購品用 `core/models` 的模型建立後以 `tagPart(group, \'P-xxxxx\')` 標元件編號（本庫的站沒有 `parts-models.js`，不用 `fromPart`），平台的 bom 檢查靠它對成本表；' : '元件庫有的設備用 `fromPart(\'P-xxxxx\')`（`core/models/parts.js`，清單在 `web/js/parts-models.js`）建立，模型根會帶 `partRef`，平台的 bom 檢查靠它對成本表；'}自己畫的設備用 \`tagPart(group, 'P-xxxxx')\` 標編號，現場既有、不採購的設備在根群組標 \`userData.noBom = '原因'\`
 - 物理適用性表（\`.studio/plan/physics.json\`）標 \`use: true\` 的項目一定要做出來，app 第一段完成後會讀檢查結果回填數字：物料流、掉落、堆積、夾持滑移用 \`core/physics\`，懸垂線用 \`core/physics/rope.js\`，液體用 \`core/physics/fluid.js\`（烘焙結果放進 \`createProject\` 回傳的 \`physics\`），手臂扭矩宣告 \`verify.dynamics\`；做不到的寫問題檔說明，不要默默略過
 - 有物料流、掉落、料箱堆積或夾取穩定要表現時，用 \`core/physics\`（預先烘焙，\`createProject\` 可以是 async；說明在 core 的 \`physics/README.md\`）；工作點用 \`core/robot/reach.js\` 的可達檢查放進 \`layoutChecks\`
 ${LAYOUT_BUILD}
@@ -282,7 +283,7 @@ ${refs.length ? `\n使用者提供的參考資料（照片、圖面）：\n\n${r
 \`\`\`json
 {
   "must": [
-    { "id": "M1", "issue": "違反了什麼（引用拍板事項或規則原文）", "evidence": "在哪裡看到（截圖檔名、檔案與函式）", "fix": "要怎麼改", "lesson": "給之後所有專案的一句通則（選填）" }
+    { "id": "M1", "target": "scene", "issue": "違反了什麼（引用拍板事項或規則原文）", "evidence": "在哪裡看到（截圖檔名、檔案與函式）", "fix": "要怎麼改", "lesson": "給之後所有專案的一句通則（選填）" }
   ],
   "suggest": [
     { "id": "S1", "area": "材質｜細部幾何｜燈光｜鏡頭｜標籤｜其他", "item": "建議補強的具體內容", "priority": 1 }
@@ -292,6 +293,7 @@ ${refs.length ? `\n使用者提供的參考資料（照片、圖面）：\n\n${r
 \`\`\`
 
 - **must（必修）只放違反已拍板事項、需求或工作區規則的問題**，例如順序做反、做了明講不做的東西、拍板的設備沒出現、畫面或檔案出現用戶名稱。外觀好不好看不算必修。
+- 必修項的 **target**：\`scene\`（預設：要改網頁、程式或場景，交給修正角色）或 \`plan\`（場景不用動，只要改規劃文件：\`.studio/plan/\` 的提案、2D 配置資料、可行性分析、BOM，交給規劃角色；修正角色不能寫 \`.studio/plan/\`）。兩邊都要改的拆成兩項，各自寫清楚要改的地方。
 - 必修項的 **lesson**：這個錯如果別的專案也可能犯，寫成一句通則（例如「夾爪閉合時不能和工件重疊，要留 1 mm 以上間隙」）；不要寫站名、用戶名稱、這個專案特有的尺寸或設備。只跟這個專案的拍板有關的就不寫。app 會把它累積到常見錯誤清單（\`.studio/lessons.md\`），之後的專案先看過。
 - **suggest（建議補強）**只放外觀：材質、細部幾何（倒角、螺絲、溝槽、管線、標示）、燈光、鏡頭構圖、標籤樣式；不可以要求改節拍、動作或站位。priority 1 最重要、3 最次要，最多 15 項。有參考站的話，拿它們的細節水準當比較基準。
 ${components.includes('assess') && segment === 1 && !request ? ASSESS_REVIEW : ''}${segment === 1 && !request ? PHYSICS_REVIEW + PATTERN_REVIEW + LAYOUT_REVIEW : ''}${segment === 2 ? '- 第二段的必修另外看：提案列的電控元件、相機與光源有沒有做出來，位置與視野是否照提案；電盤是否擋到動線或門打不開；線路或相機懸空沒有固定；相機子畫面與疊圖有沒有呈現；第一段的內容有沒有被改壞。\n- 第二段的建議補強集中在電盤內部（線槽、標籤、端子）、線材（束帶、固定座、彎曲）、相機與光源外觀。\n' : ''}- 沒有問題就給空陣列。寫完檔案就結束。`;
@@ -357,6 +359,15 @@ app 用 \`.studio/plan/\` 的評估資料（\`proposal.md\`、\`feasibility.md\`
 ${issues.map(i => `- 第 ${i.slide} 頁（${i.kind}）${i.where || ''}：${i.text || ''} → ${i.suggestion || '請修正'}`).join('\n')}
 
 只改造成這些問題的文字：描述太長就精簡（意思不變，條列每點 40 字以內），數字矛盾就以 \`AGENTS.md\` 與配置提案為準改一致；結論（verdict）、成本金額與元件不要改，除非問題就是它們。格式照原本的規劃任務。改完就結束，app 會重新匯入並產生簡報。`;
+
+// 審查的必修項只要改規劃文件（target: plan）：規劃角色修改 .studio/plan/（評估資料已寫回資料庫的最新版），場景不動
+TASK.reviewRevise = ({ items = [], assess = false }) => `## 任務：依審查必修修改規劃文件
+
+第一段已經做好，審查發現下列問題要改的是 \`.studio/plan/\` 的規劃文件（場景不用動，修正角色不能寫這裡）：
+
+${items.map(m => `- **${m.id}** ${m.issue || ''}${m.evidence ? `\n  - 依據：${m.evidence}` : ''}${m.fix ? `\n  - 要怎麼改：${m.fix}` : ''}`).join('\n')}
+
+照上面改，讓規劃文件和做好的場景一致：${assess ? '`proposal.md`、`feasibility.md`、`feasibility.json`、`bom.json` 是資料庫目前的版本（使用者可能在介面上改過，以它為準）；' : '`proposal.md`；'}有 \`layout2d.json\` 的話設備的位置、尺寸照場景的程式（app 會重新檢查並重畫 \`layout2d.svg\`）。只改這些問題相關的內容，格式照原本的規劃任務${assess ? '（bom.json 沒要求改的行原樣保留，特別是 part_version、unit_price、currency、note、no_scene；不要自己加總成本）' : ''}；不要改已拍板的事，真的要改的寫問題檔。只寫 \`.studio/plan/\` 與 \`.studio/questions/\`，改完就結束。`;
 
 // 指定任務（不照角色名稱挑）：簡報檢查用審查角色、簡報修改用規劃角色
 export const taskPrompt = (role, task, ctx) => [header({ ...ctx, role }), handoff(ctx), TASK[task](ctx)].join('\n\n');

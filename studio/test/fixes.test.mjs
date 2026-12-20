@@ -256,6 +256,8 @@ test('併改偵測：代理寫完之後、或代理讀過之後你又改了同�
   t.on({ kind: 'tool', name: 'Bash', id: 'b1' }); put('web/c.js', 'c2-by-agent-shell'); put('review/x.json', '{"ok":1}'); t.on({ kind: 'tool_result', id: 'b1' });
   // 4. 只有你改的檔（代理沒碰）：列為「其他」，不是併改；app 自己的 .studio/ 不算
   put('README.md', 'r1-user'); put('.studio/state.json', '{"x":1}');
+  // 5. 寫檔工具原子寫入的暫存檔（查核點剛好看到）不算任何人改的
+  put('web/main.js.tmp.45784.0b3f08a4827e', 'partial'); t.on({ kind: 'tool', name: 'Read', id: 'r3' }); rmSync(f('web/main.js.tmp.45784.0b3f08a4827e'));
   const r = t.finish();
   assert.deepEqual(r.conflicts, ['web/a.js', 'web/b.js', 'web/d.js']);
   assert.deepEqual(r.others, ['README.md']);

@@ -173,6 +173,31 @@ test('審查與補強（假代理）：必修送修正 → 再審查 → 補強�
   } finally { delete process.env.FAKE_RENDER_BREAK; }
 });
 
+test('審查必修分派：target plan 交給規劃角色、其他交給修正角色；只有規劃文件的必修時不重跑檢查', async () => {
+  for (const [id, mode] of [['PlanMix', '1'], ['PlanOnly', 'only']]) {
+    process.env.FAKE_PLAN_MUST = mode;
+    try {
+      await createProject(ws, { id, title: '測試 ' + id, prompt: '輸送帶＋龍門' });
+      const J = projectPaths(ws, id), logs = [];
+      const opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, stage2: false, render: false, log: s => logs.push(s) };
+      await runProject(ws, id, opts);
+      recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
+      const r = await runProject(ws, id, opts);
+      assert.equal(r.status, 'done', logs.join('\n'));
+      const rounds = readFileSync(J.rounds, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+      assert.deepEqual(rounds.filter(x => x.review).map(x => x.must.length), mode === 'only' ? [1, 0] : [2, 0], logs.join('\n'));
+      assert.equal(readFileSync(join(J.plan, 'plan-fixed.txt'), 'utf8'), 'M2');            // 規劃角色只拿到規劃文件的那一項
+      assert.ok(!existsSync(join(J.dir, 'web', 'plan-item-to-fix.txt')));                // 修正角色沒拿到它
+      assert.equal(existsSync(join(J.dir, 'web', 'review-fixed.txt')), mode !== 'only');
+      assert.match(logs.join('\n'), /必修 M2 只要改規劃文件，交給規劃角色/);
+      assert.match(logs.join('\n'), /✗ M2（規劃文件）/);
+      // 只有規劃文件的必修：兩次審查之間沒有重跑檢查
+      const idx = rounds.map((x, i) => x.review ? i : -1).filter(i => i >= 0);
+      assert.equal(rounds.slice(idx[0], idx[1]).some(x => x.check), mode !== 'only');
+    } finally { delete process.env.FAKE_PLAN_MUST; }
+  }
+});
+
 test('補強後選「整批還原」：回到補強前的 commit', async () => {
   await createProject(ws, { id: 'Delta', title: '測試 D', prompt: 'x' });
   const J = projectPaths(ws, 'Delta'), opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, stage2: false, log: () => {} };

@@ -179,7 +179,9 @@ export function diffOutside(J, before) {
 // Codex 的 file_change 是改完才送，代理寫之前別人改的抓不到。
 // web_search：Codex 的網路搜尋（只有 item.completed、沒有對應的 tool_result；當成會動檔案的工具的話，之後的查核點都會被擋掉）
 const READ_ONLY_TOOLS = new Set(['Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'TodoWrite', 'WebFetch', 'WebSearch', 'BashOutput', 'web_search']);
-const TRACK_SKIP = r => APP_AREA.test(r) || /(^|\/)(node_modules|\.git)$/.test(r);
+// 寫檔工具原子寫入的暫存檔（<檔名>.tmp.<pid>.<hex>，寫完就改名）：查核點剛好看到時會被誤報成別人改的檔
+const ATOMIC_TMP = /\.tmp\.\d+\.[0-9a-f]+$/i;
+const TRACK_SKIP = r => APP_AREA.test(r) || /(^|\/)(node_modules|\.git)$/.test(r) || ATOMIC_TMP.test(r);
 export function createEditTracker(dir, { skip = TRACK_SKIP } = {}) {
   const cache = new Map();          // 相對路徑 → { m, s, h }：修改時間與大小沒變就不重算雜湊
   const scan = () => {

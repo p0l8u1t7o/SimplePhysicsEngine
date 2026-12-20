@@ -145,6 +145,25 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     try { r = await build(); if (r.pptx) { renderDeck(r.pptx, join(J.studio, 'deck-render')); log(`  評估簡報已依檢查重新產生：${rel(ws, r.pptx)}`); } }
     catch (e) { log(`  ! 評估簡報沒有重新產生：${String(e.message || e).split('\n')[0]}`); }
   }
+  // 審查必修裡只要改規劃文件的項目（target: plan）：評估資料寫回 → 規劃角色改 → 檢查格式後重新匯入、重畫 2D 配置圖
+  async function reviewPlanRevise(items) {
+    const assess = seg() === 1 && has('assess');
+    log(`  必修 ${items.map(m => m.id).join('、')} 只要改規劃文件，交給規劃角色`);
+    if (assess) await withDb(db => writePlanFiles(db, pkey, J));
+    await round('plan', taskPrompt('plan', 'reviewRevise', ctxFor({ role: 'plan', items, assess })), { resume: !!state.sessions[sk('plan')] });
+    if (assess) {
+      const errs = await withDb(db => checkPlanFiles(J, db)).catch(e => [String(e.message || e)]);
+      if (errs.length) log(`  ! 修改後的評估檔格式不對（${errs.length} 項），沒有重新匯入：${errs.slice(0, 3).join('；')}`);
+      else await importAssess(`審查必修 ${items.map(m => m.id).join('、')} 修改`);
+    }
+    if (seg() === 1) {
+      const lay = buildLayout(J, { title: `${readJson(join(J.dir, 'project.json'), {}).title || J.id}：配置圖（俯視）` });
+      if (lay) {
+        state.layout2d = { ok: lay.ok, items: lay.items, warnings: lay.ok ? lay.warnings : lay.errors };
+        log(lay.ok ? `  2D 配置圖已重畫：${lay.items} 個設備${lay.warnings.length ? `，${lay.warnings.length} 個提醒` : ''}` : `  ! 2D 配置資料不對，沒有重畫：${lay.errors[0]}`);
+      }
+    }
+  }
   async function assessFormat(what) {
     const errs = await withDb(db => checkPlanFiles(J, db)).catch(e => [String(e.message || e)]);
     if (!errs.length) { state.assessTries = 0; return false; }
@@ -560,7 +579,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
         }
         case 'check': {
           const record = c => {
-            log(`  ${c.ok ? '✓' : '✗'} ${failureSummary(c).split('\n')[0]}（${c.seconds} s）`);
+            log(`  ${c.ok ? '✓' : '✗'} ${failureSummary(c).split('\n')[0]}${c.ok ? '' : c.failures.map(f => f.check).join('、')}（${c.seconds} s）`);
             appendJsonl(J.rounds, { check: c.quick ? 'quick' : 'full', at: now(), ok: c.ok, seconds: c.seconds, failures: c.failures.map(f => `${f.check}：${f.note}`) });
           };
           log('\n▶ 快速檢查');
@@ -607,9 +626,9 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           if (!rv) { log('  ! 審查角色沒有寫出審查結果，略過審查'); state.reviewData = { must: [], suggest: [] }; state.stage = wantRender ? 'render' : 'done'; break; }
           state.reviewData = { n, must: rv.must || [], suggest: (rv.suggest || []).sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2)), summary: rv.summary || '' };
           log(`  審查：必修 ${state.reviewData.must.length} 項、建議補強 ${state.reviewData.suggest.length} 項${rv.summary ? `；${short(rv.summary, 120)}` : ''}`);
-          for (const m of state.reviewData.must) log(`    ✗ ${m.id} ${short(m.issue, 140)}`);
+          for (const m of state.reviewData.must) log(`    ✗ ${m.id}${m.target === 'plan' ? '（規劃文件）' : ''} ${short(m.issue, 140)}`);
           // 必修項的通則（lesson）累積成常見錯誤清單，之後的專案先看過
-          try { const L = addLessons(state.reviewData.must, { project: J.repo ? '@' + id : id, names: readClientNames(ws) }); if (L.added || L.counted) log(`  常見錯誤清單：新增 ${L.added} 條、累計 ${L.counted} 條`); } catch (e) { log(`  ! 常見錯誤清單沒有更新：${e.message}`); }
+          try { const L = addLessons(state.reviewData.must, { project: J.repo ? '@' + id : id, names: readClientNames(ws) }); if (L.added || L.counted) log(`  常見錯誤清單：新增 ${L.added} 條${L.counted ? `、已有的再出現 ${L.counted} 條` : ''}`); } catch (e) { log(`  ! 常見錯誤清單沒有更新：${e.message}`); }
           appendJsonl(J.rounds, { review: n, at: now(), must: state.reviewData.must.map(m => `${m.id}：${m.issue}`), suggest: state.reviewData.suggest.length });
           if (state.reviewData.must.length && n < REVIEW_LIMIT && wantReviewFix) state.stage = 'review-fix';
           else {
@@ -619,10 +638,17 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           }
           break;
         }
-        case 'review-fix':
-          await round('fix', mustFixPrompt(state.reviewData.must, ctxFor({ role: 'fix' })));
-          state.stage = 'check';
+        case 'review-fix': {
+          // 必修分兩種（2026-12-20）：target plan 只要改規劃文件，交給規劃角色（修正角色不能寫 .studio/plan/，以前會空轉到審查上限）；其他交給修正角色
+          const must = state.reviewData.must, planItems = must.filter(m => m.target === 'plan'), sceneItems = must.filter(m => m.target !== 'plan');
+          if (planItems.length && state.planRevised !== state.reviewData.n) {
+            await reviewPlanRevise(planItems);
+            state.planRevised = state.reviewData.n; save();
+          }
+          if (sceneItems.length) { await round('fix', mustFixPrompt(sceneItems, ctxFor({ role: 'fix' }))); state.stage = 'check'; }
+          else state.stage = 'review';      // 場景沒動：不用重跑檢查與截圖，直接再審查
           break;
+        }
         case 'render': {
           if (!state.renderBase) {
             log('\n▶ 補強前基準：排程指紋與空間檢核' + (wantPerf ? '、效能' : ''));

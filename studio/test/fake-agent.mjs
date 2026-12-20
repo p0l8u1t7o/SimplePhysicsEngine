@@ -86,10 +86,16 @@ if (/任務：自我檢查/.test(prompt)) {
   text = '已還原第一段的節拍';
 } else if (reviewN) {
   // 第 1 次審查抓到 1 項必修，修好後第 2 次只剩建議補強
-  const must = reviewN === '1' && !existsSync(join(cwd, 'web/review-fixed.txt')) ? [{ id: 'M1', issue: '順序做反（違反已拍板事項）', evidence: 'web/js/project.js', fix: '改回先小後大' }] : [];
+  // FAKE_PLAN_MUST：另外有 1 項只要改規劃文件（target: plan），規劃角色寫了 .studio/plan/plan-fixed.txt 才算修好；值是 only 時只有這一項
+  const planMust = process.env.FAKE_PLAN_MUST && !existsSync(join(cwd, '.studio/plan/plan-fixed.txt')) ? [{ id: 'M2', target: 'plan', issue: '配置圖漏了場景裡的立柱', fix: '配置資料補上立柱' }] : [];
+  const must = [...(reviewN === '1' && process.env.FAKE_PLAN_MUST !== 'only' && !existsSync(join(cwd, 'web/review-fixed.txt')) ? [{ id: 'M1', issue: '順序做反（違反已拍板事項）', evidence: 'web/js/project.js', fix: '改回先小後大' }] : []), ...planMust];
   w(join(cwd, `.studio/reviews/review-${reviewN}.json`), JSON.stringify({ must, suggest: [{ id: 'S1', area: '材質', item: '鋁件加細紋', priority: 1 }, { id: 'S2', area: '標籤', item: '標籤加底色', priority: 2 }], summary: '假審查' }));
   text = '審查完成';
+} else if (/任務：依審查必修修改規劃文件/.test(prompt)) {
+  w(join(cwd, '.studio/plan/plan-fixed.txt'), [...prompt.matchAll(/\*\*(M\d+)\*\*/g)].map(m => m[1]).join(','));
+  text = '規劃文件已修正';
 } else if (/任務：修正審查發現的必修問題/.test(prompt)) {
+  if (/M2/.test(prompt)) w(join(cwd, 'web/plan-item-to-fix.txt'), 'wrong');     // 規劃文件的必修不該交給修正角色
   w(join(cwd, 'web/review-fixed.txt'), 'ok');
   text = '必修已修正';
 } else if (/任務：渲染與細節補強/.test(prompt)) {
