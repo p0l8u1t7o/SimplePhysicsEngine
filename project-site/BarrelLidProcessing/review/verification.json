@@ -3,6 +3,53 @@
   "total": 444.05,
   "cycle": 1603.9,
   "toolChanges": 5,
+  "clearance": {
+    "method": "OBB SAT，負值為穿插；非實體表面精確距離",
+    "interval": 0.01,
+    "pair": [
+      "spindle/dust-hood",
+      "vision/park-plate"
+    ],
+    "legs": [
+      {
+        "action": "ATC 換刀：夾取120° 倒角刀",
+        "start": 73.00514301520793,
+        "end": 78.10328966298677,
+        "samples": 511,
+        "minGap": 38.99993249863461,
+        "time": 76.12400919973146,
+        "maxVertexPenetration": 0
+      },
+      {
+        "action": "ATC 換刀：放回120° 倒角刀",
+        "start": 132.86236714376497,
+        "end": 137.0651010623992,
+        "samples": 422,
+        "minGap": 38.99993249863461,
+        "time": 135.0885183643242,
+        "maxVertexPenetration": 0
+      },
+      {
+        "action": "ATC 換刀：夾取Ø20 平刀",
+        "start": 310.68131638750106,
+        "end": 314.8071450743671,
+        "samples": 414,
+        "minGap": 38.99999030752356,
+        "time": 313.3086600791373,
+        "maxVertexPenetration": 0
+      },
+      {
+        "action": "ATC 換刀：放回Ø20 平刀",
+        "start": 370.0974679952159,
+        "end": 373.3278839529373,
+        "samples": 325,
+        "minGap": 38.99999030752356,
+        "time": 371.83232100954774,
+        "maxVertexPenetration": 0
+      }
+    ],
+    "minGap": 38.99993249863461
+  },
   "notes": [
     "動畫 444.1 s、實際 1603.9 s（26.7 分）"
   ],

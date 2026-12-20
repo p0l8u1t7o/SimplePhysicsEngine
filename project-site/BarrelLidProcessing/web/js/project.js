@@ -142,8 +142,8 @@ function buildPlan() {
     line(st, 'pool', '', '提起 8 mm 離開導軌', 'flange', q, p, T.yaw, {}, { v: 100 });
     line(st, 'pool', '', '沿導軌水平拉出', 'flange', p, f, T.yaw, {}, { v: 400 });
     if (k === 'spindle') {
-      // 在工具架正前方先垂直抬高並收罩，再橫移到刀座，避免 PTP 掃過相鄰視覺工具停放板。
-      line(st, 'pool', '', '主軸收罩、垂直抬高離開相鄰工具', 'flange', f, [T.slot, ATC_Y + 60, FRONT_Z], T.yaw, { hood: 1 }, { v: 300 });
+      // M1 基準路徑實測會碰停放視覺工具；此第一段避讓修正獨立列於 README，待另行確認。
+      line(st, 'pool', '主軸避讓：收罩並垂直抬高', '主軸收罩、垂直抬高離開相鄰工具', 'flange', f, [T.slot, ATC_Y + 60, FRONT_Z], T.yaw, { hood: 1 }, { v: 300 });
     }
   }
   function returnTool(st, k) {
@@ -159,11 +159,11 @@ function buildPlan() {
   function atc(st, kind, take) {
     const s = CUTTER_SLOTS[CUTTER_OF[kind]], hi = [s.x, ATC_Y, s.z], lo = [s.x, s.y + 288, s.z], front = [s.x, ATC_Y, FRONT_Z];
     ptp(st, 'pool', `ATC 換刀：${take ? '夾取' : '放回'}${CUTTER_NAME[kind]}`, '吸屑罩縮回、移到刀座正前方', 'flange', front, 0, { hood: 1 });
-    line(st, 'pool', '', '沿刀座通道直線進入（避開相鄰工具）', 'flange', front, hi, 0, {}, { v: 400 });
+    line(st, 'pool', 'ATC 避讓：沿通道進入刀座', '沿刀座通道直線進入（避開相鄰工具）', 'flange', front, hi, 0, {}, { v: 400 });
     line(st, 'pool', '', take ? '下降套入刀把' : '刀把放進刀座', 'flange', hi, lo, 0, {}, { v: 200 });
     op(st, .5, '', take ? '主軸夾刀' : '主軸鬆刀', { cutter: take ? kind : null }, 'pool');
     line(st, 'pool', '', '提起', 'flange', lo, hi, 0, {}, { v: 200 });
-    line(st, 'pool', '', '沿刀座通道直線退出到工具架前', 'flange', hi, front, 0, {}, { v: 400 });
+    line(st, 'pool', 'ATC 避讓：沿通道退出刀座', '沿刀座通道直線退出到工具架前', 'flange', hi, front, 0, {}, { v: 400 });
   }
   function setter(st) {
     const up = [SETTER.x, SETTER.y + 150, SETTER.z], lo = [SETTER.x, SETTER.y, SETTER.z];

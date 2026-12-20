@@ -7,11 +7,55 @@ import * as THREE from 'three';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { createProject } from '../web/js/project.js';
 import { LAYOUT, LID, HOLES, Y, REAL, CYCLE, TARGET } from '../web/js/spec.js';
+import { obb, gap } from '@core/verify/scene.mjs';
 
 const scene = new THREE.Scene(), project = await createProject({ scene });
 const seq = project.sequence, steps = seq.steps, failures = [], notes = [];
 const fail = s => failures.push(s);
 const v = new THREE.Vector3();
+
+// M1：加密取樣全場檢查抓到的碰撞對；負值表示有向包圍盒穿插，曲面仍須搭配 scene 複核。
+// 基準路徑重現：將 pickTool／atc 換回 ab91199^ 的函式後執行 --tool-clearance-only。
+const hood = project.tools.list.spindle.root.getObjectByName('dust-hood');
+const park = project.tools.list.vision.root.getObjectByName('park-plate');
+if (!hood || !park) throw new Error('缺少主軸吸屑罩或視覺工具停放板，不能量測換刀間隙');
+const clearance = { method: 'OBB SAT，負值為穿插；非實體表面精確距離', interval: .01, pair: ['spindle/dust-hood', 'vision/park-plate'], legs: [] };
+for (let i = 0; i < steps.length; i++) {
+  const s = steps[i];
+  if (!s.action.startsWith('ATC 換刀：')) continue;
+  let end = i + 1;
+  while (end < steps.length && (!steps[end].action || steps[end].action.startsWith('ATC 避讓：'))) end++;
+  const start = steps[i - 1]?.action.startsWith('主軸避讓：') ? steps[i - 1].start : s.start;
+  const stop = steps[end - 1].start + steps[end - 1].dur;
+  const count = Math.ceil((stop - start) / clearance.interval);
+  const leg = { action: s.action, start, end: stop, samples: count + 1, minGap: Infinity, time: 0, maxVertexPenetration: 0 };
+  for (let n = 0; n <= count; n++) {
+    const t = start + (stop - start) * n / count;
+    project.apply(t); scene.updateMatrixWorld(true);
+    const d = gap(obb(hood), obb(park));
+    if (d < leg.minGap) { leg.minGap = d; leg.time = t; }
+    // 停放板是實心 Box：直接檢查吸屑罩實際頂點落入板內，避免把曲面 OBB 重疊當成實體干涉。
+    if (d < 0) {
+      const matrix = park.matrixWorld.clone().invert().multiply(hood.matrixWorld);
+      const half = park.geometry.boundingBox.getSize(new THREE.Vector3()).multiplyScalar(.5);
+      const center = park.geometry.boundingBox.getCenter(new THREE.Vector3());
+      const points = hood.geometry.attributes.position;
+      for (let k = 0; k < points.count; k++) {
+        v.fromBufferAttribute(points, k).applyMatrix4(matrix).sub(center);
+        const depth = Math.min(half.x - Math.abs(v.x), half.y - Math.abs(v.y), half.z - Math.abs(v.z));
+        if (depth > leg.maxVertexPenetration) { leg.maxVertexPenetration = depth; leg.vertexTime = t; }
+      }
+    }
+  }
+  clearance.legs.push(leg);
+}
+if (clearance.legs.length !== 4) fail(`ATC 換刀段 ${clearance.legs.length} 段（應有 4 段）`);
+clearance.minGap = Math.min(...clearance.legs.map(s => s.minGap));
+if (clearance.minGap < 0) fail(`主軸吸屑罩與停放視覺工具板件最小 OBB 間隙 ${clearance.minGap.toFixed(3)} mm`);
+if (process.argv.includes('--tool-clearance-only')) {
+  console.log(JSON.stringify({ ok: !failures.length, clearance, failures }, null, 2));
+  process.exit(failures.length ? 1 : 0);
+}
 
 // ---- 節拍
 if (Math.abs(CYCLE - 1603.9) > 1e-6) fail(`節拍 ${CYCLE.toFixed(1)} s 和第二段提案 1604 s 不符`);
@@ -82,7 +126,7 @@ steps.forEach((s, k) => {
   if (s.end.slide !== s.initial.slide && s.end.clamp < 1 && s.initial.clamp < 1 && s.end.lidOn === 'fixture') fail(`步驟 ${k} 桶蓋沒夾緊就移動滑台`);
 });
 
-const result = { ok: !failures.length, total: +project.total.toFixed(2), cycle: +CYCLE.toFixed(1), toolChanges: changes, notes, failures };
+const result = { ok: !failures.length, total: +project.total.toFixed(2), cycle: +CYCLE.toFixed(1), toolChanges: changes, clearance, notes, failures };
 mkdirSync(new URL('../review/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(result, null, 2));
 console.log(JSON.stringify(result));
