@@ -669,20 +669,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           // 評估＋成本：審查時對照資料庫的最新版（可行性分析與 BOM 摘要寫到 .studio/plan/）
           if (seg() === 1 && has('assess')) await withDb(db => { writePlanFiles(db, pkey, J); writeBomSummary(db, pkey, J); }).catch(e => log(`  ! 評估資料沒有寫出給審查：${e.message}`));
           const schedNote = seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted ? scheduleReviewNote(state.seg2ScheduleChange, state.seg2ScheduleDiff) : '';
-          // 第二段：審查前量效能，和第一段結束時比較；超出預算只警告，附給審查角色判斷（使用者 2026-12-20 拍板「只警告，交給審查」）
-          let perfNote = '';
-          const seg1Perf = seg() === 2 && wantPerf && has('3d') ? readJson(join(J.studio, 'segment2', 'seg1-perf.json'), null) : null;
-          if (seg1Perf?.max) {
-            log('▶ 效能量測（和第一段結束時比較，只警告）');
-            const perf = await runPerf(ws, id, join(J.studio, 'segment2', `perf-review-${n}.json`));
-            if (perf?.max) {
-              const cmp = comparePerf(seg1Perf, perf, readJson(J.studioJson, {}).budget);
-              log(`  draw call ${seg1Perf.max.calls} → ${perf.max.calls}、三角面 ${seg1Perf.max.triangles} → ${perf.max.triangles}、手機 ${seg1Perf.phoneFps ?? '—'} → ${perf.phoneFps ?? '—'} fps`);
-              for (const x of [...cmp.fails, ...cmp.notes]) log(`  ! ${x}`);
-              appendJsonl(J.rounds, { perfReview: n, at: now(), base: { ...seg1Perf.max, phoneFps: seg1Perf.phoneFps }, perf: { ...perf.max, phoneFps: perf.phoneFps }, warnings: [...cmp.fails, ...cmp.notes] });
-              perfNote = perfReviewNote(cmp, seg1Perf, perf);
-            } else log(`  ! 效能量測失敗，這次審查不附效能比較：${short((perf?.errors || []).join('；'), 160)}`);
-          }
+          const perfNote = seg() === 2 && wantPerf && has('3d') ? await reviewPerf(J, ws, id, n, log) : '';
           await round('review', rolePrompt('review', ctxFor({ role: 'review', round: n, request: state.flow === 'change' ? state.changeRequest : '', shots: shotList.map(f => rel(J.dir, f)), refs: refs.map(f => rel(J.dir, f)) })) + schedNote + perfNote, { images: [...shotList, ...refs] });
           const rv = readJson(join(J.studio, 'reviews', `review-${n}.json`), null);
           if (!rv) { log('  ! 審查角色沒有寫出審查結果，略過審查'); state.reviewData = { must: [], suggest: [] }; state.stage = wantRender ? 'render' : 'done'; break; }
@@ -827,17 +814,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           const seg2Cycle = seg() === 2 && state.seg2ScheduleAccepted && !state.seg2CycleBackfilled;
           if (has('assess') && has('3d') && state.buildStarted && ((seg() === 1 && !state.cycleBackfilled) || seg2Cycle)) {
             if (seg2Cycle) { state.seg2CycleBackfilled = true; state.deckDirty = '第二段排程變更'; } else state.cycleBackfilled = true;
-            const cy = await runCycle(ws, id).catch(e => ({ ok: false, error: e.message }));
-            if (cy.ok) await withDb(db => {
-              const fe = db.assess.latest(pkey, 'feasibility'); if (!fe) return;
-              // 站用數字編號時（例如整站只有一個手臂工作站）「瓶頸 0」沒有意義
-              const bn = /^\d+$/.test(String(cy.bottleneck)) ? (cy.stations.length <= 1 ? '單一工作站（各步驟見節拍分項）' : `工作站 ${cy.bottleneck}`) : cy.bottleneck;
-              const top = cy.stations.slice(0, 3).map(s => `${s.station}（佔用 ${s.busy} s、${Math.round(s.util * 100)}%）`).join('、');
-              const md = `${fe.content.trimEnd()}\n\n> 3D 排程回填（${now().slice(0, 10)}）：動畫總長 ${cy.total} s、每件節拍 ${cy.cycle} s；瓶頸 ${bn}；佔用最多的站：${top}。\n`;
-              db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, cycle: { ...(fe.data.cycle || {}), schedule: cy.cycle, bottleneck: cy.bottleneck } }, source: 'agent', note: seg2Cycle ? '第二段排程變更：排程節拍回填' : '3D 完成：排程節拍回填', by: 'vs3d' });
-              log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${bn}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
-            }).catch(e => log(`  ! 節拍沒有回填：${e.message}`));
-            else log(`  ! 節拍分析失敗，沒有回填：${String(cy.error || '').split('\n')[0]}`);
+            await backfillCycle({ ws, id, pkey, withDb, log, note: seg2Cycle ? '第二段排程變更：排程節拍回填' : '3D 完成：排程節拍回填' });
           }
           // 物理適用性表（B3）：第一段完成後，把 physics／dynamics 檢查的數字回填到表格（有評估的存成可行性分析的新版，沒有的寫回 physics.json）
           if (seg() === 1 && has('3d') && state.buildStarted && !state.physicsBackfilled) {
@@ -1004,6 +981,36 @@ export function saveSeg1Perf(J, state = {}) {
     if (p?.max) { mkdirSync(join(J.studio, 'segment2'), { recursive: true }); writeJson(out, { ...p, from: `render/${f}` }); return out; }
   }
   return null;
+}
+
+// 第二段審查前量效能，和第一段結束時（segment2/seg1-perf.json）比較；回傳附給審查角色的說明，沒有基準或量測失敗時回傳空字串。
+//   超出預算只警告，交給審查角色判斷（使用者 2026-12-20 拍板）；量測存 segment2/perf-review-<n>.json，比較結果記進 rounds.jsonl
+async function reviewPerf(J, ws, id, n, log) {
+  const base = readJson(join(J.studio, 'segment2', 'seg1-perf.json'), null);
+  if (!base?.max) return '';
+  log('▶ 效能量測（和第一段結束時比較，只警告）');
+  const perf = await runPerf(ws, id, join(J.studio, 'segment2', `perf-review-${n}.json`));
+  if (!perf?.max) { log(`  ! 效能量測失敗，這次審查不附效能比較：${short((perf?.errors || []).join('；'), 160)}`); return ''; }
+  const cmp = comparePerf(base, perf, readJson(J.studioJson, {}).budget), warnings = [...cmp.fails, ...cmp.notes];
+  log(`  draw call ${base.max.calls} → ${perf.max.calls}、三角面 ${base.max.triangles} → ${perf.max.triangles}、手機 ${base.phoneFps ?? '—'} → ${perf.phoneFps ?? '—'} fps`);
+  for (const x of warnings) log(`  ! ${x}`);
+  appendJsonl(J.rounds, { perfReview: n, at: now(), base: { ...base.max, phoneFps: base.phoneFps }, perf: { ...perf.max, phoneFps: perf.phoneFps }, warnings });
+  return perfReviewNote(cmp, base, perf);
+}
+
+// 把排程分析的節拍與瓶頸回填到可行性分析（存成新的一版，note 寫在版本說明）；失敗只記 log，不中斷流程
+async function backfillCycle({ ws, id, pkey, withDb, log, note }) {
+  const cy = await runCycle(ws, id).catch(e => ({ ok: false, error: e.message }));
+  if (!cy.ok) { log(`  ! 節拍分析失敗，沒有回填：${String(cy.error || '').split('\n')[0]}`); return; }
+  await withDb(db => {
+    const fe = db.assess.latest(pkey, 'feasibility'); if (!fe) return;
+    // 站用數字編號時（例如整站只有一個手臂工作站）「瓶頸 0」沒有意義
+    const bn = /^\d+$/.test(String(cy.bottleneck)) ? (cy.stations.length <= 1 ? '單一工作站（各步驟見節拍分項）' : `工作站 ${cy.bottleneck}`) : cy.bottleneck;
+    const top = cy.stations.slice(0, 3).map(s => `${s.station}（佔用 ${s.busy} s、${Math.round(s.util * 100)}%）`).join('、');
+    const md = `${fe.content.trimEnd()}\n\n> 3D 排程回填（${now().slice(0, 10)}）：動畫總長 ${cy.total} s、每件節拍 ${cy.cycle} s；瓶頸 ${bn}；佔用最多的站：${top}。\n`;
+    db.assess.save(pkey, 'feasibility', { content: md, data: { ...fe.data, cycle: { ...(fe.data.cycle || {}), schedule: cy.cycle, bottleneck: cy.bottleneck } }, source: 'agent', note, by: 'vs3d' });
+    log(`  可行性分析回填排程節拍：每件 ${cy.cycle} s、瓶頸 ${bn}${fe.data.cycle?.estimate != null ? `（原本估算 ${fe.data.cycle.estimate} s）` : ''}`);
+  }).catch(e => log(`  ! 節拍沒有回填：${e.message}`));
 }
 
 // 「1,3,5」「S2、S4」只做這些；「除了 2、4」做其他全部（編號從 1 起，也可以寫審查的 id）

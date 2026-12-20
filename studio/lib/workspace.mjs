@@ -110,6 +110,24 @@ export function setReadOnly(dir, readOnly = true) {
   for (const r of walk(dir)) try { chmodSync(join(dir, r), readOnly ? 0o444 : 0o644); } catch { /* 略過 */ }
 }
 
+// 把範本寫成唯讀檔。兩個 vs3d 同時初始化同一個工作區時（排程同時跑 2 案），另一邊可能剛把檔案設成唯讀，
+//   Windows 覆寫會 EPERM／EBUSY（2026-12-20 平行測試抓到）：內容相同就不寫，被擋就稍等重試
+function writeReadOnly(src, file, tries = 20) {
+  const want = readFileSync(src);
+  for (let i = 1; ; i++) {
+    try {
+      if (existsSync(file) && readFileSync(file).equals(want)) { chmodSync(file, 0o444); return; }
+      if (existsSync(file)) chmodSync(file, 0o644);
+      writeFileSync(file, want);
+      chmodSync(file, 0o444);
+      return;
+    } catch (e) {
+      if (i >= tries || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
+}
+
 // refreshCore：來源 core 的版本和工作區不同時，換掉工作區的 core 與還原副本（開發用；正式的升級＋背景驗證在 P5）
 export function initWorkspace(ws, { log = console.log, refreshCore = false } = {}) {
   const P = paths(ws);
@@ -125,11 +143,7 @@ export function initWorkspace(ws, { log = console.log, refreshCore = false } = {
     setReadOnly(P.core); setReadOnly(P.pristine);
     log(`已複製 core ${coreVersion(P.core)} → ${P.core}`);
   }
-  for (const [name, file] of [['workspace-AGENTS.md', P.rules[0]], ['workspace-CLAUDE.md', P.rules[1]]]) {
-    if (existsSync(file)) chmodSync(file, 0o644);
-    copyFileSync(join(STUDIO, 'templates', name), file);
-    chmodSync(file, 0o444);
-  }
+  for (const [name, file] of [['workspace-AGENTS.md', P.rules[0]], ['workspace-CLAUDE.md', P.rules[1]]]) writeReadOnly(join(STUDIO, 'templates', name), file);
   const marker = readJson(P.marker, {});
   writeJson(P.marker, { created: marker.created || now(), core: coreVersion(P.core), studio: 1 });
   if (!existsSync(P.settings)) writeJson(P.settings, { defaultCli: 'claude', roles: {} });
