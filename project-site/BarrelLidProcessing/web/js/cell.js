@@ -1,7 +1,7 @@
 // 工作站固定設備與移動機構：安全圍籬、維修門、重載滑台＋伺服旋轉台＋桶蓋定位治具＋背光盤、電控櫃、集塵機、HMI 立柱、
 // 安全光柵、廠內天車吊鉤＋法蘭螺栓孔吊具（天車本體不採購，標 noBom）、地面標示。位置照 .studio/plan/layout2d.json。
 import * as THREE from 'three';
-import { block, cylinder, meshPanel, plate, floorText, tube } from '@core/geom/shapes.js';
+import { block, cylinder, meshPanel, plate, floorText, rod } from '@core/geom/shapes.js';
 import { MAT, std } from '@core/geom/materials.js';
 import { foot } from '@core/geom/hardware.js';
 import { motor } from '@core/models/hardware.js';
@@ -133,16 +133,36 @@ function cabinet(scene) {
   return { root: g };
 }
 
-// ---------------------------------------------------------------- 集塵機（DC1，新元件）＋風管
+// ---------------------------------------------------------------- 集塵機（DC1，新元件）＋風管＋加工位側吸罩
+export const EXHAUST = { x: 1020, y: 960, z: -470, w: 420, h: 280 };    // 側吸罩前面中心（面朝 +Z、對著旋轉台；在工具架那一側、手臂工作範圍外）
 function dust(scene) {
   const D = LAYOUT.dust, g = top(scene, 'dust-collector');
   for (const dx of [-1, 1]) for (const dz of [-1, 1]) block(g, [50, 260, 50], [D.x + dx * 250, 130, D.z + dz * 250], MAT.steelDark).name = 'dust-leg';
   block(g, [D.w, 60, D.d], [D.x, 290, D.z], CELL_MAT.dust).name = 'dust-hopper';
   cylinder(g, 270, 820, [D.x, 730, D.z], CELL_MAT.dust, 'y', 40).name = 'dust-filter';
   cylinder(g, 150, 160, [D.x, 1220, D.z], MAT.steelBlue, 'y', 32).name = 'dust-fan';
-  tube(g, [[D.x, 1300, D.z], [D.x, 1950, D.z], [-950, 1950, 650], [-830, 1950, 650]], 55, std(0x8a949c, .5, .4), 24).name = 'dust-duct';
-  plate(g, ['集塵機（PTFE 切屑）'], 320, 60, [D.x - D.w / 2 - 2, 900, D.z], -Math.PI / 2);
-  return { root: g };
+  // 風管：集塵機頂 → 升到 2200（高過電控櫃與圍籬）→ 沿手臂後方往 −Z → 沿後側圍籬正上方（z −1200）走到加工位旁 → 轉進圍籬、垂直下到側吸罩
+  // 側吸罩同時吸錐面／切平的切屑與焊接時 PTFE 的分解氣體；風管走後側，不擋前側的觀看視線
+  const H = EXHAUST, duct = std(0x8a949c, .5, .4);
+  const hy = H.y + H.h / 2, hz = H.z - 80;
+  const F = LAYOUT.fence, FZ = F.z0, DY = 2200;
+  // 直管段＋彎頭（球）：不用平滑曲線，避免轉角外凸
+  const pts = [[D.x, 1300, D.z], [D.x, DY, D.z], [D.x, DY, FZ], [H.x, DY, FZ], [H.x, DY, hz], [H.x, hy - 10, hz]];
+  for (let k = 1; k < pts.length; k++) rod(g, pts[k - 1], pts[k], 55, duct, 20).name = 'dust-duct';
+  for (let k = 1; k < pts.length - 1; k++) { const e = new THREE.Mesh(new THREE.SphereGeometry(55, 20, 12), duct); e.position.set(...pts[k]); e.name = 'dust-duct-elbow'; e.castShadow = true; g.add(e); }
+  // 支撐：後側圍籬立柱頂（x −800、275）的支架＋鞍座
+  for (const x of [F.x0, (F.x0 + F.x1) / 2]) { block(g, [40, DY - 55 - F.h - 2, 40], [x, F.h + 2 + (DY - 55 - F.h - 2) / 2, FZ], MAT.steelDark).name = 'duct-support'; block(g, [40, 10, 130], [x, DY - 60, FZ], MAT.steelDark).name = 'duct-saddle'; }
+  plate(g, ['集塵機（PTFE 切屑＋焊接排氣）'], 380, 60, [D.x - D.w / 2 - 2, 900, D.z], -Math.PI / 2);
+  // 側吸罩（箱體＋前面格柵＋銘牌）＋落地支架；和風管同一模組（風管插進罩頂是接頭）
+  const hood = new THREE.Group(); hood.name = 'exhaust-hood'; g.add(hood);
+  block(hood, [H.w, H.h, 160], [H.x, H.y, hz], std(0x9aa3ab, .45, .5)).name = 'exhaust-hood';
+  const gy = H.y - 30, gh = H.h - 100;
+  block(hood, [H.w - 40, gh, 4], [H.x, gy, H.z + 2], std(0x2a3038, .6, .3)).name = 'exhaust-grille';
+  for (let k = 1; k < 8; k++) block(hood, [4, gh, 6], [H.x - (H.w - 40) / 2 + k * (H.w - 40) / 8, gy, H.z + 5], MAT.steelDark).name = 'grille-bar';
+  plate(hood, ['焊接局部排氣＋吸屑口'], 300, 40, [H.x, H.y + H.h / 2 - 32, H.z + 1], 0, { w: 768, h: 102 });
+  block(hood, [60, H.y - H.h / 2 - 16, 60], [H.x, 16 + (H.y - H.h / 2 - 16) / 2, hz], MAT.frame).name = 'hood-stand';
+  block(hood, [300, 16, 300], [H.x, 8, hz], MAT.steelDark).name = 'hood-stand-foot';
+  return { root: g, hood };
 }
 
 // ---------------------------------------------------------------- HMI 立柱（HMI P-00221、三色燈 P-00084、急停 P-00080）

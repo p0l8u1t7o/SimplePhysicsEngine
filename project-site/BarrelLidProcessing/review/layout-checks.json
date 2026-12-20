@@ -2,7 +2,7 @@
   "variant": "預設",
   "params": {},
   "ok": true,
-  "count": 66,
+  "count": 67,
   "failures": [],
   "rows": [
     {
@@ -409,6 +409,12 @@
       "name": "接管下端高過降下的背光盤",
       "ok": true,
       "value": "餘 23.5 mm"
+    },
+    {
+      "group": "配置",
+      "name": "焊接排氣側吸罩離治具外緣 ≥ 50 mm、吸口離加工中心 ≤ 600 mm",
+      "ok": true,
+      "value": "餘 90.0 mm、距 542.0 mm"
     },
     {
       "group": "配置",

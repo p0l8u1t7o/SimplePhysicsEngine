@@ -58,6 +58,16 @@ export function createSection() {
   // 孔軸（虛線）
   for (let v = V0; v < 30; v += 4) block(root, [2, 2 * S * .5, 2], [0, vBase + (v + 1) * S, 6], MAT.amber);
 
+  // 工序條（看板上半部）：目前這一孔做到哪一步，亮的是目前步驟
+  const STEPS = ['① 來料', '② 錐面 3 圈', '③ 插管', '④ 焊接 2 道', '⑤ 切平'], SW = 196, SG = 18;
+  const steps = STEPS.map((s, k) => {
+    const x = (k - 2) * (SW + SG), y = BOARD.y + BOARD.h - 150, o = { w: 512, h: 128, font: 'bold 50px "Noto Sans TC","Microsoft JhengHei",sans-serif' };
+    const dim = plate(root, [s], SW, 56, [x, y, 6], 0, { ...o, bg: '#33414d', fg: '#8fa3b3' });
+    const lit = plate(root, [s], SW, 56, [x, y, 6.5], 0, { ...o, bg: '#f2b33d', fg: '#161a20' });
+    if (k < STEPS.length - 1) block(root, [SG - 6, 6, 2], [x + SW / 2 + SG / 2, y, 6], MAT.amber);
+    return { dim, lit };
+  });
+  plate(root, ['同一孔的剖面隨工序變化（左右對稱半剖面）'], 520, 36, [0, BOARD.y + BOARD.h - 210, 6], 0, { bg: '#24303a', fg: '#b9c8d4', w: 1024, h: 72, font: '40px "Noto Sans TC","Microsoft JhengHei",sans-serif' });
   const show = (arr, on) => arr.forEach(m => { m.visible = on; });
   // 標籤位置（世界座標），main.js 掛 3D 標籤用
   const W = (u, v) => new THREE.Vector3(BOARD.x + u * S, vBase + v * S, BOARD.z + 12);
@@ -81,6 +91,8 @@ export function createSection() {
       beads.forEach((pair, k) => show(pair, pipe && weld > k + .02 && !done));
       beadMat.emissiveIntensity = heat * 1.4; beadMat.color.setRGB(.85 + .15 * heat, .91 - .45 * heat, .94 - .7 * heat);
       show(flush, done);
+      const cur = flat > 1e-6 ? 4 : weld > 1e-6 ? 3 : pipe ? 2 : cone > 1e-6 ? 1 : 0;
+      steps.forEach(({ dim, lit }, k) => { if (lit) lit.visible = k === cur; if (dim) dim.visible = k !== cur; });
     },
   };
 }

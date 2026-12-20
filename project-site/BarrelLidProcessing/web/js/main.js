@@ -7,6 +7,7 @@ import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
 import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET } from './spec.js';
 import { BOARD } from './section.js';
+import { EXHAUST } from './cell.js';
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -39,7 +40,7 @@ $('pipFrame')?.setAttribute('hidden', '');
 // ---------------------------------------------------------------- 視角：[相機位置, 注視點]
 const W = LAYOUT.work.x, R = LAYOUT.toolRack, Ld = LAYOUT.load;
 const VIEWS = {
-  iso: [[1900, 3900, 3900], [700, 700, -100]],
+  iso: [[1000, 4200, 4500], [800, 650, -150]],     // 從前側（+Z）斜上方看：人員與 HMI 在畫面右側，不擋加工位
   work: [[1350, 1450, 950], [620, 860, 0]],
   rack: [[1650, 2000, -150], [130, 950, R.z]],
   load: [[3600, 3300, -1800], [Ld.x, 900, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
@@ -70,6 +71,7 @@ label('安全光柵', V(LAYOUT.curtain.x, 1560, -LAYOUT.curtain.span / 2), 1);
 label('操作台（HMI、急停）', V(LAYOUT.hmi.x, 1560, LAYOUT.hmi.z), 1);
 label('電控櫃', V(LAYOUT.cabinet.x, 1880, LAYOUT.cabinet.z), 1);
 label('集塵機', V(LAYOUT.dust.x, 1400, LAYOUT.dust.z), 1);
+label('焊接局部排氣＋吸屑口', V(EXHAUST.x, EXHAUST.y + EXHAUST.h / 2 + 30, EXHAUST.z - 80), 1);
 // 錨在吊點下方 400 mm（標籤框往上蓋住吊點與平衡器鋼索）：錨在吊點上方時全景投影貼著畫布上緣，標籤框會被推到畫布外
 label('焊槍管束（平衡器吊掛）', V(LAYOUT.hosePick[0], LAYOUT.hosePick[1] - 400, LAYOUT.hosePick[2]), 1);
 // 孔剖面板的標籤只在注視剖面板、相機又夠近時顯示（全景時字太小又會和板上圖重疊）

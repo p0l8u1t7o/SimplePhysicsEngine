@@ -17,7 +17,7 @@ import { ropeSampler } from '@core/physics/rope.js';
 import { LAYOUT, LID, HOLES, ORDER, SECTION_HOLE, Y, TOOLS, TCP, RATED_PAYLOAD, TOOL_Y, REAL, CYCLE, TARGET, STATIONS } from './spec.js';
 import { createLid, LID_MAT, beadPasses } from './lid.js';
 import { createTools, createToolRack, createPipeRack, CUTTER_SLOTS, CUTTER_OF, SETTER, PIPE_TOP, pipeSlot, RAIL_Z } from './tools.js';
-import { createCell, LIFT_DROP } from './cell.js';
+import { createCell, LIFT_DROP, EXHAUST } from './cell.js';
 import { createSection } from './section.js';
 import { createHose, createHoseBoom, INLET_PINS, HOSE } from './hose.js';
 
@@ -429,6 +429,8 @@ export async function createProject({ scene } = {}) {
     const under = Y.fixtureTop - Y.table, blLow = 735 - LAYOUT.backlight.travel, pipeLow = Math.min(...HOLES.map(h => Y.susBottom - h.below));
     rows.push({ group: '配置', name: '治具下方淨空 ≥ 300 mm（接管向下穿出、背光盤）', ok: under >= 300, value: `${f1(under)} mm` });
     rows.push({ group: '配置', name: '接管下端高過降下的背光盤', ok: pipeLow - blLow >= 10, value: `餘 ${f1(pipeLow - blLow)} mm` });
+    { const gap = Math.abs(EXHAUST.z) - LAYOUT.fixture.r, dist = Math.hypot(EXHAUST.x - WORK, EXHAUST.z);
+      rows.push({ group: '配置', name: '焊接排氣側吸罩離治具外緣 ≥ 50 mm、吸口離加工中心 ≤ 600 mm', ok: gap >= 50 && dist <= 600, value: `餘 ${f1(gap)} mm、距 ${f1(dist)} mm` }); }
     rows.push({ group: '配置', name: '滑台行程 1200 mm（加工位 ↔ 上下料位）', ok: LOADX - WORK === LAYOUT.slide.stroke, value: `${LOADX - WORK} mm` });
     rows.push({ group: '配置', name: '上下料位在圍籬外（桶蓋外緣離光柵）', ok: LOADX - LID.r - LAYOUT.fence.x1 >= 200, value: `${LOADX - LID.r - LAYOUT.fence.x1} mm` });
     const hs = hose.info;
