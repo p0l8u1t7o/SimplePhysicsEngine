@@ -114,6 +114,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     const b = r.bom;
     log(`  評估資料存進資料庫：提案 v${r.proposal ?? '—'}、可行性分析 v${r.feasibility ?? '—'}${b ? `；BOM ${b.lines} 行（沿用元件 ${b.reused}、新元件 ${b.created}（待確認）、客製 ${b.custom}、工程 ${b.labor}）${b.snapshot ? `，重新匯入前已留快照「${b.snapshot.name}」` : ''}` : ''}`);
     for (const w of b?.warnings || []) log(`    ! ${w}`);
+    // 提案確認後再修改評估（修改評估、簡報目視檢查後的內容修改）：規劃角色更新的規格摘要也填回 AGENTS.md（2026-12-20：節拍改成 1604 s 後 AGENTS.md 還寫 1589 s）
+    if (state.proposalApproved && writeSpecSummary(J, readClientNames(ws), { onlyChanged: true })) { log('  規格摘要已更新到 AGENTS.md'); commitAll('vs3d: update spec summary'); }
   }
   // 評估＋成本：規劃角色寫的可行性分析與 BOM 先檢查格式；不對就退回（最多 3 次）。回傳 true 表示已經退回、這一步結束
   // 評估簡報（core/SITE-RULES.md）＋逐頁目視檢查（G 項）：產生 → PowerPoint 轉成圖片 → 審查角色逐頁看 →
@@ -281,14 +283,19 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     const message = `${J.repo ? 'vs3d ' : ''}Round ${n} (${role}): ${short(res.text.split('\n').find(l => l.trim()) || 'no summary', 60)}`;
     if (edits?.others.length) log(`  ! 代理執行中，本站還有 ${edits.others.length} 個檔案被別人改過（代理沒有改它們）：${short(edits.others.join('、'), 200)}；沒有和代理重疊，不算越界、不還原，會一起提交`);
     // core 缺功能：代理寫的 .studio/core-requests.json 由 app 登記（代理改不到 core/REQUESTS.md）
+    //   本庫模式：core/REQUESTS.md 是任何範圍都可以改的共用檔，跟著這一輪一起提交到站的分支，PR 時一起審（2026-12-20 起；之前留在工作目錄不提交，
+    //   會擋住 rebase 與切換分支）。登記前那個檔已經有使用者沒提交的改動時不一起提交，只提醒
+    let shared = [];
     try {
+      const reqDirty = J.repo && repoGit.sharedDirty(J, 'core/REQUESTS.md');
       const cr = registerCoreRequests(ws, J, { names: readClientNames(ws) });
-      if (cr.added.length) log(`  ⊕ core 需求登記 ${cr.added.length} 筆到 ${rel(ws, cr.file)}：${cr.added.join('、')}${J.repo ? '（本庫的檔案，app 不提交，請主 session 審過後處理）' : ''}`);
+      if (cr.added.length && J.repo && !reqDirty) shared = ['core/REQUESTS.md'];
+      if (cr.added.length) log(`  ⊕ core 需求登記 ${cr.added.length} 筆到 ${rel(ws, cr.file)}：${cr.added.join('、')}${J.repo ? (reqDirty ? '（這個檔原本就有沒提交的改動，app 不一起提交，請自行處理）' : '（跟著這一輪一起提交，主 session 審 PR 時判斷）') : ''}`);
       for (const w of cr.invalid) log(`  ! core 需求：${w}`);
     } catch (e) { log(`  ! core 需求沒有登記：${e.message}`); }
     let commit = null;
     if (edits?.conflicts.length) askConcurrent(n, role, edits.conflicts, message);
-    else commit = commitAll(message);
+    else commit = commitAll(message, shared);
     if (res.sessionId) state.sessions[sk(role)] = { cli: rc.cli, model: rc.model, sessionId: res.sessionId, ...(auth.mode ? { auth: auth.mode } : {}) };
     state.violations = violations;
     appendJsonl(J.rounds, { round: n, role, ...(step ? { step } : {}), ...(refs.length ? { references: refs.map(r => r.name) } : {}), segment: seg(), cli: rc.cli, model: rc.model, effort: rc.effort, sessionId: res.sessionId, resumed: !!sessionId, startedAt: t0, seconds: res.seconds,
@@ -305,8 +312,9 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
     return res;
   }
   // 提交：工作區＝專案自己的 git 全部提交；本庫＝只提交該專案路徑（review JSON 只有時間變動的不提交）
-  function commitAll(message) {
-    if (J.repo) return state.concurrent ? null : repoGit.commitProject(J, message);      // 併改還沒確認：什麼都不提交
+  // extra：本庫模式一起提交的共用檔（app 代登記的 core 需求）
+  function commitAll(message, extra = []) {
+    if (J.repo) return state.concurrent ? null : repoGit.commitProject(J, message, extra);      // 併改還沒確認：什麼都不提交
     if (!git(J.dir, ['status', '--porcelain']).trim()) return null;
     git(J.dir, ['add', '-A']); git(J.dir, [...GIT_ID, 'commit', '-qm', message]);
     return git(J.dir, ['rev-parse', '--short', 'HEAD']).trim();
@@ -967,12 +975,16 @@ export function cancelFlow(ws, id) {
 
 // 開始第二段：保留第一段的摘要，重設每段各自的狀態（工作階段用「角色@2」另存，不會續接第一段）
 // J：有給就把第一段的審查結果（.studio/reviews/review-<n>.json）收到 reviews/seg1/——第二段的審查從 1 重新編號，之前會蓋掉第一段的
+// 審查結果 .studio/reviews/review-<n>.json 收到 reviews/<sub>/：審查次數從 1 重新算的流程（第二段、修改指令）開始前呼叫，不然會蓋掉前一次的
+export function archiveReviews(J, sub) {
+  const dir = join(J.studio, 'reviews'), keep = join(dir, sub);
+  const files = existsSync(dir) ? readdirSync(dir).filter(f => /^review-\d+\.json$/.test(f)) : [];
+  if (files.length) { mkdirSync(keep, { recursive: true }); for (const f of files) renameSync(join(dir, f), join(keep, existsSync(join(keep, f)) ? f.replace('.json', `-${Date.now()}.json`) : f)); }
+  return files.length;
+}
+
 export function beginSegment2(state, J = null) {
-  if (J) {
-    const dir = join(J.studio, 'reviews'), keep = join(dir, 'seg1');
-    const files = existsSync(dir) ? readdirSync(dir).filter(f => /^review-\d+\.json$/.test(f)) : [];
-    if (files.length) { mkdirSync(keep, { recursive: true }); for (const f of files) renameSync(join(dir, f), join(keep, existsSync(join(keep, f)) ? f.replace('.json', `-${Date.now()}.json`) : f)); }
-  }
+  if (J) archiveReviews(J, 'seg1');
   if (J) saveSeg1Perf(J, state);
   state.segments = { ...state.segments, 1: { rounds: state.round, selfReviews: state.selfReviews || 0, reviews: state.reviews || 0, must: state.reviewData?.must?.length ?? null, render: state.render?.result || null } };
   Object.assign(state, { segment: 2, stage: 'plan', waiting: null, stage2Asked: true, proposalApproved: false, planFeedback: null, planTries: 0, planNote: '', buildStarted: false,

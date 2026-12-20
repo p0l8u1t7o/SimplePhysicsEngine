@@ -157,15 +157,17 @@ export const redactNames = (text, names) => [...names].sort((a, b) => b.length -
 
 // 提案確認後：規劃角色寫的 .studio/plan/spec-summary.md 填進專案 AGENTS.md 的「規格摘要」（開發角色不能改 AGENTS.md，由 app 寫）。
 //   回傳 true 表示有寫入；沒有 spec-summary.md 或內容是空的回傳 false
-export function writeSpecSummary(J, names = []) {
+//   onlyChanged：內容和 AGENTS.md 現在的一樣就不寫、回傳 false（修改評估後的更新用）
+export function writeSpecSummary(J, names = [], { onlyChanged = false } = {}) {
   const src = join(J.plan, 'spec-summary.md');
   if (!existsSync(src)) return false;
   const body = redactNames(readFileSync(src, 'utf8'), names).replace(/^#\s.*\r?\n/, '').trim();
   if (!body) return false;
   const cur = readFileSync(J.agents, 'utf8'), m = /^## 規格摘要[^\n]*\n/m.exec(cur);
-  if (!m) { writeText(J.agents, cur.replace(/\n*$/, '\n\n') + `## 規格摘要\n\n${body}\n`); return true; }
-  const after = cur.slice(m.index + m[0].length), next = after.search(/^## /m);
-  writeText(J.agents, cur.slice(0, m.index) + `## 規格摘要\n\n${body}\n\n` + (next < 0 ? '' : after.slice(next)));
+  let next = cur.replace(/\n*$/, '\n\n') + `## 規格摘要\n\n${body}\n`;
+  if (m) { const after = cur.slice(m.index + m[0].length), k = after.search(/^## /m); next = cur.slice(0, m.index) + `## 規格摘要\n\n${body}\n\n` + (k < 0 ? '' : after.slice(k)); }
+  if (onlyChanged && next === cur) return false;
+  writeText(J.agents, next);
   return true;
 }
 

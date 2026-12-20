@@ -38,6 +38,7 @@ test('工作區模式：core 從 projects/ 找專案，範本專案填好規格�
   writeFileSync(join(JA.plan, 'spec-summary.md'), '# 規格摘要\n\n- 資料來源：測試需求\n- 製程：入料輸送 → 龍門取放 → 出料\n- 設備：輸送帶一條、龍門一座（示意）\n- 節拍：示意 10 秒一件，尺寸待現場確認\n');
   assert.ok(writeSpecSummary(JA));
   assert.match(readFileSync(JA.agents, 'utf8'), /## 規格摘要\n\n- 資料來源：測試需求/);
+  assert.equal(writeSpecSummary(JA, [], { onlyChanged: true }), false, '內容一樣就不寫（修改評估後的更新用）');
   const c = await runChecks(ws, 'Alpha', { quick: true });
   assert.ok(c.ok, c.out);
   assert.ok(c.rows.length >= 5);

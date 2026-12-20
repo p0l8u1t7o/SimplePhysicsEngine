@@ -11,7 +11,7 @@ import { codex } from '../lib/adapters/codex.mjs';
 import { resolveRole, parseRoleOverrides } from '../lib/roles.mjs';
 import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions } from '../lib/questions.mjs';
 import { parseCheckOutput, scheduleDiffSummary, comparePerf } from '../lib/checks.mjs';
-import { beginSegment2, saveSeg1Perf } from '../lib/loop.mjs';
+import { beginSegment2, saveSeg1Perf, archiveReviews } from '../lib/loop.mjs';
 import { perfReviewNote } from '../lib/prompts.mjs';
 import { STUDIO } from '../lib/util.mjs';
 
@@ -154,6 +154,17 @@ test('beginSegment2：第一段的審查結果收到 reviews/seg1/（第二段�
     assert.equal(st.segment, 2); assert.equal(st.reviews, 0);
     assert.deepEqual(readdirSync(join(dir, 'reviews', 'seg1')).sort(), ['review-1.json', 'review-2.json']);
     assert.ok(existsSync(join(dir, 'reviews', 'deck-1.json')) && !existsSync(join(dir, 'reviews', 'review-1.json')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('archiveReviews：修改指令前把這一段的審查結果收起來（審查從 1 重新編號，不會蓋掉）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'arch-')), J = { studio: dir };
+  try {
+    assert.equal(archiveReviews(J, 'x'), 0);
+    mkdirSync(join(dir, 'reviews'), { recursive: true });
+    for (const f of ['review-1.json', 'deck-2.json']) writeFileSync(join(dir, 'reviews', f), '{}');
+    assert.equal(archiveReviews(J, 'seg2-before-change-r34'), 1);
+    assert.deepEqual(readdirSync(join(dir, 'reviews')).sort(), ['deck-2.json', 'seg2-before-change-r34']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

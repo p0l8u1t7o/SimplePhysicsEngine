@@ -70,7 +70,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { ADAPTERS, adapterFor } from './lib/adapters/index.mjs';
 import { initWorkspace, createProject, deleteProject, paths, projectPaths, isRepo, readClientNames, redactNames, acquireLock } from './lib/workspace.mjs';
-import { runProject, loadState, beginSegment2, cancelFlow } from './lib/loop.mjs';
+import { runProject, loadState, beginSegment2, cancelFlow, archiveReviews } from './lib/loop.mjs';
 import { loadQuestions, parseChoice, recordAnswer, printQuestion } from './lib/questions.mjs';
 import { runChecks, failureSummary, runFingerprint, runCycle } from './lib/checks.mjs';
 import { ROLES, resolveRole, loadRoleContext, parseRoleOverrides } from './lib/roles.mjs';
@@ -244,6 +244,7 @@ switch (cmd) {
     const J = needProject(); lockOrFail(); const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
     if (!text) fail('用法：vs3d change <名稱> --text "要改的內容" [--keep-timing]');
     if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能下修改指令（續跑用 vs3d resume）`);
+    archiveReviews(J, `seg${s.segment || 1}-before-change-r${s.round || 0}`);     // 修改指令的審查從 1 重新編號：先把這一段之前的審查結果收起來
     Object.assign(s, { flowOpts: flowOpts(), stage: 'change', flow: 'change', changeRequest: text, lockSchedule: !!o['keep-timing'], segBase: null, waiting: null, reviews: 0, reviewData: null, streak: {}, renderBase: null });
     beginRepoFlow(J, s, 'change');
     writeJson(J.state, s);

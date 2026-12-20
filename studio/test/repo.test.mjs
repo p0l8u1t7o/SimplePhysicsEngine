@@ -80,6 +80,23 @@ test('本庫模式：revertToCommit 只寫回代理改過、使用者之後沒�
   assert.deepEqual(r.skipped, ['web/b.txt']);
 });
 
+test('本庫模式：app 代登記的 core 需求（core/REQUESTS.md，共用檔）跟著站一起提交；登記前就有使用者的改動時不帶', () => {
+  const J = projectPaths(root, 'Demo'), req = join(root, 'core', 'REQUESTS.md');
+  assert.equal(repoGit.sharedDirty(J, 'core/REQUESTS.md'), false);
+  appendFileSync(req, '\n### 測試需求\n- 提出：Demo\n');
+  writeFileSync(join(J.dir, 'web', 'd.txt'), 'agent');
+  assert.equal(repoGit.sharedDirty(J, 'core/REQUESTS.md'), true);
+  assert.ok(repoGit.commitProject(J, 'agent round with request', ['core/REQUESTS.md']));
+  assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n').sort(), ['core/REQUESTS.md', 'project-site/Demo/web/d.txt']);
+  assert.equal(git(root, ['status', '--porcelain', '--', 'core/REQUESTS.md']).trim(), '');
+  // 沒有列進 extra：站外的共用檔不動（照舊只提交該站）
+  appendFileSync(req, '使用者正在寫\n'); writeFileSync(join(J.dir, 'web', 'd.txt'), 'agent 2');
+  repoGit.commitProject(J, 'agent round');
+  assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n'), ['project-site/Demo/web/d.txt']);
+  assert.match(git(root, ['status', '--porcelain', '--', 'core/REQUESTS.md']), /M core\/REQUESTS\.md/);
+  writeFileSync(req, git(root, ['show', 'HEAD:core/REQUESTS.md']));      // 測試自己清掉
+});
+
 test('本庫模式：core.autocrlf=true（Windows 的 Git 預設）時，整批還原照樣寫回，寫回後不留只差換行的改動', () => {
   const J = projectPaths(root, 'Demo');
   git(root, ['config', 'core.autocrlf', 'true']);

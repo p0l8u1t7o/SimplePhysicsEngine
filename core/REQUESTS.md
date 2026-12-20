@@ -16,6 +16,13 @@
 
 ## 待處理
 
+### 電控展示批次保留選取代理、連線高亮與原始工程幾何
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：batchStatic 會移除原網格，無法直接保留 electricalBody 選取與元件階層；cable 固定使用 64×8 分段，長直線仍有冗餘環。升降拖鏈停住時 set 仍逐格重建線材與鏈節。
+- 暫代：web/js/electrical-batch.js 的 batchElectrical／compactTube 僅在 prepareDisplay 合併靜態電控與固定線材，保留原物件作選取代理、完整 userData 與工程幾何，連線使用原材質維持高亮；electrical.js 只在升降座標改變時呼叫 lift.set。
+- 期望介面：batchElectricalDisplay(root, { preserveSources: true, exclude, anchors }) 回傳來源頂點範圍與可釋放的展示批次；cable 提供保持輪廓的直線簡化或 segments 選項；carrier.set 在座標未變且參數不變時重用結果。
+- 影響：所有第二段含電盤背板、端子、線槽、銘牌、線材及電控檢視器的站。
+
 ### 檢視器提供相機顯示與電控元件選取 API
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：待機相機長時間遮住主畫面；電盤總覽沿用遠端接線盒選取時，穿透標記容易被誤認成櫃內元件。目前只能透過共用 DOM 控制顯示與選取。

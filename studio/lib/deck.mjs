@@ -180,7 +180,7 @@ export function deckData(d, { names = [] } = {}) {
     faces: (d.faces || []).map(p => ({ face: p.face, title: red(`面 ${p.face}　${p.name}`), sub: red(`站 ${p.station}｜${p.seg}｜${p.robot}｜相機 ${p.rig}｜判定：${p.verdictText}`), verdict: p.verdict,
       equip: [['相機', p.camera], ['鏡頭', p.lens], ['光源', p.light], ['頻閃', p.strobe]].map(([k, v]) => [k, red(clip(v, 60))]), how: (p.how || []).map(x => red(clip(x, 90))),
       images: p.images, captions: Object.fromEntries(Object.entries(p.captions || {}).map(([k, v]) => [k, red(clip(v, 60))])) })),
-    versions: [d.proposal &&`配置提案 v${d.proposal.version}`, f && `可行性分析 v${f.version}`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
+    versions: [d.proposal && `配置提案（存檔 v${d.proposal.version}${d.proposal.created_at ? '，' + String(d.proposal.created_at).slice(0, 10) : ''}）`, f && `可行性分析（存檔 v${f.version}${f.created_at ? '，' + String(f.created_at).slice(0, 10) : ''}）`, b && `成本表 ${red(b.bom?.name || '')}`].filter(Boolean),
   };
   return out;
 }

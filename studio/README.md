@@ -110,6 +110,8 @@ new → 規劃（配置提案＋問題）⇄ 使用者回答 → 確認提案 �
 
 **第二段的效能比較**（2026-12-20，只警告）：補強守門的效能預算只和補強前比，第二段開發本身加的電盤、線材不會被量到（BarrelLidProcessing 第二段 draw call 834 → 3539、手機 42.5 → 14.8 fps，守門照樣通過）。開始第二段時，app 把第一段結束時的效能（第一段補強守門最後一次的 `render/perf-<輪>.json`；補強整批還原或沒有守門量測時用 `render/base-perf.json`）存成 `.studio/segment2/seg1-perf.json`；第二段每次審查前量一次（`segment2/perf-review-<n>.json`），用同一套 `budget` 比較，表格和超出預算的項目附在審查提示裡，由審查角色判斷要不要列必修。不擋流程；`--no-perf` 時不量。
 
+**修改評估後的規格摘要與審查結果**（2026-12-20）：提案確認後再匯入評估（修改評估、簡報目視檢查後的內容修改）時，規劃角色更新的 `spec-summary.md` 也填回站的 `AGENTS.md`「規格摘要」（內容有變才寫，另提交一次）；修改指令的審查從 1 重新編號，開始前先把之前的 `review-<n>.json` 收到 `.studio/reviews/seg<段>-before-change-r<輪>/`。評估簡報的資料來源標「存檔 vN，日期」（資料庫每次匯入加 1 的存檔次數，不是文件標題的第幾版）。
+
 **節拍回填與簡報重產**（2026-12-20）：第二段接受了核准的排程變更時，完成時把新的排程節拍再回填一次可行性分析（新的一版，備註「第二段排程變更：排程節拍回填」），並重產評估簡報與逐頁目視檢查；`vs3d assess <站> --text …`（修改評估）完成時也會重產（截圖沒變也重產，原本只有截圖換了才重產，修改評估後簡報還是舊的數字）。重產後的目視檢查可以再送一次內容修改給規劃角色。
 
 第二段的開發與修正預設用 Codex `gpt-6-astra` 高推理，審查仍用 Claude `opus`（`lib/roles.mjs` 的 `SEGMENT_DEFAULTS`）。只想改某一段的指派時寫「角色@段」，例如 `studio.json` 的 `roles: { "build@2": { "cli": "claude", "model": "opus" } }` 或 `--role build@2=claude:opus`。工作階段也分段保存（`state.sessions['build@2']`），第二段不會續接第一段的開發工作階段。
@@ -170,7 +172,7 @@ CAD 與圖面（2026-11-14，`lib/cad.mjs`，純 Node，預覽圖用軟體光柵
   - 有 occt-import-js（`VS3D_OCCT`，或本庫 `TEMP/occt/node_modules/occt-import-js`，安裝方式同水五金站：`npm install --prefix TEMP/occt occt-import-js@0.0.23`）時，改用實際網格：精確外形、每個零件的尺寸與中心、`iso`／`front`／`right`／`top` 四張預覽圖。
 - **補抽或重抽**：`vs3d extract <名稱> [檔名…]`（Office 與 CAD 都會重抽；本庫的站加 `--repo`）。
 
-**core 缺功能的自動登記**（2026-11-14，`lib/core-requests.mjs`）：寫程式的角色在站裡暫代 core 缺的功能時，把需求寫到專案的 `.studio/core-requests.json`（`title`、`why`、`workaround`、`interface`、`impact`）。app 每輪結束後遮掉用戶名稱、去重，照原格式加到 `core/REQUESTS.md`「待處理」最上面（本庫模式；這是本庫的檔案，app 不提交，由主 session 審過處理），部署版寫到工作區的 `.studio/core-requests.md`。介面的專案清單標「N 個 core 需求」。
+**core 缺功能的自動登記**（2026-11-14，`lib/core-requests.mjs`）：寫程式的角色在站裡暫代 core 缺的功能時，把需求寫到專案的 `.studio/core-requests.json`（`title`、`why`、`workaround`、`interface`、`impact`）。app 每輪結束後遮掉用戶名稱、去重，照原格式加到 `core/REQUESTS.md`「待處理」最上面（本庫模式：`core/REQUESTS.md` 是任何範圍都可以改的共用檔，2026-12-20 起跟著那一輪一起提交到站的分支，主 session 審 PR 時判斷；登記前那個檔已經有使用者沒提交的改動時不一起提交、只提醒。之前不提交，留在工作目錄會擋住 rebase 與切換分支），部署版寫到工作區的 `.studio/core-requests.md`。介面的專案清單標「N 個 core 需求」。
 
 **常見錯誤清單**（2026-11-14，`lib/lessons.mjs`）：審查角色的必修項多一個選填的 `lesson`（給之後所有專案的一句通則，不寫站名、用戶名稱、專案特有的尺寸）。app 把它累積到 `studio/data/lessons.json`（只留本機；同一句去掉空白與標點後相同就累計次數），每次執行前把啟用的前 40 條寫到專案的 `.studio/lessons.md`，交接摘要會列出它，規劃、開發、修正、補強先看過。介面「設定」頁可以改寫、停用、刪除（唯讀帳號只能看）。
 

@@ -106,14 +106,20 @@ export function revertTimestampOnly(J) {
 }
 
 // 只提交專案路徑；沒有變更時回傳 null
-export function commitProject(J, message) {
+// 本庫根目錄的檔案（例如 core/REQUESTS.md）相對於專案資料夾的 pathspec
+const rootSpec = (J, rel) => relative(J.dir, join(J.dir, ...prefix(J).split('/').filter(Boolean).map(() => '..'), rel)).split(sep).join('/');
+// 共用檔（core/tools/check-scope.mjs 的 SHARED，任何範圍都可以改）在這次寫入前有沒有未提交的改動：有就不要一起提交（那是使用者自己的）
+export const sharedDirty = (J, rel) => !!git(J.dir, ['status', '--porcelain', '--', rootSpec(J, rel)]).trim();
+// extra：一起提交的共用檔（本庫根目錄的相對路徑），例如 app 代登記的 core 需求 core/REQUESTS.md
+export function commitProject(J, message, extra = []) {
   revertTimestampOnly(J);
-  if (!changes(J).length) return null;
-  git(J.dir, ['add', '-A', '--', '.']);
-  try { git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', '.']); }
+  const specs = ['.', ...extra.map(r => rootSpec(J, r)).filter(sp => git(J.dir, ['status', '--porcelain', '--', sp]).trim())];
+  if (!changes(J).length && specs.length === 1) return null;
+  git(J.dir, ['add', '-A', '--', ...specs]);
+  try { git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', ...specs]); }
   catch (e) {
     // pre-commit（用戶名稱、結構、範圍）擋下：取消這次的暫存（只動 index，不動工作目錄的檔案），留下 hook 的說明
-    try { git(J.dir, ['reset', '-q', '--', '.']); } catch { /* 新站還沒有任何 commit 時 HEAD 沒有這些路徑，照樣只是取消暫存 */ }
+    try { git(J.dir, ['reset', '-q', '--', ...specs]); } catch { /* 新站還沒有任何 commit 時 HEAD 沒有這些路徑，照樣只是取消暫存 */ }
     const why = String(e.stdout || '') + String(e.stderr || '');
     const lines = why.split(/\r?\n/).filter(l => l.trim() && !/^warning: in the working copy/.test(l));
     throw new Error(`本庫的提交被擋下（${message}）：\n${lines.join('\n') || e.message}\n檔案都還在，修正後用 vs3d resume 續跑`);
