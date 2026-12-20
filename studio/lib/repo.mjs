@@ -110,7 +110,14 @@ export function commitProject(J, message) {
   revertTimestampOnly(J);
   if (!changes(J).length) return null;
   git(J.dir, ['add', '-A', '--', '.']);
-  git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', '.']);
+  try { git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', '.']); }
+  catch (e) {
+    // pre-commit（用戶名稱、結構、範圍）擋下：取消這次的暫存（只動 index，不動工作目錄的檔案），留下 hook 的說明
+    try { git(J.dir, ['reset', '-q', '--', '.']); } catch { /* 新站還沒有任何 commit 時 HEAD 沒有這些路徑，照樣只是取消暫存 */ }
+    const why = String(e.stdout || '') + String(e.stderr || '');
+    const lines = why.split(/\r?\n/).filter(l => l.trim() && !/^warning: in the working copy/.test(l));
+    throw new Error(`本庫的提交被擋下（${message}）：\n${lines.join('\n') || e.message}\n檔案都還在，修正後用 vs3d resume 續跑`);
+  }
   return git(J.dir, ['rev-parse', '--short', 'HEAD']).trim();
 }
 

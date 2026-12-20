@@ -169,6 +169,25 @@ export function writeSpecSummary(J, names = []) {
   return true;
 }
 
+// 本庫模式建站時的暫定規格摘要（core 的 structure 檢查要求規格摘要不得為空，見 core/tools/check-structure.mjs）。
+//   只在規格摘要那一節還是範本說明時寫入；內容取自使用者的需求，標明暫定、會被取代
+export function writeProvisionalSpec(J, { title = '', summary = '', prompt = '', files = [] } = {}) {
+  const cur = readFileSync(J.agents, 'utf8'), m = /^## 規格摘要[^\n]*\n/m.exec(cur);
+  if (!m) return false;
+  const after = cur.slice(m.index + m[0].length), next = after.search(/^## /m), body = next < 0 ? after : after.slice(0, next);
+  if (body.split(/\r?\n/).some(l => l.trim() && !/^（[^）]*）$/.test(l.trim()))) return false;      // 已經有內容：不動
+  const flat = s => String(s).replace(/\s+/g, ' ').trim();
+  const excerpt = flat(prompt.split(/\r?\n/).filter(l => l.trim() && !/^#/.test(l.trim())).slice(0, 6).join('；'));
+  const lines = [
+    '- 狀態：規劃中。這一節是建站時依使用者需求寫的暫定摘要，提案確認後由規劃角色整理的規格摘要（`.studio/plan/spec-summary.md`）取代。',
+    `- 專案：${flat(title)}${summary && flat(summary) !== flat(title) ? `——${flat(summary)}` : ''}`,
+    ...(excerpt ? [`- 需求摘錄：${excerpt.length > 300 ? excerpt.slice(0, 300) + '…' : excerpt}`] : []),
+    `- 資料來源：使用者的需求原文（見上方「需求」）${files.length ? `與 \`docs/\` 的 ${files.length} 個上傳檔` : ''}；設備、節拍與選型待規劃。`,
+  ];
+  writeText(J.agents, cur.slice(0, m.index) + `## 規格摘要\n\n${lines.join('\n')}\n\n` + (next < 0 ? '' : after.slice(next)));
+  return true;
+}
+
 // 由 core 範本建立專案，換成 studio 用的規則檔，複製上傳檔（Office 檔抽出文字與圖片），git init
 //   本庫模式（開發機）：建在 project-site/，保留範本的規則檔與寫檔關卡、不另建 git 庫，在本機分支上只提交這一站
 //   J.notes：給使用者看的訊息（抽取結果、舊格式提示、失敗警告）
@@ -203,6 +222,9 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
     // 本庫：沿用 core 範本的 AGENTS.md（範圍、規格摘要、已拍板事項），在「規格摘要」前插入需求
     const cur = readFileSync(J.agents, 'utf8'), at = cur.search(/^## 規格摘要/m);
     writeText(J.agents, at < 0 ? cur + '\n' + request : cur.slice(0, at) + request + '\n' + cur.slice(at));
+    // 範本的規格摘要是空的，pre-commit 的 structure 檢查會擋下建站與規劃期間的每次提交：
+    //   先用需求寫一份暫定的，提案確認後 writeSpecSummary 整段換成規劃角色的 spec-summary.md
+    writeProvisionalSpec(J, { title, summary, prompt, files: copied });
     writeJson(J.studioJson, { ...(cli ? { defaultCli: cli } : {}), ...DEFAULT_STUDIO_JSON });
     writeJson(J.state, { stage: 'plan', round: 0, sessions: {}, streak: {}, waiting: null, lastCheck: null, violations: [], newSite: true, branch, flowActive: true });
     commitProject(J, `${id}: create site from core template (vs3d)`);

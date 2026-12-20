@@ -27,6 +27,9 @@ before(() => {
   const ag = join(root, 'project-site', 'Demo', 'AGENTS.md');
   writeFileSync(ag, readFileSync(ag, 'utf8').replace(/（設備、節拍、主要選型、資料來源。[^）]*）/, '- 示範站：輸送帶一條、工作台一座（示意尺寸），節拍示意 10 秒一件，資料來源是測試用假資料；尺寸與型號待現場確認'));
   git(root, ['add', '-A']); git(root, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init']);
+  // 裝上本庫真的 pre-commit（用戶名稱、結構、範圍）：app 的每次提交都要過得了（2026-12-20 新建站曾被結構檢查擋下）
+  cpSync(join(REPO, '.githooks'), join(root, '.githooks'), { recursive: true });
+  git(root, ['config', 'core.hooksPath', '.githooks']);
 });
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -157,6 +160,9 @@ test('本庫模式：new 建在 project-site/、保留規則檔與寫檔關卡�
   assert.ok(!existsSync(join(J.dir, '.git')), '不能在本庫裡另建 git 庫');
   const agents = readFileSync(J.agents, 'utf8');
   assert.match(agents, /## 範圍/); assert.match(agents, /## 需求[\s\S]*> 輸送帶＋龍門取放[\s\S]*## 規格摘要/);
+  // 暫定的規格摘要（pre-commit 的結構檢查要求不得為空），提案確認後由 spec-summary.md 取代
+  assert.match(agents, /## 規格摘要\n\n- 狀態：規劃中[\s\S]*- 需求摘錄：輸送帶＋龍門取放/);
+  assert.doesNotMatch(agents, /（設備、節拍、主要選型、資料來源。/);
   assert.match(repoGit.branch(J), /^newsite\/vs3d-new-\d{4}-\d{4}$/);
   const files = git(root, ['diff', '--name-only', 'HEAD~2', 'HEAD']).trim().split('\n');
   assert.ok(files.every(f => f.startsWith('project-site/NewSite/')), files.join(','));
