@@ -210,8 +210,11 @@ export function createElectrical(scene, { cell, arm, tools }) {
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.54,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
   halo.userData.fx=true; halo.position.z=191.5; vision.root.add(halo);
   const diffuser = cell.slide.rot.getObjectByName('backlight-diffuser');
+  let liftCoordinate = NaN;
   return { root, panel, shell, band, setDuctView, camera: vision.cam, obstacles, set(s) {
-    lift.set(-65 - 200 * s.back);
+    // 停在同一高度時沿用已算好的鏈節及線材；升降、倒序與跳播仍使用原公式。
+    const coordinate = -65 - 200 * s.back;
+    if (coordinate !== liftCoordinate) { lift.set(coordinate); liftCoordinate = coordinate; }
     const capture = s.tool === 'vision' && ['capture', 'scan', 'scan-result'].includes(s.mode);
     band.position.set(s.slide,Y.top+.65,0);
     band.visible = capture && s.mode!=='capture';

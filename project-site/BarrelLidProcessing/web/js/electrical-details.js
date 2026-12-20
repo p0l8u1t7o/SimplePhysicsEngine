@@ -39,7 +39,7 @@ export function panelDetails(cab,panel,rc,ups) {
   const g=panel.group;
   plate(g,['X1   01 – 10'],156,21,[-25,418,34],0,white);
   plate(g,['X2   11 – 12'],85,21,[125,418,34],0,{...white,font:'bold 65px Arial'});
-  const lids=new THREE.Group(); g.add(lids);
+  const lids=new THREE.Group(); lids.userData.displayMutable=true; g.add(lids);
   const gray=std(0x8797a4,.58,.15);
   g.traverse(m=>{
     if (['duct comb','duct finger','horizontal wire duct base'].includes(m.name)) m.material=gray;

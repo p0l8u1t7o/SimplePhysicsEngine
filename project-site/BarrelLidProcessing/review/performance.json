@@ -1,0 +1,402 @@
+{
+  "project": "BarrelLidProcessing",
+  "coreVersion": "1.28.2",
+  "measurement": {
+    "tool": "core/tools/perf-check.mjs",
+    "port": 8796,
+    "cpuCapPercent": 50,
+    "desktop": [
+      1680,
+      1000
+    ],
+    "phone": [
+      390,
+      844
+    ],
+    "phoneCpuThrottling": 4,
+    "note": "無頭瀏覽器；fps 僅供環境內相對比較，非實體手機驗收。"
+  },
+  "historicalStage1": {
+    "project": "BarrelLidProcessing",
+    "views": {
+      "iso": {
+        "triangles": 117408,
+        "calls": 802,
+        "textures": 54,
+        "geometries": 488
+      },
+      "work": {
+        "triangles": 113324,
+        "calls": 659,
+        "textures": 54,
+        "geometries": 495
+      },
+      "weld": {
+        "triangles": 105198,
+        "calls": 491,
+        "textures": 54,
+        "geometries": 500
+      },
+      "rack": {
+        "triangles": 67300,
+        "calls": 501,
+        "textures": 54,
+        "geometries": 500
+      },
+      "load": {
+        "triangles": 123524,
+        "calls": 834,
+        "textures": 54,
+        "geometries": 500
+      },
+      "section": {
+        "triangles": 55702,
+        "calls": 409,
+        "textures": 54,
+        "geometries": 500
+      }
+    },
+    "errors": [],
+    "max": {
+      "triangles": 123524,
+      "calls": 834,
+      "textures": 54,
+      "geometries": 500
+    },
+    "phoneFps": 42.5
+  },
+  "historicalStage2": {
+    "project": "BarrelLidProcessing",
+    "views": {
+      "iso": {
+        "triangles": 502280,
+        "calls": 3507,
+        "textures": 97,
+        "geometries": 2113
+      },
+      "work": {
+        "triangles": 403482,
+        "calls": 2529,
+        "textures": 97,
+        "geometries": 2119
+      },
+      "weld": {
+        "triangles": 354648,
+        "calls": 1962,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "rack": {
+        "triangles": 327302,
+        "calls": 2279,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "load": {
+        "triangles": 508396,
+        "calls": 3539,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "section": {
+        "triangles": 237674,
+        "calls": 1507,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "electrical": {
+        "triangles": 503060,
+        "calls": 3465,
+        "textures": 99,
+        "geometries": 2129
+      }
+    },
+    "errors": [],
+    "max": {
+      "triangles": 508396,
+      "calls": 3539,
+      "textures": 99,
+      "geometries": 2129
+    },
+    "phoneFps": 14.8
+  },
+  "liveBefore": {
+    "project": "BarrelLidProcessing",
+    "views": {
+      "iso": {
+        "triangles": 502280,
+        "calls": 3507,
+        "textures": 97,
+        "geometries": 2113
+      },
+      "work": {
+        "triangles": 403482,
+        "calls": 2529,
+        "textures": 97,
+        "geometries": 2119
+      },
+      "weld": {
+        "triangles": 354648,
+        "calls": 1962,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "rack": {
+        "triangles": 327302,
+        "calls": 2279,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "load": {
+        "triangles": 508396,
+        "calls": 3539,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "section": {
+        "triangles": 237674,
+        "calls": 1507,
+        "textures": 97,
+        "geometries": 2124
+      },
+      "electrical": {
+        "triangles": 503060,
+        "calls": 3465,
+        "textures": 99,
+        "geometries": 2129
+      }
+    },
+    "errors": [],
+    "max": {
+      "triangles": 508396,
+      "calls": 3539,
+      "textures": 99,
+      "geometries": 2129
+    },
+    "phoneFps": 24.4
+  },
+  "after": {
+    "project": "BarrelLidProcessing",
+    "views": {
+      "iso": {
+        "triangles": 275932,
+        "calls": 1158,
+        "textures": 97,
+        "geometries": 730
+      },
+      "work": {
+        "triangles": 243776,
+        "calls": 949,
+        "textures": 97,
+        "geometries": 736
+      },
+      "weld": {
+        "triangles": 225918,
+        "calls": 700,
+        "textures": 97,
+        "geometries": 741
+      },
+      "rack": {
+        "triangles": 185598,
+        "calls": 734,
+        "textures": 97,
+        "geometries": 741
+      },
+      "load": {
+        "triangles": 282048,
+        "calls": 1190,
+        "textures": 97,
+        "geometries": 741
+      },
+      "section": {
+        "triangles": 148042,
+        "calls": 539,
+        "textures": 97,
+        "geometries": 741
+      },
+      "electrical": {
+        "triangles": 277480,
+        "calls": 1124,
+        "textures": 99,
+        "geometries": 746
+      }
+    },
+    "errors": [],
+    "max": {
+      "triangles": 282048,
+      "calls": 1190,
+      "textures": 99,
+      "geometries": 746
+    },
+    "phoneFps": 32.6
+  },
+  "targets": {
+    "maxCalls": 1200,
+    "minPhoneFps": 30,
+    "preferredMaxTriangles": 250000,
+    "callsPassed": true,
+    "fpsPassed": true,
+    "preferredTrianglesPassed": false
+  },
+  "displayRegression": {
+    "ok": true,
+    "devices": 31,
+    "selectableBodies": 31,
+    "wires": 30,
+    "originalMeshes": 1541,
+    "batches": 158,
+    "originalTriangles": 216982,
+    "displayTriangles": 95466,
+    "total": 444.05,
+    "events": 93,
+    "fingerprint": "unchanged; tolerance 0 mm"
+  },
+  "baselineFingerprintComparison": {
+    "ok": true,
+    "diffs": [],
+    "total": 444.05,
+    "events": 93,
+    "samples": 40,
+    "toleranceMm": 0,
+    "statesExact": true,
+    "layoutExact": true
+  },
+  "quickChecks": [
+    {
+      "check": "imports",
+      "ok": true,
+      "note": "79 個模組"
+    },
+    {
+      "check": "structure",
+      "ok": true,
+      "note": "通過"
+    },
+    {
+      "check": "names",
+      "ok": true,
+      "note": "通過（名單 34 個）"
+    },
+    {
+      "check": "determinism",
+      "ok": true,
+      "note": "一致：2538 個物件、40 個時間點"
+    },
+    {
+      "check": "layout",
+      "ok": true,
+      "note": "67/67 通過"
+    },
+    {
+      "check": "scene",
+      "ok": true,
+      "note": "{\"ok\":true,\"dynamic\":0,\"static\":0,\"zfight\":0}"
+    },
+    {
+      "check": "electrical",
+      "ok": true,
+      "note": "{\"ok\":true,\"devices\":31,\"connections\":30,\"glands\":10,\"routes\":86,\"times\":2368}"
+    },
+    {
+      "check": "physics",
+      "ok": true,
+      "note": "{\"ok\":true,\"bakes\":1,\"bodies\":1,\"rest\":0}"
+    },
+    {
+      "check": "bom",
+      "ok": true,
+      "note": "{\"ok\":true,\"models\":15,\"lines\":68,\"matched\":15,\"sceneOnly\":0,\"bomOnly\":0}"
+    },
+    {
+      "check": "solar",
+      "ok": true,
+      "note": "略過：沒有宣告 verify.solar"
+    },
+    {
+      "check": "dynamics",
+      "ok": true,
+      "note": "略過：沒有宣告 verify.dynamics"
+    },
+    {
+      "check": "motion",
+      "ok": true,
+      "note": "1 支手臂、8882 個取樣點，0 列警告（只警告不擋）"
+    },
+    {
+      "check": "tools/verify.mjs",
+      "ok": true,
+      "note": "exit 0"
+    },
+    {
+      "check": "tools/verify-segment2.mjs",
+      "ok": true,
+      "note": "exit 0"
+    },
+    {
+      "check": "tools/verify-render-budget.mjs",
+      "ok": true,
+      "note": "exit 0"
+    }
+  ],
+  "visualComparison": {
+    "time": 28,
+    "size": [
+      1680,
+      1000
+    ],
+    "metric": "RGB mean absolute error (0..255); grayscale difference > 16 percent",
+    "views": [
+      {
+        "view": "electrical@28",
+        "mae": 0.0014119047619047618,
+        "changed16": 0.0017261904761904762
+      },
+      {
+        "view": "iso@28",
+        "mae": 0.0004833333333333333,
+        "changed16": 0.00047619047619047614
+      },
+      {
+        "view": "load@28",
+        "mae": 0.0005295634920634921,
+        "changed16": 0.0006547619047619047
+      },
+      {
+        "view": "rack@28",
+        "mae": 0.00010257936507936508,
+        "changed16": 0.00011904761904761903
+      },
+      {
+        "view": "section@28",
+        "mae": 0,
+        "changed16": 0
+      },
+      {
+        "view": "weld@28",
+        "mae": 0.00010515873015873015,
+        "changed16": 0.00005952380952380952
+      },
+      {
+        "view": "work@28",
+        "mae": 0.0001236111111111111,
+        "changed16": 0.00011904761904761903
+      }
+    ],
+    "visuallyReviewed": true,
+    "phoneViewsReviewed": [
+      "iso",
+      "electrical"
+    ],
+    "phoneBeforeAfterComparison": false,
+    "browserInteractionSuitePerformed": false
+  },
+  "assumptions": [
+    "CB1 固定座標；只凍結其世界矩陣。",
+    "固定線材只在同一父座標內合併；不跨活動關節。",
+    "背光拖鏈幾何只依既有升降座標；相同座標重用計算。"
+  ],
+  "limits": [
+    "三角面仍為 282048，高於期望 250000；保留圓周精度與彎頭輪廓。",
+    "完整跨尺寸瀏覽器互動由 app 執行；本站測試涵蓋 raycast、外框、材質高亮與模式切換。"
+  ]
+}
