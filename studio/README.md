@@ -70,6 +70,7 @@ node studio/vs3d.mjs parts search 相機 GigE                    # 查元件資�
 | `--no-wait` | 有問題時寫出後就結束（預設在終端機直接詢問） |
 | `--auto-approve` | 配置提案不必確認，直接開始開發 |
 | `--no-review`、`--no-render`、`--no-perf`、`--no-fix` | 第一段完成後不自動審查／不補強／補強時不量效能；`--no-fix` 審查的必修項不送修正（只審查） |
+| `--no-full` | 檢查只跑快速檢查，不跑含 ui 四尺寸的完整檢查（沒有可用瀏覽器的環境，例如 CI 上的整合測試） |
 | `--no-stage2` | 第一段完成後不出「開始第二段？」卡片（之後可以用 `vs3d stage2`） |
 | `--self-review <0～3>`、`--no-self-review` | 開發後自我檢查的次數（預設看專案 `studio.json` 的 `selfReview`，沒寫是 2，2026-11-14 起）；`new` 時指定會寫進 `studio.json` |
 | `--no-references` | 這次不給參考站（固定關掉用 `studio.json` 的 `"references": []`） |

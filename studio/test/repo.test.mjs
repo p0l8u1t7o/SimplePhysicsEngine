@@ -12,7 +12,8 @@ import { loadState, cancelFlow } from '../lib/loop.mjs';
 import * as repoGit from '../lib/repo.mjs';
 
 let root;
-const run = (env, ...args) => spawnSync(process.execPath, [join(STUDIO, 'vs3d.mjs'), ...args, '--workspace', root, '--cli', 'fake', '--no-wait'],
+// --no-full：這裡測的是分支與提交，不跑含 ui 四尺寸的完整檢查（GitHub 的 Windows runner 上 ui 每次都失敗，連修 4 輪後停在卡關提問，2026-12-20 CI）
+const run = (env, ...args) => spawnSync(process.execPath, [join(STUDIO, 'vs3d.mjs'), ...args, '--workspace', root, '--cli', 'fake', '--no-wait', '--no-full'],
   { encoding: 'utf8', env: { ...process.env, VS3D_EXTRA_ADAPTERS: join(STUDIO, 'test', 'fake-adapters.mjs'), VS3D_DB: join(root, 'studio.db'), ...env } });      // 元件資料庫用暫存檔
 const vs3d = (...args) => run({}, ...args);
 before(() => {
