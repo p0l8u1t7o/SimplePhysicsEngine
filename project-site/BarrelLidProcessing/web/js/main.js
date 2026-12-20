@@ -70,7 +70,8 @@ label('安全光柵', V(LAYOUT.curtain.x, 1560, -LAYOUT.curtain.span / 2), 1);
 label('操作台（HMI、急停）', V(LAYOUT.hmi.x, 1560, LAYOUT.hmi.z), 1);
 label('電控櫃', V(LAYOUT.cabinet.x, 1880, LAYOUT.cabinet.z), 1);
 label('集塵機', V(LAYOUT.dust.x, 1400, LAYOUT.dust.z), 1);
-label('焊槍管束（平衡器吊掛）', V(LAYOUT.hosePick[0], LAYOUT.hosePick[1] + 160, LAYOUT.hosePick[2]), 1);
+// 錨在吊點下方 400 mm（標籤框往上蓋住吊點與平衡器鋼索）：錨在吊點上方時全景投影貼著畫布上緣，標籤框會被推到畫布外
+label('焊槍管束（平衡器吊掛）', V(LAYOUT.hosePick[0], LAYOUT.hosePick[1] - 400, LAYOUT.hosePick[2]), 1);
 // 孔剖面板的標籤只在注視剖面板、相機又夠近時顯示（全景時字太小又會和板上圖重疊）
 const boardC = V(BOARD.x, BOARD.y + 300, BOARD.z);
 for (const [html, pos] of project.section.labels) label(html, () => controls.target.distanceTo(boardC) < 900 && camera.position.distanceTo(boardC) < 2600 ? pos : null, 4);
