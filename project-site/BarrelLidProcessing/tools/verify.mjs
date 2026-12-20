@@ -14,7 +14,7 @@ const fail = s => failures.push(s);
 const v = new THREE.Vector3();
 
 // ---- 節拍
-if (Math.abs(CYCLE - 1588.9) > 1) fail(`節拍 ${CYCLE.toFixed(1)} s 和提案 1589 s 不符`);
+if (Math.abs(CYCLE - 1603.9) > 1e-6) fail(`節拍 ${CYCLE.toFixed(1)} s 和第二段提案 1604 s 不符`);
 if (CYCLE > TARGET) fail(`節拍 ${CYCLE.toFixed(0)} s 超過暫訂 ${TARGET} s`);
 if (Math.abs(project.realTotal - CYCLE) > 1e-6) fail(`動畫各步的實際秒數合計 ${project.realTotal.toFixed(1)} s ≠ 節拍`);
 for (const k of Object.keys(REAL)) if (!steps.some(s => s.sec === k)) fail(`段落 ${k} 沒有對應的動畫步驟`);

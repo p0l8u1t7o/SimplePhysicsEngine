@@ -160,7 +160,7 @@ export function createElectrical(scene, { cell, arm, tools }) {
   const diffuser = cell.slide.rot.getObjectByName('backlight-diffuser');
   return { root, panel, shell, camera: vision.cam, obstacles, set(s) {
     lift.set(-65 - 200 * s.back);
-    const capture = s.tool === 'vision' && s.mode === 'capture';
+    const capture = s.tool === 'vision' && ['capture', 'scan', 'scan-result'].includes(s.mode);
     vision.ring.set({light:capture && !s.light ? 1 : 0});
     diffuser.material.emissiveIntensity = .05 + (capture && s.light ? 1.6 : 0);
   } };

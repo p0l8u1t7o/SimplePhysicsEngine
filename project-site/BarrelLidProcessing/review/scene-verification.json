@@ -6,18 +6,18 @@
   "deforming": 1,
   "moving": 378,
   "joints": 64,
-  "samples": 393,
+  "samples": 404,
   "dt": 1.1,
-  "total": 431.98363125291684,
+  "total": 444.050361488337,
   "dynamic": [],
   "static": [],
   "zfight": [],
   "envelope": {
     "robot": {
       "minX": -327,
-      "maxX": 769,
+      "maxX": 777,
       "minY": 0,
-      "maxY": 1632,
+      "maxY": 1631,
       "minZ": -814,
       "maxZ": 606
     }

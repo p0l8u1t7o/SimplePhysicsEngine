@@ -54,6 +54,8 @@ export const HOLES = [
 });
 // 加工順序：跳孔（相鄰孔不連焊，減少局部過熱）
 export const ORDER = [0, 2, 4, 1, 3, 5];
+// 第二段方向掃描：偏轉是加到分度指令的補正角；桶蓋來料姿態在 three.js 的 Y 軸為反號。
+export const ORIENTATION = { radius: 200, offset: 67.5, frames: 12, start: -180, end: 180, limit: 200, real: 15, rotationReal: 8 };
 export const SECTION_HOLE = 5;                                  // 孔剖面放大模型以 H6（1-1/2"）為例
 
 // ---------------------------------------------------------------- 高度（y，mm）
@@ -98,7 +100,7 @@ export const PARAMS = {
 export const REAL = {
   load: 151.5,      // 人員以天車吊放 150 s（上下料共 300 s 的一半）＋夾緊 1.5 s
   slideIn: 8.5,     // 滑台 1200 mm、150 mm/s
-  locate: 26.1,     // 背光找 SUS 管孔中心＋逐孔測厚
+  locate: 41.1,     // 方向掃描 15 s＋背光找 SUS 管孔中心與逐孔測厚 26.1 s
   cone: 115.8,      // 錐面 80.8＋孔間 18＋吹屑 12＋換刀 5
   insert: 54,       // 插管
   weld: 754,        // 預熱 72＋環焊 646＋收弧 36（瓶頸）
@@ -108,13 +110,13 @@ export const REAL = {
   out: 160,         // 滑台送出 8.5＋鬆開 1.5＋人員吊離 150
   pool: 97,         // 工具快換 5 次與往返工具架、旋轉台分度
 };
-export const CYCLE = Object.values(REAL).reduce((a, b) => a + b, 0);   // 1589 s ≈ 26.5 分／片
+export const CYCLE = Object.values(REAL).reduce((a, b) => a + b, 0);   // 1604 s ≈ 26.7 分／片（未四捨五入 1603.9 s）
 export const TARGET = 45 * 60;                                   // 暫訂目標 ≤ 45 分／片（示意）
 
 // 節拍分項（提案第 4 節）
 export const CYCLE_ROWS = [
   ['上下料（天車吊卸＋滑台進出＋夾緊）', 320],
-  ['定位（背光找 SUS 管孔中心）與測厚', 26.1],
+  ['定位（方向掃描＋背光找 SUS 管孔中心）與測厚', REAL.locate],
   ['錐面（含孔間、換刀、吹屑）', 115.8],
   ['插管', 54],
   ['焊接（預熱＋環焊＋收弧）', 754],
@@ -130,7 +132,7 @@ export const STATIONS = ['上料送入', '定位測厚', '錐面', '插管', '�
 // 製程流程表（提案 1.2）
 export const PROCESS = [
   { no: 1, name: '上料、送入、夾緊', equip: '廠內天車＋法蘭螺栓孔吊具、滑台 1200 mm、三爪定心治具', param: '滑台 150 mm/s；夾緊後到位感測確認', time: '人員 5 分（含卸下）＋8.5 s＋3 s' },
-  { no: 2, name: '定位與測厚', equip: '視覺量測工具；治具內背光盤', param: '背光穿過管孔看 SUS 管孔輪廓求圓心（取像高 250 mm、視野約 130 mm、0.053 mm/px）；每孔 3 點：雷射到襯板面、渦電流到 SUS 面，差值＝襯板厚度', time: '26.1 s' },
+  { no: 2, name: '方向掃描、定位與測厚', equip: '視覺量測工具；治具內背光盤', param: '先於 r 200 mm 掃描 −180°→+180°，每 30° 取像，共 12 張（15 s）；方向 +67.5° 補正後，背光求 SUS 管孔圓心（取像高 250 mm、視野 132×110 mm）；每孔 3 點雷射與渦電流測厚（皆為示意）', time: '41.1 s' },
   { no: 3, name: '錐面（沉孔／倒角）', equip: 'ATC 電主軸＋倒角刀 70°／120°／140°', param: '18,000 rpm、3 圈、25 mm/s 乾切＋吸屑；錐面底＝SUS 面＋1.0 mm（深度＝實測厚度－1.0）', time: '115.8 s' },
   { no: 4, name: '插管', equip: '接管夾爪（三爪氣動）＋XY 浮動頭', param: '由襯板面插入、穿過 SUS 管孔向下；20 mm/s；到位感測', time: '54 s' },
   { no: 5, name: '熱風焊條焊接', equip: '熱風焊條焊槍＋ATI Axia80；紅外線測溫', param: '350～420 °C、PFA 焊條 Ø3、下壓 3～5 kgf、0.15 m/min、每孔 2 道', time: '754 s（瓶頸）' },

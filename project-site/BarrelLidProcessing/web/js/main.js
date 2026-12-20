@@ -5,7 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
-import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y } from './spec.js';
+import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y, ORIENTATION } from './spec.js';
 import { BOARD } from './section.js';
 import { EXHAUST } from './cell.js';
 import { prepareDisplay } from './render-budget.js';
@@ -127,7 +127,7 @@ STATIONS.forEach((name, i) => {
 const fmt = s => { s = Math.max(0, s); const m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${(s - m * 60).toFixed(0).padStart(2, '0')}`; };
 $('cycleTime').textContent = `節拍 ${CYCLE.toFixed(0)} s／片（動畫 ${project.total.toFixed(0)} s）`;
 const maxRow = Math.max(...CYCLE_ROWS.map(r => r[1]));
-$('cycleRows').innerHTML = CYCLE_ROWS.map(([n, s]) => `<li><span class="nm">${esc(n)}</span><span class="bar"><i style="width:${(s / maxRow * 100).toFixed(1)}%"${s === maxRow ? ' class="hot"' : ''}></i></span><span class="v">${s.toFixed(0)} s</span></li>`).join('')
+$('cycleRows').innerHTML = CYCLE_ROWS.map(([n, s]) => `<li><span class="nm">${esc(n)}</span><span class="bar"><i style="width:${(s / maxRow * 100).toFixed(1)}%"${s === maxRow ? ' class="hot"' : ''}></i></span><span class="v">${s.toFixed(Number.isInteger(s) ? 0 : 1)} s</span></li>`).join('')
   + `<li class="sum"><span class="nm">合計（6 孔示意）</span><span class="bar"></span><span class="v">${CYCLE.toFixed(0)} s ≈ ${(CYCLE / 60).toFixed(1)} 分</span></li>`;
 $('cycleNote').textContent = `焊接是瓶頸；每多一孔約加 180 s，約 12 孔以內在暫訂 ${TARGET / 60} 分內。`;
 $('process').innerHTML = PROCESS.map(p => `<li><b>${p.no}. ${esc(p.name)}</b><span>${esc(p.equip)}</span><span class="pm">${esc(p.param)}</span><span class="tm">${esc(p.time)}</span></li>`).join('');
@@ -174,8 +174,19 @@ function render() {
     && !document.body.classList.contains('viewer-compact');
   const visible = visionEffects.map(o => o.visible);
   visionEffects.forEach(o => { o.visible = false; });
+  const lidAngle = project.lid.root.rotation.y, tableAngle = project.cell.slide.rot.rotation.y;
+  // 子畫面保留曝光角度的影像；主畫面維持連續旋轉，渲染後還原姿態。
+  if (v.scanTurn !== null) {
+    project.lid.root.rotation.y = (v.scanTurn - ORIENTATION.offset) * Math.PI / 180;
+    project.cell.slide.rot.rotation.y = v.scanTurn * Math.PI / 180;
+    scene.updateMatrixWorld(true);
+  }
   try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v}); }
-  finally { visionEffects.forEach((o, i) => { o.visible = visible[i]; }); }
+  finally {
+    project.lid.root.rotation.y = lidAngle; project.cell.slide.rot.rotation.y = tableAngle;
+    if (v.scanTurn !== null) scene.updateMatrixWorld(true);
+    visionEffects.forEach((o, i) => { o.visible = visible[i]; });
+  }
   workspace.renderOverview(renderer, scene);
 }
 

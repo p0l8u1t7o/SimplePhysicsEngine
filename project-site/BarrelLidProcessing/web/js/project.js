@@ -14,7 +14,7 @@ import { reachByIK } from '@core/robot/reach.js';
 import { operator } from '@core/models/people.js';
 import { tagPart } from '@core/models/parts.js';
 import { ropeSampler } from '@core/physics/rope.js';
-import { LAYOUT, LID, HOLES, ORDER, SECTION_HOLE, Y, TOOLS, TCP, RATED_PAYLOAD, TOOL_Y, REAL, CYCLE, TARGET, STATIONS } from './spec.js';
+import { LAYOUT, LID, HOLES, ORDER, ORIENTATION, SECTION_HOLE, Y, TOOLS, TCP, RATED_PAYLOAD, TOOL_Y, REAL, CYCLE, TARGET, STATIONS } from './spec.js';
 import { createLid, LID_MAT, beadPasses } from './lid.js';
 import { createTools, createToolRack, createPipeRack, CUTTER_SLOTS, CUTTER_OF, SETTER, PIPE_TOP, pipeSlot, RAIL_Z } from './tools.js';
 import { createCell, LIFT_DROP, EXHAUST } from './cell.js';
@@ -41,7 +41,7 @@ const OP_LOAD = { x: 2260, z: 470, yaw: Math.atan2(-310, -470) }, OP_HMI = { x: 
 const zeros = () => HOLES.map(() => 0);
 const withAt = (arr, i, v) => arr.map((x, k) => k === i ? v : x);
 export const hx = i => WORK - HOLES[i].r;                                          // 孔 i 分度後的世界 X
-export const turnOf = i => ((HOLES[i].a - 180 + 540) % 360) - 180;                  // 孔 i 轉到手臂側的旋轉台角度
+export const turnOf = i => ((HOLES[i].a - 180 + ORIENTATION.offset + 540) % 360) - 180; // 加入掃描得到的來料偏轉（示意）
 const wp = (i, ang, rad, y) => [hx(i) + rad * Math.cos(ang * D2R), y, rad * Math.sin(ang * D2R)];   // 孔 i 周圍的點（ang 從 +X 往 +Z）
 
 function makeTcps(arm) {
@@ -104,7 +104,7 @@ function buildPlan() {
     cone: zeros(), weld: zeros(), heat: zeros(), flat: zeros(),
     spin: 0, hood: 0, heatOn: 0, force: 0, mode: null, ring: 0,
     opX: OP_LOAD.x, opZ: OP_LOAD.z, opYaw: OP_LOAD.yaw, opWalk: 0, opMoving: 0, opHands: 1, opPress: 0,
-    lamp: 'yellow', hmi: 0, focus: -1,
+    lamp: 'yellow', hmi: 0, focus: -1, scanFrame: 0,
   };
   const base = JSON.parse(JSON.stringify(S));
   const op = (st, dur, action, sub, values, sec, extra = {}) => { ops.push({ st, dur, action, sub, values, extra: { sec, ...extra } }); Object.assign(S, JSON.parse(JSON.stringify(values))); };
@@ -127,8 +127,8 @@ function buildPlan() {
     for (let k = 1; k <= n; k++) { const { pos, yaw } = fn(k / n); poses.push(solve(key, pos, yaw, poses[k - 1], sub)); len += Math.hypot(pos[0] - prev[0], pos[1] - prev[1], pos[2] - prev[2]); prev = pos; }
     move(st, sec, action, sub, poses, values, { len, ease: linear, ...o });
   }
-  // 旋轉台走最近的等價角（中空旋轉台，±360° 內）
-  const tn = i => { const a = turnOf(i); return [a - 360, a, a + 360].filter(v => Math.abs(v) <= 360).reduce((b, v) => Math.abs(v - S.turn) < Math.abs(b - S.turn) ? v : b); };
+  // 中空扭轉走線限制 ±200°；只能在限制內選最近的等價角，必要時反轉退繞。
+  const tn = i => { const a = turnOf(i); return [a - 360, a, a + 360].filter(v => Math.abs(v) <= ORIENTATION.limit).reduce((b, v) => Math.abs(v - S.turn) < Math.abs(b - S.turn) ? v : b); };
   const turnMin = i => Math.max(.8, Math.abs(tn(i) - S.turn) / TURN_V);
 
   // ---- 工具快換（前開式導軌：水平推入、下放 8 mm；提起 8 mm、水平拉出；工具快換算在下一道工序）
@@ -141,6 +141,10 @@ function buildPlan() {
     op(st, .5, '', '快換盤鎖定', { tool: k, heatOn: k === 'weld' ? .3 : 0 }, 'pool');
     line(st, 'pool', '', '提起 8 mm 離開導軌', 'flange', q, p, T.yaw, {}, { v: 100 });
     line(st, 'pool', '', '沿導軌水平拉出', 'flange', p, f, T.yaw, {}, { v: 400 });
+    if (k === 'spindle') {
+      // 在工具架正前方先垂直抬高並收罩，再橫移到刀座，避免 PTP 掃過相鄰視覺工具停放板。
+      line(st, 'pool', '', '主軸收罩、垂直抬高離開相鄰工具', 'flange', f, [T.slot, ATC_Y + 60, FRONT_Z], T.yaw, { hood: 1 }, { v: 300 });
+    }
   }
   function returnTool(st, k) {
     const T = TOOLS[k], f = [T.slot, SLIDE_Y, FRONT_Z], p = [T.slot, SLIDE_Y, RACK_Z], q = [T.slot, TOOL_Y, RACK_Z];
@@ -153,11 +157,13 @@ function buildPlan() {
   }
   const CUTTER_NAME = { chamfer: '120° 倒角刀', flat: 'Ø20 平刀' };
   function atc(st, kind, take) {
-    const s = CUTTER_SLOTS[CUTTER_OF[kind]], hi = [s.x, ATC_Y, s.z], lo = [s.x, s.y + 288, s.z];
-    ptp(st, 'pool', `ATC 換刀：${take ? '夾取' : '放回'}${CUTTER_NAME[kind]}`, '吸屑罩縮回、移到刀座上方', 'flange', hi, 0, { hood: 1 });
+    const s = CUTTER_SLOTS[CUTTER_OF[kind]], hi = [s.x, ATC_Y, s.z], lo = [s.x, s.y + 288, s.z], front = [s.x, ATC_Y, FRONT_Z];
+    ptp(st, 'pool', `ATC 換刀：${take ? '夾取' : '放回'}${CUTTER_NAME[kind]}`, '吸屑罩縮回、移到刀座正前方', 'flange', front, 0, { hood: 1 });
+    line(st, 'pool', '', '沿刀座通道直線進入（避開相鄰工具）', 'flange', front, hi, 0, {}, { v: 400 });
     line(st, 'pool', '', take ? '下降套入刀把' : '刀把放進刀座', 'flange', hi, lo, 0, {}, { v: 200 });
     op(st, .5, '', take ? '主軸夾刀' : '主軸鬆刀', { cutter: take ? kind : null }, 'pool');
     line(st, 'pool', '', '提起', 'flange', lo, hi, 0, {}, { v: 200 });
+    line(st, 'pool', '', '沿刀座通道直線退出到工具架前', 'flange', hi, front, 0, {}, { v: 400 });
   }
   function setter(st) {
     const up = [SETTER.x, SETTER.y + 150, SETTER.z], lo = [SETTER.x, SETTER.y, SETTER.z];
@@ -176,6 +182,20 @@ function buildPlan() {
 
   // ================================================================ S2 定位測厚（視覺量測工具）
   pickTool(1, 'vision');
+  const scanBegin = ops.length;
+  ptp(1, 'locate', '方向掃描：相機到掃描點', 'r 200 mm；鏡頭 (550, 1070, 0)；長邊沿切線（示意）',
+    'cam', [WORK - ORIENTATION.radius, Y.top, 0], 90,
+    { turn: ORIENTATION.start, back: 1, light: 1, ring: 0, mode: null, focus: -1 }, { min: 2 });
+  // 在每段起點觸發並保留一張影像；轉台連續等速，12 段共走完 −180°→+180°。
+  for (let n = 1; n <= ORIENTATION.frames; n++) {
+    op(1, 1 / 3, `方向掃描 ${n}/12`, `每 30° 取像；實際 45°/s、曝光 0.2 ms（SIM／示意）`,
+      { turn: ORIENTATION.start + n * 30, mode: 'scan', scanFrame: n }, 'locate', { ease: linear });
+  }
+  op(1, 1, '方向掃描完成', '方向 +67.5°（第 3 個孔距）· 5/5 孔吻合（SIM／示意）', { mode: 'scan-result' }, 'locate');
+  // 掃描回到第一孔的額外分度也計入新增的 15 s；原逐孔定位仍保留 26.1 s。
+  op(1, turnMin(ORDER[0]), '方向補正、轉到第一孔', '套用 +67.5° 分度補正（示意）',
+    { turn: tn(ORDER[0]), mode: null }, 'locate');
+  for (const o of ops.slice(scanBegin)) o.extra.orientationScan = true;
   ORDER.forEach((i, n) => {
     const h = HOLES[i];
     ptp(1, 'locate', `${h.id} 背光找 SUS 管孔中心`, n ? '旋轉台分度、相機移到孔上方' : '背光盤升起、相機移到孔上方', 'cam', [hx(i), Y.top, 0], 0,
@@ -274,7 +294,7 @@ function buildPlan() {
   ptp(7, 'pool', '手臂回原點', '', 'flange', [250, 1350, -300], 0, { focus: -1 }, {});
 
   // ================================================================ S9 送出卸下
-  const home0 = Math.round(S.turn / 360) * 360;                     // 旋轉台回原點（0° 或 ±360°，吊具插銷對得上螺栓孔）
+  const home0 = 0;                                               // 回 0° 解扭，保持中空走線在 ±200° 內
   op(8, Math.max(8.5, Math.abs(S.turn - home0) / TURN_V), '滑台送出到上下料位', '旋轉台回原點、光柵監視', { slide: LOADX, turn: home0, lamp: 'yellow', hmi: 2 }, 'out');
   op(8, 1, '三爪鬆開', '', { clamp: 0 }, 'out');
   op(8, 2.5, '人員走到上下料位', '', { opX: OP_LOAD.x, opZ: OP_LOAD.z, opYaw: Math.atan2(OP_LOAD.x - OP_HMI.x, OP_LOAD.z - OP_HMI.z), opWalk: S.opWalk + Math.hypot(OP_HMI.x - OP_LOAD.x, OP_HMI.z - OP_LOAD.z), opMoving: 1 }, 'out');
@@ -314,11 +334,19 @@ export async function createProject({ scene } = {}) {
   scene.updateMatrixWorld(true);
 
   // ---- 排程
-  const seq = createStepSequence({ base: plan.base, discrete: ['lidOn', 'tool', 'cutter', 'pipes', 'mode', 'lamp', 'hmi', 'focus', 'spin', 'opMoving', 'opHands', 'opPress'], nested: true, stations: STATIONS });
+  const seq = createStepSequence({ base: plan.base, discrete: ['lidOn', 'tool', 'cutter', 'pipes', 'mode', 'scanFrame', 'lamp', 'hmi', 'focus', 'spin', 'opMoving', 'opHands', 'opPress'], nested: true, stations: STATIONS });
   for (const o of plan.ops) seq.add(o.st, o.dur, o.action, o.sub, o.values, o.extra);
   // 各步驟的實際秒數：段落的實際秒數依動畫時間比例分配
   const secAnim = {}; for (const s of seq.steps) secAnim[s.sec] = (secAnim[s.sec] || 0) + s.dur;
-  let acc = 0; for (const s of seq.steps) { s.real = REAL[s.sec] * s.dur / secAnim[s.sec]; s.real0 = acc; acc += s.real; }
+  const scanSetup = seq.steps.filter(s => s.orientationScan && s.end.mode !== 'scan').reduce((a, s) => a + s.dur, 0);
+  const locateAnim = seq.steps.filter(s => s.sec === 'locate' && !s.orientationScan).reduce((a, s) => a + s.dur, 0);
+  let acc = 0;
+  for (const s of seq.steps) {
+    s.real = s.orientationScan
+      ? s.end.mode === 'scan' ? ORIENTATION.rotationReal / ORIENTATION.frames : (ORIENTATION.real - ORIENTATION.rotationReal) * s.dur / scanSetup
+      : s.sec === 'locate' ? (REAL.locate - ORIENTATION.real) * s.dur / locateAnim : REAL[s.sec] * s.dur / secAnim[s.sec];
+    s.real0 = acc; acc += s.real;
+  }
   const realTotal = acc;
   // 目前動作：往回找最近一個有名稱的步驟
   const labelOf = []; let lastLabel = null;
@@ -343,8 +371,8 @@ export async function createProject({ scene } = {}) {
     cell.slide.set({ x: s.slide, turn: s.turn, back: s.back, light: s.light, clamp: s.clamp });
     cell.crane.set({ y: s.hookY });
     // 桶蓋：吊在天車上或擱在治具上
-    if (s.lidOn === 'crane') { lid.root.position.set(LOADX, s.hookY - LIFT_DROP - LID.sus, 0); lid.root.rotation.set(0, 0, 0); }
-    else { lid.root.position.set(s.slide, Y.susBottom, 0); lid.root.rotation.set(0, s.turn * D2R, 0); }
+    if (s.lidOn === 'crane') { lid.root.position.set(LOADX, s.hookY - LIFT_DROP - LID.sus, 0); lid.root.rotation.set(0, -ORIENTATION.offset * D2R, 0); }
+    else { lid.root.position.set(s.slide, Y.susBottom, 0); lid.root.rotation.set(0, (s.turn - ORIENTATION.offset) * D2R, 0); }
     lid.root.updateMatrixWorld(true);
     HOLES.forEach((_, i) => lid.setHole(i, { light: s.light, cone: s.cone[i], weld: s.weld[i], heat: s.heat[i], flat: s.flat[i] }));
     // 工具：裝在手臂上（世界矩陣＝手臂工具座）或停在工具架

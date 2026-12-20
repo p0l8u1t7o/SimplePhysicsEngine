@@ -11,12 +11,12 @@
       "name": "熱風焊槍管束",
       "kind": "rope",
       "bodies": 1,
-      "steps": 25919,
+      "steps": 26643,
       "rest": 0,
       "peak": 0,
-      "hash": "911510b0",
+      "hash": "8b9d2a09",
       "nodes": 47,
-      "stretch": 0.0261
+      "stretch": 0.0268
     }
   ],
   "failures": []
