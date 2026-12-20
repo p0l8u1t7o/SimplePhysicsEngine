@@ -20,9 +20,7 @@ node ../../core/tools/serve.mjs "BarrelLidProcessing"
 
 ```powershell
 node ../../core/tools/check.mjs "BarrelLidProcessing"          # 完整：import 路徑、結構、用戶名稱、倒序一致、空間檢核、全場干涉與閃爍、配線與電盤、物理、BOM 一致性、太陽能遮陰與手臂動力學（有宣告才跑）、四種尺寸的介面測試（ui）、本專案檢查
-node ../../core/tools/check.mjs "BarrelLidProcessing" --quick  # 部署前快速檢查
-# 只有本站寫入權限時，僅將彙總改存本站 TEMP，檢查內容與門檻完全相同：
-node --import ./tools/check-output-local.mjs ../../core/tools/check.mjs "BarrelLidProcessing" --quick
+node ../../core/tools/check.mjs "BarrelLidProcessing" --quick  # 部署前快速檢查（只有本站寫入權限時，彙總檔自動改存本站 TEMP/，core 1.28.1 起）
 ```
 
 ## 檔案
