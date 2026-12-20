@@ -24,7 +24,7 @@
       "labels": {
         "ok": false,
         "info": {
-          "visible": 11,
+          "visible": 12,
           "outside": 1,
           "overlaps": 0
         }
@@ -130,7 +130,7 @@
       "labels": {
         "ok": true,
         "info": {
-          "visible": 9,
+          "visible": 10,
           "outside": 0,
           "overlaps": 0
         }
