@@ -63,7 +63,7 @@
       <ul class="list">
         <li><b>三相 220 V 60 Hz</b><span>約 14 kVA；KV-X PLC＋EtherCAT 雙軸、RC8A、主軸變頻器、熱風控制器、獨立控制與視覺 24 V 電源。容量與未定型號均為示意。</span></li>
         <li><b>⚡ 電控檢視器／電盤配線視角</b><span>五列背板、櫃底 RC8A 與 UPS、10 個穿板接頭。動力與訊號分道，CH1 拖鏈隨滑台；櫃前需留 800 mm 維修通道。</span></li>
-        <li><b>CAM1 手臂相機</b><span>P-00132／16 mm 鏡頭、工作距離 250 mm、視野 132×110 mm。定位用背光；焊後檢查用環形光。GigE 經快換訊號模組接 IPC 專用網路埠；▣ 可開關相機視窗。</span></li>
+        <li><b>CAM1 手臂相機</b><span>P-00132／16 mm 鏡頭、工作距離 250 mm、視野 132×110 mm。定位用背光；焊後檢查用環形光。GigE 經快換訊號模組接 IPC 專用網路埠；▣ 可切成手動查看即時影像。自動模式只在取像時展開，孔剖面與電盤視角保持收合。</span></li>
         <li><b>SIM／示意</b><span>疊圖與量測數值為示意，未接實機。停放與移動期間不顯示判定；不設焊接監看相機。</span></li>
         <li><b>方向掃描待整合</b><span>已選手臂相機掃描；預估另加 15 s。本輪保留第一段排程，尚未加入旋轉掃描與節拍增量。</span></li>
         <li><b>互鎖與待確認</b><span>安全控制器接保護停止、STO、加熱與主軸接觸器；急停切加熱，冷卻氣持續。光柵遮蔽／靜音、安全輸出容量、快換 GigE 接點與旋轉台扭轉壽命待電控設計確認。</span></li>
@@ -101,12 +101,14 @@
       <button id="restartBtn">↺ 重播</button>
       <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
       <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+      <label class="chk"><input id="autoCamera" type="checkbox" checked> 取像時展開相機</label>
     </div>
     <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
     <input id="timeline" aria-label="流程時間" type="range">
     <div id="clock" class="clock">00:00.0</div>
   </footer>
 
+  <input id="showPip" type="checkbox" hidden aria-label="顯示相機畫面">
   <div id="loading">載入 3D 場景中…</div>
 </div>
 <script type="module" src="js/main.js"></script>

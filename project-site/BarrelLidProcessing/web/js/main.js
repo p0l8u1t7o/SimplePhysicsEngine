@@ -35,13 +35,24 @@ const { sequence: seq, stationStart } = project;
 
 // ---------------------------------------------------------------- 共用版面：精簡版面、焦點追隨（◎ 追桶蓋上正在加工的孔）
 const focusVec = new THREE.Vector3();
+let selectedView = 'iso';
 const workspace = createViewerWorkspace({
   camera, controls, canvas, resize: stage.resize,
   getFocus: () => project.focusPoint(player.T, focusVec),
   focusOffset: [-500, 650, 700],
-  onFocus: () => { closeUp = false; stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
+  onFocus: () => { selectedView = 'focus'; setElectricalCutaway(scene, false); closeUp = false; stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
 const visionOverlay = createVisionOverlay(), visionPresentation = createVisionPresentation(project);
+// 使用共用視窗的顯示 checkbox；手動開關／獨立視窗優先，不在下一格被自動模式蓋回。
+const autoCamera = $('autoCamera'), showCamera = $('showPip');
+const manualCamera = () => { autoCamera.checked = false; stage.invalidate(); };
+document.querySelector('.viewer-tools [aria-label="顯示／隱藏相機畫面"]').addEventListener('click', manualCamera);
+document.querySelector('.camera-actions').addEventListener('click', manualCamera);
+showCamera.addEventListener('change', manualCamera);
+autoCamera.addEventListener('change', () => stage.invalidate());
+// 主畫面的視野錐、量測光束等說明效果不應出現在感測器影像內。
+const visionEffects = [];
+project.tools.list.vision.root.traverse(o => { if (o.userData.fx) visionEffects.push(o); });
 routingLegend();
 
 // ---------------------------------------------------------------- 視角：[相機位置, 注視點]
@@ -53,7 +64,7 @@ const VIEWS = {
   rack: [[600, 1980, 210], [120, 946, R.z]],      // 從加工位前上方看工具架（避開排氣風管的垂直段）
   load: [[5200, 4400, -2150], [Ld.x, 1280, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
   section: [[BOARD.x, BOARD.y + 330, BOARD.z + 1250], [BOARD.x, BOARD.y + 300, BOARD.z]],
-  electrical: [[-2600, 1400, -700], [-1100, 1100, -700]],
+  electrical: [[-4100, 1500, -700], [-1100, 1000, -700]], // 含櫃頂接頭、橋架與底層 RC8A／UPS
 };
 // 以分度完成後的孔心為基準，換孔才平移，環焊時鏡頭不隨腕部旋轉。
 let closeUp = false, closeX = 550;
@@ -64,9 +75,16 @@ function trackHole(s) {
   if (x !== closeX) stage.shiftView(offset.set(x - closeX, 0, 0));
   closeX = x;
 }
-function setView(name, instant = false) {
+function setView(name, instant = false, { preserveElectricalSelection = false } = {}) {
   const v = VIEWS[name]; if (!v) return;
+  selectedView = name;
   workspace.stopFollowing();
+  // 總覽選回櫃內總開關；元件特寫仍保留使用者選的遠端接線盒。
+  if (name === 'electrical' && !preserveElectricalSelection) {
+    const select = document.querySelector('#electrical-inspector select');
+    const mainSwitch = [...(select?.options || [])].find(o => o.textContent.startsWith('QS1 ·'));
+    if (mainSwitch) select.value = mainSwitch.value;
+  }
   setElectricalCutaway(scene, name === 'electrical');
   closeUp = name === 'weld'; closeX = 550;
   stage.goTo(v[0], v[1], instant);
@@ -146,19 +164,25 @@ const player = createPlayer({
 });
 
 const electricalInspector = createElectricalInspector({ scene, camera, controls, canvas,
-  onEnter: () => setView('electrical', true), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）' });
+  onEnter: () => setView('electrical', true, { preserveElectricalSelection: true }), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）' });
+document.querySelector('#electrical-inspector [data-overview]').onclick = () => setView('electrical', true);
 let movieTime = null;
 function render() {
   const time = movieTime ?? player.T, v = visionPresentation(time), cam = project.visionCamera;
   electricalInspector.update({time,playing:player.playing,action:ui.action.textContent,motion:player.playing,vision:v.capture});
-  workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v});
+  if (autoCamera.checked) showCamera.checked = v.capture && !['section', 'electrical'].includes(selectedView)
+    && !document.body.classList.contains('viewer-compact');
+  const visible = visionEffects.map(o => o.visible);
+  visionEffects.forEach(o => { o.visible = false; });
+  try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v}); }
+  finally { visionEffects.forEach((o, i) => { o.visible = visible[i]; }); }
   workspace.renderOverview(renderer, scene);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
 if (qp.has('cam')) { closeUp = false; const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
 $('loading').classList.add('hide');
-stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
+stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(selectedView !== 'electrical'); return changed; }, { render });
 
 exposeSim({ seekTo: player.seekTo, setView, views: VIEWS, total: project.total, play: player.play, pause: player.pause, get T() { return player.T; }, stationStart, project });
 

@@ -32,6 +32,6 @@ export function createVisionPresentation(project) {
     const result = capture ? (inspect ? 'SIM／示意：偏心 0.08 mm ≤ 0.2；外觀 OK' : 'SIM／示意：dx +0.31／dy −0.18 mm；三點厚度待量')
       : active && s.mode === 'meas' ? `SIM／示意：測厚 ${measured}/3 完成${thickness ? '，'+thickness+' mm' : ''}；殘留設定 1.0 mm`
       : s.tool === 'weld' ? `SIM／示意：下壓 ${s.force.toFixed(1)} N；測溫訊號示意，無焊接監看相機` : 'SIM／示意：等待取像，不作判定';
-    return {capture, title:`SIM／示意 · 手臂相機 f16 · 視野 132×110 mm · ${mode}`, result, marks:{title:'桶蓋視覺（示意）',state:mode,time:t,marks}};
+    return {capture, title:`SIM／示意 · ${mode} · 手臂相機 f16 · 視野 132×110 mm`, result, marks:{title:'桶蓋視覺（示意）',state:mode,time:t,marks}};
   };
 }
