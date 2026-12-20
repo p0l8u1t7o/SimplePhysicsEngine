@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 771,
+      "objects": 780,
       "samples": 40,
       "failures": []
     },
@@ -15,7 +15,7 @@
         "plan": "dual"
       },
       "ok": true,
-      "objects": 1197,
+      "objects": 1215,
       "samples": 40,
       "failures": []
     },
@@ -25,7 +25,7 @@
         "plan": "turntable"
       },
       "ok": true,
-      "objects": 718,
+      "objects": 727,
       "samples": 40,
       "failures": []
     },
@@ -35,7 +35,7 @@
         "plan": "cobot"
       },
       "ok": true,
-      "objects": 675,
+      "objects": 684,
       "samples": 40,
       "failures": []
     }

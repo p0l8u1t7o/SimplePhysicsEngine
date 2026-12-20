@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { motor as addMotor, sensor as addSensor, foot as addFoot, gauge as addGauge } from '../geom/hardware.js';
 
-const group = name => { const g = new THREE.Group(); g.name = name; return g; };
+// 根群組標 userData.coreModel（＝模型 id，1.28.0）：bom 檢查與走線認得共用模型，站不必自己補
+const group = name => { const g = new THREE.Group(); g.name = name; g.userData.coreModel = name; return g; };
 
 export const motor = {
   meta: {

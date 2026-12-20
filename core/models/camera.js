@@ -24,7 +24,7 @@ export const lensFov = angularFov;
 
 export function create(p = {}) {
   const P = { ...Object.fromEntries(Object.entries(meta.params).map(([k, v]) => [k, v.value])), ...p };
-  const root = new THREE.Group(); root.name = 'camera';
+  const root = new THREE.Group(); root.name = 'camera'; root.userData.coreModel = meta.id;   // bom 檢查與走線認得共用模型（1.28.0）
   const B = P.body, rL = P.lensD / 2;
   // 機身在鏡頭後方（+Y），接線端朝上
   const body = new THREE.Mesh(new THREE.BoxGeometry(B, B * 1.3, B), MAT.steelDark); body.name = 'camera body'; body.position.y = P.lensL + B * .65; root.add(body);

@@ -58,26 +58,12 @@
 - 期望介面：createVM60B1() 回傳的 arm 帶 dynamics: { links: [{ mass, com, inertia }], motorTorque, gear }，可給 core/robot 的扭矩計算用
 - 影響：所有用 VM-60B1 的站都能做扭矩與加減速檢查
 
-### 相機、馬達模型自動帶 coreModel 標記
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：BOM 比對要靠 userData.coreModel，但 camera.create 與 motor 模型沒有自己設，每站都要手動補
-- 暫代：tools.js 與 cell.js 建立後手動 Object.assign(root.userData, { coreModel: 'camera' | 'motor' })
-- 期望介面：camera.create()、motor.create() 回傳的 root.userData.coreModel 預設為模型名稱
-- 影響：所有用到相機、馬達的站少一段樣板程式，也避免 BOM 漏比對
-
 ### 產生 parts-models.js（fromPart 對照表）
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：任務要求用 fromPart 從料號建模型，但本站沒有可用的 parts-models 對照，部分市購品只能 create＋tagPart
 - 暫代：市購品一律用各模型的 create 再 tagPart(料號)
 - 期望介面：core/models/parts-models.js 匯出 fromPart(partNo, opts) → 依 parts-catalog 對到的模型建立並自動 tagPart
 - 影響：所有站建市購品時少寫料號對照，BOM 一致性更好
-
-### IK 支援 J6 連續旋轉（超過 ±360°）的展開解
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：環焊每孔 2 道、每道約 380°，J6 累積角度會超過 IK 建立時複製的 ±360 限制
-- 暫代：project.js 的 solveFree：先把參考姿態 J6 折回 ±180 內解，再把 360° 的整數倍加回去，並在排程檢查實際值在手臂限制內
-- 期望介面：arm.ik.solve(obj, target, quat, iters, { unwrap: { j6: refAngle } }) 或 ik.setLimits(limits) 可動態放寬
-- 影響：環焊、繞圈點膠、旋轉檢查等連續 J6 路徑
 
 ### 伺服轉台（中空旋轉平台）的共用模型
 - 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）

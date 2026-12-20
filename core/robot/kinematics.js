@@ -1,16 +1,31 @@
 import * as THREE from 'three';
 
+// 連續旋轉的軸（J4、J6 這類可轉超過一圈）：q 平移整數圈（姿態完全相同），挑限位內最接近參考值的一組。
+//   q、ref：{ j1..j6 }（rad），只處理 ref 有給的軸；limitsDeg：{ jN: [min, max] }（度）。直接改 q 並回傳。
+//   環焊、繞圈點膠這類 J6 累積超過 ±180° 的路徑：用上一點的關節角當 ref，下一點就不會跳一圈。
+export function unwrapToward(q, ref, limitsDeg) {
+  for (const n of Object.keys(ref || {})) {
+    if (q[n] == null || ref[n] == null || !limitsDeg[n]) continue;
+    const [lo, hi] = limitsDeg[n].map(x => x * Math.PI / 180);
+    let best = q[n];
+    for (let k = -3; k <= 3; k++) { const v = q[n] + k * 2 * Math.PI; if (v >= lo - 1e-9 && v <= hi + 1e-9 && Math.abs(v - ref[n]) < Math.abs(best - ref[n]) - 1e-12) best = v; }
+    q[n] = best;
+  }
+  return q;
+}
+
 // 阻尼最小平方 IK：同時追 TCP 位置與工具姿態，6 軸（j1 繞 Y，j2/j3/j5 繞 Z，j4/j6 繞 X）。單位 mm。
 // 預設值為 DENSO 系列專案的調校；大型手臂可加大 weight／lambda、收緊 tol（見 ChemicalTankWashing/web/js/robot.js）。
 //   weight：姿態誤差換算成 mm 的權重；iterations：solve 預設迭代數；lambda：[前 4 次, 之後] 阻尼；
 //   step：單次關節變化上限（rad）；tol：[位置 mm, 角度 rad] 收斂門檻
+// solve(tcp, target, desired, iters, { near })：near（{ jN: rad }）有給時，解完把有給的軸平移整數圈到最接近 near 的等價解（unwrapToward）
 export function createIK({q,j,tool,apply,limits,weight=180,iterations=16,lambda:damping=[6,2],step=.22,tol=[.08,.001]}) {
   const names=['j1','j2','j3','j4','j5','j6'];
   const axes=[new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0)];
   const pos=new THREE.Vector3(),origin=new THREE.Vector3(),axis=new THREE.Vector3(),lever=new THREE.Vector3(),linear=new THREE.Vector3();
   const rotation=new THREE.Quaternion(),delta=new THREE.Quaternion(),jointRot=new THREE.Quaternion();
   const lim=Object.fromEntries(names.map(n=>[n,limits[n].map(x=>x*Math.PI/180)]));
-  function solve(tcp,target,desired,iters=iterations) {
+  function solve(tcp,target,desired,iters=iterations,{near=null}={}) {
     for(let iteration=0;iteration<iters;iteration++){
       apply();tcp.getWorldPosition(pos);tool.getWorldQuaternion(rotation);
       delta.copy(desired).multiply(rotation.invert()).normalize();if(delta.w<0)delta.set(-delta.x,-delta.y,-delta.z,-delta.w);
@@ -34,6 +49,7 @@ export function createIK({q,j,tool,apply,limits,weight=180,iterations=16,lambda:
       }
       names.forEach((name,k)=>{const change=cols[k].reduce((sum,v,r)=>sum+v*a[r][6],0);q[name]=THREE.MathUtils.clamp(q[name]+THREE.MathUtils.clamp(change,-step,step),...lim[name]);});
     }
+    if(near)unwrapToward(q,near,limits);
     apply();
   }
   return {solve};

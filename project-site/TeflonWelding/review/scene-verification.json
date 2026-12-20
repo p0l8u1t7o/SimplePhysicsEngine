@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 456,
+      "meshes": 465,
       "deforming": 1,
       "moving": 282,
       "joints": 52,
@@ -49,7 +49,7 @@
         "plan": "dual"
       },
       "ok": true,
-      "meshes": 704,
+      "meshes": 722,
       "deforming": 2,
       "moving": 522,
       "joints": 90,
@@ -93,7 +93,7 @@
         "plan": "turntable"
       },
       "ok": true,
-      "meshes": 399,
+      "meshes": 408,
       "deforming": 1,
       "moving": 258,
       "joints": 45,
@@ -137,7 +137,7 @@
         "plan": "cobot"
       },
       "ok": true,
-      "meshes": 383,
+      "meshes": 392,
       "deforming": 1,
       "moving": 227,
       "joints": 36,

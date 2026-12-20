@@ -60,7 +60,9 @@ export function checkStructure(p) {
   }
 
   // docs/：使用者給的圖面、照片、影片與規劃資料只留本機
-  const g = spawnSync('git', ['check-ignore', '-q', 'docs/x'], { cwd: p.dir, windowsHide: true });
+  // 不繼承 GIT_DIR 等變數：pre-commit 在 worktree 裡執行時 GIT_DIR 是絕對路徑，git 會把站資料夾當成工作樹根目錄而誤判
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR)$/.test(k)));
+  const g = spawnSync('git', ['check-ignore', '-q', 'docs/x'], { cwd: p.dir, windowsHide: true, env });
   if (g.status === 1) out.push(`docs/ 沒有被 git 忽略：在根目錄 .gitignore 加 /${PROJECTS_DIR}/${p.id}/docs/（或專案的 .gitignore 加 docs/）`);
 
   const pages = htmlFiles(p.web);

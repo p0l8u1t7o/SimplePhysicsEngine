@@ -215,6 +215,20 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-20：core 1.28.0 IK 連續旋轉軸、相機與標準件自動標 coreModel
+
+BarrelLidProcessing（3D工作室真代理建的站）登記的 9 筆 core 需求中，先做通用的兩項（2026-12-20 選項對話）。
+
+- **IK 的連續旋轉軸（`robot/kinematics.js`）**：
+  - `ik.solve(tcp, target, quat, iters, { near })`：`near` 是 `{ jN: rad }`，解完把有給的軸平移整數圈（姿態完全相同），挑限位內最接近 `near` 的一組。環焊每道約 380°、J6 累積超過 ±180° 時，用上一點的關節角當 `near`，下一點就不會跳一圈。
+  - 同一套邏輯匯出 `unwrapToward(q, ref, limitsDeg)`，給站的排程規劃直接用（之前 BarrelLidProcessing 的 `solveFree` 先折回 J6 再加回，Fanuc M-710iC 模型內部也有一份）。
+  - 沒給 `near` 時行為不變，各站雜湊與截圖不變。
+- **相機與標準件自動標 `userData.coreModel`**：`models/camera.js` 的 `create()`、`models/hardware.js` 的 `motor`／`sensor`／`foot`／`gauge` 的根群組都標上模型 id（其他模型本來就有）。之前站要自己 `Object.assign(root.userData, { coreModel })`，漏標時 `bom` 檢查看不到它。
+  - 影響：用到這幾個模型的站，`bom` 檢查多算到這些物件（RecycleSorter 的相機、TeflonWelding 的馬達；兩站都不是 strict，只警告）。BarrelLidProcessing 原本就手動標，結果相同。
+  - TeflonWelding 的 `mergeStatic`（靜態件依材質合併）本來就跳過共用模型，馬達現在被認成共用模型而不合併：每台馬達多 9 個獨立網格（四個變體 +9／+18／+9／+9 個物件，review 的 `determinism`、`scene-verification` 已更新），外觀與走線五金完全相同（`scene-dump --diff` 確認）。其他站沒有這種合併寫法。
+- 測試：`core/robot/test/kinematics.test.mjs`、`core/models/test/core-model-tag.test.mjs`（`engineering` 會跑）。
+- 驗證：全站（20 站）桌面截圖 0 張超過門檻；core 本身檢查全過；RecycleSorter、TeflonWelding 快速檢查全過。
+
 ## 2026-12-20：core 1.27.0 物理補強（B5 示範站提出的需求）
 
 B5 物理示範站（StatorHeightMeasurement、SolarDismantling、TeflonWelding）在站內暫代、登記在 `core/REQUESTS.md` 的需求，收進 core 後三站改用。各站的雜湊不變。
@@ -502,6 +516,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.28.0 | 2026-12-20 | IK 的連續旋轉軸：`ik.solve` 的 `{ near }` 與 `unwrapToward`；相機與標準件（`motor`、`sensor`、`foot`、`gauge`）的根群組自動標 `coreModel` |
 | 1.27.0 | 2026-12-20 | 物理補強（B5 示範站的需求）：剛體的 `lengthUnit`、`prediction`、複合形狀、`frictionCombine`、`angularVelocity`、`bodySampler`、`lift`，`maxPenetration` 只算持續靜止的接觸；`yHalfExtent` 與 `pileStats` 依姿態算堆高；線材的膠囊、容器內壁、會動碰撞體、`minBendRadius`、`ropeStats` 的分段下垂與最小彎曲半徑；全場檢查略過 `userData.deforming`、閃爍檢查認得導軌配對 |
 | 1.26.0 | 2026-12-19 | 機構模組的契約與基礎設施：`core/modules/`（`MODULES`、`contract.js`）、core 的 `modules` 檢查、目錄頁的模組分頁、全場檢查的模組內部放行、走線固定面與 `bom` 盤點認得 `coreModule` |
 | 1.25.0 | 2026-12-19 | `tools/eng.mjs` 工程計算工具（reach、motion、payload、physics，JSON 進出、決定性；3D工作室 `vs3d tool` 與可行性分析的計算依據）、check 摘要列出略過的物理與工程計算、完成定義的物理適用性表（新站） |
