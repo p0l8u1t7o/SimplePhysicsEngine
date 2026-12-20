@@ -16,6 +16,20 @@
 
 ## 待處理
 
+### 檢視器提供相機顯示與電控元件選取 API
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：待機相機長時間遮住主畫面；電盤總覽沿用遠端接線盒選取時，穿透標記容易被誤認成櫃內元件。目前只能透過共用 DOM 控制顯示與選取。
+- 暫代：web/js/main.js 的 render 以 showPip 控制取像時自動展開，手動操作優先；setView 在電盤總覽把選單設回 QS1，元件特寫保留選取。
+- 期望介面：workspace.setCameraVisible(boolean)、onCameraVisibilityChange；electricalInspector.selectById(id)、overview()，與選單及標記同步。
+- 影響：所有使用相機子畫面及電控檢視器的第二段展示站。
+
+### cabinetShell 支援指定雙門及低層板控制器接線
+- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
+- 現象：600 mm 櫃需要雙門；controllerLeads 的側線在 RC8A 左緣內，低層板布置會穿過機身。
+- 暫代：web/js/electrical.js 建雙片可剖視門，RC1 線路沿機身外側與底部接端子，並保留 electricalWire 檢查。
+- 期望介面：cabinetShell({doors:2})；controllerLeads 可指定 sideClearance、terminal 與 servicePlane。
+- 影響：600 mm 狹窄電盤、櫃底放 RC8A 或 UPS 的站。
+
 ### 新模型：伺服旋轉台（中空、≥ 300 kg 負載）
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：桶蓋每孔要轉到手臂側 ±25° 扇區才到得了；治具下方要留淨空給向下穿出的接管與背光盤，需要中空旋轉台

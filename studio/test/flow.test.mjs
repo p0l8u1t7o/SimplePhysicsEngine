@@ -262,6 +262,50 @@ test('第二段（假代理）：第一段完成出卡片 → 第二段規劃（
   } finally { delete process.env.FAKE_SEG2_BREAK; }
 });
 
+test('第二段已核准的排程變更（假代理）：確認卡列出變更 → 開發改節拍時檢查放行、差異交給審查 → 審查沒必修就換新基準；自動確認不接受變更', async () => {
+  Object.assign(process.env, { FAKE_SEG2_SCHED: '1', FAKE_SEG2_BREAK: '1' });
+  await createProject(ws, { id: 'SchedOk', title: '測試排程變更', prompt: '輸送帶' });
+  const J = projectPaths(ws, 'SchedOk'), logs = [], cards = [];
+  const opts = { override: { cli: 'fake', roles: {} }, full: false, shots: false, perf: false, review: true, render: false, log: s => logs.push(s) };
+  try {
+    let r;
+    for (let i = 0; i < 12; i++) {                                // 每張卡都選第一個選項（使用者明確確認，不用 autoApprove）
+      r = await runProject(ws, 'SchedOk', opts);
+      if (r.status !== 'waiting') break;
+      for (const q of loadQuestions(J).list.filter(x => !x.answered)) { cards.push(q); recordAnswer(J, q, { choices: [0] }); }
+    }
+    assert.equal(r.status, 'done', logs.join('\n'));
+    const s = loadState(J), card = cards.find(q => /第二段提案/.test(q.question));
+    assert.equal(s.segment, 2);
+    assert.match(card.options[0].description, /第一段只照提案的排程變更修改：定位前加一段方向掃描（節拍 10 → 11 s）/);
+    assert.ok(s.seg2ScheduleChange && s.seg2ScheduleAccepted, logs.join('\n'));
+    const all = logs.join('\n');
+    assert.match(all, /第二段含已核准的排程變更/);
+    assert.match(all, /排程指紋和第一段不同，依已核准的排程變更先放行/);
+    assert.match(all, /已核准的排程變更通過審查，排程指紋換成新的基準/);
+    assert.doesNotMatch(all, /✗ 排程指紋：/);
+    const dir = join(J.studio, 'segment2'), base1 = JSON.parse(readFileSync(join(dir, 'base-fingerprint-seg1.json'), 'utf8')), base2 = JSON.parse(readFileSync(join(dir, 'base-fingerprint.json'), 'utf8'));
+    assert.equal(base2.variants[0].total, base1.variants[0].total + 1);   // 新基準是改過節拍的排程
+    assert.match(readFileSync(join(dir, 'schedule-diff.json'), 'utf8'), /時間軸總長/);
+  } finally { for (const k of ['FAKE_SEG2_SCHED', 'FAKE_SEG2_BREAK']) delete process.env[k]; }
+  // 自動確認：規劃寫了 scheduleChange 也不接受，改到節拍照樣被擋下（之後修正角色還原）
+  process.env.FAKE_SEG2_SCHED = '1'; process.env.FAKE_SEG2_BREAK = '1';
+  await createProject(ws, { id: 'SchedAuto', title: '測試自動確認', prompt: '輸送帶' });
+  const K = projectPaths(ws, 'SchedAuto'), logs2 = [];
+  const o2 = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, review: false, render: false, log: s => logs2.push(s) };
+  try {
+    let r = await runProject(ws, 'SchedAuto', o2);
+    recordAnswer(K, loadQuestions(K).list[0], { choices: [0] });
+    r = await runProject(ws, 'SchedAuto', o2);
+    recordAnswer(K, loadQuestions(K).list.find(q => !q.answered), { choices: [0] });
+    r = await runProject(ws, 'SchedAuto', o2);
+    assert.equal(r.status, 'done', logs2.join('\n'));
+    assert.match(logs2.join('\n'), /提案是自動確認的：不接受排程變更/);
+    assert.match(logs2.join('\n'), /✗ 排程指紋：/);
+    assert.ok(!loadState(K).seg2ScheduleChange);
+  } finally { for (const k of ['FAKE_SEG2_SCHED', 'FAKE_SEG2_BREAK']) delete process.env[k]; }
+});
+
 test('角色依段落指派：第二段的開發與修正預設 Codex gpt-6，審查維持 opus；「角色@段」可以覆寫', async () => {
   const { resolveRole } = await import('../lib/roles.mjs');
   assert.deepEqual(resolveRole('build', {}, 1), { cli: 'claude', model: 'opus', effort: 'high' });

@@ -101,9 +101,12 @@ new → 規劃（配置提案＋問題）⇄ 使用者回答 → 確認提案 �
     → 第二段規劃（.studio/plan/segment2.md＋segment2.json：電控元件、電盤、走線、相機與光源）⇄ 回答 → 確認提案
     → 記下第一段的排程指紋 → 第二段開發（照 core/examples/segment2）
     → 檢查（含 electrical：電盤、櫃內連線、穿板孔、配線動態取樣）＋排程指紋與第一段相同 ⇄ 修正
+      （提案有使用者核准的 scheduleChange 時：指紋差異先放行、交給審查核對；審查沒有必修才換成新基準）
     → 自我檢查（第二段；之後的檢查一樣比對排程指紋）
     → 審查（第二段）→ 補強 B（電盤內部、線材、相機與光源外觀）→ 守門 → 對照 → 第二段完成
 ```
+
+**第二段要改第一段的排程**（2026-12-20）：原則上不改；規劃角色先寫問題檔請使用者決定，決定要改時在 `segment2.json` 寫 `scheduleChange`（`summary`、`changes`、`cycleBefore`／`cycleAfter`），確認卡會列出這項變更。使用者**手動確認**時 app 記下確認當時的版本（`state.seg2ScheduleChange`，之後改檔不算數）；開發改了排程時檢查不退回，排程差異摘要（總長、新增與拿掉的事件）寫到 `.studio/segment2/schedule-diff.json` 並附在審查提示裡，審查核對「差異都由這項變更解釋」，沒有必修時第一段的基準另存 `base-fingerprint-seg1.json`、目前的排程成為新基準，之後的修改要和它相同。自動確認（`--auto-approve`）不接受排程變更。
 
 第二段的開發與修正預設用 Codex `gpt-6-astra` 高推理，審查仍用 Claude `opus`（`lib/roles.mjs` 的 `SEGMENT_DEFAULTS`）。只想改某一段的指派時寫「角色@段」，例如 `studio.json` 的 `roles: { "build@2": { "cli": "claude", "model": "opus" } }` 或 `--role build@2=claude:opus`。工作階段也分段保存（`state.sessions['build@2']`），第二段不會續接第一段的開發工作階段。
 

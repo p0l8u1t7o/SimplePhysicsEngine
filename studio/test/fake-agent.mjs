@@ -71,7 +71,9 @@ if (/任務：自我檢查/.test(prompt)) {
 } else if (/任務：第二段規劃/.test(prompt)) {
   // 第二段規劃：寫提案與元件表，並列出一個用戶名稱（測試名單同步）
   w(join(cwd, '.studio/plan/segment2.md'), '# 第二段提案\n\n電盤放東側\n');
-  w(join(cwd, '.studio/plan/segment2.json'), JSON.stringify({ cabinet: { center: [1600, 450, -500], size: [600, 900, 400] }, components: [], cameras: [] }));
+  // FAKE_SEG2_SCHED：使用者拍板要改第一段的排程（寫 scheduleChange；開發配合 FAKE_SEG2_BREAK 改節拍）
+  const sched = process.env.FAKE_SEG2_SCHED ? { scheduleChange: { summary: '定位前加一段方向掃描', changes: ['工序 2 最前面加方向掃描'], cycleBefore: 10, cycleAfter: 11 } } : {};
+  w(join(cwd, '.studio/plan/segment2.json'), JSON.stringify({ cabinet: { center: [1600, 450, -500], size: [600, 900, 400] }, components: [], cameras: [], ...sched }));
   w(join(cwd, '.studio/plan/client-names.txt'), '測試用戶甲\n');
   text = '第二段提案完成';
 } else if (/任務：第二段開發/.test(prompt)) {

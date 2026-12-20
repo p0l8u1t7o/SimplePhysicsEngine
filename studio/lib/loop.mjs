@@ -16,8 +16,8 @@ import { resolveRole, loadRoleContext } from './roles.mjs';
 import { paths, projectPaths, acquireLock, addClientNames, readClientNames, redactNames, addProjectNames, writeSpecSummary } from './workspace.mjs';
 import { snapshot, verifyAndRestore } from './isolation.mjs';
 import { loadQuestions, pendingQuestions, askInteractive, writeAppQuestion, readAnswer, printQuestion } from './questions.mjs';
-import { runChecks, takeShots, failureSummary, runFingerprint, runCycle, compareRenderFingerprint, runPerf, comparePerf } from './checks.mjs';
-import { header, rolePrompt, taskPrompt, chatTurnPrompt, chatFirstNote, answersPrompt, fixAgainPrompt, invalidQuestionsPrompt, mustFixPrompt, renderGuardPrompt, renderRevisePrompt, selfReviewPrompt } from './prompts.mjs';
+import { runChecks, takeShots, failureSummary, runFingerprint, runCycle, compareRenderFingerprint, scheduleDiffSummary, runPerf, comparePerf } from './checks.mjs';
+import { header, rolePrompt, taskPrompt, chatTurnPrompt, chatFirstNote, answersPrompt, fixAgainPrompt, invalidQuestionsPrompt, mustFixPrompt, renderGuardPrompt, renderRevisePrompt, selfReviewPrompt, scheduleChangeText, scheduleReviewNote } from './prompts.mjs';
 import { REF_ROLES, refRootFor, pickReferences, prepareReferences, snapshotRefs, diffRefs } from './references.mjs';
 import { writeComparePage } from './compare.mjs';
 import { componentsOf, checkPlanFiles, importAssessment, writePlanFiles, writeBomSummary } from './assess.mjs';
@@ -157,6 +157,15 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       else await importAssess(`審查必修 ${items.map(m => m.id).join('、')} 修改`);
     }
     if (seg() === 1) relayout();
+  }
+  // 第二段已核准的排程變更通過審查：目前的指紋成為新基準（第一段的基準另存 base-fingerprint-seg1.json）
+  async function acceptScheduleChange() {
+    const dir = join(J.studio, 'segment2'), fp = await runFingerprint(ws, id);
+    if (!fp.ok) { log(`  ! 排程變更通過審查，但指紋產生不了，先不換基準：${short(fp.error, 120)}`); return; }
+    if (!existsSync(join(dir, 'base-fingerprint-seg1.json'))) writeJson(join(dir, 'base-fingerprint-seg1.json'), readJson(join(dir, 'base-fingerprint.json')));
+    writeJson(join(dir, 'base-fingerprint.json'), fp);
+    state.seg2ScheduleAccepted = true; save();
+    log(`  ✓ 已核准的排程變更通過審查，排程指紋換成新的基準${state.seg2ScheduleDiff?.summary?.length ? `（${short(state.seg2ScheduleDiff.summary.join('；'), 160)}）` : ''}`);
   }
   // 規劃文件改過之後重畫 2D 配置圖（有 layout2d.json 才畫）
   function relayout() {
@@ -493,6 +502,14 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               for (const s of sk.skipped) log(`  示意圖 ${s.file} 略過：${s.why}`);
             }
             if (state.proposalApproved || override.autoApprove) {
+              // 第二段原則上不改第一段的排程；規劃寫了 scheduleChange（使用者拍板要改）時，記下「確認當時」的版本——之後改檔案不算數。
+              // 自動確認（--auto-approve）沒有人看過，不接受排程變更
+              if (seg() === 2) {
+                const sc = readJson(join(J.plan, 'segment2.json'), {})?.scheduleChange || null;
+                state.seg2ScheduleChange = sc && state.proposalApproved ? sc : null; state.seg2ScheduleAccepted = false; state.seg2ScheduleDiff = null;
+                if (sc && state.proposalApproved) log(`  第二段含已核准的排程變更：${short(scheduleChangeText(sc), 160)}（開發照做；指紋差異交給審查核對，通過後換成新的基準）`);
+                else if (sc) log('  ! segment2.json 有 scheduleChange，但提案是自動確認的：不接受排程變更，第一段的排程指紋仍要相同');
+              }
               await importParts();
               if (seg() === 1 && writeSpecSummary(J, readClientNames(ws))) log('  規格摘要已填進 AGENTS.md');
               if (assess) await importAssess('提案確認');
@@ -507,7 +524,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
                 : only ? '請看過配置提案與可行性分析（介面的「提案」「可行性」分頁），確認後存進資料庫並產生成本表？' : `請看過配置提案（.studio/plan/proposal.md）${assess ? '與可行性分析' : ''}，要直接開始第一段開發嗎？`,
               options: [
                 only ? { label: '確認提案', description: '提案與可行性分析存進資料庫、BOM 變成成本表草稿；之後可以在介面上修改或匯出評估報告' }
-                  : { label: '確認，開始開發', description: seg() === 2 ? `依提案開發第二段（${(r => r.cli + (r.model ? ' ' + r.model : ''))(resolve('build'))}）；不會改第一段的節拍與動作` : `依目前的提案與已拍板事項開始第一段（場景、排程、視角、播放列、手機版面）${assess ? '；可行性分析與 BOM 先存進資料庫' : ''}` },
+                  : { label: '確認，開始開發', description: seg() === 2 ? `依提案開發第二段（${(r => r.cli + (r.model ? ' ' + r.model : ''))(resolve('build'))}）；${(sc => sc ? `第一段只照提案的排程變更修改：${short(scheduleChangeText(sc), 90)}，其他節拍與動作不變` : '不會改第一段的節拍與動作')(readJson(join(J.plan, 'segment2.json'), {})?.scheduleChange)}` : `依目前的提案與已拍板事項開始第一段（場景、排程、視角、播放列、手機版面）${assess ? '；可行性分析與 BOM 先存進資料庫' : ''}` },
                 { label: '要修改', description: '在補充說明寫下要改的地方，規劃角色會更新提案後再請你確認' },
               ], recommended: 0,
             });
@@ -603,9 +620,14 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           record(c);
           if (c.ok && full) { log('▶ 完整檢查（含 ui 四尺寸）'); c = await runChecks(ws, id, { quick: false }); record(c); }
           if (c.ok && state.segBase && (seg() === 2 || state.lockSchedule)) {
-            const fails = compareRenderFingerprint(readJson(join(J.studio, 'segment2', 'base-fingerprint.json')), await runFingerprint(ws, id));
-            if (fails.length) { c = { ...c, ok: false, failures: [...c.failures, { check: 'fingerprint', note: state.lockSchedule ? '修改改到了原本的排程或動作（排程指紋不同）' : '第二段改到第一段的排程或動作（排程指紋不同）', detail: fails.slice(0, 25) }] }; log(`  ✗ 排程指紋：${short(fails.join('；'), 200)}`); }
-            else log('  ✓ 排程指紋與第一段相同');
+            const base = readJson(join(J.studio, 'segment2', 'base-fingerprint.json')), fpNow = await runFingerprint(ws, id), fails = compareRenderFingerprint(base, fpNow);
+            // 已核准的排程變更（第二段、還沒經審查接受）：差異不退回，記下摘要交給審查核對；指紋產生不了仍算失敗
+            if (fails.length && fpNow.ok && seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted) {
+              state.seg2ScheduleDiff = { at: now(), round: state.round, summary: scheduleDiffSummary(base, fpNow), diffs: fails.slice(0, 40) };
+              writeJson(join(J.studio, 'segment2', 'schedule-diff.json'), { scheduleChange: state.seg2ScheduleChange, ...state.seg2ScheduleDiff });
+              log(`  ! 排程指紋和第一段不同，依已核准的排程變更先放行，交給審查核對：${short(state.seg2ScheduleDiff.summary.join('；') || fails[0], 200)}`);
+            } else if (fails.length) { c = { ...c, ok: false, failures: [...c.failures, { check: 'fingerprint', note: state.lockSchedule ? '修改改到了原本的排程或動作（排程指紋不同）' : '第二段改到第一段的排程或動作（排程指紋不同）', detail: fails.slice(0, 25) }] }; log(`  ✗ 排程指紋：${short(fails.join('；'), 200)}`); }
+            else { if (seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted) state.seg2ScheduleDiff = null; log(`  ✓ 排程指紋與${state.seg2ScheduleAccepted ? '核准變更後的基準' : '第一段'}相同`); }
           }
           state.lastCheck = { quick: c.quick, ok: c.ok, rows: c.rows.length, failures: c.failures };
           if (c.ok) {
@@ -637,7 +659,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           state.reviews = n; save();
           // 評估＋成本：審查時對照資料庫的最新版（可行性分析與 BOM 摘要寫到 .studio/plan/）
           if (seg() === 1 && has('assess')) await withDb(db => { writePlanFiles(db, pkey, J); writeBomSummary(db, pkey, J); }).catch(e => log(`  ! 評估資料沒有寫出給審查：${e.message}`));
-          await round('review', rolePrompt('review', ctxFor({ role: 'review', round: n, request: state.flow === 'change' ? state.changeRequest : '', shots: shotList.map(f => rel(J.dir, f)), refs: refs.map(f => rel(J.dir, f)) })), { images: [...shotList, ...refs] });
+          const schedNote = seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted ? scheduleReviewNote(state.seg2ScheduleChange, state.seg2ScheduleDiff) : '';
+          await round('review', rolePrompt('review', ctxFor({ role: 'review', round: n, request: state.flow === 'change' ? state.changeRequest : '', shots: shotList.map(f => rel(J.dir, f)), refs: refs.map(f => rel(J.dir, f)) })) + schedNote, { images: [...shotList, ...refs] });
           const rv = readJson(join(J.studio, 'reviews', `review-${n}.json`), null);
           if (!rv) { log('  ! 審查角色沒有寫出審查結果，略過審查'); state.reviewData = { must: [], suggest: [] }; state.stage = wantRender ? 'render' : 'done'; break; }
           state.reviewData = { n, must: rv.must || [], suggest: (rv.suggest || []).sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2)), summary: rv.summary || '' };
@@ -646,6 +669,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           // 必修項的通則（lesson）累積成常見錯誤清單，之後的專案先看過
           try { const L = addLessons(state.reviewData.must, { project: J.repo ? '@' + id : id, names: readClientNames(ws) }); if (L.added || L.counted) log(`  常見錯誤清單：新增 ${L.added} 條${L.counted ? `、已有的再出現 ${L.counted} 條` : ''}`); } catch (e) { log(`  ! 常見錯誤清單沒有更新：${e.message}`); }
           appendJsonl(J.rounds, { review: n, at: now(), must: state.reviewData.must.map(m => `${m.id}：${m.issue}`), suggest: state.reviewData.suggest.length });
+          // 已核准的排程變更：審查沒有必修（差異都由變更解釋）才接受，換成新的指紋基準（第一段的留一份）；之後的修改要和新基準相同
+          if (seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted && !state.reviewData.must.length) await acceptScheduleChange();
           if (state.reviewData.must.length && n < REVIEW_LIMIT && wantReviewFix) state.stage = 'review-fix';
           else {
             if (state.reviewData.must.length && !wantReviewFix) log(`  ! 只審查（--no-fix）：${state.reviewData.must.length} 項必修沒有送修正`);

@@ -77,6 +77,27 @@ export function compareRenderFingerprint(base, now) {
   return fails;
 }
 
+// 排程變更的摘要（給審查角色核對已核准的排程變更）：總長、新增與拿掉的事件（名稱＋站別，不看時刻）、時刻有變的事件數。
+// 軌跡差異在固定比例的取樣點上比，總長一變幾乎每個會動的物件都會「不同」，所以這裡只列事件層級的差異。
+export function scheduleDiffSummary(base, now) {
+  if (!now?.ok) return [];
+  const out = [];
+  for (const b of base.variants) {
+    const n = now.variants.find(x => x.variant === b.variant); if (!n) continue;
+    const tag = base.variants.length > 1 ? `［${b.variant}］` : '';
+    const key = e => `${e[1] || '（無名稱）'}${e[2] != null ? `＠${e[2]}` : ''}`, bag = list => { const m = new Map(); for (const e of list) m.set(key(e), (m.get(key(e)) || 0) + 1); return m; };
+    const A = bag(b.events || []), B = bag(n.events || []);
+    const minus = (x, y) => [...x].flatMap(([k, c]) => Array(Math.max(0, c - (y.get(k) || 0))).fill(k));
+    const added = minus(B, A), removed = minus(A, B);
+    if (Math.abs(b.total - n.total) > .001) out.push(`${tag}時間軸總長 ${b.total} → ${n.total} s（${n.total > b.total ? '+' : ''}${(n.total - b.total).toFixed(2)} s）`);
+    if (added.length) out.push(`${tag}新增事件 ${added.length} 筆：${added.slice(0, 20).join('、')}${added.length > 20 ? '…' : ''}`);
+    if (removed.length) out.push(`${tag}拿掉的事件 ${removed.length} 筆：${removed.slice(0, 20).join('、')}${removed.length > 20 ? '…' : ''}`);
+    const same = (b.events || []).filter(e => B.has(key(e))).length;
+    if (!added.length && !removed.length && JSON.stringify(b.events) !== JSON.stringify(n.events)) out.push(`${tag}事件相同，但時刻有變（${same} 筆）`);
+  }
+  return out;
+}
+
 // 效能：core/tools/perf-check.mjs（各視角 renderer.info、手機直向幀率）
 export async function runPerf(ws, id, outFile) {
   const P = paths(ws), port = await freePort();
