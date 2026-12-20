@@ -54,6 +54,7 @@ test('指令參數：Claude 續接與寫檔關卡、Codex 續接用 -c sandbox_m
   assert.ok(args.includes('sandbox_mode="workspace-write"'));
   assert.deepEqual(args.slice(-2), ['s2', '-']);
   assert.ok(!codex.command({ prompt: 'p' }).args.includes('resume'));
+  assert.equal(x.env.CDP_NO_SANDBOX, '1');     // 沙箱裡的 snap／ui-check：core 的 cdp.mjs 改用 --no-sandbox
 });
 
 test('角色指派的優先順序', () => {

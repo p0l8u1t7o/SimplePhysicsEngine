@@ -54,7 +54,8 @@ export const codex = {
     // 審查截圖：用 --image=路徑，避免 -i 的多值參數把後面的工作階段 ID 與提示 "-" 也當成圖片
     for (const f of images) common.push(`--image=${f}`);
     const args = sessionId ? ['exec', 'resume', ...common, sessionId, '-'] : ['exec', ...common, '-'];
-    return { cmd, args: [...pre, ...(search ? ['--search'] : []), ...args], input: prompt, env: {} };
+    // CDP_NO_SANDBOX：沙箱的受限權杖會讓 Chrome 的 GPU 與渲染行程啟動失敗，代理跑 snap／ui-check 時 core 的 cdp.mjs 改用 --no-sandbox
+    return { cmd, args: [...pre, ...(search ? ['--search'] : []), ...args], input: prompt, env: { CDP_NO_SANDBOX: '1' } };
   },
 
   parse(e) {

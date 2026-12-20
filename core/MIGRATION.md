@@ -215,6 +215,12 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-20：core 1.28.2 沙箱裡的無頭 Chrome
+
+- `tools/cdp.mjs`（`snap`、`shots`、`ui-check`、`perf-check`、`export --html` 共用）：受限權杖的沙箱（Codex 的 `workspace-write`）裡，Chrome 的 GPU 與渲染行程會以 `STATUS_ACCESS_DENIED` 結束——GPU 先掛時 Chrome 整個關掉（「Chrome 啟動後立刻結束」），渲染行程掛時 DevTools 連線中斷。3D工作室第二段的 Codex 代理因此每次 `snap` 都失敗，只能等 app 截圖。
+  - 環境變數 `CDP_NO_SANDBOX=1` 時一開始就帶 `--no-sandbox`（3D工作室的 Codex 介面卡會設定）；沒設定但啟動後立刻結束時帶 `--no-sandbox` 重試一次。只加 `--disable-gpu-sandbox` 不夠（實測渲染行程仍會掛）。
+  - 實測：`codex sandbox` 裡拍 RecycleSorter 的 iso，和一般環境拍的逐像素相同。一般環境不帶這個參數，截圖回歸不受影響。
+
 ## 2026-12-20：core 1.28.1 檢查彙總檔寫不出來不影響結束碼、worktree 內的結構檢查
 
 - `check.mjs` 的彙總檔（`TEMP/check-quick.json`／`check-full.json`）：本庫模式從站資料夾啟動的受限代理（Codex `workspace-write`）寫不到根目錄 `TEMP/`，之前檢查全過仍因 EPERM 以 1 結束（BarrelLidProcessing 的代理只好在站裡寫轉接工具）。現在只查一站時寫不進根目錄就改寫到該站的 `TEMP/`，都寫不出來只警告，結束碼只看檢查結果。
@@ -522,6 +528,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.28.2 | 2026-12-20 | `cdp.mjs` 在沙箱裡用 `--no-sandbox`（`CDP_NO_SANDBOX=1`，或啟動後立刻結束時重試） |
 | 1.28.1 | 2026-12-20 | `check.mjs` 彙總檔寫不出來時改寫到站的 `TEMP/` 或只警告，不影響結束碼 |
 | 1.28.0 | 2026-12-20 | IK 的連續旋轉軸：`ik.solve` 的 `{ near }` 與 `unwrapToward`；相機與標準件（`motor`、`sensor`、`foot`、`gauge`）的根群組自動標 `coreModel` |
 | 1.27.0 | 2026-12-20 | 物理補強（B5 示範站的需求）：剛體的 `lengthUnit`、`prediction`、複合形狀、`frictionCombine`、`angularVelocity`、`bodySampler`、`lift`，`maxPenetration` 只算持續靜止的接觸；`yHalfExtent` 與 `pileStats` 依姿態算堆高；線材的膠囊、容器內壁、會動碰撞體、`minBendRadius`、`ropeStats` 的分段下垂與最小彎曲半徑；全場檢查略過 `userData.deforming`、閃爍檢查認得導軌配對 |

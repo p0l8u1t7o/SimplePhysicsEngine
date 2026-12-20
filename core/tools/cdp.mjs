@@ -22,19 +22,30 @@ export async function openBrowser({ width = 1680, height = 1000 } = {}) {
   if (!exe) throw new Error('找不到 Chrome／Edge，可用環境變數 CHROME_PATH 指定');
   // port 交給 Chrome 自己挑（0），從設定檔的 DevToolsActivePort 讀回：之前隨機挑 9300～9899，
   // 平行跑 shots／ui-check／snap 時撞到別的 Chrome 會直接操作到它的分頁（2026-12-19）
-  const profile = join(tmpdir(), 'core-cdp-' + process.pid + '-' + Date.now());
-  const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-    '--hide-scrollbars', '--use-angle=d3d11', '--enable-unsafe-swiftshader', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
-  let target, exited = false; proc.on('exit', () => { exited = true; });
-  const portFile = join(profile, 'DevToolsActivePort');
-  for (let i = 0; i < 75 && !target && !exited; i++) {
-    await sleep(200);
-    try {
-      const port = +readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
-      if (port > 0) target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
-    } catch { }
-  }
-  if (!target) { proc.kill(); throw new Error(exited ? 'Chrome 啟動後立刻結束' : 'Chrome DevTools 未啟動'); }
+  // 受限權杖的沙箱（Codex 的 workspace-write 等）裡，Chrome 的 GPU 與渲染行程會以 STATUS_ACCESS_DENIED 結束：GPU 先掛時 Chrome 整個關掉，
+  //   渲染行程掛時 DevTools 連線中斷（2026-12-20：3D工作室第二段的 Codex 代理每次 snap 都失敗；只加 --disable-gpu-sandbox 不夠）。
+  //   沙箱裡改用 --no-sandbox（只開本機頁面；畫面與一般環境逐像素相同）。一般環境不加，參數與畫面都不變。
+  const launch = async extra => {
+    const profile = join(tmpdir(), 'core-cdp-' + process.pid + '-' + Date.now());
+    const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
+      '--hide-scrollbars', '--use-angle=d3d11', '--enable-unsafe-swiftshader', '--no-first-run', ...extra, 'about:blank'], { stdio: 'ignore' });
+    let target, exited = false; proc.on('exit', () => { exited = true; });
+    const portFile = join(profile, 'DevToolsActivePort');
+    for (let i = 0; i < 75 && !target && !exited; i++) {
+      await sleep(200);
+      try {
+        const port = +readFileSync(portFile, 'utf8').split(/\r?\n/)[0];
+        if (port > 0) target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page');
+      } catch { }
+    }
+    if (!target) proc.kill();
+    return { proc, profile, target, exited };
+  };
+  // CDP_NO_SANDBOX=1（3D工作室替 Codex 代理設定）：一開始就帶 --no-sandbox——渲染行程在連上之後才掛，重試接不到；
+  //   沒設定但啟動後立刻結束時，帶 --no-sandbox 重試一次（其他受限環境）
+  let { proc, profile, target, exited } = await launch(process.env.CDP_NO_SANDBOX === '1' ? ['--no-sandbox'] : []);
+  if (!target && exited && process.env.CDP_NO_SANDBOX !== '1') ({ proc, profile, target, exited } = await launch(['--no-sandbox']));
+  if (!target) throw new Error(exited ? 'Chrome 啟動後立刻結束（加 --no-sandbox 重試也一樣）' : 'Chrome DevTools 未啟動');
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(new Error('無法連上 Chrome DevTools')); });
   let id = 0; const pending = new Map(), errors = [], logs = [];
