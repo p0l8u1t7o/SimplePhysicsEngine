@@ -156,13 +156,14 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       if (errs.length) log(`  ! 修改後的評估檔格式不對（${errs.length} 項），沒有重新匯入：${errs.slice(0, 3).join('；')}`);
       else await importAssess(`審查必修 ${items.map(m => m.id).join('、')} 修改`);
     }
-    if (seg() === 1) {
-      const lay = buildLayout(J, { title: `${readJson(join(J.dir, 'project.json'), {}).title || J.id}：配置圖（俯視）` });
-      if (lay) {
-        state.layout2d = { ok: lay.ok, items: lay.items, warnings: lay.ok ? lay.warnings : lay.errors };
-        log(lay.ok ? `  2D 配置圖已重畫：${lay.items} 個設備${lay.warnings.length ? `，${lay.warnings.length} 個提醒` : ''}` : `  ! 2D 配置資料不對，沒有重畫：${lay.errors[0]}`);
-      }
-    }
+    if (seg() === 1) relayout();
+  }
+  // 規劃文件改過之後重畫 2D 配置圖（有 layout2d.json 才畫）
+  function relayout() {
+    const lay = buildLayout(J, { title: `${readJson(join(J.dir, 'project.json'), {}).title || J.id}：配置圖（俯視）` });
+    if (!lay) return;
+    state.layout2d = { ok: lay.ok, items: lay.items, warnings: lay.ok ? lay.warnings : lay.errors };
+    log(lay.ok ? `  2D 配置圖已重畫：${lay.items} 個設備${lay.warnings.length ? `，${lay.warnings.length} 個提醒：${lay.warnings.join('；')}` : ''}` : `  ! 2D 配置資料不對，沒有重畫：${lay.errors[0]}`);
   }
   async function assessFormat(what) {
     const errs = await withDb(db => checkPlanFiles(J, db)).catch(e => [String(e.message || e)]);
@@ -532,12 +533,13 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             await withDb(db => writePlanFiles(db, pkey, J));
             const req = String(state.assessRequest || '').split('\n').map(l => '> ' + l).join('\n');
             await round('plan', [header({ ...ctxFor({ role: 'plan' }), role: 'plan' }), '', '## 任務：修改評估', '', '使用者要求修改配置提案、可行性分析或 BOM：', '', req, '',
-              '`.studio/plan/` 的 proposal.md、feasibility.md、feasibility.json、bom.json 是資料庫目前的版本（使用者可能在介面上改過，以它為準）。照要求修改這幾個檔，格式和原本的規劃任務相同（bom.json 的市購品用 ref 引用元件、客製件只能是加工件類、不要自己加總成本；沒要求改的行原樣保留，特別是 part_version（鎖定的元件版本，換成別的元件時才拿掉）、unit_price、currency、note、no_scene）。只寫 `.studio/plan/` 與 `.studio/questions/`；要求不清楚就寫問題檔。'].join('\n'),
+              '`.studio/plan/` 的 proposal.md、feasibility.md、feasibility.json、bom.json 是資料庫目前的版本（使用者可能在介面上改過，以它為準）。照要求修改這幾個檔，格式和原本的規劃任務相同（bom.json 的市購品用 ref 引用元件、客製件只能是加工件類、不要自己加總成本；沒要求改的行原樣保留，特別是 part_version（鎖定的元件版本，換成別的元件時才拿掉）、unit_price、currency、note、no_scene）。要求和設備位置、尺寸有關時，`layout2d.json`（2D 配置資料）也一起改，app 會重畫配置圖。只寫 `.studio/plan/` 與 `.studio/questions/`；要求不清楚就寫問題檔。'].join('\n'),
               { resume: !!state.sessions[sk('plan')] });
             state.assessRevised = true; break;
           }
           if (await assessFormat('修改後的可行性分析或 BOM')) break;
           await importAssess(`依要求修改：${short(state.assessRequest, 80)}`);
+          relayout();
           Object.assign(state, { assessRevised: false, assessRequest: null, flow: null });
           state.stage = 'done'; break;
         }
