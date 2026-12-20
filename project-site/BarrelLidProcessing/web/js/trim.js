@@ -30,7 +30,11 @@ export function slideProtection(root, car, slide) {
   block(car, [30, 16, 99], [-15, 285, -369.5], MAT.steelDark);
   block(root, [30, 16, 69], [fixed - 15, 165, -384.5], MAT.steelDark);
   const matrix = new THREE.Matrix4();
+  let lastX;
   return x => {
+    // 滑台停止期間沿用同一組實例矩陣，避免每格重算與上傳。
+    if (x === lastX) return;
+    lastX = x;
     left.scale.x = x - 353 - slide.x0;
     right.position.x = x + 353; right.scale.x = slide.x1 - right.position.x;
     const bend = (x + fixed + straight) / 2;
