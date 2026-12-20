@@ -1,0 +1,557 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "applicable": true,
+  "devices": 31,
+  "connections": 30,
+  "enclosures": 1,
+  "feedthroughs": {
+    "plates": 1,
+    "glands": 10,
+    "holeRays": 60,
+    "wireCrossings": 30,
+    "mountChecks": 4,
+    "failures": []
+  },
+  "failures": [],
+  "components": [
+    {
+      "id": "JB2",
+      "kind": "io",
+      "title": "滑座接線盒（遠端 I/O＋閥島）",
+      "size": [
+        70,
+        120,
+        200
+      ],
+      "role": "io",
+      "description": "固定在滑座板上（滑座本地座標，+X/−Z 角，旋轉台外殼外側、治具底板下方）；夾緊、背光盤升降、桶蓋有無",
+      "source": "SW1",
+      "category": "network",
+      "model": "IP67 遠端 I/O 16 點 ×1（新元件）＋閥島 2 位（P-00169）",
+      "free": true,
+      "at": [
+        310,
+        360,
+        -210
+      ],
+      "atFrame": "slide-carriage"
+    },
+    {
+      "id": "QS1",
+      "kind": "isolator",
+      "title": "總電源隔離開關",
+      "size": [
+        54,
+        85,
+        70
+      ],
+      "role": "power",
+      "description": "三相 220 V 60 Hz 已確認；約 14 kVA、開關容量示意。",
+      "source": null,
+      "category": "ac",
+      "model": "3P 63 A，櫃門把連動（示意）",
+      "row": 1
+    },
+    {
+      "id": "QF1",
+      "kind": "breaker",
+      "title": "手臂控制器支路",
+      "size": [
+        36,
+        85,
+        75
+      ],
+      "role": "power",
+      "description": "RC8A 單相 200～230 V",
+      "source": "QS1",
+      "category": "ac",
+      "model": "2P 20 A（示意）",
+      "row": 1
+    },
+    {
+      "id": "QF2",
+      "kind": "breaker",
+      "title": "伺服支路",
+      "size": [
+        54,
+        85,
+        75
+      ],
+      "role": "power",
+      "description": "滑台與旋轉台伺服驅動器",
+      "source": "QS1",
+      "category": "ac",
+      "model": "3P 20 A（示意）",
+      "row": 1
+    },
+    {
+      "id": "QF3",
+      "kind": "breaker",
+      "title": "主軸變頻器支路",
+      "size": [
+        54,
+        85,
+        75
+      ],
+      "role": "power",
+      "description": "經 KM4 安全接觸器供電給 VFD1",
+      "source": "QS1",
+      "category": "ac",
+      "model": "3P 20 A（示意）",
+      "row": 1
+    },
+    {
+      "id": "QF4",
+      "kind": "breaker",
+      "title": "熱風加熱支路",
+      "size": [
+        36,
+        85,
+        75
+      ],
+      "role": "power",
+      "description": "經 KM3 安全接觸器供電給 HC1",
+      "source": "QS1",
+      "category": "ac",
+      "model": "2P 20 A（示意）",
+      "row": 1
+    },
+    {
+      "id": "QF5",
+      "kind": "breaker",
+      "title": "控制電源支路",
+      "size": [
+        36,
+        85,
+        75
+      ],
+      "role": "power",
+      "description": "24 V 電源 ×2、UPS（IPC、PLC）",
+      "source": "QS1",
+      "category": "ac",
+      "model": "2P 10 A（示意）",
+      "row": 1
+    },
+    {
+      "id": "QM1",
+      "kind": "breaker",
+      "title": "集塵機馬達保護",
+      "size": [
+        45,
+        90,
+        80
+      ],
+      "role": "power",
+      "description": "新元件：集塵機風機過載與短路保護",
+      "source": "QS1",
+      "category": "ac",
+      "model": "馬達保護斷路器 1.5 kW 220 V（示意）",
+      "row": 1
+    },
+    {
+      "id": "KM1",
+      "kind": "contactor",
+      "title": "集塵機接觸器",
+      "size": [
+        45,
+        85,
+        80
+      ],
+      "role": "io",
+      "description": "新元件：PLC 控制啟停，輔助接點回授",
+      "source": "QM1",
+      "category": "ac",
+      "model": "AC-3 1.5 kW（示意）",
+      "row": 2
+    },
+    {
+      "id": "KM3",
+      "kind": "contactor",
+      "title": "安全接觸器（熱風加熱）",
+      "size": [
+        45,
+        85,
+        80
+      ],
+      "role": "safety",
+      "description": "新元件：線圈由 SC1 安全輸出控制；急停只切加熱，焊槍冷卻氣不斷",
+      "source": "QF4",
+      "category": "ac",
+      "model": "強制導引接點（示意）",
+      "row": 2
+    },
+    {
+      "id": "KM4",
+      "kind": "contactor",
+      "title": "安全接觸器（主軸）",
+      "size": [
+        45,
+        85,
+        80
+      ],
+      "role": "safety",
+      "description": "新元件：線圈由 SC1 安全輸出控制，切斷主軸變頻器進線",
+      "source": "QF3",
+      "category": "ac",
+      "model": "強制導引接點（示意）",
+      "row": 2
+    },
+    {
+      "id": "PS1",
+      "kind": "psu",
+      "title": "24 VDC 控制電源",
+      "size": [
+        63,
+        125,
+        114
+      ],
+      "role": "power",
+      "description": "PLC、I/O、安全、交換器、閥、感測器，估 7.6 A／10 A",
+      "source": "QF5",
+      "category": "ac",
+      "model": "240 W 導軌式（含在 P-00076 電控櫃與配電）",
+      "row": 2
+    },
+    {
+      "id": "PS2",
+      "kind": "psu",
+      "title": "24 VDC 視覺／量測電源",
+      "size": [
+        63,
+        125,
+        114
+      ],
+      "role": "power",
+      "description": "相機、光源控制器、雷射、渦電流、紅外線，估 6 A／10 A；與控制電源分開，頻閃突波不干擾 PLC",
+      "source": "QF5",
+      "category": "ac",
+      "model": "240 W 導軌式（含在 P-00076 電控櫃與配電）",
+      "row": 2
+    },
+    {
+      "id": "PLC1",
+      "kind": "plc",
+      "title": "設備 PLC",
+      "size": [
+        100,
+        90,
+        95
+      ],
+      "role": "control",
+      "description": "站序、配方（孔位、管徑、錐角）、互鎖；EtherNet/IP 對 RC8A 與遠端 I/O，OPC UA 對 IPC",
+      "source": "PS1",
+      "category": "dc",
+      "model": "Keyence KV-X CPU＋電源（P-00065）",
+      "row": 3
+    },
+    {
+      "id": "IO1",
+      "kind": "io",
+      "title": "數位 I/O",
+      "size": [
+        60,
+        90,
+        95
+      ],
+      "role": "io",
+      "description": "變頻器、熱風控制器、KM1 回授、門鎖、三色燈、HMI 按鈕；高速輸出給相機觸發",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "KV 系列 64 DI／32 DO（P-00067）",
+      "row": 3
+    },
+    {
+      "id": "AI1",
+      "kind": "io",
+      "title": "類比輸入 4 ch",
+      "size": [
+        30,
+        90,
+        95
+      ],
+      "role": "io",
+      "description": "雷射位移、渦電流、紅外線測溫、熱風實際溫度；屏蔽雙絞線，與主軸動力分開走",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "示意（新元件）",
+      "row": 3
+    },
+    {
+      "id": "AO1",
+      "kind": "io",
+      "title": "類比輸出 4 ch",
+      "size": [
+        30,
+        90,
+        95
+      ],
+      "role": "io",
+      "description": "主軸轉速、熱風設定溫度、送條速度、備用",
+      "source": "PLC1",
+      "category": "signal",
+      "model": "示意（新元件）",
+      "row": 3
+    },
+    {
+      "id": "MC1",
+      "kind": "plc",
+      "title": "EtherCAT 運動單元",
+      "size": [
+        35,
+        90,
+        95
+      ],
+      "role": "motion",
+      "description": "D1 滑台、D2 旋轉台",
+      "source": "PLC1",
+      "category": "network",
+      "model": "Keyence KV-XH16EC（P-00066）",
+      "row": 3
+    },
+    {
+      "id": "TB1",
+      "kind": "io",
+      "title": "相機觸發分配",
+      "size": [
+        40,
+        80,
+        60
+      ],
+      "role": "vision",
+      "description": "一個 PLC 高速輸出同時觸發相機與光源控制器",
+      "source": "IO1",
+      "category": "signal",
+      "model": "光耦隔離分配板（P-00226）",
+      "row": 3
+    },
+    {
+      "id": "SC1",
+      "kind": "safety",
+      "title": "安全控制器",
+      "size": [
+        45,
+        100,
+        110
+      ],
+      "role": "safety",
+      "description": "急停 ×3、門鎖、光柵、滑台安全位置開關 ×2；輸出：RC8A 保護停止、伺服 STO、KM3／KM4、洩壓閥（輸入 14／16、輸出 6／6）",
+      "source": "PS1",
+      "category": "safety",
+      "model": "Keyence GC-1000（P-00078）",
+      "row": 3
+    },
+    {
+      "id": "SW1",
+      "kind": "switch",
+      "title": "工業乙太網交換器",
+      "size": [
+        95,
+        135,
+        105
+      ],
+      "role": "network",
+      "description": "PLC、RC8A、IPC、HMI、JB1、JB2、GC-1000",
+      "source": "PS1",
+      "category": "dc",
+      "model": "Moxa 16 埠管理型（P-00086）",
+      "row": 4
+    },
+    {
+      "id": "VL1",
+      "kind": "light",
+      "title": "光源控制器",
+      "size": [
+        50,
+        120,
+        100
+      ],
+      "role": "vision",
+      "description": "第 1 通道環形光、第 2 通道背光盤；TB1 觸發",
+      "source": "PS2",
+      "category": "dc",
+      "model": "4 ch 頻閃控制器（P-00039）",
+      "row": 4
+    },
+    {
+      "id": "AMP1",
+      "kind": "io",
+      "title": "雷射位移計控制器",
+      "size": [
+        30,
+        90,
+        80
+      ],
+      "role": "io",
+      "description": "類比輸出到 AI1",
+      "source": "PS2",
+      "category": "dc",
+      "model": "含在 P-00281（示意）",
+      "row": 4
+    },
+    {
+      "id": "IPC1",
+      "kind": "ipc",
+      "title": "視覺工業電腦",
+      "size": [
+        200,
+        110,
+        180
+      ],
+      "role": "vision",
+      "description": "背光圓擬合、焊道外觀、同心度；相機走專用網路埠；與 PLC 交換 Ready／Busy／OK／NG 與補正值",
+      "source": "SW1",
+      "category": "network",
+      "model": "工業電腦 32 GB（P-00172）",
+      "row": 4
+    },
+    {
+      "id": "D1",
+      "kind": "drive",
+      "title": "滑台伺服驅動器",
+      "size": [
+        55,
+        170,
+        170
+      ],
+      "role": "motion",
+      "description": "行程 1200 mm、附煞車；STO 由 SC1 硬接",
+      "source": "QF2",
+      "category": "ac",
+      "model": "Keyence SV3 1 kW（P-00068）",
+      "row": 5
+    },
+    {
+      "id": "D2",
+      "kind": "drive",
+      "title": "旋轉台伺服驅動器",
+      "size": [
+        55,
+        170,
+        170
+      ],
+      "role": "motion",
+      "description": "馬達在滑座上，動力與編碼器走拖鏈 CH1；STO 由 SC1 硬接",
+      "source": "QF2",
+      "category": "ac",
+      "model": "示意（新元件；是否含在 P-00361 待確認）",
+      "row": 5
+    },
+    {
+      "id": "VFD1",
+      "kind": "drive",
+      "title": "主軸變頻器",
+      "size": [
+        80,
+        160,
+        150
+      ],
+      "role": "motion",
+      "description": "1.5 kW、最高 24,000 rpm；零速訊號才可鬆拉刀與換工具",
+      "source": "KM4",
+      "category": "ac",
+      "model": "含在 P-00353（示意）",
+      "row": 5
+    },
+    {
+      "id": "HC1",
+      "kind": "drive",
+      "title": "熱風控制器",
+      "size": [
+        100,
+        150,
+        120
+      ],
+      "role": "control",
+      "description": "加熱器、氣流監視、送條機；待機 > 300 °C 一直有氣流",
+      "source": "KM3",
+      "category": "ac",
+      "model": "含在 P-00355（示意）",
+      "row": 5
+    },
+    {
+      "id": "RC1",
+      "kind": "robot",
+      "title": "手臂控制器 RC8A",
+      "size": [
+        357,
+        94,
+        320
+      ],
+      "role": "motion",
+      "description": "放在櫃底層板（core robotController），背板下方左側；at 是櫃內本地座標的機身中心（櫃內底面 y −846、背板下緣 y −480）",
+      "source": "QF1",
+      "category": "ac",
+      "model": "DENSO RC8A（P-00027）",
+      "mount": "floor",
+      "at": [
+        -110,
+        -780,
+        -80
+      ]
+    },
+    {
+      "id": "UPS1",
+      "kind": "psu",
+      "title": "UPS 1.5 kVA",
+      "size": [
+        150,
+        230,
+        400
+      ],
+      "role": "power",
+      "description": "只帶 IPC1 與 PLC1，斷電可存檔關機；放櫃底右側，at 是櫃內本地座標（機身中心）",
+      "source": "QF5",
+      "category": "ac",
+      "model": "在線式 1.5 kVA（P-00077）",
+      "mount": "floor",
+      "at": [
+        195,
+        -728,
+        -40
+      ]
+    },
+    {
+      "id": "JB1",
+      "kind": "io",
+      "title": "手臂立座接線盒（遠端 I/O＋閥島）",
+      "size": [
+        120,
+        250,
+        300
+      ],
+      "role": "io",
+      "description": "固定在立座 −X 面；工具架、料架、快換盤、夾爪感測與閥；at 是世界座標（機身中心），size 是世界 [x, y, z]",
+      "source": "SW1",
+      "category": "network",
+      "model": "IP67 遠端 I/O 16 點 ×2（新元件）＋閥島 8 位（P-00169）",
+      "free": true,
+      "at": [
+        -315,
+        200,
+        120
+      ]
+    }
+  ],
+  "cables": {
+    "report": [
+      {
+        "scenario": "預設",
+        "samples": 2282,
+        "routes": 86,
+        "supports": 58,
+        "carriers": 2,
+        "feedthroughs": {
+          "plates": 1,
+          "glands": 10,
+          "holeRays": 60,
+          "wireCrossings": 30,
+          "mountChecks": 4,
+          "failures": []
+        }
+      }
+    ],
+    "failures": []
+  }
+}

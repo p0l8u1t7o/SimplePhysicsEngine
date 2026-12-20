@@ -12,7 +12,7 @@
 node ../../core/tools/serve.mjs "BarrelLidProcessing"
 ```
 
-開啟 http://127.0.0.1:8770/BarrelLidProcessing/。網址參數：`?pause&t=5&view=pick`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
+開啟 http://127.0.0.1:8770/BarrelLidProcessing/。網址參數：`?pause&t=28&view=electrical`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
 手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
 
@@ -21,6 +21,8 @@ node ../../core/tools/serve.mjs "BarrelLidProcessing"
 ```powershell
 node ../../core/tools/check.mjs "BarrelLidProcessing"          # 完整：import 路徑、結構、用戶名稱、倒序一致、空間檢核、全場干涉與閃爍、配線與電盤、物理、BOM 一致性、太陽能遮陰與手臂動力學（有宣告才跑）、四種尺寸的介面測試（ui）、本專案檢查
 node ../../core/tools/check.mjs "BarrelLidProcessing" --quick  # 部署前快速檢查
+# 只有本站寫入權限時，僅將彙總改存本站 TEMP，檢查內容與門檻完全相同：
+node --import ./tools/check-output-local.mjs ../../core/tools/check.mjs "BarrelLidProcessing" --quick
 ```
 
 ## 檔案
@@ -33,5 +35,16 @@ node ../../core/tools/check.mjs "BarrelLidProcessing" --quick  # 部署前快速
 | `web/js/project.js` | 建立場景（地面用 `floor()`）、站別、時間軸、`apply(t)`、空間檢核、全場檢查設定（網頁與檢查共用） |
 | `web/js/main.js` | 舞台（`look`／`extent`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
 | `tools/verify.mjs` | 本專案的製程規則檢查 |
+| `web/js/electrical.js`／`electrical-spec.js` | 五列電盤、RC8A／UPS、穿板接頭、固定線槽、滑座接線盒與背光盤升降配線 |
+| `web/js/vision.js` | 單台手臂相機的示意疊圖與取像狀態；停放及移動不顯示判定 |
+| `tools/verify-segment2.mjs` | 12 次取像的對心／視野、光源互斥、倒序顯示、升降拖鏈端點檢查 |
 | `AGENTS.md`／`CLAUDE.md` | 本站規則：範圍、規格摘要、已拍板事項（`CLAUDE.md` 以 `@AGENTS.md` 引用） |
 | `.claude/settings.json` | 寫檔關卡：從本資料夾啟動的 Claude Code 只能改本站 |
+
+## 第二段展示與驗證邊界
+
+- ⚡ 開啟電控檢視器；「電盤配線」視角自動剖視。線材圖例區分動力、訊號、氣管；▣ 開關 CAM1 子畫面。
+- 三相 220 V 60 Hz 已確認；容量、線徑、彎曲半徑、未定型號與影像量測值仍為示意。背光定位、環形光完工檢查，共用原有工具相機，不增設焊接監看相機。
+- 本輪保留第一段 431.984 s 動畫、1588.9 s 示意節拍及原有動作。方向掃描雖已選定，但所需新增 15 s 與旋轉動作和本輪指紋鎖定衝突，尚未加入；不可把現有動畫當作已含方向辨識。
+- 旋轉台內部中空通道以入口與出口分段表示，內部未展開；孔徑、扭轉限制與壽命需旋轉台 CAD／廠商確認。配線取樣不等於實機安全驗證。
+- 完整 UI、手機 FPS 及截圖驗收由 app 執行。本輪 `snap.mjs` 遇 Chrome DevTools 連線錯誤，未完成目視驗收。

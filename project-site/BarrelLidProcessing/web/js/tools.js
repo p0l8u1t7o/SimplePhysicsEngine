@@ -48,7 +48,7 @@ function visionTool() {
   const g = new THREE.Group(); g.name = 'tool-vision'; base(g);
   block(g, [190, 44, 30], [0, 0, 63], TOOL_MAT.body).name = 'vision-bracket';
   // 相機（光軸 −Y → 工具 +Z），鏡頭前緣在 z 185，取像焦點 TCP.cam（工作距離 250）
-  const cam = createCamera({ focal: 16, ring: 0, lensD: 30, lensL: 40, body: 44 });
+  const cam = createCamera({ sensorW: 8.45, sensorH: 7.07, focal: 16, ring: 0, lensD: 30, lensL: 40, body: 44 });
   cam.root.rotation.x = -Math.PI / 2; cam.root.position.z = 185; g.add(cam.root);
   Object.assign(cam.root.userData, { coreModel: 'camera' }); tagPart(cam, 'P-00132');
   const ring = ringLight.create({ diameter: 92, bore: 50, height: 12 });

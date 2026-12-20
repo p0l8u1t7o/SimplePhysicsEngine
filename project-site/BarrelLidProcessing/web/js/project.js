@@ -20,6 +20,7 @@ import { createTools, createToolRack, createPipeRack, CUTTER_SLOTS, CUTTER_OF, S
 import { createCell, LIFT_DROP, EXHAUST } from './cell.js';
 import { createSection } from './section.js';
 import { createHose, createHoseBoom, INLET_PINS, HOSE } from './hose.js';
+import { createElectrical } from './electrical.js';
 
 export { LAYOUT, STATIONS } from './spec.js';
 
@@ -402,7 +403,8 @@ export async function createProject({ scene } = {}) {
     }
   }
 
-  function apply(t) { const r = place(t); hose.apply(t); return r.s; }
+  const electrical = createElectrical(scene, { cell, arm, tools });
+  function apply(t) { const r = place(t); hose.apply(t); electrical.set(r.s); return r.s; }
   apply(0);
 
   const realAt = T => { const { step, u } = seq.sample(T); return step ? step.real0 + u * step.real : 0; };
@@ -447,6 +449,7 @@ export async function createProject({ scene } = {}) {
   const pair = (a, b, ctx, A, B) => (is(a, ctx, ...A) && is(b, ctx, ...B)) || (is(b, ctx, ...A) && is(a, ctx, ...B));
   const CUT = ['cutter', 'cutter-shank'], CUT_LID = ['cone-shell', 'pipe-stub', 'bead', 'residual'], WELD = ['weld-nozzle', 'weld-shoe', 'rod-guide'], WELD_LID = ['bead', 'pipe-stub', 'cone-shell', 'pipe'];
   const verify = {
+    cables: { obstacles: electrical.obstacles, interval: .2, minRoutes: 30 },
     skip: obj => { for (let o = obj; o; o = o.parent) if (o.userData?.operatorProxy || o.name === 'section' || o.name === 'floor-marks') return true; return false; },
     allow: [
       { why: '切削中：刀具與正在切掉的錐面材料、接管頂端、焊道重疊', test: (a, b, ctx) => pair(a, b, ctx, ['tools', CUT], ['lid', CUT_LID]) || pair(a, b, ctx, ['tools', CUT], ['pipes', CUT_LID]) },
@@ -464,7 +467,7 @@ export async function createProject({ scene } = {}) {
   return {
     total: seq.total, sequence: seq, events: seq.events, stationStart: seq.stationStart, apply, layoutChecks, verify,
     physics: hose.rope, cycleTime: CYCLE, realTotal, realAt, info,
-    arm, tcp, tools, lid, cell, section, hose, person, plan,
+    arm, tcp, tools, lid, cell, section, hose, person, plan, electrical, visionCamera: electrical.camera,
     focusPoint: (T, out = new THREE.Vector3()) => {
       const { state: s } = seq.sample(T);
       if (s.focus >= 0 && s.pipes) { const H = lid.holes[s.focus]; return lid.root.localToWorld(out.set(H.x, lid.top, H.z)); }

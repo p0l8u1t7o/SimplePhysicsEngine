@@ -1,5 +1,5 @@
 // 主程式：舞台（core/ui/stage.js）＋播放列（core/ui/player.js）＋共用版面（core/ui/viewer-workspace.js）＋本專案的視角、站別與面板。
-// 場景與每個時間點的狀態全部來自 project.js，與 core 統一檢查用的是同一份。第一段不顯示相機子畫面。
+// 場景與每個時間點的狀態全部來自 project.js，電控與相機沿用同一個時間軸。
 import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
@@ -9,6 +9,11 @@ import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET
 import { BOARD } from './section.js';
 import { EXHAUST } from './cell.js';
 import { prepareDisplay } from './render-budget.js';
+import { createElectricalInspector } from '@core/electrical/electrical-inspector.js';
+import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
+import { routingLegend } from '@core/electrical/cable-routing.js';
+import { createVisionOverlay } from '@core/ui/vision-overlay.js';
+import { createVisionPresentation } from './vision.js';
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -29,8 +34,6 @@ prepareDisplay(stage, phone);
 const { sequence: seq, stationStart } = project;
 
 // ---------------------------------------------------------------- 共用版面：精簡版面、焦點追隨（◎ 追桶蓋上正在加工的孔）
-// 第一段不顯示相機子畫面：先放一個未勾選的 showPip，共用版面就不會打開相機視窗；建立後再藏起工具列的 ▣
-const pipOff = document.createElement('input'); pipOff.type = 'checkbox'; pipOff.id = 'showPip'; pipOff.hidden = true; $('app').append(pipOff);
 const focusVec = new THREE.Vector3();
 const workspace = createViewerWorkspace({
   camera, controls, canvas, resize: stage.resize,
@@ -38,8 +41,8 @@ const workspace = createViewerWorkspace({
   focusOffset: [-500, 650, 700],
   onFocus: () => { closeUp = false; stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
-{ const b = document.querySelector('.viewer-tools button[aria-label="顯示／隱藏相機視窗"]'); if (b) { b.hidden = true; b.style.display = 'none'; } }
-$('pipFrame')?.setAttribute('hidden', '');
+const visionOverlay = createVisionOverlay(), visionPresentation = createVisionPresentation(project);
+routingLegend();
 
 // ---------------------------------------------------------------- 視角：[相機位置, 注視點]
 const W = LAYOUT.work.x, R = LAYOUT.toolRack, Ld = LAYOUT.load;
@@ -50,6 +53,7 @@ const VIEWS = {
   rack: [[600, 1980, 210], [120, 946, R.z]],      // 從加工位前上方看工具架（避開排氣風管的垂直段）
   load: [[5200, 4400, -2150], [Ld.x, 1280, 0]],     // 從圍籬外、剖面板上方看（人員在桶蓋後方，不擋視線）
   section: [[BOARD.x, BOARD.y + 330, BOARD.z + 1250], [BOARD.x, BOARD.y + 300, BOARD.z]],
+  electrical: [[-2600, 1400, -700], [-1100, 1100, -700]],
 };
 // 以分度完成後的孔心為基準，換孔才平移，環焊時鏡頭不隨腕部旋轉。
 let closeUp = false, closeX = 550;
@@ -63,6 +67,7 @@ function trackHole(s) {
 function setView(name, instant = false) {
   const v = VIEWS[name]; if (!v) return;
   workspace.stopFollowing();
+  setElectricalCutaway(scene, name === 'electrical');
   closeUp = name === 'weld'; closeX = 550;
   stage.goTo(v[0], v[1], instant);
   if (closeUp) trackHole(seq.sample(player.T).state);
@@ -140,7 +145,15 @@ const player = createPlayer({
   onChange: T => { updatePanels(T); stage.invalidate(true); },
 });
 
-function render() { workspace.renderOverview(renderer, scene); }
+const electricalInspector = createElectricalInspector({ scene, camera, controls, canvas,
+  onEnter: () => setView('electrical', true), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）' });
+let movieTime = null;
+function render() {
+  const time = movieTime ?? player.T, v = visionPresentation(time), cam = project.visionCamera;
+  electricalInspector.update({time,playing:player.playing,action:ui.action.textContent,motion:player.playing,vision:v.capture});
+  workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v});
+  workspace.renderOverview(renderer, scene);
+}
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
 if (qp.has('cam')) { closeUp = false; const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
@@ -159,7 +172,7 @@ if (qp.has('movie')) {
     project: decodeURIComponent(location.pathname.split('/').filter(Boolean).at(-1)),
     title: document.querySelector('.brand .title')?.textContent || document.title,
     scene, renderer, camera, controls, render, setView, total: project.total, steps: chapters,
-    sample: t => { movieT = t; trackHole(project.apply(t)); updatePanels(t); },
+    sample: t => { movieT = movieTime = t; trackHole(project.apply(t)); updatePanels(t); },
     focus: () => project.focusPoint(movieT, new THREE.Vector3()),
     offset: [-700, 750, 950],
   });

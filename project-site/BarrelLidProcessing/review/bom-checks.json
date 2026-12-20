@@ -4,13 +4,11 @@
   "ok": true,
   "applicable": true,
   "strict": true,
-  "source": "D:\\Working Space\\SimplePhysicsEngine\\project-site\\BarrelLidProcessing\\.studio\\bom.json",
+  "source": "studio（@BarrelLidProcessing）",
   "sceneModels": 15,
-  "bomLines": 67,
+  "bomLines": 68,
   "matched": 15,
   "sceneOnly": [],
   "bomOnly": [],
-  "warnings": [
-    "還沒有評估簡報：3D 完成、截圖拍好後執行 node studio/vs3d.mjs assess \"<站>\" --repo deck（輸出到 docs/assessment/）"
-  ]
+  "warnings": []
 }

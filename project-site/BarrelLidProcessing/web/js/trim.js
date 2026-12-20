@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MAT, std } from '@core/geom/materials.js';
 import { block, cylinder, plate } from '@core/geom/shapes.js';
+import { carrier, support } from '@core/electrical/cable-routing.js';
 
 export function slideProtection(root, car, slide) {
   // 一整幅折布遮住雙軌與中央螺桿。谷底高於軌頂，端面距座板 3 mm。
@@ -21,15 +22,13 @@ export function slideProtection(root, car, slide) {
   root.add(left, right);
 
   // 固定端與移動端各走一段直線，中間為半圓。弧長不變，彎頭走半行程。
-  const fixed = 1350, straight = 950, r = 60, z = -395;
-  const n = 48, pitch = (straight + Math.PI * r) / n;
-  const links = new THREE.InstancedMesh(new THREE.BoxGeometry(pitch - 4, 16, 48), MAT.black, n);
-  const pins = new THREE.InstancedMesh(new THREE.BoxGeometry(8, 8, 2), MAT.amber, n);
-  links.frustumCulled = pins.frustumCulled = false;
-  root.add(links, pins);
-  block(car, [30, 16, 99], [-15, 285, -369.5], MAT.steelDark);
-  block(root, [30, 16, 69], [fixed - 15, 165, -384.5], MAT.steelDark);
-  const matrix = new THREE.Matrix4();
+  const fixed = 1350;
+  const chain = carrier(root, 'CH1 / 滑台拖鏈', { origin: [0, 165, -395], fixed, min: 750, max: 1950, radius: 60, width: 48 });
+  // 端座托架在鏈條側面；接到端塊的短支撐不與鏈條外殼重疊。
+  block(car, [30, 8, 20], [-15, 273, -330], MAT.steelDark);
+  block(root, [30, 8, 20], [fixed - 15, 90, -360], MAT.steelDark);
+  support(car, 'CH1 / 活動端座托架', [-15,273,-340], [0,277,-395],4);
+  support(root, 'CH1 / 固定端座托架', [fixed-15,90,-370], [fixed,157,-395],4);
   let lastX;
   return x => {
     // 滑台停止期間沿用同一組實例矩陣，避免每格重算與上傳。
@@ -37,17 +36,7 @@ export function slideProtection(root, car, slide) {
     lastX = x;
     left.scale.x = x - 353 - slide.x0;
     right.position.x = x + 353; right.scale.x = slide.x1 - right.position.x;
-    const bend = (x + fixed + straight) / 2;
-    for (let i = 0; i < n; i++) {
-      const d = (i + .5) * pitch - (bend - fixed);
-      const angle = THREE.MathUtils.clamp(d / r, 0, Math.PI);
-      const px = bend + Math.min(0, d) - Math.max(0, d - Math.PI * r) + r * Math.sin(angle);
-      const py = 165 + r * (1 - Math.cos(angle));
-      matrix.makeRotationZ(angle).setPosition(px, py, z);
-      links.setMatrixAt(i, matrix);
-      pins.setMatrixAt(i, matrix.setPosition(px, py, z - 25));
-    }
-    links.instanceMatrix.needsUpdate = pins.instanceMatrix.needsUpdate = true;
+    chain.set(x);
   };
 }
 

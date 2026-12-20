@@ -126,12 +126,10 @@ function cabinet(scene) {
   const C = LAYOUT.cabinet, g = top(scene, 'cabinet');
   const body = new THREE.Group(); g.add(body); tagPart(body, 'P-00076');
   block(body, [C.w, 100, C.d], [C.x, 50, C.z], MAT.black).name = 'cabinet-plinth';
-  block(body, [C.w, C.h - 100, C.d], [C.x, 100 + (C.h - 100) / 2, C.z], CELL_MAT.cabinet).name = 'cabinet-body';
+  const doorDetails = new THREE.Group(); body.add(doorDetails); doorDetails.userData.electricalCover = true;
   const fx = C.x - C.w / 2 - 2;                                 // 門在 −X 側（圍籬外）
-  for (const dz of [-C.d / 4, C.d / 4]) block(body, [4, C.h - 180, C.d / 2 - 12], [fx, 100 + (C.h - 100) / 2, C.z + dz], std(0xc9ced3, .45, .25)).name = 'cabinet-door';
-  for (const dz of [-30, 30]) block(body, [14, 140, 16], [fx - 9, 1050, C.z + dz], MAT.black).name = 'cabinet-handle';
-  plate(body, ['電控櫃（RC8A、KV-X、伺服驅動、IPC）'], 420, 60, [fx - 4, 1600, C.z], -Math.PI / 2);
-  cabinetTrim(body, fx, C.z);
+  plate(doorDetails, ['電控櫃（RC8A、KV-X、伺服驅動、IPC）'], 420, 60, [fx - 4, 1600, C.z], -Math.PI / 2);
+  cabinetTrim(doorDetails, fx, C.z);
   const f = frl.create(); f.root.position.set(C.x, 1150, C.z + C.d / 2 + 44); g.add(f.root); tagPart(f, 'P-00072');
   block(g, [180, 30, 20], [C.x, 1150, C.z + C.d / 2 + 10], MAT.steelDark).name = 'frl-bracket';
   return { root: g };
