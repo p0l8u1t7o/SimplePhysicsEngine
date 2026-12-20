@@ -240,6 +240,13 @@
 - 期望介面：`userData.groundMark = true`：不參與干涉檢查，但保留重合面（閃爍）檢查
 - 影響：有施工、配管、地面標線示意的站（ParkingEMS、AluminumHydrogen 的戶外段）
 
+### scene 動態干涉的取樣間隔跟著動作速度調整（固定間隔漏掉短暫碰撞）
+- 提出：BarrelLidProcessing（2026-12-20，主 session 審查時發現）
+- 現象：`core/verify/scene.mjs` 的 `DT = max(0.05, total / 400)`，長動畫的間隔很大（BarrelLidProcessing 總長 432 s → 約 1.1 s）。第一段的換刀動作裡，主軸吸屑罩穿過停放板約 3.9 mm（OBB −24.8 mm），只持續一小段時間，剛好落在兩個取樣點之間，第一段檢查與三次審查都沒抓到；第二段插入 15 s 方向掃描讓時間軸平移後，取樣點才剛好落在碰撞上（scene 回報 73.7 s，−2.1 mm），站的 `review/m1-tool-path.md` 用 0.01 s 取樣確認是真碰撞。
+- 暫代：站沒有暫代（避讓路徑改好後碰撞已消失），只能各站在 `verify.dt` 自己調小，全時間軸變慢。
+- 期望介面：取樣時刻除了固定間隔，再加上 (1) 每個步驟（`steps`／事件）的起訖與中點；(2) 依移動件的速度細分：相鄰兩點之間移動件的位移超過 `tol`（或例如 10 mm）就在中間補點，最多細分到 0.01 s；或 `verify.dense: [{ from, to, dt }]` 讓站對換刀、插入等近距離動作加密。報告列出實際取樣數與最大間隔。
+- 影響：所有長動畫、壓縮倍率高的站（換刀、插入、放回這類近距離動作），要基準截圖與全站 scene 檢查比對（加密後可能抓到新的碰撞）。
+
 ### 時間軸取樣的小陷阱（2026-12-19 巡檢各站時發現）
 - 提出：AluminumHydrogen、ChemicalTankWashing、MotorBodyAOI-2nd（2026-12-19）
 - 暫代：各站自己補（AluminumHydrogen 的 `setLamps` 列出全部燈節、ChemicalTankWashing 在 `draw()` 依 `player.playing` 補三色燈並 `invalidate`、MotorBodyAOI-2nd 補 `station`）

@@ -10,8 +10,9 @@ import { claude } from '../lib/adapters/claude.mjs';
 import { codex } from '../lib/adapters/codex.mjs';
 import { resolveRole, parseRoleOverrides } from '../lib/roles.mjs';
 import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions } from '../lib/questions.mjs';
-import { parseCheckOutput, scheduleDiffSummary } from '../lib/checks.mjs';
-import { beginSegment2 } from '../lib/loop.mjs';
+import { parseCheckOutput, scheduleDiffSummary, comparePerf } from '../lib/checks.mjs';
+import { beginSegment2, saveSeg1Perf } from '../lib/loop.mjs';
+import { perfReviewNote } from '../lib/prompts.mjs';
 import { STUDIO } from '../lib/util.mjs';
 
 const fixture = name => readFileSync(join(STUDIO, 'test', 'fixtures', name), 'utf8').trim().split('\n').map(l => JSON.parse(l));
@@ -153,5 +154,28 @@ test('beginSegment2：第一段的審查結果收到 reviews/seg1/（第二段�
     assert.equal(st.segment, 2); assert.equal(st.reviews, 0);
     assert.deepEqual(readdirSync(join(dir, 'reviews', 'seg1')).sort(), ['review-1.json', 'review-2.json']);
     assert.ok(existsSync(join(dir, 'reviews', 'deck-1.json')) && !existsSync(join(dir, 'reviews', 'review-1.json')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('第一段結束的效能：取最後一次守門量測，整批還原時用補強前基準；第二段審查附效能比較', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'seg1perf-')), J = { studio: dir }, P = f => join(dir, 'render', f);
+  const perf = (calls, fps) => JSON.stringify({ max: { triangles: calls * 150, calls, geometries: 500 }, phoneFps: fps });
+  try {
+    assert.equal(saveSeg1Perf(J), null, '沒有補強量測就不存');
+    mkdirSync(join(dir, 'render'), { recursive: true });
+    writeFileSync(P('base-perf.json'), perf(700, 50)); writeFileSync(P('perf-9.json'), perf(820, 44)); writeFileSync(P('perf-16.json'), perf(834, 42.5));
+    const st = { round: 19, segments: {}, render: { result: 'accepted' } }; beginSegment2(st, J);
+    let s = JSON.parse(readFileSync(join(dir, 'segment2', 'seg1-perf.json'), 'utf8'));
+    assert.deepEqual([s.max.calls, s.phoneFps, s.from], [834, 42.5, 'render/perf-16.json']);
+    saveSeg1Perf(J, { render: { result: 'reverted' } });
+    s = JSON.parse(readFileSync(join(dir, 'segment2', 'seg1-perf.json'), 'utf8'));
+    assert.deepEqual([s.max.calls, s.from], [700, 'render/base-perf.json']);
+    // 審查提示：表格＋超出預算的警告，交給審查判斷
+    const base = { max: { triangles: 123524, calls: 834, geometries: 500 }, phoneFps: 42.5 }, now = { max: { triangles: 508396, calls: 3539, geometries: 2129 }, phoneFps: 14.8 };
+    const note = perfReviewNote(comparePerf(base, now), base, now);
+    assert.match(note, /\| draw call（各視角最大） \| 834 \| 3539 \| 4\.24 倍 \|/);
+    assert.match(note, /手機幀率 42\.5 → 14\.8 fps/); assert.match(note, /只警告、不擋流程/);
+    assert.equal(perfReviewNote({ fails: [], notes: [] }, null, now), '');
+    assert.match(perfReviewNote(comparePerf(base, base), base, base), /沒有超出預算/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -17,7 +17,7 @@ import { paths, projectPaths, acquireLock, addClientNames, readClientNames, reda
 import { snapshot, verifyAndRestore } from './isolation.mjs';
 import { loadQuestions, pendingQuestions, askInteractive, writeAppQuestion, readAnswer, printQuestion } from './questions.mjs';
 import { runChecks, takeShots, failureSummary, runFingerprint, runCycle, compareRenderFingerprint, scheduleDiffSummary, runPerf, comparePerf } from './checks.mjs';
-import { header, rolePrompt, taskPrompt, chatTurnPrompt, chatFirstNote, answersPrompt, fixAgainPrompt, invalidQuestionsPrompt, mustFixPrompt, renderGuardPrompt, renderRevisePrompt, selfReviewPrompt, scheduleChangeText, scheduleReviewNote } from './prompts.mjs';
+import { header, rolePrompt, taskPrompt, chatTurnPrompt, chatFirstNote, answersPrompt, fixAgainPrompt, invalidQuestionsPrompt, mustFixPrompt, renderGuardPrompt, renderRevisePrompt, selfReviewPrompt, scheduleChangeText, scheduleReviewNote, perfReviewNote } from './prompts.mjs';
 import { REF_ROLES, refRootFor, pickReferences, prepareReferences, snapshotRefs, diffRefs } from './references.mjs';
 import { writeComparePage } from './compare.mjs';
 import { componentsOf, checkPlanFiles, importAssessment, writePlanFiles, writeBomSummary } from './assess.mjs';
@@ -660,7 +660,21 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           // 評估＋成本：審查時對照資料庫的最新版（可行性分析與 BOM 摘要寫到 .studio/plan/）
           if (seg() === 1 && has('assess')) await withDb(db => { writePlanFiles(db, pkey, J); writeBomSummary(db, pkey, J); }).catch(e => log(`  ! 評估資料沒有寫出給審查：${e.message}`));
           const schedNote = seg() === 2 && state.seg2ScheduleChange && !state.seg2ScheduleAccepted ? scheduleReviewNote(state.seg2ScheduleChange, state.seg2ScheduleDiff) : '';
-          await round('review', rolePrompt('review', ctxFor({ role: 'review', round: n, request: state.flow === 'change' ? state.changeRequest : '', shots: shotList.map(f => rel(J.dir, f)), refs: refs.map(f => rel(J.dir, f)) })) + schedNote, { images: [...shotList, ...refs] });
+          // 第二段：審查前量效能，和第一段結束時比較；超出預算只警告，附給審查角色判斷（使用者 2026-12-20 拍板「只警告，交給審查」）
+          let perfNote = '';
+          const seg1Perf = seg() === 2 && wantPerf && has('3d') ? readJson(join(J.studio, 'segment2', 'seg1-perf.json'), null) : null;
+          if (seg1Perf?.max) {
+            log('▶ 效能量測（和第一段結束時比較，只警告）');
+            const perf = await runPerf(ws, id, join(J.studio, 'segment2', `perf-review-${n}.json`));
+            if (perf?.max) {
+              const cmp = comparePerf(seg1Perf, perf, readJson(J.studioJson, {}).budget);
+              log(`  draw call ${seg1Perf.max.calls} → ${perf.max.calls}、三角面 ${seg1Perf.max.triangles} → ${perf.max.triangles}、手機 ${seg1Perf.phoneFps ?? '—'} → ${perf.phoneFps ?? '—'} fps`);
+              for (const x of [...cmp.fails, ...cmp.notes]) log(`  ! ${x}`);
+              appendJsonl(J.rounds, { perfReview: n, at: now(), base: { ...seg1Perf.max, phoneFps: seg1Perf.phoneFps }, perf: { ...perf.max, phoneFps: perf.phoneFps }, warnings: [...cmp.fails, ...cmp.notes] });
+              perfNote = perfReviewNote(cmp, seg1Perf, perf);
+            } else log(`  ! 效能量測失敗，這次審查不附效能比較：${short((perf?.errors || []).join('；'), 160)}`);
+          }
+          await round('review', rolePrompt('review', ctxFor({ role: 'review', round: n, request: state.flow === 'change' ? state.changeRequest : '', shots: shotList.map(f => rel(J.dir, f)), refs: refs.map(f => rel(J.dir, f)) })) + schedNote + perfNote, { images: [...shotList, ...refs] });
           const rv = readJson(join(J.studio, 'reviews', `review-${n}.json`), null);
           if (!rv) { log('  ! 審查角色沒有寫出審查結果，略過審查'); state.reviewData = { must: [], suggest: [] }; state.stage = wantRender ? 'render' : 'done'; break; }
           state.reviewData = { n, must: rv.must || [], suggest: (rv.suggest || []).sort((a, b) => (a.priority ?? 2) - (b.priority ?? 2)), summary: rv.summary || '' };
@@ -769,7 +783,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           log(`  ✓ 守門檢查通過；前後對照：${page}`);
           const qid = `vs3d-render-accept-r${state.round}`;
           writeAppQuestion(J, { id: qid, header: '補強結果', question: `補強通過守門檢查，請看前後對照（${rel(J.dir, page)}），要保留嗎？`,
-            options: [{ label: '接受', description: '保留補強結果，第一段完成' },
+            options: [{ label: '接受', description: `保留補強結果，${seg() === 2 ? '第二段' : '第一段'}完成` },
               { label: '要調整', description: '在補充說明寫要改或退回的部分，補強角色會再處理一次' },
               { label: '整批還原', description: `退回補強前（${state.renderBase.commit.slice(0, 7)}）` }], recommended: 0 });
           state.waiting = { askedBy: 'app', ids: [qid] };
@@ -923,6 +937,9 @@ class Stop extends Error {}
 // 取消進行中的流程，回到「完成」。已經提交的內容不動；本庫的站留在原本的 vs3d 分支上，要不要保留由使用者決定。
 // 可以取消的：本庫的站，以及完成第一段之後才開始的流程（重新審查、補強、修改指令、第二段）。
 // 第一段還沒做完的專案沒有可以回去的狀態，不要的話用刪除。還沒回答的問題移到 questions/cancelled/。
+// 第二段：開發與審查已經做完、停在補強（含最後的「補強結果」卡片）時取消，留在第二段（成果已提交，只是不補強）；
+//   更早取消才退回第一段完成的狀態（2026-12-20：在補強結果卡片取消後退回第一段，續跑時把第一段的完成步驟又跑了一次）
+const seg2Built = state => ['render', 'render-guard', 'render-revise'].includes(state.stage);
 export function cancelFlow(ws, id) {
   const J = projectPaths(ws, id);
   if (!existsSync(J.dir)) throw new Error(`找不到專案：${id}`);
@@ -935,7 +952,7 @@ export function cancelFlow(ws, id) {
     if (pending.length) mkdirSync(join(J.questions, 'cancelled'), { recursive: true });
     for (const q of pending) renameSync(join(J.questions, q.file), join(J.questions, 'cancelled', q.file));
     const from = state.stage;
-    Object.assign(state, { stage: 'done', segment: seg2 && state.stage !== 'done' ? 1 : state.segment, waiting: null, flow: null, flowActive: false, changeRequest: null, lockSchedule: false, concurrent: null,
+    Object.assign(state, { stage: 'done', segment: seg2 && state.stage !== 'done' && !seg2Built(state) ? 1 : state.segment, waiting: null, flow: null, flowActive: false, changeRequest: null, lockSchedule: false, concurrent: null,
       segBase: null, streak: {}, renderBase: null, renderPicked: false, renderItems: null, renderTries: 0, selfReviewDue: false });
     writeJson(J.state, state);
     appendJsonl(J.rounds, { cancel: from, at: now(), branch: state.branch || null });
@@ -951,11 +968,25 @@ export function beginSegment2(state, J = null) {
     const files = existsSync(dir) ? readdirSync(dir).filter(f => /^review-\d+\.json$/.test(f)) : [];
     if (files.length) { mkdirSync(keep, { recursive: true }); for (const f of files) renameSync(join(dir, f), join(keep, existsSync(join(keep, f)) ? f.replace('.json', `-${Date.now()}.json`) : f)); }
   }
+  if (J) saveSeg1Perf(J, state);
   state.segments = { ...state.segments, 1: { rounds: state.round, selfReviews: state.selfReviews || 0, reviews: state.reviews || 0, must: state.reviewData?.must?.length ?? null, render: state.render?.result || null } };
   Object.assign(state, { segment: 2, stage: 'plan', waiting: null, stage2Asked: true, proposalApproved: false, planFeedback: null, planTries: 0, planNote: '', buildStarted: false,
     reviews: 0, reviewData: null, renderBase: null, render: null, renders: 0, renderTries: 0, renderPicked: false, renderItems: null, streak: {}, invalidRetries: 0, segBase: null,
     selfReviews: 0, selfReviewDue: false, circuitBuilt: false, electricalTries: 0 });
   return state;
+}
+
+// 第一段結束時的效能（第二段審查時比較用）：第一段補強守門最後一次的量測（.studio/render/perf-<輪>.json），補強被整批還原或沒有守門量測時用補強前基準。
+//   第二段的補強會蓋掉 render/base-perf.json，所以開始第二段時先存到 segment2/seg1-perf.json；都沒有就不存（第二段審查不比較）
+export function saveSeg1Perf(J, state = {}) {
+  const dir = join(J.studio, 'render'), out = join(J.studio, 'segment2', 'seg1-perf.json');
+  if (!existsSync(dir)) return null;
+  const guards = state.render?.result === 'reverted' ? [] : readdirSync(dir).map(f => /^perf-(\d+)\.json$/.exec(f)).filter(Boolean).sort((a, b) => b[1] - a[1]).map(m => m[0]);
+  for (const f of [...guards, 'base-perf.json']) {
+    const p = readJson(join(dir, f), null);
+    if (p?.max) { mkdirSync(join(J.studio, 'segment2'), { recursive: true }); writeJson(out, { ...p, from: `render/${f}` }); return out; }
+  }
+  return null;
 }
 
 // 「1,3,5」「S2、S4」只做這些；「除了 2、4」做其他全部（編號從 1 起，也可以寫審查的 id）

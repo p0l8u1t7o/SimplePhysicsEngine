@@ -42,6 +42,9 @@ test('取消流程：回到完成、還沒回答的問題收起來、已回答�
 test('取消流程：第二段做到一半回到第一段完成；第一段還沒完成的不能取消', () => {
   let { ws, J } = workspace({ stage: 'build', segment: 2, round: 12, sessions: {}, segments: { 1: { rounds: 9 } } });
   try { cancelFlow(ws, 'Demo'); assert.deepEqual([loadState(J).stage, loadState(J).segment], ['done', 1]); } finally { rmSync(ws, { recursive: true, force: true }); }
+  // 第二段已經做完、停在補強結果卡片時取消：留在第二段（不要退回第一段，續跑時會把第一段的完成步驟又跑一次）
+  ({ ws, J } = workspace({ stage: 'render-guard', segment: 2, round: 33, sessions: {}, waiting: { askedBy: 'app', ids: ['q1'] }, segments: { 1: { rounds: 19 } } }));
+  try { cancelFlow(ws, 'Demo'); assert.deepEqual([loadState(J).stage, loadState(J).segment, loadState(J).waiting], ['done', 2, null]); } finally { rmSync(ws, { recursive: true, force: true }); }
   ({ ws, J } = workspace({ stage: 'build', round: 2, sessions: {} }));
   try { assert.throws(() => cancelFlow(ws, 'Demo'), /第一段還沒完成/); assert.equal(loadState(J).stage, 'build'); } finally { rmSync(ws, { recursive: true, force: true }); }
 });

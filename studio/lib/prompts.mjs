@@ -277,6 +277,21 @@ export function scheduleReviewNote(sc, diff) {
   ].join('\n');
 }
 
+// 審查第二段時附上：和第一段結束時的效能比較（只警告，不擋流程）；超出預算的由審查角色判斷要不要列必修
+//   cmp：comparePerf(第一段, 現在) 的結果；base／now：perf-check 的輸出（max、phoneFps）
+export function perfReviewNote(cmp, base, now) {
+  if (!base?.max || !now?.max) return '';
+  const row = (label, k) => `| ${label} | ${base.max[k] ?? '—'} | ${now.max[k] ?? '—'} | ${base.max[k] ? (now.max[k] / base.max[k]).toFixed(2) + ' 倍' : '—'} |`;
+  const warn = [...(cmp?.fails || []), ...(cmp?.notes || [])];
+  return ['', '', '## 第二段效能（和第一段結束時比較，只供判斷）', '',
+    '| 項目 | 第一段結束 | 目前 | 比例 |', '|---|---|---|---|',
+    row('draw call（各視角最大）', 'calls'), row('三角面數（各視角最大）', 'triangles'), row('幾何數', 'geometries'),
+    `| 手機幀率（fps） | ${base.phoneFps ?? '—'} | ${now.phoneFps ?? '—'} | ${base.phoneFps && now.phoneFps != null ? (now.phoneFps / base.phoneFps).toFixed(2) + ' 倍' : '—'} |`, '',
+    warn.length ? ['超出預算（`studio.json` 的 `budget`，和補強守門用同一套）：', '', ...warn.map(x => `- ${x}`)].join('\n') : '沒有超出預算。', '',
+    '數字來自 `core/tools/perf-check.mjs`（無頭瀏覽器、手機幀率是 CPU 降速 4 倍的量測）。app 只警告、不擋流程；請你判斷：效能明顯退步、手機會卡（例如幀率掉到 30 fps 以下）而且原因看得出來（例如電盤元件、線材沒有合併成少數網格）時，列成必修（`target: "scene"`），寫出原因與改法；可以接受的退步放進建議或摘要說明。',
+  ].join('\n');
+}
+
 // 審查：看截圖、對照拍板事項與規則，輸出必修與建議補強
 // 修改指令：使用者對已完成的專案（含本庫既有的站）下的一段要求
 TASK.change = ({ request = '', lockSchedule = false }) => `## 任務：依使用者的要求修改
