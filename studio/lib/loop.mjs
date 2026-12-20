@@ -923,8 +923,9 @@ export function pickItems(all, text = '') {
 export function roleScope(role, J) {
   if (role === 'optics') return { allow: [join(J.studio, 'optics'), J.questions], deny: [], text: '只有 `.studio/optics/` 與 `.studio/questions/`' };
   if (role === 'plan' || role === 'review') {
-    const allow = role === 'plan' ? [J.plan, J.questions] : [join(J.studio, 'reviews'), J.questions];
-    return { allow, deny: [], text: role === 'plan' ? '只有 `.studio/plan/` 與 `.studio/questions/`' : '只有 `.studio/reviews/` 與 `.studio/questions/`' };
+    // 規劃角色另外可以寫站的 TEMP/（暫存腳本與中間結果，不進版控）
+    const allow = role === 'plan' ? [J.plan, J.questions, J.temp] : [join(J.studio, 'reviews'), J.questions];
+    return { allow, deny: [], text: role === 'plan' ? '只有 `.studio/plan/` 與 `.studio/questions/`（暫存腳本放 `TEMP/`）' : '只有 `.studio/reviews/` 與 `.studio/questions/`' };
   }
   const deny = [J.agents, J.studioJson, join(J.dir, 'CLAUDE.md'), join(J.dir, '.gitignore'), join(J.dir, '.git'), join(J.dir, '.claude'), J.answers, J.state, J.rounds, J.logs, J.handoff];
   return { allow: [J.dir], deny, text: '整個專案資料夾，但不含 `AGENTS.md`、`CLAUDE.md`、`studio.json`、`.gitignore`、`.claude/` 與 `.studio/`（`.studio/questions/`、`.studio/core-requests.json` 除外）' };
