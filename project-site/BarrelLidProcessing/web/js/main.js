@@ -46,7 +46,7 @@ const visionOverlay = createVisionOverlay(), visionPresentation = createVisionPr
 // 使用共用視窗的顯示 checkbox；手動開關／獨立視窗優先，不在下一格被自動模式蓋回。
 const autoCamera = $('autoCamera'), showCamera = $('showPip');
 const manualCamera = () => { autoCamera.checked = false; stage.invalidate(); };
-document.querySelector('.viewer-tools [aria-label="顯示／隱藏相機畫面"]').addEventListener('click', manualCamera);
+document.querySelector('.viewer-tools [aria-label="顯示／隱藏相機視窗"]').addEventListener('click', manualCamera);
 document.querySelector('.camera-actions').addEventListener('click', manualCamera);
 showCamera.addEventListener('change', manualCamera);
 autoCamera.addEventListener('change', () => stage.invalidate());
