@@ -29,9 +29,10 @@
     <nav id="stations" aria-label="站別"></nav>
     <div class="views">
       <button data-view="iso">全景</button>
-      <button data-view="pick">取料</button>
-      <button data-view="place">放料</button>
-      <button data-view="top">俯視</button>
+      <button data-view="work">加工位</button>
+      <button data-view="rack">工具架</button>
+      <button data-view="load">上下料</button>
+      <button data-view="section">孔剖面</button>
     </div>
   </header>
 
@@ -40,11 +41,45 @@
       <h3>目前動作 <span class="hint" id="stationName"></span></h3>
       <div id="action" class="action">待命</div>
       <div id="substep" class="substep"></div>
+      <div class="real"><span>實際時間 <b id="realClock">00:00</b></span><span id="ratio" class="ratio"></span></div>
     </section>
     <section class="card">
-      <h3>空間檢核 <span class="hint" id="checkCount"></span></h3>
-      <ul id="checks" class="checks"></ul>
+      <h3>節拍（實際秒數） <span class="hint">示意 6 孔</span></h3>
+      <ul id="cycleRows" class="rows"></ul>
+      <div id="cycleNote" class="note"></div>
     </section>
+    <details class="card" open>
+      <summary>保留 1 mm 與力覺配置</summary>
+      <ul class="list">
+        <li><b>保留 1 mm</b><span>每孔 3 點：雷射量襯板面、渦電流隔著襯板量 SUS 面，差值＝實際厚度；錐面深度＝實測厚度 − 1.0 mm（襯板公差不影響殘留）。對刀器量刀長補正。</span></li>
+        <li><b>定位</b><span>治具內背光盤升起，光穿過來料已開的 SUS 管孔，相機看管孔輪廓求圓心；錐面以 SUS 管孔為準。</span></li>
+        <li><b>力覺（ATI Axia80）</b><span>只裝在焊槍工具：焊條定力下壓 3～5 kgf 閉迴路。主軸不經過力覺（切削振動、扭矩約 18 N·m 接近額定），插管用被動浮動頭。</span></li>
+      </ul>
+    </details>
+    <details class="card">
+      <summary>製程流程表</summary>
+      <ul id="process" class="list proc"></ul>
+    </details>
+    <details class="card">
+      <summary>快換工具（含快換盤重量）</summary>
+      <ul id="tools" class="list"></ul>
+    </details>
+    <details class="card">
+      <summary>檢驗項目</summary>
+      <ul id="inspect" class="list"></ul>
+    </details>
+    <details class="card">
+      <summary>注意事項與常見不良</summary>
+      <ul id="defects" class="list"></ul>
+    </details>
+    <details class="card">
+      <summary>待確認事項</summary>
+      <ol id="pending" class="list num"></ol>
+    </details>
+    <details class="card">
+      <summary>空間與製程檢核 <span class="hint" id="checkCount"></span></summary>
+      <ul id="checks" class="checks"></ul>
+    </details>
   </aside>
 
   <footer id="bottombar">

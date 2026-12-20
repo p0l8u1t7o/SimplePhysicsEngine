@@ -46,6 +46,28 @@ select option{background:#172431}
 .checks li span{color:var(--muted);white-space:nowrap}
 .checks .ok{color:var(--ok)}.checks .ng{color:var(--bad)}
 
+.real{display:flex;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.real b{color:var(--fg);font-variant-numeric:tabular-nums;font-weight:600}
+.ratio{color:var(--warn)}
+details.card>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.6px;list-style-position:inside}
+details.card[open]>summary{margin-bottom:8px}
+.rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:11.5px}
+.rows li{display:grid;grid-template-columns:1fr 70px 46px;gap:6px;align-items:center}
+.rows .nm{color:#c9d4de;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .bar{height:7px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.rows .bar i{display:block;height:100%;background:#4a90c8}
+.rows .bar i.hot{background:var(--warn)}
+.rows .v{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.rows .sum{border-top:1px solid var(--line);padding-top:4px;grid-template-columns:1fr 0 110px}
+.rows .sum .v{color:var(--fg)}
+.note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.45}
+.list{margin:0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:7px;font-size:11.5px;line-height:1.45}
+.list li b{color:#dbe5ee;font-weight:600}
+.list li span{display:block;color:var(--muted)}
+.list.proc .pm{color:#a9bccb}.list.proc .tm{color:var(--warn)}
+.list.num{list-style:decimal;padding-left:18px}
+.list.num li{color:#c9d4de}
+
 /* ---- 底部播放列（left／right 由 viewer-workspace 依側欄位置設定） */
 #bottombar{position:absolute;left:16px;right:330px;bottom:14px;display:grid;grid-template-columns:1fr 68px;gap:8px;padding:10px 14px;
   background:#131e29;border:1px solid var(--line);border-radius:10px;z-index:4}

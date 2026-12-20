@@ -1,0 +1,457 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "count": 66,
+  "failures": [],
+  "rows": [
+    {
+      "group": "可達（錐面）",
+      "name": "H1 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（錐面）",
+      "name": "H3 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（錐面）",
+      "name": "H5 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（錐面）",
+      "name": "H2 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（錐面）",
+      "name": "H4 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（錐面）",
+      "name": "H6 錐面底",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H1 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H3 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H5 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H2 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H4 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（插管）",
+      "name": "H6 插管到位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H1 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H1 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H1 焊接 0°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H1 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H3 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H3 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H3 焊接 0°",
+      "ok": true,
+      "value": "誤差 0.1 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H3 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H5 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H5 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H5 焊接 0°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H5 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H2 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H2 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H2 焊接 0°",
+      "ok": true,
+      "value": "誤差 0.1 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H2 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H4 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H4 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H4 焊接 0°",
+      "ok": true,
+      "value": "誤差 0.1 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H4 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H6 焊接 180°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H6 焊接 90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H6 焊接 0°",
+      "ok": true,
+      "value": "誤差 0.1 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（焊接 4 方位）",
+      "name": "H6 焊接 -90°",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "視覺量測工具 停放位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "視覺量測工具 拉出位置",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "ATC 電主軸 停放位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "ATC 電主軸 拉出位置",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "接管夾爪 停放位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "接管夾爪 拉出位置",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "熱風焊條焊槍 停放位",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（工具架）",
+      "name": "熱風焊條焊槍 拉出位置",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H1 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H3 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H5 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H2 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H4 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "可達（接管料架）",
+      "name": "H6 料架取管",
+      "ok": true,
+      "value": "誤差 0 mm",
+      "note": ""
+    },
+    {
+      "group": "路徑",
+      "name": "排程路徑逆解（所有直線、圓弧點）",
+      "ok": true,
+      "value": "最大誤差 0.08（mm 或 °）",
+      "note": ""
+    },
+    {
+      "group": "負載",
+      "name": "視覺量測工具 2.3 kg（含快換盤，示意）",
+      "ok": true,
+      "value": "額定 13 kg 的 18%"
+    },
+    {
+      "group": "負載",
+      "name": "ATC 電主軸 6.9 kg（含快換盤，示意）",
+      "ok": true,
+      "value": "額定 13 kg 的 53%"
+    },
+    {
+      "group": "負載",
+      "name": "接管夾爪 3.3 kg（含快換盤，示意）",
+      "ok": true,
+      "value": "額定 13 kg 的 25%"
+    },
+    {
+      "group": "負載",
+      "name": "熱風焊條焊槍 5.9 kg（含快換盤，示意）",
+      "ok": true,
+      "value": "額定 13 kg 的 45%"
+    },
+    {
+      "group": "製程",
+      "name": "錐面底保留 1.0 mm（錐面底＝SUS 面＋1.0）",
+      "ok": true,
+      "value": "1.0 mm"
+    },
+    {
+      "group": "製程",
+      "name": "切削深度 5～6 mm（襯板 6.5 − 保留 1.0）",
+      "ok": true,
+      "value": "5.5 mm"
+    },
+    {
+      "group": "配置",
+      "name": "治具下方淨空 ≥ 300 mm（接管向下穿出、背光盤）",
+      "ok": true,
+      "value": "308.5 mm"
+    },
+    {
+      "group": "配置",
+      "name": "接管下端高過降下的背光盤",
+      "ok": true,
+      "value": "餘 23.5 mm"
+    },
+    {
+      "group": "配置",
+      "name": "滑台行程 1200 mm（加工位 ↔ 上下料位）",
+      "ok": true,
+      "value": "1200 mm"
+    },
+    {
+      "group": "配置",
+      "name": "上下料位在圍籬外（桶蓋外緣離光柵）",
+      "ok": true,
+      "value": "270 mm"
+    },
+    {
+      "group": "管束",
+      "name": "焊槍管束伸長 < 3%（線長夠）",
+      "ok": true,
+      "value": "2.61%，線長 1840 mm",
+      "note": "環焊 J6 轉 380° 後反轉回來"
+    },
+    {
+      "group": "管束",
+      "name": "管束不碰桶蓋與接管頂端",
+      "ok": true,
+      "value": "最近 111.6 mm"
+    },
+    {
+      "group": "管束",
+      "name": "管束不拖地",
+      "ok": true,
+      "value": "最低 853.7 mm"
+    },
+    {
+      "group": "節拍",
+      "name": "節拍 ≤ 45 分／片（暫訂）",
+      "ok": true,
+      "value": "1588.9 s ≈ 26.5 分"
+    },
+    {
+      "group": "節拍",
+      "name": "動畫各段都對到實際秒數（合計＝節拍）",
+      "ok": true,
+      "value": "1588.9 s"
+    }
+  ]
+}

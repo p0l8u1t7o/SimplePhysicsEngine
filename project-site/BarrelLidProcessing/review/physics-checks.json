@@ -1,0 +1,23 @@
+{
+  "variant": "預設",
+  "params": {},
+  "ok": true,
+  "applicable": true,
+  "bakes": 1,
+  "bodies": 1,
+  "rest": 0,
+  "rows": [
+    {
+      "name": "熱風焊槍管束",
+      "kind": "rope",
+      "bodies": 1,
+      "steps": 25919,
+      "rest": 0,
+      "peak": 0,
+      "hash": "911510b0",
+      "nodes": 47,
+      "stretch": 0.0261
+    }
+  ],
+  "failures": []
+}
