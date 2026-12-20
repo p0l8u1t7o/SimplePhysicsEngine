@@ -37,6 +37,7 @@ import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
 import { readdirSync } from 'node:fs';
 import { pickPatterns, writePatternsDoc, citedPattern, patternsDoc, PATTERN_PROMPT } from './patterns.mjs';
+import { buildLayout, listSketches, LAYOUT_PROMPT } from './layout2d.mjs';
 
 const REVIEW_LIMIT = 3, RENDER_TRIES = 3;
 const pngs = dir => dir && existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.png') && !f.endsWith('.diff.png')).sort().map(f => join(dir, f)) : [];
@@ -440,6 +441,22 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
                 break;
               }
               if (state.patternCited !== (cited || null)) { state.patternCited = cited || null; log(`  提案採用的方案樣式：${cited === 'none' ? '無（提案說明了原因）' : cited || '沒有寫'}`); }
+            }
+            // 2D 規劃圖（2026-12-20 拍板：選附）：有 layout2d.json 就檢查並畫成 layout2d.svg；格式錯退回給規劃角色（最多 3 次，之後不畫、不擋）
+            if (seg() === 1 && !state.proposalApproved) {
+              const lay = buildLayout(J, { title: `${readJson(join(J.dir, 'project.json'), {}).title || J.id}：配置圖（俯視）` });
+              if (lay && !lay.ok && (state.layoutTries || 0) < 3) {
+                state.layoutTries = (state.layoutTries || 0) + 1;
+                log(`  2D 配置資料要修正：${lay.errors.join('；')}`);
+                await round('plan', `2D 配置資料（\`.studio/plan/layout2d.json\`）要修正：\n\n${lay.errors.map(e => `- ${e}`).join('\n')}\n\n${LAYOUT_PROMPT}\n寫完就結束這一輪。`, { resume: true });
+                break;
+              }
+              const sk = listSketches(J);
+              state.layout2d = lay ? { ok: lay.ok, items: lay.items, warnings: lay.ok ? lay.warnings : lay.errors } : null;
+              if (lay?.ok) log(`  2D 配置圖：${lay.items} 個設備${lay.warnings.length ? `，${lay.warnings.length} 個提醒：${lay.warnings.join('；')}` : ''}`);
+              else if (lay) log(`  2D 配置資料還是不對，這次不畫：${lay.errors[0]}`);
+              if (sk.ok.length) log(`  示意圖 ${sk.ok.length} 張：${sk.ok.map(s => s.title).join('、')}`);
+              for (const s of sk.skipped) log(`  示意圖 ${s.file} 略過：${s.why}`);
             }
             if (state.proposalApproved || override.autoApprove) {
               await importParts();

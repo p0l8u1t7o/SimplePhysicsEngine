@@ -409,6 +409,13 @@ ul.checks > li.fail > b { color: var(--bad); } ul.checks > li.warn > b { color: 
 ul.checks ul { margin: 4px 0 0 18px; padding: 0; font-size: 12.5px; }
 .doc.md h1 { font-size: 20px; } .doc.md h2 { font-size: 17px; margin-top: 18px; } .doc.md h3 { font-size: 15px; }
 .doc.md table { border-collapse: collapse; margin: 8px 0; } .doc.md th, .doc.md td { border: 1px solid var(--line, #dfe8e2); padding: 4px 8px; }
+.doc.md { overflow-x: auto; } .doc.md th { background: var(--accent-soft); text-align: left; } .doc.md td { vertical-align: top; }
+.doc.md code { background: #f2f5f3; padding: 0 4px; border-radius: 4px; font-size: 12.5px; }
+/* 提案分頁的 2D 規劃圖（lib/layout2d.mjs） */
+img.plan2d { display: block; width: 100%; max-width: 1280px; height: auto; border: 1px solid var(--line, #dfe8e2); border-radius: 8px; background: #fff; }
+.sketches { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.sketches figure { margin: 0; } .sketches img { width: 100%; height: auto; border: 1px solid var(--line, #dfe8e2); border-radius: 8px; background: #fff; }
+.sketches figcaption { font-size: 12.5px; color: var(--mute); margin-top: 4px; }
 textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 .bar.components { margin: 0 0 10px; }
 .agent-ask { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }

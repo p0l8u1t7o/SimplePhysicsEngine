@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { api } from './api.js';
 
-export function QuestionCard({ projectId, q, suggest = [], onDone }) {
+// onShowProposal：有提案時給，卡片上出「看提案」按鈕（切到提案分頁）
+export function QuestionCard({ projectId, q, suggest = [], onDone, onShowProposal }) {
   const pick = q.id.startsWith('vs3d-render-pick');
   const [sel, setSel] = useState(q.recommended != null ? [q.recommended] : []);
   const [other, setOther] = useState('');
@@ -26,6 +27,7 @@ export function QuestionCard({ projectId, q, suggest = [], onDone }) {
   return (
     <div className="card qcard">
       <h3>{q.header && <span className="chip" style={{ marginRight: 6 }}>{q.header}</span>}{q.question}</h3>
+      {onShowProposal && <p><button type="button" onClick={onShowProposal}>{q.id.startsWith('vs3d-proposal') ? '看提案（含配置圖）' : '看提案'}</button></p>}
       {pick ? (
         <div>
           <p className="mute">勾選要交給補強角色處理的項目（預設全選）：</p>

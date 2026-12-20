@@ -5,6 +5,7 @@ import { QuestionCard } from './QuestionCard.jsx';
 import { Select, ConfirmButton, RENDER_FOCUS } from './fields.jsx';
 import { CostSheet } from './CostSheet.jsx';
 import { Assessment, Components } from './Assessment.jsx';
+import { mdToHtml } from '../../lib/md.mjs';
 
 const TABS = [['progress', '進度'], ['chat', '對話'], ['questions', '問題'], ['proposal', '提案'], ['assess', '可行性'], ['review', '審查'], ['preview', '預覽'], ['shots', '截圖'], ['compare', '補強對照'], ['cost', '成本表'], ['rules', '規則'], ['members', '成員']];
 // 依專案組成顯示的分頁（評估平台 Q6）：可行性只在有「評估＋成本」時、3D 的分頁只在有「3D 動畫」時
@@ -39,6 +40,22 @@ function Members({ id, onChange }) {
     </div>}
     {msg && <div className={msg.startsWith('✗') ? 'bad' : 'ok'}>{msg}</div>}
   </section>;
+}
+
+// 提案分頁：2D 規劃圖（app 畫的俯視配置圖＋代理的示意圖，lib/layout2d.mjs）＋排版過的提案（lib/md.mjs，文字先跳脫）
+function Proposal({ id, p, pending, onQuestions }) {
+  const v = `?r=${p.state?.round || 0}`;          // 規劃角色改圖後 round 會變，避免瀏覽器拿舊圖
+  const confirm = pending.some(q => q.id.startsWith('vs3d-proposal'));
+  return <>
+    {pending.length > 0 && <div className="card"><b>{confirm ? '看完提案後，到「問題」分頁確認或要求修改。' : `還有 ${pending.length} 個問題等你回答。`}</b> <button type="button" onClick={onQuestions}>到問題分頁</button></div>}
+    {p.layout2d && <section className="card"><h3>配置圖（俯視）</h3>
+      <a href={fileUrl(id, p.layout2d.file)} target="_blank" rel="noreferrer"><img className="plan2d" src={fileUrl(id, p.layout2d.file) + v} alt="2D 配置圖" /></a>
+      {p.layout2d.warnings.length > 0 && <ul className="warn">{p.layout2d.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}</section>}
+    {p.sketches?.length > 0 && <section className="card"><h3>示意圖</h3><div className="sketches">{p.sketches.map(s => <figure key={s.file}>
+      <a href={fileUrl(id, s.file)} target="_blank" rel="noreferrer"><img src={fileUrl(id, s.file) + v} alt={s.title} /></a><figcaption>{s.title}</figcaption></figure>)}</div></section>}
+    {p.segment2 && <section className="card doc md"><h2>第二段提案（電控、電盤、配線、相機）</h2><div dangerouslySetInnerHTML={{ __html: mdToHtml(p.segment2) }} /></section>}
+    {p.proposal ? <section className="card doc md" dangerouslySetInnerHTML={{ __html: mdToHtml(p.proposal) }} /> : <div className="card mute">還沒有配置提案。</div>}
+  </>;
 }
 
 export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted }) {
@@ -192,14 +209,15 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
       </>}
 
       {tab === 'questions' && <fieldset className="plain" disabled={!canEdit}>
-        {pending.map(q => <QuestionCard key={q.id} projectId={id} q={q} suggest={rv?.suggest || []} onDone={() => { onChange?.(); load(); }} />)}
+        {pending.map(q => <QuestionCard key={q.id} projectId={id} q={q} suggest={rv?.suggest || []} onDone={() => { onChange?.(); load(); }}
+          onShowProposal={p.proposal || p.segment2 ? () => setTab('proposal') : null} />)}
         {pending.some(q => q.id.startsWith('vs3d-render-accept')) && p.compare && <iframe className="frame" title="補強對照" src={fileUrl(id, p.compare)} />}
         {!pending.length && <p className="mute">沒有等待回答的問題。</p>}
         {p.questions.filter(q => q.answered).length > 0 && <details className="card"><summary>已回答（{p.questions.filter(q => q.answered).length}）</summary>
           <ul>{p.questions.filter(q => q.answered).map(q => <li key={q.id}><span className="chip">{q.header || q.id}</span> {q.question}</li>)}</ul></details>}
       </fieldset>}
 
-      {tab === 'proposal' && <>{p.segment2 && <div className="card pre"><b>第二段提案（電控、電盤、配線、相機）</b>{'\n\n' + p.segment2}</div>}<div className="card pre">{p.proposal || <span className="mute">還沒有配置提案。</span>}</div></>}
+      {tab === 'proposal' && <Proposal id={id} p={p} pending={pending} onQuestions={() => setTab('questions')} />}
 
       {tab === 'review' && (rv ? <>
         <div className="card"><h3>第 {rv.n} 次審查</h3><p>{rv.summary}</p></div>

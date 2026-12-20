@@ -58,6 +58,7 @@ import { setKey, keyInfo, PROVIDERS } from './secrets.mjs';
 import { edition, subscriptionAllowed } from './edition.mjs';
 import { systemDefaults } from './settings.mjs';
 import { createMcp } from './mcp.mjs';
+import { LAYOUT_SVG, listSketches } from './layout2d.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -239,7 +240,10 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     const cancellable = s.stage !== 'done' || !!s.flowActive ? (loc(id).repo || !!s.flow || (s.segment || 1) === 2) : false;
     return {
       ...summary(id), cancellable, state: s, rounds, questions: qs.list, invalid: qs.invalid,
-      proposal: readText(join(J.plan, 'proposal.md')), segment2: readText(join(J.plan, 'segment2.md')), agents: readText(J.agents), studio: readJson(J.studioJson, {}),
+      proposal: readText(join(J.plan, 'proposal.md')), segment2: readText(join(J.plan, 'segment2.md')),
+      // 2D 規劃圖（lib/layout2d.mjs）：app 畫的俯視配置圖與代理畫的示意圖，介面用 <img> 顯示
+      layout2d: existsSync(join(J.plan, LAYOUT_SVG)) ? { file: `.studio/plan/${LAYOUT_SVG}`, warnings: s.layout2d?.warnings || [] } : null,
+      sketches: listSketches(J).ok.map(x => ({ ...x, file: `.studio/plan/${x.file}` })), agents: readText(J.agents), studio: readJson(J.studioJson, {}),
       // Office 抽取資料夾列出它的 text.md（資料夾本身不能開）
       docs: existsSync(J.docs) ? readdirSync(J.docs).map(f => f.endsWith('.extract') && existsSync(join(J.docs, f, 'text.md')) ? `${f}/text.md` : f) : [], shots: shots.map(f => rel(join(shotDir, f))),
       compare: existsSync(join(J.temp, 'render-compare', 'index.html')) ? 'TEMP/render-compare/index.html' : null,
@@ -747,7 +751,9 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
         const bad = !parts.length || parts.some(p => !p || p === '.' || p === '..' || /[\\/:\0]/.test(p));
         const file = bad ? null : resolve(J.dir, ...parts), relPath = file ? relative(J.dir, file).split(sep).join('/') : '';
         if (!file || !relPath || relPath.startsWith('../') || relPath === '..' || isAbsolute(relPath) || !FILE_AREAS.test(relPath) || !inside(J.dir, file)) { res.writeHead(404); res.end('404'); return; }
-        return sendFile(file, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+        // SVG（代理畫的示意圖、使用者上傳的圖）直接開檔時不准執行腳本或載入外部資源：<img> 本來就不會執行，這裡擋直接開的情況
+        const svg = extname(file).toLowerCase() === '.svg' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:", 'X-Content-Type-Options': 'nosniff' } : {};
+        return sendFile(file, { 'Content-Type': MIME[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store', ...svg });
       }
       // 前端（studio/ui/dist），單頁應用：找不到的路徑都回 index.html
       if (!existsSync(dist)) { res.writeHead(200, { 'Content-Type': MIME['.html'] }); res.end('<meta charset="utf-8"><p>前端還沒建置：<code>npm --prefix studio/ui install</code> 後 <code>npm --prefix studio/ui run build</code>。</p>'); return; }

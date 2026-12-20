@@ -6,6 +6,7 @@ import { PHYSICS_PROMPT } from './physics-fit.mjs';
 import { ELECTRICAL_PROMPT } from './circuit.mjs';
 import { PATTERN_PROMPT } from './patterns.mjs';
 import { MECH_PROMPT } from './mech.mjs';
+import { LAYOUT_PROMPT, LAYOUT_BUILD, LAYOUT_REVIEW } from './layout2d.mjs';
 
 const ROLE_TITLE = { change: '依要求修改', optics: '光學方案（AOI）', plan: '規劃（配置提案）', build: '開發（第一段）', fix: '修正', review: '審查', render: '渲染與細節補強' };
 const ROLE_TITLE2 = { plan: '第二段規劃（電控、電盤、配線、相機）', build: '開發（第二段）', fix: '修正（第二段）', review: '審查（第二段）', render: '渲染與細節補強 B（第二段）' };
@@ -167,6 +168,7 @@ ${components.includes('3d') ? '5. 第一段範圍：場景、排程、視角、�
 
 ${components.includes('assess') ? ASSESS_TASK : PARTS_JSON}
 ${PHYSICS_PROMPT}
+${LAYOUT_PROMPT}
 資料裡如果出現用戶（客戶、委託方）的公司或品牌名稱，一行一個寫進 \`.studio/plan/client-names.txt\`（app 會加進名單，之後所有角色都不得顯示）；提案本身也改用中性描述。
 
 需要使用者拍板的事（例如兩種站位方案、設備選型、規格不清楚的地方）寫成問題檔，一輪最多 4 題。
@@ -179,6 +181,7 @@ ${PHYSICS_PROMPT}
 - 場景：設備與工件寫在 \`web/js/project.js\`，能用 \`core/models\` 的模型就用；元件庫有的設備用 \`fromPart('P-xxxxx')\`（\`core/models/parts.js\`，清單在 \`web/js/parts-models.js\`）建立，模型根會帶 \`partRef\`，平台的 bom 檢查靠它對成本表；自己畫的設備用 \`tagPart(group, 'P-xxxxx')\` 標編號，現場既有、不採購的設備在根群組標 \`userData.noBom = '原因'\`
 - 物理適用性表（\`.studio/plan/physics.json\`）標 \`use: true\` 的項目一定要做出來，app 第一段完成後會讀檢查結果回填數字：物料流、掉落、堆積、夾持滑移用 \`core/physics\`，懸垂線用 \`core/physics/rope.js\`，液體用 \`core/physics/fluid.js\`（烘焙結果放進 \`createProject\` 回傳的 \`physics\`），手臂扭矩宣告 \`verify.dynamics\`；做不到的寫問題檔說明，不要默默略過
 - 有物料流、掉落、料箱堆積或夾取穩定要表現時，用 \`core/physics\`（預先烘焙，\`createProject\` 可以是 async；說明在 core 的 \`physics/README.md\`）；工作點用 \`core/robot/reach.js\` 的可達檢查放進 \`layoutChecks\`
+${LAYOUT_BUILD}
 - 排程：製程時間軸（\`createStepSequence\` 或 \`createTimeline\`），節拍符合提案
 - 介面：站別按鈕、視角、3D 標籤、側欄說明（\`web/js/main.js\`；\`index.html\` 的版面骨架保留）
 - 播放列與手機、平板精簡版面、\`?movie\` 錄影掛鉤（範本已接好，不要拿掉；錄影的追焦對象改成本專案的工件）
@@ -291,7 +294,7 @@ ${refs.length ? `\n使用者提供的參考資料（照片、圖面）：\n\n${r
 - **must（必修）只放違反已拍板事項、需求或工作區規則的問題**，例如順序做反、做了明講不做的東西、拍板的設備沒出現、畫面或檔案出現用戶名稱。外觀好不好看不算必修。
 - 必修項的 **lesson**：這個錯如果別的專案也可能犯，寫成一句通則（例如「夾爪閉合時不能和工件重疊，要留 1 mm 以上間隙」）；不要寫站名、用戶名稱、這個專案特有的尺寸或設備。只跟這個專案的拍板有關的就不寫。app 會把它累積到常見錯誤清單（\`.studio/lessons.md\`），之後的專案先看過。
 - **suggest（建議補強）**只放外觀：材質、細部幾何（倒角、螺絲、溝槽、管線、標示）、燈光、鏡頭構圖、標籤樣式；不可以要求改節拍、動作或站位。priority 1 最重要、3 最次要，最多 15 項。有參考站的話，拿它們的細節水準當比較基準。
-${components.includes('assess') && segment === 1 && !request ? ASSESS_REVIEW : ''}${segment === 1 && !request ? PHYSICS_REVIEW + PATTERN_REVIEW : ''}${segment === 2 ? '- 第二段的必修另外看：提案列的電控元件、相機與光源有沒有做出來，位置與視野是否照提案；電盤是否擋到動線或門打不開；線路或相機懸空沒有固定；相機子畫面與疊圖有沒有呈現；第一段的內容有沒有被改壞。\n- 第二段的建議補強集中在電盤內部（線槽、標籤、端子）、線材（束帶、固定座、彎曲）、相機與光源外觀。\n' : ''}- 沒有問題就給空陣列。寫完檔案就結束。`;
+${components.includes('assess') && segment === 1 && !request ? ASSESS_REVIEW : ''}${segment === 1 && !request ? PHYSICS_REVIEW + PATTERN_REVIEW + LAYOUT_REVIEW : ''}${segment === 2 ? '- 第二段的必修另外看：提案列的電控元件、相機與光源有沒有做出來，位置與視野是否照提案；電盤是否擋到動線或門打不開；線路或相機懸空沒有固定；相機子畫面與疊圖有沒有呈現；第一段的內容有沒有被改壞。\n- 第二段的建議補強集中在電盤內部（線槽、標籤、端子）、線材（束帶、固定座、彎曲）、相機與光源外觀。\n' : ''}- 沒有問題就給空陣列。寫完檔案就結束。`;
 
 // 渲染與細節補強：只改「看起來」，不改「做了什麼」
 TASK.render = ({ items = [], focus = '', round = 1, segment = 1 }) => `## 任務：渲染與細節補強${segment === 2 ? ' B（第二段）' : ''}（第 ${round} 次）
