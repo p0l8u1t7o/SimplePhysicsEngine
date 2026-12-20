@@ -2,35 +2,144 @@
   "project": "BarrelLidProcessing",
   "devices": {
     "desktop": {
+      "overflow": {
+        "ok": true
+      },
+      "canvas": {
+        "ok": true
+      },
+      "play": {
+        "ok": true
+      },
+      "steps": {
+        "ok": true
+      },
+      "views": {
+        "ok": true,
+        "info": 7
+      },
+      "panels": {
+        "ok": true
+      },
+      "labels": {
+        "ok": true,
+        "info": {
+          "visible": 13,
+          "outside": 0,
+          "overlaps": 0
+        }
+      },
       "load": {
-        "ok": false,
-        "info": [
-          "TypeError: Cannot read properties of null (reading 'addEventListener')\n    at http://127.0.0.1:55263/BarrelLidProcessing/js/main.js:49:65"
-        ]
+        "ok": true
+      },
+      "movie": {
+        "ok": true,
+        "info": []
       }
     },
     "phone": {
+      "overflow": {
+        "ok": true
+      },
+      "canvas": {
+        "ok": true
+      },
+      "play": {
+        "ok": true
+      },
+      "steps": {
+        "ok": true
+      },
+      "views": {
+        "ok": true,
+        "info": 7
+      },
+      "panels": {
+        "ok": true
+      },
+      "labels": {
+        "ok": true,
+        "info": {
+          "visible": 8,
+          "outside": 0,
+          "overlaps": 0
+        }
+      },
+      "targets": {
+        "ok": true
+      },
       "load": {
-        "ok": false,
-        "info": [
-          "TypeError: Cannot read properties of null (reading 'addEventListener')\n    at http://127.0.0.1:55263/BarrelLidProcessing/js/main.js:49:65"
-        ]
+        "ok": true
       }
     },
     "landscape": {
+      "overflow": {
+        "ok": true
+      },
+      "canvas": {
+        "ok": true
+      },
+      "play": {
+        "ok": true
+      },
+      "steps": {
+        "ok": true
+      },
+      "views": {
+        "ok": true,
+        "info": 7
+      },
+      "panels": {
+        "ok": true
+      },
+      "labels": {
+        "ok": true,
+        "info": {
+          "visible": 4,
+          "outside": 0,
+          "overlaps": 0
+        }
+      },
+      "targets": {
+        "ok": true
+      },
       "load": {
-        "ok": false,
-        "info": [
-          "TypeError: Cannot read properties of null (reading 'addEventListener')\n    at http://127.0.0.1:55263/BarrelLidProcessing/js/main.js:49:65"
-        ]
+        "ok": true
       }
     },
     "tablet": {
+      "overflow": {
+        "ok": true
+      },
+      "canvas": {
+        "ok": true
+      },
+      "play": {
+        "ok": true
+      },
+      "steps": {
+        "ok": true
+      },
+      "views": {
+        "ok": true,
+        "info": 7
+      },
+      "panels": {
+        "ok": true
+      },
+      "labels": {
+        "ok": true,
+        "info": {
+          "visible": 11,
+          "outside": 0,
+          "overlaps": 0
+        }
+      },
+      "targets": {
+        "ok": true
+      },
       "load": {
-        "ok": false,
-        "info": [
-          "TypeError: Cannot read properties of null (reading 'addEventListener')\n    at http://127.0.0.1:55263/BarrelLidProcessing/js/main.js:49:65"
-        ]
+        "ok": true
       }
     }
   }
