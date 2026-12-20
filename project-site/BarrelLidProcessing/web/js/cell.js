@@ -154,7 +154,8 @@ function dust(scene) {
   for (const x of [F.x0, (F.x0 + F.x1) / 2]) { block(g, [40, DY - 55 - F.h - 2, 40], [x, F.h + 2 + (DY - 55 - F.h - 2) / 2, FZ], MAT.steelDark).name = 'duct-support'; block(g, [40, 10, 130], [x, DY - 60, FZ], MAT.steelDark).name = 'duct-saddle'; }
   plate(g, ['集塵機（PTFE 切屑＋焊接排氣）'], 380, 60, [D.x - D.w / 2 - 2, 900, D.z], -Math.PI / 2);
   // 側吸罩（箱體＋前面格柵＋銘牌）＋落地支架；和風管同一模組（風管插進罩頂是接頭）
-  const hood = new THREE.Group(); hood.name = 'exhaust-hood'; g.add(hood);
+  // 配置代號 EX1；BOM 5-02 焊接局部排氣與活性碳過濾（P-00363）
+  const hood = new THREE.Group(); hood.name = 'exhaust-hood'; g.add(hood); hood.userData.coreModel = 'exhaust-hood'; tagPart(hood, 'P-00363');
   block(hood, [H.w, H.h, 160], [H.x, H.y, hz], std(0x9aa3ab, .45, .5)).name = 'exhaust-hood';
   const gy = H.y - 30, gh = H.h - 100;
   block(hood, [H.w - 40, gh, 4], [H.x, gy, H.z + 2], std(0x2a3038, .6, .3)).name = 'exhaust-grille';

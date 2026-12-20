@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { bakeRope, createRopeView, ropeStats } from '@core/physics/rope.js';
 import { block, cylinder } from '@core/geom/shapes.js';
 import { MAT, std } from '@core/geom/materials.js';
+import { tagPart } from '@core/models/parts.js';
 import { LAYOUT } from './spec.js';
 import { WELD_INLET } from './tools.js';
 
@@ -18,9 +19,11 @@ export const HOSE = {
 };
 const CACHE = new Map();
 
-// 吊臂與平衡器（固定件）
+// 吊臂與平衡器（固定件；配置代號 HB1）
+// BOM：算進 1-04 手臂外部走線套件（P-00033，彈簧回拉＋護套，含焊槍管束的立柱、懸臂與彈簧平衡器）
 export function createHoseBoom(scene) {
   const g = new THREE.Group(); g.name = 'hose-boom'; scene.add(g);
+  g.userData.coreModel = 'hose-boom'; tagPart(g, 'P-00033');      // 本站暫代模型；bom 檢查用料號比對
   const P = HOSE.post, [hx, hy, hz] = LAYOUT.hosePick;
   block(g, [200, 16, 200], [P.x, 8, P.z], MAT.steelDark).name = 'boom-foot';
   block(g, [80, P.h - 16, 80], [P.x, 16 + (P.h - 16) / 2, P.z], MAT.frame).name = 'boom-post';

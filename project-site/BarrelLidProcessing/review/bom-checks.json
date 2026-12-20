@@ -4,10 +4,10 @@
   "ok": true,
   "applicable": true,
   "strict": true,
-  "source": "D:\\Working Space\\SimplePhysicsEngine\\project-site\\BarrelLidProcessing\\.studio\\bom.json",
-  "sceneModels": 13,
+  "source": "studio（@BarrelLidProcessing）",
+  "sceneModels": 15,
   "bomLines": 67,
-  "matched": 13,
+  "matched": 15,
   "sceneOnly": [],
   "bomOnly": [],
   "warnings": [
