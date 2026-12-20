@@ -414,7 +414,7 @@ switch (cmd) {
     const J = needProject(); lockOrFail(); const s = loadState(J);
     if ((s.segment || 1) === 2) fail(`專案已經在第二段（階段 ${s.stage}）；續跑用 vs3d resume`);
     if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，第一段完成後才能開始第二段`);
-    beginSegment2(s); s.flowOpts = flowOpts(); beginRepoFlow(J, s, 'stage2');
+    beginSegment2(s, J); s.flowOpts = flowOpts(); beginRepoFlow(J, s, 'stage2');
     writeJson(J.state, s);
     report(await runProject(ws, name, runOpts()));
     break;

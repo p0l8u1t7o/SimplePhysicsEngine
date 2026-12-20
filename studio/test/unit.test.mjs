@@ -2,7 +2,7 @@
 //   node --test studio/test/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +10,8 @@ import { claude } from '../lib/adapters/claude.mjs';
 import { codex } from '../lib/adapters/codex.mjs';
 import { resolveRole, parseRoleOverrides } from '../lib/roles.mjs';
 import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions } from '../lib/questions.mjs';
-import { parseCheckOutput } from '../lib/checks.mjs';
+import { parseCheckOutput, scheduleDiffSummary } from '../lib/checks.mjs';
+import { beginSegment2 } from '../lib/loop.mjs';
 import { STUDIO } from '../lib/util.mjs';
 
 const fixture = name => readFileSync(join(STUDIO, 'test', 'fixtures', name), 'utf8').trim().split('\n').map(l => JSON.parse(l));
@@ -129,4 +130,28 @@ test('寫檔關卡：允許、拒絕、暫存目錄', () => {
   assert.equal(call(join(root, 'p', 'AGENTS.md'), [join(root, 'p')], [join(root, 'p', 'AGENTS.md')]), 'deny');
   assert.equal(call(join(tmpdir(), 'x.txt'), [join(root, 'p')]), 'allow');
   assert.equal(call(join(root, 'core', 'a.js'), []), 'allow');                 // 沒設定就不限制
+});
+
+test('scheduleDiffSummary：總長、新增事件、事件時刻位移分段（位移量不只一種時提醒）', () => {
+  const ev = (t, l) => [t, l, 1];
+  const base = { variants: [{ variant: '預設', total: 100, events: [ev(0, '上料'), ev(10, '定位 H1'), ev(20, '定位 H2'), ev(40, '換刀'), ev(60, '焊接')] }] };
+  const only = { ok: true, variants: [{ variant: '預設', total: 115, events: [ev(0, '上料'), ev(10, '方向掃描'), ev(25, '定位 H1'), ev(35, '定位 H2'), ev(55, '換刀'), ev(75, '焊接')] }] };
+  let s = scheduleDiffSummary(base, only);
+  assert.match(s[0], /100 → 115 s（\+15\.00 s）/); assert.match(s[1], /新增事件 1 筆：方向掃描＠1/);
+  assert.match(s[2], /事件時刻位移 2 段/); assert.doesNotMatch(s[2], /不只一種/);
+  const extra = { ok: true, variants: [{ variant: '預設', total: 118, events: [ev(0, '上料'), ev(10, '方向掃描'), ev(25, '定位 H1'), ev(35, '定位 H2'), ev(58, '換刀'), ev(78, '焊接')] }] };
+  s = scheduleDiffSummary(base, extra);
+  assert.match(s.at(-1), /40 s「換刀」起 2 筆位移 \+18 s/); assert.match(s.at(-1), /位移量不只一種/);
+});
+
+test('beginSegment2：第一段的審查結果收到 reviews/seg1/（第二段從 1 重新編號，不會蓋掉）', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'seg2-')), J = { studio: dir };
+  try {
+    mkdirSync(join(dir, 'reviews'), { recursive: true });
+    for (const f of ['review-1.json', 'review-2.json', 'deck-1.json']) writeFileSync(join(dir, 'reviews', f), '{}');
+    const st = { round: 9, segments: {} }; beginSegment2(st, J);
+    assert.equal(st.segment, 2); assert.equal(st.reviews, 0);
+    assert.deepEqual(readdirSync(join(dir, 'reviews', 'seg1')).sort(), ['review-1.json', 'review-2.json']);
+    assert.ok(existsSync(join(dir, 'reviews', 'deck-1.json')) && !existsSync(join(dir, 'reviews', 'review-1.json')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -82,7 +82,7 @@ if (/任務：自我檢查/.test(prompt)) {
   if (process.env.FAKE_SEG2_BREAK) { writeFileSync(pj, readFileSync(pj, 'utf8').replace('total: tl.total,', 'total: tl.total + 1,')); tool('Edit', pj); }
   w(join(cwd, 'web/segment2.txt'), 'electrical');
   text = '第二段完成';
-} else if (/排程指紋/.test(prompt) && /修正/.test(prompt)) {
+} else if (!reviewN && /排程指紋/.test(prompt) && /修正/.test(prompt)) {   // 審查提示也會提到排程指紋（已核准的排程變更），不算修正輪
   const pj = join(cwd, 'web/js/project.js');
   writeFileSync(pj, readFileSync(pj, 'utf8').replace('total: tl.total + 1,', 'total: tl.total,')); tool('Edit', pj);
   text = '已還原第一段的節拍';

@@ -355,8 +355,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       else state.planFeedback = [a.text, a.note].filter(Boolean).join('；') || '請修改提案';
     }
     if (a.id.startsWith('vs3d-stage2')) {
-      if (a.choices[0] === 0 && !a.text) { beginSegment2(state); log('\n▶ 開始第二段：電控、電盤、配線、相機'); }
-      else if (a.text) { beginSegment2(state); state.planNote = [a.text, a.note].filter(Boolean).join('；'); log('\n▶ 開始第二段（附使用者說明）'); }
+      if (a.choices[0] === 0 && !a.text) { beginSegment2(state, J); log('\n▶ 開始第二段：電控、電盤、配線、相機'); }
+      else if (a.text) { beginSegment2(state, J); state.planNote = [a.text, a.note].filter(Boolean).join('；'); log('\n▶ 開始第二段（附使用者說明）'); }
     }
     if (a.id.startsWith('vs3d-streak')) {
       if (a.choices[0] === 0 || a.text) { state.streak = {}; state.stage = 'fix'; state.extraNote = a.text || a.note || ''; }
@@ -944,7 +944,13 @@ export function cancelFlow(ws, id) {
 }
 
 // 開始第二段：保留第一段的摘要，重設每段各自的狀態（工作階段用「角色@2」另存，不會續接第一段）
-export function beginSegment2(state) {
+// J：有給就把第一段的審查結果（.studio/reviews/review-<n>.json）收到 reviews/seg1/——第二段的審查從 1 重新編號，之前會蓋掉第一段的
+export function beginSegment2(state, J = null) {
+  if (J) {
+    const dir = join(J.studio, 'reviews'), keep = join(dir, 'seg1');
+    const files = existsSync(dir) ? readdirSync(dir).filter(f => /^review-\d+\.json$/.test(f)) : [];
+    if (files.length) { mkdirSync(keep, { recursive: true }); for (const f of files) renameSync(join(dir, f), join(keep, existsSync(join(keep, f)) ? f.replace('.json', `-${Date.now()}.json`) : f)); }
+  }
   state.segments = { ...state.segments, 1: { rounds: state.round, selfReviews: state.selfReviews || 0, reviews: state.reviews || 0, must: state.reviewData?.must?.length ?? null, render: state.render?.result || null } };
   Object.assign(state, { segment: 2, stage: 'plan', waiting: null, stage2Asked: true, proposalApproved: false, planFeedback: null, planTries: 0, planNote: '', buildStarted: false,
     reviews: 0, reviewData: null, renderBase: null, render: null, renders: 0, renderTries: 0, renderPicked: false, renderItems: null, streak: {}, invalidRetries: 0, segBase: null,

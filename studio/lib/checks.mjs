@@ -92,8 +92,20 @@ export function scheduleDiffSummary(base, now) {
     if (Math.abs(b.total - n.total) > .001) out.push(`${tag}時間軸總長 ${b.total} → ${n.total} s（${n.total > b.total ? '+' : ''}${(n.total - b.total).toFixed(2)} s）`);
     if (added.length) out.push(`${tag}新增事件 ${added.length} 筆：${added.slice(0, 20).join('、')}${added.length > 20 ? '…' : ''}`);
     if (removed.length) out.push(`${tag}拿掉的事件 ${removed.length} 筆：${removed.slice(0, 20).join('、')}${removed.length > 20 ? '…' : ''}`);
-    const same = (b.events || []).filter(e => B.has(key(e))).length;
-    if (!added.length && !removed.length && JSON.stringify(b.events) !== JSON.stringify(n.events)) out.push(`${tag}事件相同，但時刻有變（${same} 筆）`);
+    // 事件時刻位移：兩邊同名事件依順序配對，算 新時刻 − 舊時刻，連續相同位移的併成一段。
+    //   只插入一段新步驟時，插入點之後的事件應該都位移同一個量；位移量在某處又變了，代表那附近還有沒名稱的子步驟改了時間或動作
+    const pool = new Map(); for (const e of n.events || []) { const k = key(e); if (!pool.has(k)) pool.set(k, []); pool.get(k).push(e); }
+    const runs = [];
+    for (const e of b.events || []) {
+      const m = pool.get(key(e))?.shift(); if (!m) continue;
+      const d = Math.round((m[0] - e[0]) * 100) / 100, last = runs.at(-1);
+      if (last && Math.abs(last.d - d) <= .02) { last.n++; last.to = e; } else runs.push({ d, n: 1, from: e, to: e });
+    }
+    const moved = runs.filter(r => Math.abs(r.d) > .02);
+    if (moved.length) {
+      const fmt = r => `${r.from[0]} s「${r.from[1] || '（無名稱）'}」起 ${r.n} 筆位移 ${r.d > 0 ? '+' : ''}${r.d} s`;
+      out.push(`${tag}事件時刻位移 ${runs.length} 段：${runs.slice(0, 8).map(fmt).join('；')}${runs.length > 8 ? '…' : ''}${new Set(moved.map(r => r.d)).size > 1 ? '（位移量不只一種：核准的變更以外，位移量改變的地方附近可能還有時間或動作改動）' : ''}`);
+    }
   }
   return out;
 }
