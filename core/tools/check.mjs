@@ -224,8 +224,11 @@ if (skipped.size) {
 }
 const failed = results.filter(r => !r.ok);
 // 工作區模式只檢查單一專案時，結果寫在該專案的 TEMP/（代理的沙箱只能寫自己的專案資料夾）
-const tempDir = WORKSPACE && projects.length === 1 ? join(projects[0].dir, 'TEMP') : join(REPO, 'TEMP');
-mkdirSync(tempDir, { recursive: true });
-writeFileSync(join(tempDir, quick ? 'check-quick.json' : 'check-full.json'), JSON.stringify({ at: new Date().toISOString(), quick, results }, null, 2));
+// 本庫模式從站資料夾啟動的受限代理（Codex workspace-write）寫不到根目錄 TEMP/：只查一站時改寫到該站的 TEMP/；
+// 彙總檔寫不出來只警告，不影響結束碼（之前檢查全過仍因 EPERM 以 1 結束，代理只好自己寫轉接工具）
+const summaryDirs = [...new Set([WORKSPACE && projects.length === 1 ? join(projects[0].dir, 'TEMP') : join(REPO, 'TEMP'), ...(projects.length === 1 ? [join(projects[0].dir, 'TEMP')] : [])])];
+const summaryFile = quick ? 'check-quick.json' : 'check-full.json', summary = JSON.stringify({ at: new Date().toISOString(), quick, results }, null, 2);
+if (!summaryDirs.some(d => { try { mkdirSync(d, { recursive: true }); writeFileSync(join(d, summaryFile), summary); return true; } catch { return false; } }))
+  console.log(`\n! 彙總檔 ${summaryFile} 寫不出來（${summaryDirs.join('、')} 都沒有寫入權限），不影響檢查結果`);
 console.log(`\n${results.length - failed.length}/${results.length} 通過${failed.length ? '；失敗：' + failed.map(f => `${f.project} · ${f.check}`).join('、') : ''}`);
 process.exit(failed.length ? 1 : 0);

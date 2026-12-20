@@ -215,6 +215,12 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-20：core 1.28.1 檢查彙總檔寫不出來不影響結束碼、worktree 內的結構檢查
+
+- `check.mjs` 的彙總檔（`TEMP/check-quick.json`／`check-full.json`）：本庫模式從站資料夾啟動的受限代理（Codex `workspace-write`）寫不到根目錄 `TEMP/`，之前檢查全過仍因 EPERM 以 1 結束（BarrelLidProcessing 的代理只好在站裡寫轉接工具）。現在只查一站時寫不進根目錄就改寫到該站的 `TEMP/`，都寫不出來只警告，結束碼只看檢查結果。
+- `check-structure.mjs` 檢查 `docs/` 有沒有被忽略時不繼承 `GIT_DIR` 等變數：pre-commit 在 git worktree 裡執行時 `GIT_DIR` 是絕對路徑，git 會把站資料夾當成工作樹根目錄而誤報（1.28.0 提交時發現，同一個提交修好）。
+- 沒有 API 與外觀改變，各站不用重新驗證。
+
 ## 2026-12-20：core 1.28.0 IK 連續旋轉軸、相機與標準件自動標 coreModel
 
 BarrelLidProcessing（3D工作室真代理建的站）登記的 9 筆 core 需求中，先做通用的兩項（2026-12-20 選項對話）。
@@ -516,6 +522,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.28.1 | 2026-12-20 | `check.mjs` 彙總檔寫不出來時改寫到站的 `TEMP/` 或只警告，不影響結束碼 |
 | 1.28.0 | 2026-12-20 | IK 的連續旋轉軸：`ik.solve` 的 `{ near }` 與 `unwrapToward`；相機與標準件（`motor`、`sensor`、`foot`、`gauge`）的根群組自動標 `coreModel` |
 | 1.27.0 | 2026-12-20 | 物理補強（B5 示範站的需求）：剛體的 `lengthUnit`、`prediction`、複合形狀、`frictionCombine`、`angularVelocity`、`bodySampler`、`lift`，`maxPenetration` 只算持續靜止的接觸；`yHalfExtent` 與 `pileStats` 依姿態算堆高；線材的膠囊、容器內壁、會動碰撞體、`minBendRadius`、`ropeStats` 的分段下垂與最小彎曲半徑；全場檢查略過 `userData.deforming`、閃爍檢查認得導軌配對 |
 | 1.26.0 | 2026-12-19 | 機構模組的契約與基礎設施：`core/modules/`（`MODULES`、`contract.js`）、core 的 `modules` 檢查、目錄頁的模組分頁、全場檢查的模組內部放行、走線固定面與 `bom` 盤點認得 `coreModule` |
