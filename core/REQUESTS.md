@@ -26,6 +26,7 @@
 - 提出：MilitaryGradePC（2026-12-16，v2 情境用 `?layout=v2` 切換）
 - 現象：`snap.mjs`、`shots.mjs`、`ui-check.mjs` 固定開 `/<站>/?pause`；`project.json` 的 `variants` 只給 Node 端的檢查用，網頁的情境畫面沒有工具拍
 - 暫代：手動用暫存腳本（複製 `snap.mjs`、網址加 `&layout=v2`）
+- 已有的部分（2026-12-20 核對）：`ui-check.mjs` 認得 `project.json` 的 `ui.params`（單一固定字串）；`scene-dump.mjs` 認得 `variants`；`snap.mjs`、`shots.mjs` 仍寫死 `?pause`
 - 期望介面：三個工具加 `--query layout=v2`；或 `project.json` 的 `variants[].query`，`shots.mjs` 不指定時把每個情境都拍一輪
 - 影響：有方案切換或 SKU 情境的站（MilitaryGradePC、StatorHeightMeasurement 的量測方案、ParkingEMS 的場型）
 
@@ -165,7 +166,8 @@
 ### 手臂取像站的動作規劃、計時與光學模擬
 - 提出：MotorBodyAOI-1st（2026-12-01，動作與光學檢查）
 - 暫代：`web/js/project.js` 的 `planStation`（整站拍攝姿態 DP：psi、手臂與手腕分支、J6 等價角；端點＋路徑碰撞、|J5| 餘裕）、移動計時（型錄關節速度 70%＋加速度上限，S 曲線峰值 1.875 Δ/T、5.774 Δ/T²）、`chain`（直線移動的 IK 子點共用一條整段 S 曲線）、`trapEase`（飛拍梯形加減速）；`web/js/mesh-gap.js`（網格最小間隙）；`tools/motion-check.mjs`（關節速度、J5、可達、拍攝時與其他移動的間隙）；`tools/optics-sim.mjs`（STEP 網格射線渲染＋瑕疵灰階差與 CNR 判定）
-- 期望介面：`@core/robot` 加 `moveTime(arm, from, to, { speedUse, accTime })` 與 `lineChain(arm, pts, opts)`，時間軸直接用；`@core/verify` 加 `meshGap(a, b)`；`@core/optics` 加瑕疵可辨識度模擬（輸入網格、相機、光源、瑕疵尺寸，輸出 ΔGL／CNR／像素數）
+- 已有的部分（core 1.24.0）：`core/robot/motion.js` 的 `sCurveTime`、`ptpTime`、`linTime`、`trapezoid`、`trapEase`（本站還沒換用，見 `PENDING.md`）
+- 期望介面（還沒有的）：`@core/robot` 加 `moveTime(arm, from, to, { speedUse, accTime })` 與 `lineChain(arm, pts, opts)`，時間軸直接用；`@core/verify` 加 `meshGap(a, b)`；`@core/optics` 加瑕疵可辨識度模擬（輸入網格、相機、光源、瑕疵尺寸，輸出 ΔGL／CNR／像素數）
 - 影響：所有手臂持件或手臂取像的站（MotorBodyAOI-2nd、MotorBodyAOI-1st、PlumbingFixtureInspection、WorkpieceMeasurement）；只限速度不限加速度時 dynamics 會抓到扭矩尖峰（本站 244%）
 
 

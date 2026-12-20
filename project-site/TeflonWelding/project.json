@@ -2,7 +2,7 @@
   "title": "鐵氟龍襯裡桶自動焊接",
   "summary": "1000L 襯 PTFE 桶內焊道：DENSO 手臂熱風焊接＋兆赫波檢測（A 臥式迴轉採用，雙工位評估）",
   "order": 14,
-  "coreVersion": "1.24.0",
+  "coreVersion": "1.27.0",
   "checks": {
     "quick": [
       "tools/verify.mjs",

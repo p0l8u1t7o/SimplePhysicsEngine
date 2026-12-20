@@ -18,10 +18,11 @@
 - [ ] 杯體量測站的電路圖冊（`docs/circuit-diagrams.pdf`，2026-09-29 另一版產生器、版次 1.1）沒有 I/O 清單頁：`tools/circuit-drawings/verify.py`（2026-11-07 起認得這版的 `devices` 欄位）檢查出 18 個 I/O 點的線號只出現在接線圖、沒有出現在清單（其他 5 站的圖冊都有 500 系列 I/O 清單）。元件、軸、圖框、A3 尺寸、文字重疊都通過。要補 I/O 清單頁時，改用 `render.py` 的格式重產，或在該版產生器加一頁。
 
 - [ ] core 1.24.0 收進來、還沒換用的站（換了會改外觀或節拍，各站驗證後再換）：
-  - 作業員 `operator`（`core/models/people.js`）：ChemicalTankWashing（`filling.js` 的 `person()`）、ParkingEMS、PlumbingFixtureInspection（各站的 `operator.js`）、RecycleSorter。
-  - 環形光／同軸光 `ringLight`、`coaxLight`：WorkpieceMeasurement、PlumbingFixtureInspection、shutter assembly 的光源。
-  - 移動計時 `@core/robot/motion.js`（`ptpTime`、`linTime`、`trapezoid`）：MotorBodyAOI-1st 的 `planStation` 計時、WaferInspection 的梯形、MilitaryGradePC 的 `trapEase` 還是站內複本。
-- [ ] `motion` 檢查（core 1.24.0，只警告）抓到的關節速度超過額定：MotorBodyAOI-1st 兩支手臂多軸峰值約 130～141%（站內計時用型錄 70%，峰值應在 70% 附近，要查是 IK 子點、J6 等價角還是計時公式的問題）；DRAM-Inspection 每個情境 3 列。要不要改排程由各站決定。
+  - 作業員 `operator`（`core/models/people.js`）：ChemicalTankWashing（`filling.js` 的 `person()`）、ParkingEMS、PlumbingFixtureInspection（各站的 `operator.js`）、StatorHeightMeasurement（`boxes.js` 的 `createOperator`）、WheelHangingAutomaticLine（`operator.js`）。
+  - 環形光／同軸光 `ringLight`、`coaxLight`：目前沒有適合換用的站（杯體量測站的光源已拍板不換、shutter assembly 已用 `visionCamera` 的 `ring`、PlumbingFixtureInspection 是光度立體用的 8 扇區 LED 環），新站直接用。
+  - 移動計時 `@core/robot/motion.js`（`ptpTime`、`linTime`、`trapezoid`）：MotorBodyAOI-1st 的 `planStation` 計時與 `trapEase`、WaferInspection 的梯形（`sequence.js`）、MilitaryGradePC 的 `trapEase`（`v2/sequence.js`）還是站內複本；DRAM-Inspection、PlumbingFixtureInspection、RobotArmPressSSD、shutter assembly、酸鹼也有站內的 `ptpTime`。
+- [ ] `motion` 檢查（core 1.24.0，只警告）抓到的關節速度超過額定（列數是各站 `review/motion-checks.json` 的警告列）：MotorBodyAOI-1st 兩支手臂多軸峰值約 108～141%（站內計時用型錄 70%，峰值應在 70% 附近，要查是 IK 子點、J6 等價角還是計時公式的問題）；DRAM-Inspection 12 列、StatorHeightMeasurement 36 列、TeflonWelding 12 列（C 案 J1，管束甩動也是它造成的）、PlumbingFixtureInspection 5 列、MilitaryGradePC 4 列、RecycleSorter 3 列。要不要改排程由各站決定。
+- [ ] 各站 `coreVersion`：2026-12-20 整理時 MotorBodyAOI-1st、RecycleSorter、SolarDismantling、StatorHeightMeasurement、TeflonWelding 在 1.27.0 下快速檢查通過，已更新為 1.27.0；其餘 14 站停在 1.24.0（1.25.0～1.27.0 的全站截圖回歸 0 張超過門檻，但沒有逐站跑檢查），下次完整檢查通過後一起更新。
 - [ ] ParkingEMS 短場次的「使用中」少算：全天調度段 1.5 s＝1 小時，進出車動畫各 0.6 s，不到 0.8 h 的場次車停不妥、樁顯示「可使用」但能量流照算（旗艦型示範場次 13.9～14.65 h、都會型 17.6～18.25 h 都是）。可改成進出車時間依場次長度縮短（例如 `min(DRIVE, 場次秒數/3)`）或樁狀態直接看場次功率；會改到所有短場次的畫面。
 - [ ] ParkingEMS 住商型的吊車有幾秒停在施工期管溝示意帶上（目前以窄 allow 放行）；若要算施工動線問題，要改吊車停位與排程。
 - [ ] 各站畫面快取 key 漏狀態（2026-12-19 巡檢修了 Wafer、DRAM、Solar、RecycleSorter、ParkingEMS 等）：determinism 只比場景物件、比不到 DOM 面板；可考慮在 ui-check 加一項「連播與跳播到同一時間點的主要面板文字相同」。
@@ -33,7 +34,7 @@
 - [ ] 內部 Pages 的發布目標：內部網頁伺服器／NAS 共用資料夾，或公司 GitHub 組織的 Pages。
 - [ ] STEP 選用元件的安裝來源：內部共用資料夾或內部套件伺服器。
 - [ ] 開發機的「本庫模式新建」用真代理（Claude）跑一次新站：提案確認後規格摘要填進 AGENTS.md、第一段完成後在 docs/assessment/ 產生評估簡報與成本表、strict 的 bom 檢查、分支只提交該站（2026-11-14 實作，目前只用假代理測過）。同一次順便看：開發代理有沒有用 `snap.mjs` 看畫面、評估簡報的逐頁目視檢查與內容修改、core 需求登記、常見錯誤清單的 lesson 品質。
-- [ ] 對齊 VS Code 能力的 H 項（2026-11-14 討論，這輪不做）：每站用 git worktree 平行跑（佇列改成每站一把鎖、隔離比對要跟著改）；推送後自動用 gh 開 PR 並回報 CI 結果。
+- [ ] 對齊 VS Code 能力的 H 項剩下的部分（2026-11-14 討論，這輪不做；工作區專案的並行已在 A5 完成）：本庫的站用 git worktree 平行跑（目前本庫的站共用一個工作目錄、一次一個）；推送後自動用 gh 開 PR 並回報 CI 結果。
 - [ ] 併改偵測用真代理（Claude／Codex）在本庫的站實測一次：執行中手動改代理正在改的檔，確認會轉成提問、沒有誤報。
 - [ ] 觀察修正迴圈的實際表現：P1、P2 共 8 次實測都第一次就通過檢查，修正迴圈只用假代理測過。
 
@@ -45,6 +46,7 @@
 - [ ] **2027-01 用公司 API 金鑰實測**（A1 真代理全流程驗收，含上面第 2 節的本庫模式新建、併改偵測、修正迴圈；A7 回歸基準實跑：`vs3d bench run --cli claude --yes`，結果 `vs3d bench save` 留基準，並看「節拍差距 %」驗收 B2、審查必修數驗收 C3；Codex token 費率填進系統設定 `budget.rates` 後核對儀表板費用；A5 在中央主機上兩個人同時各跑一個專案；C2 請一位同事在自己的 Claude Code 用 MCP 走一次「建案 → 回答 → 下載簡報」，自簽憑證要設 `NODE_EXTRA_CA_CERTS`）。
 - [ ] A2 剩下的部分：Inno Setup 安裝包（setup.exe＋.bin）、WinSW 註冊 Windows 服務（開機自動、當掉重啟、`APP_DATA_DIR`＝`%ProgramData%\3D-Studio`）、打包精靈、遠端支援、網頁匯入簽章升級包。照 deploy-kit 範本做，**範本資料夾 `D:\Working Space\deploy-kit-template\` 這台機器上沒有，待使用者提供位置**；做完後在乾淨的 Windows VM 上機驗證（安裝後開機自動啟動、登入、跑一個假代理專案、覆蓋安裝後資料還在）。主機要另外裝好 Claude Code／Codex CLI；服務以 LocalSystem 執行時，API 金鑰要從介面設定（DPAPI 綁執行的帳號）。
 - [ ] 還沒做的工作包：A6 元件庫資料整理（使用者在介面上做，見第 3 節最後一項）、A8 Q10 整體驗收（要兩位同事）；B4 手臂動力學參數（要型錄或 URDF）；C1 第二步（成本表與電控從 `solution.json` 產生，設備以模組為單位，要等 D3）；D0、D2～D8 機構模組（D0 要機構部門提供可重用設計清單、圖號規則、客戶專屬設計的界線；D2 先導模組要 D0 對到真實設計，沒有時照實標 M0 概念）。
+- [ ] B6 的後續：`parts` 樣板目前只有測試資料，還沒有站用；新站勾「機構設計包」的流程（代理寫 `tools/mech-data.mjs`、每輪產生）要在 2027-01 真代理實測時一起跑。`camera-rig` 只有 MotorBodyAOI-1st 用，MotorBodyAOI-2nd 的支架若要出 STEP 可以照搬。
 - [ ] 待拍板：中央主機的硬體規格、服務帳號與 API 金鑰的管理者；模組主檔的負責人與設計變更由誰升版。
 
 ### 3. 自動化專案評估平台
@@ -52,17 +54,15 @@
 拍板結果在 `core/DECISIONS.md`，Q1～Q9 的功能說明在 `studio/README.md`。
 
 - [ ] Q1 的後續：API 金鑰模式實際付費呼叫的驗收（要有公司的 Anthropic／OpenAI 金鑰；假金鑰已確認兩種 CLI 都改走金鑰、不會退回訂閱帳號）。
-- [ ] Q1 的後續：依角色選認證方式（目前是依 CLI）；代理同時執行數大於 1 要先改寫入隔離（每輪雜湊比對會把別的專案的變更當成越界），目前佇列一次跑一個。
-- [ ] Q1 的後續：打包部署時寫入 `studio/edition.json`、刪掉 `studio/lib/subscription.mjs`，並跑 `vs3d edition` 檢查。
+- [ ] Q1 的後續：依角色選認證方式（目前是依 CLI）。（同時執行與寫入隔離已在 A5 完成；部署版的 `edition.json` 與拿掉 `subscription.mjs` 已由 `studio/tools/build-deploy.mjs` 自動做，安裝包上機驗證時確認一次。）
 - [ ] Q2 的後續：把資料庫裡已知的替代方案文字改成「替代」關聯，要逐筆判斷對應哪個元件（2026-11-08 核對：66 個元件有替代方案文字，關聯件目前 0 筆）。各分類的預設欄位範本已補（2026-11-08，資料庫第 10 版；使用者可以在「管理分類」再調）。
 - [ ] Q4 的後續：和廠商的鏡頭計算器比對 10 組以上（驗收標準誤差 < 1%；目前只對照了杯體量測、快門兩站的設計文件與教科書公式）。
 - [ ] Q5 的後續：10 個資料不全的元件已用真代理跑完補全（本機 `studio/data/enrich/1～10`，2026-10-06），10 筆建議都還在「待審核」；審核後記錄欄位命中率與錯誤率。第一次實測（Claude sonnet，Basler acA2440-20gm）：13 個欄位與經銷商標價，人工核對都正確，約 US$0.8、6 分鐘。
 - [ ] Q6 的後續：用真代理跑一個只勾「評估＋成本」的新案（Q10 驗收的新案可以兼做），確認規劃角色寫得出合格的 feasibility 與 bom.json、市購品引用率。平台的 `projects` 索引表沒有做（專案組成放在 studio.json，資料庫只存評估資料）。
 - [ ] Q7 的後續：L2 是幾何近似（不是光線追蹤）；用快門站的葉片疊片實物照片或打樣影像對照一次，必要時調材質預設與缺陷模型。光學代理用真代理跑一次（Q10 驗收）。
-- [ ] Q8 的後續：烘焙在載入時做（RecycleSorter 約 240 ms），沒有另外做軌跡快取檔；之後有烘焙超過 3 秒的站再加。
+- [ ] Q8 的後續：烘焙在載入時做（RecycleSorter 約 240 ms），沒有另外做軌跡快取檔；之後有烘焙超過 3 秒的站再加。TeflonWelding 的管束（`physics.budgetMs: 8000`）要實測一次載入時的烘焙時間。
 - [ ] Q9 的後續（要人判斷，app 沒有自動改成本表）：有平台 BOM 的舊站（酸鹼、軍規、PCB、SSD、快門、杯體量測、回收物分揀；strict 新站 AluminumHydrogen、DRAM-Inspection、MotorBodyAOI-1st／2nd、WaferInspection 的落差會擋，已各自處理）的 bom 落差清單在各站 `review/bom-checks.json`。多數是元件沒連到 3D 模型（到元件庫補 3D 模型，或 `vs3d parts link`）、現場既有設備（在場景標 `userData.noBom`）、場景用的模型 id 和元件不同；逐站修正或在 BOM 標 noScene。化學桶清洗線與之後的 6 站（Solar、Plumbing、Wheel、ParkingEMS、Stator、Teflon）還沒有平台的 BOM。
 - [ ] Q10 驗收：快門、杯體量測、回收物分揀＋1 個新案，元件補全正確率，兩位同事同時使用中央主機（目前做了回收物分揀的物理料流分析；快門、杯體量測的光學 L1 與 BOM 升版流程用資料庫副本跑過腳本）。
-- [ ] 評估簡報產生器（`studio/tools/assessment_deck.py`）的兩個缺口（2026-11-14 WaferInspection 發現）：成本表有沒有單價的行時，封面與 KPI 仍寫「總計」（應標「已知項小計」並註明待詢價行數）；沒有「技術評估」頁（光學、掃描、節拍分項、演算方式、模擬與實機的界線），WaferInspection 改用站內的提案簡報產生器 `tools/proposal-deck.mjs`（不經 vs3d 的簡報）。
 - [ ] 元件 3D 顯示只能連 core 共用模型：沒有模型的元件已可用封面圖當縮圖（目前 0 個元件設了封面）；專案裡自己畫的設備、匯入的 CAD 檔（STEP 轉 3D）仍不能顯示。
 - [ ] 元件資料庫的資料整理（使用者在介面上做）：類別與廠牌是匯入時從文字猜的，要校正；供應商主檔只有 2 筆；不同專案寫法不同的同一種元件要合併（`vs3d parts merge`）；349 個元件裡 53 個連到 3D 模型（2026-12-19 核對）。
 
@@ -80,7 +80,7 @@ SPE 端說明在 `core/twin/README.md`。M1～M3 已完成；2026-11-11 AutoSequ
 - [ ] 外部 CFD 實跑：本機沒有 Docker 也沒有 WSL 發行版，產生的字典還沒在真的 OpenFOAM（v2412）上跑過；要確認 `atmBoundaryLayerInletOmega` 參數、`z0`／`d` 寫法、VTK legacy 輸出、streamLine 與 surfaces 的檔名配置；之後做網格獨立性、interFoam、OpenFOAM.org 版本開關、殘差與 y+ 圖表（展示頁已搬到 `/core/examples/cfd/`，2026-11-07）。注意 `cpu-cap.ps1` 管不到 Docker／WSL 的虛擬機，要用 `--cpus` 或 `.wslconfig` 限制。
 - [ ] MuJoCo：VS-068 的連桿質量、慣量與扭矩上限換成實際資料（DENSO 的 URDF 或型錄，先確認授權），目前是估計值；COBOTTA PRO 900 等其他型號還沒有動力學參數；孿生的跟隨誤差（`mj_step`＋位置致動器）。站層 `verify.dynamics` 的負載改從 3D 工具模型估（2026-11-07 第二輪拍板，`core/robot/payload.js`）：RobotArmPressSSD 1.21 kg（J2 峰值約估計上限的 24%）；**TeflonWelding 5.99 kg**（夾焊帶工具時，接近 VS-068 型錄的 7 kg；J5 負載力矩 11.5／16.6 N·m），其中熱風槍本體是 782 cm³ 的實心圓柱、當鋁算就有 2.1 kg，實際是中空的——拿到焊槍重量後在模型上標 `userData.mass`。
 - [ ] 天候與流體：規範係數核對（台灣耐風規範的 zs、ASCE 7-22 差異、JIS C 8955:2017）、雪模型參數校正；Worker 烘焙（spec 裡的 `pos: t => …` 函式不能傳進 Worker，要先改成可序列化的關鍵格）；布料的自我碰撞只做到節點之間（`selfCollision`），邊與面的連續碰撞還沒有。（積雪損失接全年發電、追日下雪收藏 `stowAngle`、流體休眠 `sleep` 與圓桶壁的連續碰撞已在 core 1.20.0～1.20.2 完成。）
-- [ ] XPBD 線材接進各站：2026-11-07 盤點過 MilitaryGradePC（滑軌用拖鏈）、RobotArmPressSSD、PlumbingFixtureInspection（手臂線走在零件上），都沒有手臂到電盤的自由懸垂段，硬改不符合實際設備；等有真的懸垂線（示教器線、焊接管束、吊掛軟管）的站再用 `bakeRope`＋`verify.physics.stretchTol`，錨點函式用 `core/math/dmath.js`。
+- [ ] XPBD 線材接進各站：TeflonWelding 的焊接管束已用 `bakeRope`＋`verify.physics.stretchTol`（2026-12-19 B5；core 1.27.0 加了 `minBendRadius`）。MilitaryGradePC（滑軌用拖鏈）、RobotArmPressSSD、PlumbingFixtureInspection（手臂線走在零件上）2026-11-07 盤點過沒有自由懸垂段，硬改不符合實際設備；之後有示教器線、吊掛軟管的站再用，錨點函式用 `core/math/dmath.js`。
 - [ ] 表格數值核對：`structure`、`piping`、`weather` 的斷面、管徑、K 值、風雪係數多是記憶值（各 README 有清單），正式使用前要對照原文。
 
 ## 各站待確認
@@ -95,7 +95,7 @@ SPE 端說明在 `core/twin/README.md`。M1～M3 已完成；2026-11-11 AutoSequ
     - 待拍板：取像門頂視改 25 mm 鏡頭（試算 0.058 mm/px，異物 0.2 mm 可檢出；視野變小、可能要雙相機）；油污指紋要另加鏡面角光源（同軸或大面擴散的鏡面方向）；黑色件與金屬件同框時的雙曝光或 HDR（+0.1 s／張）；托盤四角支撐擋住底視 3%（手臂補拍或改三點支撐）。
     - 試拍時用實品校正模擬（反射率、光澤、黑色件），把「需打樣」項目定案。
   - 模擬：v2 情境已完成（2026-12-16，`?layout=v2`；動作細節與物理合理性檢查後節拍 37.9 s（26 張）、圍籬 2.66 × 2.78 m，快速檢查與 `tools/verify-v2.mjs` 通過）。接著：修訂提案簡報與報價；第二段電控與配線；NG 流程（NG 料格送料與人工覆判）的情境；平台 BOM 補新品項（取放軸、伸縮叉、伺服轉台、取像門框架與條光、料車、托盤與壓條、VS-068 立座、取像門條光與擴散板、托盤 ID 讀碼器、托盤有無／轉台原點／料車到位感測器），目前 `bom` 只比對到共用模型（sensor-led 沒有成本表品項，v1 也是）。
-  - 截圖工具不能帶 `?layout=v2`（core 需求已登記），v2 的截圖回歸與 ui-check 目前只能用暫存腳本手動看。
+  - 截圖工具不能帶 `?layout=v2`（core 需求已登記；`project.json` 已宣告 `variants` 的 v2，`scene-dump` 認得，只差 `shots`、`snap`、`ui-check`），v2 的截圖回歸與 ui-check 目前只能用暫存腳本手動看。
 
 - [ ] **RobotArmPressSSD 外圍護欄**（2026-12-09，客戶要求加護欄；佔地壓到最小，貼著外罩、高 1800 mm，`web/js/cell.js` 的 `LAYOUT.fence`）：
   - 平台 BOM 還沒有護欄這一行：在 3D工作室補 P-00083 網板式圍籬約 5.7 m（含前側雙片滑門與門互鎖）；目前場景只在根群組標 `partRef`。
