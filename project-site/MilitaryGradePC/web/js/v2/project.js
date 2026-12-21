@@ -70,6 +70,10 @@ export function createProjectV2({ scene, headless = false } = {}) {
     if (isUnder(m, cell.handler.group)) return 'handler';
     if (isUnder(m, cell.gate.group)) return 'gate';
     if (isUnder(m, cell.nest.group)) return 'nest';
+    // 其餘設備依 cell／occluders 底下的直接子群組分模組（料車、NG 料架、定位件、圍籬片、工作台、備用料車各自一個），
+    // 不同設備的固定件才會互相比對。之前全歸成 'cell' 一個模組，備用料車插進卸車工作台也沒抓到（2026-12-21）
+    const kids = isUnder(m, cell.occluders) ? cell.occluders.children : isUnder(m, cell.group) ? cell.group.children : null;
+    if (kids) { let p = m; while (!kids.includes(p)) p = p.parent; return `${p.name || p.type}#${kids.indexOf(p)}`; }
     let p = m; while (p.parent && p.parent !== scene) p = p.parent; return p.name || 'misc';
   };
 

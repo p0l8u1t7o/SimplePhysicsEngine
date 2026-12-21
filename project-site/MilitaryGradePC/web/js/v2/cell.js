@@ -334,9 +334,10 @@ export function createCellV2(scene, { takt = null } = {}) {
   // 短於 200 mm 的前側段不裝圍籬（開口直接延伸到相鄰立柱）
   for (const [a, b] of open) { if (a - x > 200) panel(x, F.z1, a, F.z1); x = b; }
   if (F.x1 - x > 200) panel(x, F.z1, F.x1, F.z1);
-  const curtains = L2.cartX.map(cx => {
+  // 兩個停靠口相鄰（車距 650、車寬 600，中間只有 50 mm）：B 口的光柵往外錯開 40 mm，相鄰兩支投受光器前後並排、不互相穿插，車子進出的淨寬不變
+  const curtains = L2.cartX.map((cx, i) => {
     const lc = lightCurtain.create({ span: C.w + 60, height: 1500, w: 30, d: 30, material: MAT.yellow, window: false, beam: false });
-    lc.root.position.set(cx, 0, F.z1); occ.add(lc.root); tagPart(lc, 'P-00081'); return lc;
+    lc.root.position.set(cx, 0, F.z1 + i * 40); occ.add(lc.root); tagPart(lc, 'P-00081'); return lc;
   });
   // NG 取件窗：上下框＋窗門（互鎖）
   named(block(occ, [C.w + 40, 30, 30], [L2.ng.x, F.h - 15, F.z1], MAT.yellow), 'ng window frame');
@@ -344,11 +345,13 @@ export function createCellV2(scene, { takt = null } = {}) {
   // 料車停靠定位塊（地面）
   // 料車停靠：地面導引、後擋＋定位銷座（插銷鎖定，人員推入到底）、在席感測器（兩顆，料車到位才解除光柵的停靠區靜音）
   const dockSensors = [];
+  // 地面導軌是 16 mm 扁條、離車邊 2 mm：A／B 之間 50 mm 的縫放得下兩條，B 右側也放得進 NG 料架前的 20 mm 縫；
+  // 在席感測器裝在車底（車中心 ±200 mm，避開腳輪），向上偵測車底板
   for (const cx of L2.cartX) {
-    for (const s of [-1, 1]) named(block(g, [40, 30, C.d - 40], [cx + s * (C.w / 2 + 25), 15, C.z], MAT.yellow), 'cart dock guide');
+    for (const s of [-1, 1]) named(block(g, [16, 30, C.d - 40], [cx + s * (C.w / 2 + 10), 15, C.z], MAT.yellow), 'cart dock guide');
     named(block(g, [300, 60, 20], [cx, 30, C.z - C.d / 2 - 15], MAT.steelDark), 'cart dock stop');
     for (const s of [-1, 1]) {
-      const ds = boxSensor.create({ w: 16, h: 18, d: 24 }); ds.root.position.set(cx + s * (C.w / 2 + 25), 39, C.z - C.d / 2 + 60); ds.root.name = 'cart dock sensor'; g.add(ds.root); dockSensors.push(ds);
+      const ds = boxSensor.create({ w: 16, h: 18, d: 24 }); ds.root.position.set(cx + s * 200, 39, C.z - C.d / 2 + 60); ds.root.name = 'cart dock sensor'; g.add(ds.root); dockSensors.push(ds);
     }
   }
   // 電控櫃（圍籬外右側）、操作 HMI、急停、三色燈
@@ -361,16 +364,18 @@ export function createCellV2(scene, { takt = null } = {}) {
     pole: { r: 8, h: 300, y: -150, segments: 24 }, shadow: { lamps: false } });
   tower.root.position.set(F.x1 - 60, F.h + 320, F.z1 - 60); occ.add(tower.root);
   // 機外：裝車／卸車工作台（人員開蓋、裝托盤、關蓋、掃碼）＋第三台料車在工作台旁輪替
-  const bench = (bx, label) => {
-    const b = new THREE.Group(); b.name = 'operator bench'; b.position.set(bx, 0, F.z1 + 900); occ.add(b);
+  // 備用料車轉 90° 擺在兩張工作台中間（推把朝卸車台）：外框 x −235～+287（車深 470＋推把），兩側各留約 110 mm
+  const BENCH_Z = F.z1 + 900, LOAD_X = -1100, UNLOAD_X = 850, SPARE_X = -150;
+  const bench = (bx, name, label) => {
+    const b = new THREE.Group(); b.name = name; b.position.set(bx, 0, BENCH_Z); occ.add(b);
     named(block(b, [1200, 40, 700], [0, 880, 0], MAT.alu), 'bench top');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) named(block(b, [40, 860, 40], [sx * 560, 430, sz * 310], matFrame), 'bench leg');
     named(block(b, [180, 120, 30], [420, 960, -250], MAT.black), 'hand scanner cradle');
     decal(b, 280, 40, [0, 860, 351], [0, 0, 0], label, { center: true, color: '#e8f0f2' });
     return b;
   };
-  bench(-1100, '裝車工作台 · 開蓋＋壓條＋掃 SN');
-  bench(250, '卸車工作台 · 關蓋＋掃 SN 確認');
-  const spare = createCart('cart spare'); spare.position.set(-1100 + 950, 0, F.z1 + 900); spare.rotation.y = Math.PI / 2; occ.add(spare);
+  bench(LOAD_X, 'operator bench load', '裝車工作台 · 開蓋＋壓條＋掃 SN');
+  bench(UNLOAD_X, 'operator bench unload', '卸車工作台 · 關蓋＋掃 SN 確認');
+  const spare = createCart('cart spare'); spare.position.set(SPARE_X, 0, BENCH_Z); spare.rotation.y = Math.PI / 2; occ.add(spare);
   return { group: g, carts, handler, gate, nest, ngRack, occluders: occ, curtains, tower, cabinet: cab, dockSensors };
 }
