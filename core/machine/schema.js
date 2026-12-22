@@ -6,12 +6,12 @@
 import { PART_CODE } from '../modules/contract.js';
 
 export const FORMAT = 1;
-export const ITEM_TYPES = { model: '市購元件', module: '機構模組', make: '加工件' };
+export const ITEM_TYPES = { model: '市購元件', module: '機構模組', make: '加工件', work: '工件' };
 export const STEP_KINDS = {
   ptp: '手臂點到點', lin: '手臂直線', axis: '伺服軸或滑台', action: '模組的命名動作', process: '製程（時間另有依據）', wait: '等訊號',
 };
-/** 可以用 id 指認的四個清單；id 在整份資料裡不重複 */
-export const LISTS = ['items', 'optics', 'io', 'steps'];
+/** 可以用 id 指認的清單；id 在整份資料裡不重複 */
+export const LISTS = ['items', 'optics', 'io', 'stations', 'recipes', 'steps'];
 const MOVES = new Set(['ptp', 'lin', 'axis']);
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -39,23 +39,25 @@ const T = {
 const ITEM = {
   'id!': T.match(ID, '要用英文字母開頭，只能有英數、_、-'), 'type!': T.one(Object.keys(ITEM_TYPES)), 'ref!': T.match(/^(local:)?[a-z0-9]+(-[a-z0-9]+)*$/, '要是模型或模組的 id，站內自有的用 local: 開頭'),
   name: T.text, part: T.match(PART_CODE, '要是元件編號（P-00000）'),
-  pos: T.vec3, attach: T.obj({ 'to!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), 'port!': T.text }), offset: T.vec3, rot: T.vec3, params: T.params, note: T.text,
+  pos: T.vec3, attach: T.obj({ 'to!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), 'port!': T.text }), offset: T.vec3, rot: T.vec3, params: T.params, state: T.numbers, note: T.text,
 };
 const OPTICS = {
   'id!': ITEM['id!'], name: T.text, 'camera!': T.text, lens: T.text, 'light!': T.text, 'wd!': T.pos, 'target!': T.obj({ 'w!': T.pos, 'h!': T.pos, heightRange: T.nonneg }), 'defect!': T.pos, material: T.text, note: T.text,
 };
 const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, note: T.text };
+const NAMED = { 'id!': ITEM['id!'], 'name!': T.text, note: T.text };
+const HOLDER = T.match(/^[^.]+(\.[^.]+)?$/, '要是「項目」或「項目.介面埠」');
 const STEP = {
-  'id!': ITEM['id!'], 'actor!': T.text, 'kind!': T.one(Object.keys(STEP_KINDS)), name: T.text,
-  to: T.obj({ port: T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), above: T.num, pos: T.vec3, rot: T.vec3, joints: T.numbers, value: T.num }),
-  posture: T.obj({ elbow: T.sign, wrist: T.sign }), use: T.use, payload: T.nonneg, dur: T.pos, basis: T.text, after: T.ids, confirm: T.ids, label: T.text, sub: T.text, note: T.text,
+  'id!': ITEM['id!'], recipe: T.text, station: T.text, 'actor!': T.text, 'kind!': T.one(Object.keys(STEP_KINDS)), name: T.text,
+  to: T.obj({ port: T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), above: T.num, pos: T.vec3, rot: T.vec3, joints: T.numbers, value: T.num, state: T.text }),
+  posture: T.obj({ elbow: T.sign, wrist: T.sign, shoulder: T.sign }), use: T.use, speed: T.pos, accel: T.pos, payload: T.nonneg, dur: T.pos, basis: T.text, after: T.ids, confirm: T.ids, carry: T.obj({ 'item!': T.text, 'by!': HOLDER }), label: T.text, sub: T.text, note: T.text,
 };
 const TOP = {
   'format!': T.one([FORMAT]), 'id!': T.match(SLUG, '要用小寫英數與連字號'), 'rev!': ['要是 0 以上的整數', v => Number.isInteger(v) && v >= 0], title: T.text,
-  'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
+  'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], stations: ['要是陣列', Array.isArray], recipes: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
   ext: T.match(/^\.\/js\/(?!.*\.\.)[\w./-]+\.js$/, '要是 ./js/ 底下的 .js 檔'),
 };
-const FIELDS = { items: ITEM, optics: OPTICS, io: IO, steps: STEP };
+const FIELDS = { items: ITEM, optics: OPTICS, io: IO, stations: NAMED, recipes: NAMED, steps: STEP };
 
 function checkFields(o, fields, where, err) {
   if (!isObj(o)) { err(where, '要是物件'); return false; }
@@ -86,10 +88,37 @@ export function findCycle(ids, next) {
   return null;
 }
 
+/** 某個配方要跑的步驟（沒填 recipe 的步驟每個配方都跑）；沒有配方時就是全部 */
+export const stepsOf = (m, recipe = null) => (m.steps || []).filter(s => s.recipe === undefined || s.recipe === recipe);
+
+/**
+ * 每個步驟開始前要先完成的步驟：同一個 actor 的前一步、after、要等的訊號。檢查循環與排程用同一份。
+ * 等訊號：confirm 的訊號屬於別的項目（io.item），或 kind 是 wait 時，等那個項目在清單裡排在前面的最後一步做完；
+ *   前面沒有步驟、或訊號沒寫 item，就是外部訊號：排程當成立即成立，列在 external。
+ *   一般步驟的 confirm 如果是自己的訊號，代表「做完的確認」，不用等。
+ * @param steps  stepsOf() 的結果
+ * @returns Map(步驟 id → { deps: [步驟 id], external: [訊號 id] })
+ */
+export function stepDeps(m, steps) {
+  const ids = new Set(steps.map(s => s.id)), io = new Map((m.io || []).map(o => [o.id, o])), last = new Map(), out = new Map();
+  for (const s of steps) {
+    const deps = [], external = [];
+    if (last.has(s.actor)) deps.push(last.get(s.actor));
+    if (Array.isArray(s.after)) for (const a of s.after) if (ids.has(a)) deps.push(a);
+    if (Array.isArray(s.confirm)) for (const c of s.confirm) {
+      const from = io.get(c)?.item;
+      if (from === s.actor && s.kind !== 'wait') continue;
+      if (last.has(from)) deps.push(last.get(from)); else external.push(c);
+    }
+    out.set(s.id, { deps: [...new Set(deps)], external }); last.set(s.actor, s.id);
+  }
+  return out;
+}
+
 /**
  * 檢查一份設計資料
  * @param m          machine.json 的內容
- * @param o.metaOf   選填 (項目) => meta | null | undefined：查得到 meta 時連同參數名稱與範圍一起檢查；null＝找不到這個 ref；undefined＝不檢查
+ * @param o.metaOf   選填 (項目) => meta | null | undefined：查得到 meta 時連同參數名稱與範圍、可動狀態的名稱一起檢查；null＝找不到這個 ref；undefined＝不檢查
  * @returns {{ ok, errors: [{ where, message }] }}  where 是項目的 id（或欄位位置）
  */
 export function validateMachine(m, { metaOf = () => undefined } = {}) {
@@ -117,6 +146,7 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
       if (!p) err(it.id, `${it.ref} 沒有參數 ${k}（可用：${Object.keys(meta.params || {}).join('、') || '無'}）`);
       else if (num(v) && (v < p.min || v > p.max)) err(it.id, `參數 ${k} ＝ ${v} 超出範圍 ${p.min}～${p.max}`);
     }
+    if (meta && isObj(it.state)) for (const k of Object.keys(it.state)) if (!meta.states?.[k]) err(it.id, `${it.ref} 沒有狀態 ${k}（可用：${Object.keys(meta.states || {}).join('、') || '無'}）`);
   }
   const hung = findCycle(by.items.keys(), id => { const to = ofPort(by.items.get(id).attach?.to); return item(to) ? [to] : []; });
   if (hung) err(hung[0], `互相依附成循環：${hung.join(' → ')}`);
@@ -127,11 +157,12 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
     if (o.item !== undefined && !item(o.item)) err(o.id, `item 的項目不存在（${o.item}）`);
   }
 
-  // 步驟：同一個 actor 依清單順序執行，加上 after 的先後；兩者合起來不能成循環
-  const before = new Map(), last = new Map();
-  for (const s of by.steps.values()) {
-    const e = why => err(s.id, why), to = isObj(s.to) ? s.to : null, deps = [];
-    if (!item(s.actor)) e(`actor 的項目不存在（${s.actor}）`);
+  // 步驟
+  const steps = [...by.steps.values()];
+  for (const s of steps) {
+    const e = why => err(s.id, why), to = isObj(s.to) ? s.to : null, actor = by.items.get(s.actor);
+    if (!actor) e(`actor 的項目不存在（${s.actor}）`);
+    for (const [k, list] of [['recipe', 'recipes'], ['station', 'stations']]) if (s[k] !== undefined && !by[list].has(s[k])) e(`${k} 不在 ${list} 裡（${s[k]}）`);
     if (MOVES.has(s.kind)) {
       if (!to) e(`${s.kind} 要有 to（目標）`);
       else {
@@ -139,20 +170,28 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
         if (goal.length !== 1) e('to 要剛好填一種目標：port、pos、joints、value');
         if (s.kind === 'axis' ? goal[0] !== 'value' : goal[0] === 'value') e(s.kind === 'axis' ? 'axis 的目標要用 value' : 'value 只能用在 axis');
         if (to.above !== undefined && to.port === undefined) e('above 只能和 port 一起用');
+        if (to.rot !== undefined && to.port === undefined && to.pos === undefined) e('rot 只能和 port 或 pos 一起用');
+        if (to.state !== undefined && s.kind !== 'axis') e('state 只能用在 axis');
         if (to.port !== undefined && !item(ofPort(to.port))) e(`to.port 的項目不存在（${to.port}）`);
       }
-    } else for (const k of ['to', 'use', 'payload', 'posture']) if (s[k] !== undefined) e(`${s.kind} 不能填 ${k}`);
+      if (s.kind === 'ptp') { if ((s.speed === undefined) !== (s.accel === undefined)) e('ptp 的 speed 與 accel 要一起填（梯形速度；不填就依各軸的速度上限算）'); if (s.speed !== undefined && s.use !== undefined) e('speed 與 use 只能填一個'); }
+      else if (s.speed === undefined) e(`${s.kind} 要有 speed（速度上限，${s.kind === 'lin' ? 'mm/s' : 'mm/s 或 °/s'}）`);
+      if (s.kind === 'axis') { for (const k of ['use', 'payload', 'posture']) if (s[k] !== undefined) e(`axis 不能填 ${k}`); const names = Object.keys(metaOf(actor || {})?.states || {}); if (names.length && !names.includes(to?.state ?? (names.length === 1 ? names[0] : ''))) e(to?.state === undefined ? `${actor.ref} 有多個可動狀態，to 要寫 state（${names.join('、')}）` : `${actor.ref} 沒有狀態 ${to.state}（可用：${names.join('、')}）`); }
+    } else for (const k of ['to', 'use', 'speed', 'accel', 'payload', 'posture']) if (s[k] !== undefined) e(`${s.kind} 不能填 ${k}`);
     if ((s.kind === 'action') !== (s.name !== undefined)) e(s.kind === 'action' ? 'action 要有 name（模組的動作名稱）' : 'name 只能用在 action');
     if (s.kind === 'process') { if (s.dur === undefined || s.basis === undefined) e('process 要有 dur 與 basis（時間的依據）'); }
     else if (s.dur !== undefined || s.basis !== undefined) e('只有 process 能填 dur 與 basis；其他步驟的時間由行程與速度算');
     if (s.kind === 'wait' && !(s.confirm?.length || s.after?.length)) e('wait 要有 confirm 或 after');
-    if (Array.isArray(s.after)) for (const a of s.after) { if (by.steps.has(a)) deps.push(a); else e(`after 的步驟不存在（${a}）`); }
+    if (Array.isArray(s.after)) for (const a of s.after) { const o = by.steps.get(a); if (!o) e(`after 的步驟不存在（${a}）`); else if (o.recipe !== undefined && o.recipe !== s.recipe) e(`after 的步驟 ${a} 屬於另一個配方（${o.recipe}）`); }
     if (Array.isArray(s.confirm)) for (const c of s.confirm) { const o = by.io.get(c); if (!o) e(`confirm 的訊號不存在（${c}）`); else if (o.dir !== 'DI' && o.dir !== 'AI') e(`confirm 要用輸入訊號（${c} 是 ${o.dir}）`); }
-    if (last.has(s.actor)) deps.push(last.get(s.actor)); last.set(s.actor, s.id);
-    before.set(s.id, deps);
+    if (isObj(s.carry)) { if (!item(s.carry.item)) e(`carry.item 的項目不存在（${s.carry.item}）`); if (!item(ofPort(s.carry.by))) e(`carry.by 的項目不存在（${s.carry.by}）`); else if (ofPort(s.carry.by) === s.carry.item) e('carry 不能讓項目帶著自己'); }
   }
-  const loop = findCycle(before.keys(), id => before.get(id));
-  if (loop) err(loop[0], `步驟互相等待成循環：${loop.join(' → ')}（同一個 actor 依清單順序執行）`);
+  // 先後：每個配方各查一次（同一個 actor 依清單順序執行，加上 after 與要等的訊號，合起來不能成循環）
+  for (const recipe of by.recipes.size ? by.recipes.keys() : [null]) {
+    const list = steps.filter(s => s.recipe === undefined || s.recipe === recipe), before = stepDeps({ io: [...by.io.values()] }, list);
+    const loop = findCycle(before.keys(), id => before.get(id).deps);
+    if (loop) { err(loop[0], `步驟互相等待成循環：${loop.join(' → ')}（同一個 actor 依清單順序執行）`); break; }
+  }
   return { ok: !errors.length, errors };
 }
 

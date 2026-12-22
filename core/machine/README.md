@@ -2,13 +2,19 @@
 
 一台機器由什麼組成、怎麼動、怎麼接，寫在站的 `web/machine.json`。畫面操作、提示詞與代理都用同一種修改紀錄改它。
 
-**目前只有格式檢查與修改紀錄**（core 1.29.0，平台升級 W07）。把它編譯成場景與動作的部分（W08）還沒做，所以還沒有站使用，也還不能取代 `project.js`。範圍已拍板：新站使用，加 1 個試點 MotorBodyAOI-1st，其他舊站不搬。
+`compileMachine` 把它編譯成和 `project.js` 相同的專案介面，網頁、檢查、截圖、影片與匯出都不用改（core 1.31.0）。範圍已拍板：新站使用，加 1 個試點 MotorBodyAOI-1st，其他舊站不搬。
+
+可以跑的完整範例：[`core/examples/machine/`](../examples/machine/)（網址 `/core/examples/machine/`，`?recipe=ng` 換配方）。
 
 | 檔案 | 內容 |
 |---|---|
 | `schema.js` | `validateMachine(m, { metaOf })` 回傳 `{ ok, errors: [{ where, message }] }`；`formatMachine(m)` 固定格式的 JSON；`findCycle` |
+| `compile.js` | `compileMachine(machine, { scene, recipe, local, extend, strict })`；`buildMachine(machine, { scene, recipe, local })` 只建零件、不排動作（回傳 `items`、`order`、`portOf`；動作還在站內程式的站用）；`MachineError`（`details` 列出每個問題的 `where` 與 `message`） |
+| `registry.js` | 由 `ref` 找到模型、模組或站內零件並建立；共用模型的介面埠列在這裡的 `PORTS` |
+| `arms.js` | 四種 DENSO 手臂的逆解、可動範圍與速度，包成同一種介面 |
+| `motion.js` | 每種步驟的時間怎麼算 |
 | `patch.js` | `applyPatch(machine, patch)` 回傳 `{ machine, inverse, changed }`；`rebasePatch(patch, since)`；`PatchError`（`code`：`conflict`、`invalid`） |
-| `test/example.json` | 完整範例，也是測試資料 |
+| `test/example.json` | 格式檢查與修改紀錄的測試資料 |
 
 ## 內容
 
@@ -16,15 +22,67 @@
 
 | 清單 | 一筆代表 | 重點 |
 |---|---|---|
-| `items` | 設備、模組、加工件 | `type`：`model`、`module`、`make`；`ref` 是模型或模組的 id，站內自有的用 `local:` 開頭；`pos` 與 `attach` 剛好填一個 |
+| `items` | 設備、模組、加工件、工件 | `type`：`model`、`module`、`make`、`work`；`ref` 是模型或模組的 id，站內自有的用 `local:` 開頭；`pos` 與 `attach` 剛好填一個；`state` 是一開始的狀態（例如夾爪開口） |
 | `optics` | 一組取像 | `camera`、`lens`、`light` 都是 `items` 的 id |
 | `io` | 一個訊號 | `id` 用 `DI00`、`DO01` 這種格式，方向要和編號一致 |
+| `stations` | 站別 | 給畫面的站別按鈕；步驟用 `station` 指到這裡 |
+| `recipes` | 配方 | 步驟填了 `recipe` 就只在那個配方執行，沒填的每個配方都跑 |
 | `steps` | 一個動作 | 同一個 `actor` 依清單順序執行；要等別人時寫 `after`（步驟）或 `confirm`（輸入訊號） |
 
-- **時間不手填**：`ptp`、`lin`、`axis`、`action` 的時間由行程與速度算，只有 `process` 能填 `dur`，而且要寫 `basis`（依據）。
+- **時間不手填**：`ptp`、`lin`、`axis`、`action` 的時間由行程與速度算，只有 `process` 能填 `dur`，而且要寫 `basis`（依據）。算法見下方「時間」。
 - **檔案會隨網站發布**：不能放成本、圖號、公差。不認得的欄位一律是錯誤。
-- 介面埠寫成 `項目.介面埠`。埠存不存在要建出模型才知道，由 W08 檢查。
+- 介面埠寫成 `項目.介面埠`。埠存不存在在編譯時檢查，錯誤訊息會列出可用的埠。
 - 傳入 `metaOf` 時會連同參數名稱與範圍一起檢查。
+
+## 編譯
+
+```js
+import { compileMachine } from '@core/machine/compile.js';
+import machine from '../machine.json' with { type: 'json' };
+const LOCAL = { frame: { create: (params, { id }) => ({ root, ports: [{ id: 'top', kind: 'mount', pos: [0, 700, 0], dir: [0, 1, 0] }] }) } };
+export const createProject = ({ scene, recipe }) => compileMachine(machine, { scene, recipe, local: LOCAL });
+```
+
+回傳 `total`、`timeline`、`apply(t)`、`stationStart`、`layoutChecks`、`verify`，另外有 `items`（id → 零件；`inst` 是模型實例）、`steps`（每一步的開始時間、長度與依據）、`problems`。
+
+- **做不到就報錯**：手臂到不了、關節超出範圍、直線中途要翻姿態、超過最高速度、夾取時工具離工件太遠、走到時目標已經移開。`strict: false` 時改列在 `problems`，給編輯中預覽用。
+- **安裝**：`attach` 讓兩個介面埠面對面貼合；`rot` 是貼合後在母體座標再轉的角度，`offset` 是母體座標的位移。
+- **站內零件**：`local` 傳入 `create(params, { id })`，回傳 `{ root, set?, ports?, actions?, arm? }`。介面埠加 `on` 可以跟著會動的零件走。
+- **擴充程式**（`ext` 與 `extend`）：只能加顯示物件、特效與檢查。改到項目的位置或把播放拉長會報錯。
+
+### 目標與姿態
+
+| 寫法 | 意思 |
+|---|---|
+| `to: { port, above }` | 工作點對準介面埠、工具朝向埠的反方向；`above` 沿埠的朝外方向退開 mm |
+| `to: { pos, rot }` | 世界座標；工具預設朝下，再依 `rot` 轉 |
+| `to: { joints }` | 關節角（度；直動軸 mm），只寫要動的軸 |
+| `to: { value, state }` | `axis` 用；零件只有一個可動狀態時不用寫 `state` |
+
+工作點是目前裝在手臂上、第一個有 `tcp` 介面埠的項目；沒有工具時是法蘭。`posture` 的 `elbow`、`wrist`、`shoulder` 填 1 或 −1 指定姿態；沒填時肩部朝前、手肘維持原本的方向，再取移動最快的一組。
+
+### 先後
+
+同一個 `actor` 依清單順序執行，不同 `actor` 可以同時動。`after` 等指定的步驟；`confirm` 等訊號所屬項目（`io.item`）在清單裡排在前面的最後一步。訊號沒寫 `item` 就是外部訊號，模擬時當成立即成立，並列在檢核裡。
+
+`carry: { item, by }`：這一步**結束時**，`item` 改由 `by` 帶著走（夾取、放下、換爪都用它）。`by` 是項目或介面埠。
+
+### 時間
+
+| 步驟 | 算法 |
+|---|---|
+| `ptp` | 每一軸依行程算五次 S 曲線，取最慢的一軸。速度用規劃速度；填 `use` 時用最高速度 × `use`。型錄沒有加速度，假設 0.25 s 加速到最高速度（`basis` 會寫「估」） |
+| `ptp` 加 `speed`、`accel` | 行程最長的軸走梯形速度，其他軸同步（飛拍用） |
+| `lin` | 工作點走直線，全程不超過 `speed`；某一段關節來不及時，那一段放慢 |
+| `axis` | 有 `accel` 走梯形；沒有時走 S 曲線，`speed` 是峰值 |
+| `action` | 模組的動作自己算 |
+| `process` | 直接用 `dur` |
+
+### 目前做不到
+
+- 逆解只有 VS-068、VM-60B1、COBOTTA PRO 900、HSR065；其他手臂的目標只能用 `joints`。
+- `axis` 不檢查行程上下限（模型目錄的範圍只是展示用）。
+- 沒有條件分支與迴圈：不同流程用 `recipes`，重複的動作逐筆列出。
 
 ## 修改
 
@@ -41,4 +99,4 @@ const undone = applyPatch(machine, inverse).machine;      // 內容和 current �
 - 一筆紀錄全部成功或全部不套用；刪掉還有人引用的項目會被擋下。
 - 版本不符時丟 `conflict`。中間的修改沒碰到同一個欄位，可以用 `rebasePatch` 移到新版本再套用。
 
-測試：`node --test core/machine/test/machine.test.mjs`（core 的 `engineering` 檢查會跑）。
+測試：`core/machine/test/*.test.mjs`（core 的 `engineering` 檢查會跑）；範例的干涉、倒序、手臂速度與「Node 和瀏覽器結果相同」由 core 的 `machine` 檢查負責。

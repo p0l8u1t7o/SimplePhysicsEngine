@@ -177,7 +177,7 @@ export const meta = {
 export function create() {
   const arm = createHSR065();
   return {
-    root: arm.root,
+    root: arm.root, arm,
     set({ j1 = 0, j2 = 0, z = 0, r = 0 } = {}) { arm.setJoints({ j1: j1 * D2R, j2: j2 * D2R, d3: z, j4: r * D2R }); },
   };
 }

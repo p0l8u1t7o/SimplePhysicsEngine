@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "id": "machine-example",
+  "rev": 1,
+  "title": "取料、檢查、分料",
+  "items": [
+    {"id":"CV1","type":"model","ref":"conveyor","name":"進料輸送帶","pos":[0,0,0],"params":{"height":800,"length":2600,"width":300}},
+    {"id":"BASE","type":"make","ref":"local:pedestal","name":"手臂底座","pos":[250,0,-480]},
+    {"id":"R1","type":"model","ref":"denso-vs068","name":"六軸手臂","attach":{"to":"BASE.top","port":"mount"}},
+    {"id":"GR1","type":"model","ref":"parallel-gripper","name":"平行夾爪","attach":{"to":"R1.flange","port":"mount"},"params":{"bodyU":120,"bodyV":60,"bodyW":70,"jawV":30,"maxWidth":100},"state":{"width":90}},
+    {"id":"POST","type":"make","ref":"local:camera-post","name":"相機支架","pos":[-400,0,-240]},
+    {"id":"CAM1","type":"model","ref":"camera","name":"上視相機","attach":{"to":"POST.arm","port":"mount"},"params":{"ring":0}},
+    {"id":"LGT1","type":"model","ref":"ring-light","name":"環形光源","attach":{"to":"CAM1.lens","port":"mount"},"offset":[0,-12,0],"params":{"bore":60,"diameter":110}},
+    {"id":"TB1","type":"make","ref":"local:tray","name":"出料台","pos":[720,0,-480]},
+    {"id":"W1","type":"work","ref":"local:block","name":"工件 1","attach":{"to":"CV1.belt","port":"mount"},"offset":[-800,0,0]},
+    {"id":"W2","type":"work","ref":"local:block","name":"工件 2","attach":{"to":"CV1.belt","port":"mount"},"offset":[-1200,0,0]}
+  ],
+  "optics": [
+    {"id":"OPT1","camera":"CAM1","light":"LGT1","wd":250,"target":{"w":80,"h":60},"defect":0.1,"material":"turned-aluminium"}
+  ],
+  "io": [
+    {"id":"DI00","dir":"DI","function":"輸送帶到位","item":"CV1"},
+    {"id":"DI01","dir":"DI","function":"夾爪夾緊","item":"GR1"},
+    {"id":"DI02","dir":"DI","function":"影像判定完成","item":"CAM1"},
+    {"id":"DI10","dir":"DI","function":"上游供料許可"},
+    {"id":"DO00","dir":"DO","function":"相機觸發","item":"CAM1"}
+  ],
+  "stations": [
+    {"id":"feed","name":"輸送進料"},
+    {"id":"inspect","name":"取像檢查"},
+    {"id":"sort","name":"取放"}
+  ],
+  "recipes": [
+    {"id":"ok","name":"良品：放到出料台"},
+    {"id":"ng","name":"第二件 NG：留在輸送帶送到末端"}
+  ],
+  "steps": [
+    {"id":"c05","station":"feed","actor":"CV1","kind":"wait","confirm":["DI10"],"label":"等上游供料許可"},
+    {"id":"c10","station":"feed","actor":"CV1","kind":"axis","to":{"value":400},"speed":300,"accel":1200,"label":"第一件送到相機下方"},
+    {"id":"v10","station":"inspect","actor":"CAM1","kind":"process","dur":0.25,"basis":"曝光 5 ms、傳輸與運算 245 ms（估）","after":["c10"],"label":"第一件取像"},
+    {"id":"c20","station":"feed","actor":"CV1","kind":"axis","to":{"value":800},"speed":300,"accel":1200,"confirm":["DI02"],"label":"第一件送到取料位，第二件到相機下方"},
+    {"id":"v20","station":"inspect","actor":"CAM1","kind":"process","dur":0.25,"basis":"曝光 5 ms、傳輸與運算 245 ms（估）","after":["c20"],"label":"第二件取像"},
+    {"id":"r10","station":"sort","actor":"R1","kind":"ptp","to":{"port":"CV1.pick","above":180},"posture":{"elbow":1},"use":0.7,"after":["c10"],"label":"移到取料位上方"},
+    {"id":"r20","station":"sort","actor":"R1","kind":"lin","to":{"port":"W1.grip"},"speed":250,"accel":2500,"after":["c20"],"label":"下降到夾持高度"},
+    {"id":"g10","station":"sort","actor":"GR1","kind":"axis","to":{"value":60},"speed":150,"after":["r20"],"carry":{"item":"W1","by":"GR1.tcp"},"label":"夾緊第一件"},
+    {"id":"r30","station":"sort","actor":"R1","kind":"lin","to":{"port":"CV1.pick","above":180},"speed":400,"accel":4000,"payload":2.2,"confirm":["DI01"],"label":"提起"},
+    {"id":"r40","station":"sort","actor":"R1","kind":"ptp","to":{"port":"TB1.a","above":180},"use":0.6,"payload":2.2,"label":"移到出料台上方"},
+    {"id":"r50","station":"sort","actor":"R1","kind":"lin","to":{"port":"TB1.a","above":60},"speed":250,"accel":2500,"payload":2.2,"label":"放下第一件"},
+    {"id":"g20","station":"sort","actor":"GR1","kind":"axis","to":{"value":90},"speed":150,"after":["r50"],"carry":{"item":"W1","by":"TB1.a"},"label":"鬆開第一件"},
+    {"id":"r60","station":"sort","actor":"R1","kind":"lin","to":{"port":"TB1.a","above":180},"speed":400,"accel":4000,"confirm":["DI01"],"label":"退開"},
+    {"id":"c30","recipe":"ok","station":"feed","actor":"CV1","kind":"axis","to":{"value":1200},"speed":300,"accel":1200,"after":["r30"],"confirm":["DI02"],"label":"第二件送到取料位"},
+    {"id":"r70","recipe":"ok","station":"sort","actor":"R1","kind":"ptp","to":{"port":"CV1.pick","above":180},"use":0.7,"label":"回取料位上方"},
+    {"id":"r80","recipe":"ok","station":"sort","actor":"R1","kind":"lin","to":{"port":"W2.grip"},"speed":250,"accel":2500,"after":["c30"],"label":"下降到夾持高度"},
+    {"id":"g30","recipe":"ok","station":"sort","actor":"GR1","kind":"axis","to":{"value":60},"speed":150,"after":["r80"],"carry":{"item":"W2","by":"GR1.tcp"},"label":"夾緊第二件"},
+    {"id":"r90","recipe":"ok","station":"sort","actor":"R1","kind":"lin","to":{"port":"CV1.pick","above":180},"speed":400,"accel":4000,"payload":2.2,"confirm":["DI01"],"label":"提起"},
+    {"id":"r100","recipe":"ok","station":"sort","actor":"R1","kind":"ptp","to":{"port":"TB1.b","above":180},"use":0.6,"payload":2.2,"label":"移到出料台上方"},
+    {"id":"r110","recipe":"ok","station":"sort","actor":"R1","kind":"lin","to":{"port":"TB1.b","above":60},"speed":250,"accel":2500,"payload":2.2,"label":"放下第二件"},
+    {"id":"g40","recipe":"ok","station":"sort","actor":"GR1","kind":"axis","to":{"value":90},"speed":150,"after":["r110"],"carry":{"item":"W2","by":"TB1.b"},"label":"鬆開第二件"},
+    {"id":"r120","recipe":"ok","station":"sort","actor":"R1","kind":"lin","to":{"port":"TB1.b","above":180},"speed":400,"accel":4000,"confirm":["DI01"],"label":"退開"},
+    {"id":"c40","recipe":"ng","station":"feed","actor":"CV1","kind":"axis","to":{"value":2300},"speed":300,"accel":1200,"after":["r30"],"confirm":["DI02"],"label":"第二件 NG，直接送到末端"},
+    {"id":"r130","station":"sort","actor":"R1","kind":"ptp","to":{"joints":{"j1":0,"j2":-20,"j3":110,"j4":0,"j5":90,"j6":0}},"use":0.6,"label":"回待命姿態"}
+  ]
+}

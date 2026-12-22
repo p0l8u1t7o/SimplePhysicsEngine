@@ -21,6 +21,6 @@
     {"id":"s10","actor":"CV1","kind":"wait","confirm":["DI00"],"label":"等工件到位"},
     {"id":"s20","actor":"CAM1","kind":"process","dur":0.2,"basis":"曝光與傳輸","after":["s10"]},
     {"id":"s30","actor":"R1","kind":"ptp","to":{"port":"CV1.pick","above":80},"posture":{"elbow":1},"use":0.7,"payload":1.8,"after":["s20"]},
-    {"id":"s40","actor":"R1","kind":"lin","to":{"port":"CV1.pick"}}
+    {"id":"s40","actor":"R1","kind":"lin","to":{"port":"CV1.pick"},"speed":250}
   ]
 }

@@ -35,7 +35,10 @@ export function verifyScene(project, scene, {
     for (let p = o; p; p = p.parent) if (p.userData.deforming) { deforming++; return; }
     meshes.push(o);
   });
-  const topModule = o => { let p = o; while (p.parent && p.parent !== scene) p = p.parent; return p.name || 'misc'; };
+  // 設計資料（core/machine）的項目會掛在別的項目底下（手臂裝在底座上），所以以最近的項目（userData.machineItem）當一台設備；
+  // 只看最上層的話，掛在同一個母體底下的設備彼此撞到也不會比
+  const itemRoot = o => { for (let p = o; p && p !== scene; p = p.parent) if (p.userData.machineItem) return p; return null; };
+  const topModule = o => { const it = itemRoot(o); if (it) return it.userData.machineItem; let p = o; while (p.parent && p.parent !== scene) p = p.parent; return p.name || 'misc'; };
   const moduleOf = o => cfg.moduleOf?.(o) ?? topModule(o);
   sample(0);
   const info = new Map(meshes.map(m => [m, { module: moduleOf(m), station: cfg.stationOf?.(m) ?? 'misc' }]));
@@ -110,7 +113,7 @@ export function verifyScene(project, scene, {
   // 共用模型的根群組（userData.coreModel）只是包裝：模型裡的移動件視為裝在「模型所在的那一台設備」上，
   // 所以往上跳過這些根群組再判斷。站把自己畫的零件換成共用模型（多一層 root）後，安裝關係和換用前相同。
   // 場景裡沒有 coreModel 標記時 hostOf(A) 就是 A.parent，和原本的判定完全一樣。
-  const hostOf = A => { let p = A.parent; while (p && p.userData.coreModel && p.parent && p.parent !== scene) p = p.parent; return p; };
+  const hostOf = A => { let p = A.parent; while (p && p.userData.coreModel && !p.userData.machineItem && p.parent && p.parent !== scene) p = p.parent; return p; };
   // 會改 scale 的關節（液面、視管、伸縮件；液面通常連 position 一起改，讓底部固定）只對直接父群組（同一個模型實例）放行：
   // 之前一律跳過模型根群組往上找，儲槽的視管會對整個儲槽區（鄰槽）都放行（2026-11-08）
   const mountedOn = (A, m) => bodyOf(m) === parentBody(A) && inside(m, stretch.has(A) ? A.parent : hostOf(A));

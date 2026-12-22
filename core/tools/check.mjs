@@ -12,6 +12,7 @@
 // core 本身（不指定專案時才跑）：names（core、tools、scripts、studio 與根目錄文件）、models（core/models 每個模型走完狀態範圍的干涉與重合面，快速）、modules（core/modules 機構模組的契約、規格系列、決定性與干涉，快速）、examples（core/examples/segment2 第二段範例的電控與配線檢查，快速）、
 //   physics（core/examples/physics 七個情境：Node 與瀏覽器烘焙逐位元相同、分析數字合理，快速）、dynamics（MuJoCo 手臂動力學）、
 //   solar（core/solar 的 SPA、追日、遮陰、全年發電在 Node 與無頭 Chrome 逐位元相同，快速）、engineering（structure、geo、solar、physics、weather、tools/cfd 的 node:test）、
+//   machine（core/examples/machine：設計資料編譯出來的範例，干涉、倒序、手臂速度，Node 與瀏覽器結果相同，快速）、
 //   twin（core/twin 的 Twin Protocol 引擎測試：分框、握手、鎖步、cmd、故障、決定性、孿生用 schema（AutoSequence/schema）版本檢查，快速）。
 // core 內建檢查（每個專案都跑；後三項需要 web/js/project.js）：
 //   imports      靜態 import 路徑（快速）
@@ -138,6 +139,14 @@ if (CORE_LEVEL && (!only || only.includes('examples'))) {
   const lines = r.out.trim().split('\n'), sec = (Date.now() - t0) / 1000;
   results.push({ project: 'core', check: 'examples', ok: r.code === 0, note: lines.find(l => /^[✓✗]/.test(l))?.slice(2) || `exit ${r.code}`, seconds: +sec.toFixed(1) });
   console.log(`${r.code === 0 ? '✓' : '✗'} core · examples  ${results.at(-1).note}  (${sec.toFixed(1)} s)`);
+  if (r.code) for (const l of lines.slice(1)) console.log('     ' + l);
+}
+// core 本身：設計資料（core/machine）編譯出來的範例：兩個配方的干涉、倒序、手臂速度，Node 與瀏覽器結果相同
+if (CORE_LEVEL && (!only || only.includes('machine'))) {
+  const t0 = Date.now(), r = await runScript({ dir: CORE }, join(CORE, 'examples', 'machine', 'check.mjs'), [], { echo: false });
+  const lines = r.out.trim().split('\n'), sec = (Date.now() - t0) / 1000;
+  results.push({ project: 'core', check: 'machine', ok: r.code === 0, note: lines.find(l => /^[✓✗]/.test(l))?.slice(2) || `exit ${r.code}`, seconds: +sec.toFixed(1) });
+  console.log(`${r.code === 0 ? '✓' : '✗'} core · machine  ${results.at(-1).note}  (${sec.toFixed(1)} s)`);
   if (r.code) for (const l of lines.slice(1)) console.log('     ' + l);
 }
 // core 本身：Twin Protocol 引擎（core/twin 的 node:test，含決定性與禁止呼叫的靜態檢查）；

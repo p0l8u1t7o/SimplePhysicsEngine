@@ -51,7 +51,7 @@
 
 ### 2b. 平台升級（2026-12-22 拍板，見 `core/DECISIONS.md`；完整開發書只在本機 `TEMP/proposal-2026-12-22/開發書.md`）
 
-- [ ] W08、W09 `core/machine`：編譯與動作排程；MotorBodyAOI-1st 試點轉換（格式與修改紀錄 W07 已在 core 1.29.0 完成）。
+- [ ] W09 MotorBodyAOI-1st 試點轉換（格式 W07 在 core 1.29.0、編譯與動作排程 W08 在 core 1.31.0 完成）。
 - [ ] W10～W13 渲染（後處理分級、材質、精細外形、離線主圖）；W20～W23 光線追蹤與提示詞光學。
 - [ ] W30～W37 編輯器、主題、拖曳、首批 2 個模組、參數面板；W40～W44 製造包、電控補齊、AutoSequence 骨架（支架試點 W41 先不做：支架已發包）；W50～W52 實機對照。
 - [ ] 其他沒有 `motion` 警告的舊站是否也開 `gates: ["motion"]`（目前只有新站範本與這四站：DRAM-Inspection、RecycleSorter、StatorHeightMeasurement、TeflonWelding）。

@@ -21,8 +21,10 @@
 //   root                     根群組：用 tagModule(root, meta, params) 標記
 //   set(state)               可動狀態（選填）
 //   ports                    介面埠 [{ id, kind, pos: [x, y, z], dir?: [x, y, z], size?: [w, h, d], note? }]（root 座標，mm）
-//                            kind：PORT_KINDS（取放點、輸送入出口、安裝面、佔地、維修空間）
-//   actions                  命名的動作 { 名稱: { T, ease?, note? } }，時間由行程與速度算（用下面的 action()），不手填
+//                            kind：PORT_KINDS（取放點、輸送入出口、安裝面、佔地、維修空間、工具安裝面、工作點、輸送面）
+//                            on：埠跟著哪個物件動（Object3D，pos、dir 改用它的座標）；省略＝root（core/machine 用）
+//   actions                  命名的動作 { 名稱: { T, ease?, set?, note? } }，時間由行程與速度算（用下面的 action()），不手填；
+//                            set：動作結束時的狀態 { 狀態: 值 }（core/machine 用它播放）
 //   bom                      [{ kind: 'buy'|'make'|'labor', code?, model?, name, qty, unit? }]；用 moduleBom() 補設計變更工時
 //   electrical               { axes: [{ id, kind, note? }], di: [{ id, note }], do: [{ id, note }],
 //                              cylinders: [{ id, bore, stroke, note? }], safety: [{ id, kind, note? }] }
@@ -39,7 +41,7 @@ export const MATURITY = {
 };
 export const PORT_KINDS = {
   pick: '取料點', place: '放料點', 'flow-in': '輸送入口', 'flow-out': '輸送出口',
-  mount: '安裝面', footprint: '佔地', service: '維修空間',
+  mount: '安裝面', footprint: '佔地', service: '維修空間', tool: '工具安裝面', tcp: '工作點', belt: '輸送面（隨輸送前進）',
 };
 export const BOM_KINDS = { buy: '市購件', make: '加工件', labor: '工時' };
 export const PART_CODE = /^P-\d{5}$/;

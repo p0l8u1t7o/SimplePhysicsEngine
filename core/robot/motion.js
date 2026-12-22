@@ -39,6 +39,32 @@ export function ptpTime(qa, qb, speed, { use = 1, accel = null, min = 0, joints 
 /** 直線（或單軸）移動走 dist 的最短時間：S 曲線、速度 v、選填加速度 a、最短 min */
 export const linTime = (dist, v, { accel = 0, min = 0 } = {}) => Math.max(min, sCurveTime(dist, v, accel));
 
+/**
+ * 沿一串關節點連續走過去（直線移動取的 IK 子點）：整段共用一條五次 S 曲線，從靜止到靜止
+ * 各段依「最慢那一軸要多久」分配路徑比例，所以經過子點時速度大小連續、不會在每個子點停一下。
+ * 時間同時滿足各軸速度上限（1.875 × 總長）與加速度上限（用整段累計行程估）。
+ * @param points  [起點, 子點…, 終點]，每點 { j1, … }；單位和 speed、accel 一致
+ * @returns {{ T, at }}  at(u)：0～1 的時間比例 → 關節值
+ */
+export function chainPath(points, speed, { accel = null, min = 0, pace = 0, joints = Object.keys(speed) } = {}) {
+  const sum = [0], travel = {};
+  for (let i = 1; i < points.length; i++) {
+    let w = pace; for (const n of joints) { const d = Math.abs(points[i][n] - points[i - 1][n]); w = Math.max(w, d / speed[n]); travel[n] = (travel[n] || 0) + d; }
+    sum.push(sum[i - 1] + w);
+  }
+  const total = sum[sum.length - 1]; let T = Math.max(min, S_PEAK_V * total);
+  if (accel) for (const n of joints) if (accel[n] > 0) T = Math.max(T, Math.sqrt(S_PEAK_A * travel[n] / accel[n]));
+  return {
+    T,
+    at(u) {
+      if (u >= 1 || total <= 0) return { ...points[points.length - 1] };
+      const s = smooth(Math.max(0, u)) * total; let i = 1; while (i < sum.length - 1 && sum[i] < s) i++;
+      const d = sum[i] - sum[i - 1], k = d > 0 ? (s - sum[i - 1]) / d : 1;
+      return Object.fromEntries(joints.map(n => [n, points[i - 1][n] + (points[i][n] - points[i - 1][n]) * k]));
+    },
+  };
+}
+
 /** 梯形速度曲線：回傳 { T, ease }，ease(u) 是 0～1 的正規化位置（距離太短時退化成三角形曲線） */
 export function trapezoid(d, v, a) {
   d = Math.abs(d);

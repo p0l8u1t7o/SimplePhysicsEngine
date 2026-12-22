@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設計資料範例：取料、檢查、分料</title>
+<link rel="stylesheet" href="../../template/web/css/style.css">
+<style>
+  #steps { list-style: none; margin: 0; padding: 0; font-size: 12px; max-height: 40vh; overflow: auto; scrollbar-width: thin; }
+  #steps li { padding: 4px 6px; border-radius: 5px; cursor: pointer; color: var(--muted); }
+  #steps li b { color: var(--fg); font-weight: 500; }
+  #steps li.on { background: rgba(74,168,255,.16); }
+  #steps li span { display: block; font-size: 11px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "../../vendor/three.module.js",
+    "three/addons/": "../../vendor/addons/",
+    "@core/": "../../"
+} }
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c"></canvas>
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">設計資料範例：取料、檢查、分料</div>
+      <div class="sub">設備、位置與動作都寫在 machine.json，時間由行程與速度算出來</div>
+    </div>
+    <nav id="stations" aria-label="站別"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="pick">取料</button>
+      <button data-view="camera">相機</button>
+      <button data-view="top">俯視</button>
+    </div>
+  </header>
+  <aside id="side">
+    <section class="card"><h3>配方</h3><select id="recipe" aria-label="配方"></select></section>
+    <section class="card"><h3>步驟與時間依據 <span class="hint" id="count"></span></h3><ul id="steps"></ul></section>
+    <section class="card"><h3>檢核</h3><ul id="checks" class="checks"></ul></section>
+  </aside>
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

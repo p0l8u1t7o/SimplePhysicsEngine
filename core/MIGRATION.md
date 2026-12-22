@@ -215,6 +215,19 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-22：core 1.31.0 設計資料編譯成場景與動作
+
+平台升級 W08。既有各站的畫面與節拍不變。
+
+- **`core/machine/compile.js`**：`compileMachine(machine, { scene, recipe, local, extend, strict })` 回傳專案介面。說明與限制在 `core/machine/README.md`，範例在 `core/examples/machine/`。
+- **格式新增**（`format` 仍是 1；還沒有站使用，不需要轉換）：項目類型 `work`、項目的 `state`；`stations`、`recipes`；步驟的 `recipe`、`station`、`speed`、`accel`、`carry`、`to.state`、`posture.shoulder`。`lin` 與 `axis` 現在必填 `speed`。
+- **`core/modules/contract.js`**：介面埠種類新增 `tool`、`tcp`、`belt`；埠可以帶 `on`，動作可以帶 `set`。
+- **`core/robot/motion.js`**：新增 `chainPath`（沿一串關節點連續走過去，不在子點停頓）。
+- `denso-hsr065` 的 `create()` 多回傳 `arm`，和其他手臂一致。
+- **`buildMachine`**：只建零件、不排動作，給動作還在站內程式的站用。
+- **檢查**：新增 core 層的 `machine`；測試 `core/machine/test/compile.test.mjs`。
+- **`scene` 檢查以設備項目為單位**：由設計資料建立的零件（`userData.machineItem`）以最近的項目當一台設備，掛在同一個母體的兩台設備重疊也會報。沒有用設計資料的站不受影響。
+
 ## 2026-12-22：core 1.30.0 HSR065 原廠最高速度、`motion` 的製程時間與發布開關
 
 - **`denso-hsr065`**：`RATING.max` 由假設值換成型錄值——J1 378 → **450**、J2 699 → **785**、T 2406 → **2500** °/s、Z 1700 → **2300** mm/s（Z 行程 200）；`basis` 改成 `catalog`。出處是 DENSO Robotics General Product Catalogue 2024，歐洲版與 2017 年 HSR 單張型錄的速度相同。`HSR065.speed`（＝`RATING.plan`）沒有改，用它排時間的站節拍不變。
@@ -561,6 +574,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |
 | 1.30.0 | 2026-12-22 | HSR065 型錄最高速度；`motion` 檢查依製程時間換算（`verify.motion.clock`）；`project.json` 的 `gates` 可讓 `motion` 擋下發布；移除 `useLegacyHSR065()`，四站依 70% 最高速度重排 |
 | 1.29.0 | 2026-12-22 | 手臂 `RATING` 分成 `max`／`plan`（`armRating`）、`motion` 改用最高速度判定並加密取樣、設計資料 `core/machine/`（格式與修改紀錄）；DRAM-Inspection 的鏡像姿態修正 |
 | 1.28.3 | 2026-12-20 | `cdp.mjs` 關閉時等 Chrome 結束再刪暫存設定檔（重試）、啟動時清掉 12 小時以前的舊設定檔 |
