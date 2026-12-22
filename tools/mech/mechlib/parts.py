@@ -34,13 +34,15 @@ def _material(p):
 
 
 def _outside(p, name, ctx):
-    """孔或長孔整個在零件外面、或這種型式不能開孔：實體上不會有，要講出來"""
+    """孔心在零件外面、長孔整個在零件外面、或這種型式不能開孔：實體上不會有，要講出來"""
     if p['type'] in ('plate', 'block'):
         sx, sy, _ = p['size']
         for f in (p.get('holes') or []) + (p.get('slots') or []):
             w = f.get('l', 0) + f.get('w', 0)            # 長孔的 l 是中心距
             r = (w if f.get('along', 'x') == 'x' else f['w'], f['w'] if f.get('along', 'x') == 'x' else w) if 'w' in f else (f['d'], f['d'])
-            if abs(f['x']) - r[0] / 2 >= sx / 2 or abs(f['y']) - r[1] / 2 >= sy / 2:
+            if 'w' not in f and (abs(f['x']) >= sx / 2 or abs(f['y']) >= sy / 2):      # 圓孔：孔心要在零件裡面；長孔開到板邊可能是刻意的
+                ctx.problems.append({'kind': 'missing-hole', 'part': name, 'message': f"孔（{_n(f['x'])}, {_n(f['y'])}）的中心在零件外面，實體上不是完整的孔"})
+            elif abs(f['x']) - r[0] / 2 >= sx / 2 or abs(f['y']) - r[1] / 2 >= sy / 2:
                 ctx.problems.append({'kind': 'missing-hole', 'part': name, 'message': f"孔（{_n(f['x'])}, {_n(f['y'])}）整個在零件外面，實體上沒有"})
     elif p.get('holes') or p.get('slots'):
         ctx.problems.append({'kind': 'missing-hole', 'part': name, 'message': f"{p['type']} 不能寫 holes、slots，實體上沒有這些孔；要開孔請改用 plate 或 block"})

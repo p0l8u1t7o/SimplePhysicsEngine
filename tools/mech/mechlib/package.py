@@ -33,8 +33,11 @@ def _material(text):
     """尺寸表的材質欄 → 材質、表面處理、是不是型材"""
     if not text:
         return '', '', False
-    if text.startswith('鋁擠型'):
-        return text.split('（')[0], '型材原色陽極（市購）', True
+    if text.startswith('鋁擠型'):              # 「鋁擠型 40×40（A6063-T5 黑色陽極）」：括號裡是指定的材質與表面處理
+        base, _, inner = text.partition('（')
+        inner = inner.removesuffix('）').strip()
+        m = re.match(r'(A\d{4}\S*)?\s*(.*)$', '' if inner == '市購裁切' else inner)
+        return ' '.join(x for x in (base.strip(), m[1]) if x), m[2] or '型材原色陽極（市購）', True
     head, _, tail = text.partition(' ')
     return head, tail, False
 
@@ -84,7 +87,7 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
             key = _signature(s, mat, finish, section)
             g = groups.get(key)
             if g is None:
-                g = groups[key] = {'shape': s, 'label': lab, 'name': suffix, 'material': mat, 'finish': finish, 'section': section, 'note': row['note'] if row else '', 'use': {}, 'labels': []}
+                g = groups[key] = {'shape': s, 'label': lab, 'name': suffix, 'material': mat, 'finish': finish, 'section': section, 'notes': [], 'use': {}, 'labels': []}
                 if row is None:
                     add('no-material', lab, '加工件表沒有這個零件：材質、表面處理未指定')
                 b = s.bounding_box().size
@@ -94,8 +97,8 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
                         add('size-mismatch', lab, msg)
                 if len(s.solids()) > 1:
                     add('split-solid', lab, f'實體分成 {len(s.solids())} 塊，不是一個零件')
-            if row and row['note'] and row['note'] not in g['note'].split('；'):
-                g['note'] = '；'.join(x for x in (g['note'], row['note']) if x)
+            if row and row['note'] and row['note'] not in g['notes']:
+                g['notes'].append(row['note'])
             g['use'][rid] = g['use'].get(rid, 0) + 1
             g['labels'].append(lab)
     issues.extend(ctx.problems)
@@ -110,7 +113,7 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
         bent = 'bracket' in g['name'] and not g['material']
         slant = extract(s, g['section'])
         process = '市購型材裁切、端面加工' if g['section'] else '折彎，或改用市購角座（待確認）' if bent else 'CNC 銑削、鑽孔' + ('（含斜面）' if slant['slants'] else '')
-        part = {'no': no, 'name': name, 'material': g['material'], 'finish': g['finish'], 'process': process, 'qty': qty, 'note': g['note'], 'section': g['section']}
+        part = {'no': no, 'name': name, 'material': g['material'], 'finish': g['finish'], 'process': process, 'qty': qty, 'note': '；'.join(g['notes']), 'section': g['section']}
         f = folder / 'parts' / f'{stem}.step'
         s.label = no
         export_step(s, str(f), timestamp=STAMP)

@@ -9,7 +9,7 @@
 // --package：另出製造包的草稿到 <輸出>/package/（組合件與單件 STEP、DXF、尺寸草圖 PDF、BOM、manifest），並自動檢查草圖與設計；
 //   有不能發包的問題時結束碼 1，檔案照樣輸出。只做到概念設計與草稿，不做正式工程圖、公差與強度。
 import '../../core/tools/register.mjs';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, rmSync } from 'node:fs';
 import { join, resolve, basename, relative, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -58,7 +58,9 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
   const folder = join(out, 'package'), version = pack ? designVersion(dir, JSON.stringify(data)) : null;
   const locked = pack && clearPackage(folder);
   if (locked) return { status: 'failed', out, message: locked };
-  if (pack) args.push('--package', folder, '--info', JSON.stringify({ version: versionText(version) }));
+  // 先出到程式專用的暫存資料夾，成功才搬進 package/：中途中斷的半套檔案不會混進下一包
+  const work = join(out, 'package.tmp'); if (pack) rmSync(work, { recursive: true, force: true });
+  if (pack) args.push('--package', work, '--info', JSON.stringify({ version: versionText(version) }));
   // 設計說明與尺寸表每次重寫：有人改過（和上次產生的不同）就先另存一份
   const genFile = join(out, 'generated.json'), before = existsSync(genFile) ? JSON.parse(readFileSync(genFile, 'utf8')) : {}, sha = b => createHash('sha256').update(b).digest('hex'), DOCS = ['design-notes.md', 'parts.csv'];
   const old = DOCS.filter(f => existsSync(join(out, f))).map(f => [f, readFileSync(join(out, f))]);
@@ -69,7 +71,9 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
     let n = 1; const name = () => f.replace(/(\.\w+)$/, `.edited-${n}$1`); while (existsSync(join(out, name()))) n++;
     writeFileSync(join(out, name()), b); kept.push(name());
   }
-  writeFileSync(genFile, JSON.stringify(Object.fromEntries(DOCS.filter(f => existsSync(join(out, f))).map(f => [f, sha(readFileSync(join(out, f)))])), null, 1));
+  writeFileSync(genFile, JSON.stringify(Object.fromEntries(DOCS.filter(f => existsSync(join(out, f))).map(f => {
+    const now_ = readFileSync(join(out, f)), b = old.find(o => o[0] === f)?.[1]; return [f, r.status !== 0 && b?.equals(now_) ? before[f] : sha(now_)];      // 沒跑完、檔案沒重寫：還是人改過的內容，不能記成程式產生的
+  })), null, 1));
   if (r.stderr?.trim()) for (const ln of r.stderr.trim().split('\n').slice(-20)) log(`  ${ln}`);
   const last = (r.stdout || '').trim().split('\n').pop();
   let res = null; try { res = JSON.parse(last); } catch { }
@@ -98,6 +102,7 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
   let pkg = null;
   if (pack) {
     const pk = JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'));
+    cpSync(work, folder, { recursive: true }); rmSync(work, { recursive: true, force: true });
     const m = writePackage(folder, pk, { site: data.site, title: data.title, version, clashes, tools: pk.tools });
     pkg = { folder, parts: m.parts.length, files: m.files.length, releasable: m.review.releasable, issues: m.issues };
   }
