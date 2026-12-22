@@ -18,6 +18,7 @@ const stage = createStage({
   canvas, look: 'cell', extent: { center: [0, 900, 0], radius: 2400 },
   camera: { near: 5, far: 30000 },
   controls: { minDistance: 200, maxDistance: 12000 },
+  quality: 'auto',
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, mode });
@@ -150,7 +151,7 @@ function render() {
     coverCam.position.set(...M.cam); coverCam.lookAt(...M.present);
     workspace.renderCamera({ renderer, scene, camera: coverCam, title: `既有端蓋檢測模組 ${mk}（示意）`, result: seg ? '拍攝中' : '待拍', marks: { time: player.T } });
   }
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

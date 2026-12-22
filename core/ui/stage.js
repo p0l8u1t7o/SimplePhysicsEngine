@@ -5,7 +5,7 @@
 //   stage.loop(dt => { ...每格更新... });
 //
 // 網址參數（所有專案一致）：shadow=0 關陰影、aa=0 關反鋸齒、logdepth=0/1 覆寫對數深度、movie（不自動跑迴圈，交給錄影程式驅動）、
-//   narrowfit=0 關閉窄畫面拉遠、declutter=0/1 關閉／強制標籤避讓
+//   narrowfit=0 關閉窄畫面拉遠、declutter=0/1 關閉／強制標籤避讓、quality=high|medium|low 指定畫質（只有設了 quality 的站有效）
 //
 // 小螢幕（手機直向、窄視窗）：
 //   narrowFit  畫布比 aspect 窄時，goTo 的相機距離乘上 (aspect / 畫布寬高比)^power（上限 max），保住水平方向的取景；
@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createPost } from './post.js';
 
 // 外觀預設（look）：配色、曝光、環境光與燈光強度；專案明確給的選項優先（sun／hemi／fill 逐欄合併）
 //   cell    深色工作站（多數單站／產線：手臂站、龍門機）
@@ -61,6 +62,8 @@ function buildStage({
   preserveDrawingBuffer = qp.has('shot'),
   narrowFit = { aspect: 1.25, power: .85, max: 2.4 },
   declutter = 'narrow',
+  quality = null,                                               // 'auto'｜'high'｜'medium'｜'low'：接觸陰影與畫質分級（core/ui/post.js）；不填＝原本的繪圖流程
+  ao = {},                                                      // { radius, thickness, intensity }：接觸陰影的範圍（mm）與強度，quality 有填才用
 } = {}) {
   // 錄影（?movie）一律用對數深度：4K 取樣的細線與遠景不閃
   const useLog = qp.has('logdepth') ? qp.get('logdepth') !== '0' : qp.has('movie') || logDepth;
@@ -205,7 +208,9 @@ function buildStage({
   }
   if (!qp.has('movie')) addEventListener('resize', resize);   // 錄影時畫布尺寸由錄影程式固定
   if (onDemand) { renderer.shadowMap.autoUpdate = false; controls.addEventListener('change', () => invalidate()); }
-  const render = (cam2 = camera) => renderer.render(scene, cam2);
+  // 截圖、檢查與錄影（?pause、?shot、?movie、?clip）固定級別，不依速度降級
+  const post = quality ? createPost({ renderer, scene, useLog, quality, ao, qp, suns: [lights.sun, ...lights.extra].filter(l => l?.castShadow), fixed: ['pause', 'shot', 'movie', 'clip'].some(k => qp.has(k)), onChange: () => invalidate(true) }) : null;
+  const render = post ? (cam2 = camera) => post.render(cam2) : (cam2 = camera) => renderer.render(scene, cam2);
   const clock = new THREE.Clock();
   let tick = null, running = false, raf = 0, draw = () => render();
   function frame() {
@@ -229,14 +234,14 @@ function buildStage({
     controls.dispose();
     for (const l of labels.splice(0)) l.el?.remove();
     scene.environment?.dispose?.();
-    renderer.dispose();
+    post?.dispose(); renderer.dispose();
     const all = globalThis.__coreStages, i = all ? all.indexOf(stage) : -1;
     if (i >= 0) all.splice(i, 1);   // perf-check 不要再算到舊舞台
   }
 
   // 環境光強度（日夜變化、室外場景）：r187 的 scene.environmentIntensity，所有材質一起調，不用逐材質改 envMapIntensity
   function setEnvIntensity(k) { scene.environmentIntensity = Math.max(0, +k || 0); invalidate(); }
-  const stage = { renderer, scene, camera, controls, lights, qp, setEnvIntensity, addLabel, updateLabels, labels, goTo, cancelTween, shiftView, get tweening() { return tweening(); }, get fitScale() { return fitScale; }, resize, render, invalidate, loop, stop, dispose, clock, useLog };
+  const stage = { renderer, scene, camera, controls, lights, qp, setEnvIntensity, addLabel, updateLabels, labels, goTo, cancelTween, shiftView, get tweening() { return tweening(); }, get fitScale() { return fitScale; }, resize, render, get quality() { return post?.level ?? null; }, invalidate, loop, stop, dispose, clock, useLog };
   // 效能量測（core/tools/perf-check.mjs）從這裡讀 renderer.info
   (globalThis.__coreStages ||= []).push(stage);
   return stage;

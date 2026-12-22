@@ -108,10 +108,11 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
     focusButton.dataset.target = p.toArray().join(',');
   }
   function stopFollowing() { if (tracking) setFollowing(false); }
-  function renderOverview(renderer, scene) {
+  // draw：自訂主畫面的畫法（用了畫質分級的站傳 stage.render），預設直接畫
+  function renderOverview(renderer, scene, draw = null) {
     const visibility = focusOccluders.map(o=>o.visible);
     if(tracking) focusOccluders.forEach(o=>o.visible=false);
-    try { renderer.render(scene,camera); } finally { focusOccluders.forEach((o,i)=>o.visible=visibility[i]); }
+    try { draw ? draw(camera) : renderer.render(scene,camera); } finally { focusOccluders.forEach((o,i)=>o.visible=visibility[i]); }
   }
   function layout() {
     for (const [panel, b] of panelButtons) b.setAttribute('aria-expanded', String(!panel.hidden));

@@ -215,6 +215,16 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.32.0 接觸陰影與畫質分級
+
+平台升級 W10。沒填 `quality` 的站畫面不變（19 站截圖 0 張超過門檻）。
+
+- **`createStage({ quality, ao })`**（`core/ui/post.js`）：不透明件先畫、乘上接觸陰影，最後畫透明件與線條，所以相機光錐和玻璃不會變黑。接觸陰影關掉時（`?ao=0`）和原本的畫面逐像素相同。
+- **對數深度可以一起用**：把 GTAO 著色器「深度還原成位置」的公式換成對數版，不必關對數深度，大場景也能用。
+- **和開發書不同的地方**：沒有用 EffectComposer、SMAA。中間畫布用和螢幕相同的 4 倍多重取樣，細線與鋁擠溝槽才不會糊；three.js 內建的降噪會留下細沙狀雜點，改用對齊雜訊磚的 5 × 5 平均。因此 vendor 只多一個 `GTAOShader.js`。
+- **`workspace.renderOverview(renderer, scene, draw)`**：第三個參數可以換成 `stage.render`。
+- **試點**：MotorBodyAOI-1st 用 `quality: 'auto'`；開發機（RTX 5090 Laptop）每格 2.6 → 3.4 ms。其他電腦還沒量。
+
 ## 2026-12-22：core 1.31.0 設計資料編譯成場景與動作
 
 平台升級 W08。既有各站的畫面與節拍不變。
@@ -576,6 +586,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |
 | 1.30.0 | 2026-12-22 | HSR065 型錄最高速度；`motion` 檢查依製程時間換算（`verify.motion.clock`）；`project.json` 的 `gates` 可讓 `motion` 擋下發布；移除 `useLegacyHSR065()`，四站依 70% 最高速度重排 |
 | 1.29.0 | 2026-12-22 | 手臂 `RATING` 分成 `max`／`plan`（`armRating`）、`motion` 改用最高速度判定並加密取樣、設計資料 `core/machine/`（格式與修改紀錄）；DRAM-Inspection 的鏡像姿態修正 |
