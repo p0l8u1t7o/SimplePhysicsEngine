@@ -23,12 +23,12 @@ export const PART = { cam12MP: 'P-00335', LI6132: 'P-00349', LI8332: 'P-00350' }
 export const NO_BOM = '舊機既有設備（本次擴充不採購）';
 
 // 雙入料（X1／X2 兩條線各一個載具）＋龍門 Y1／Y2、Z1／Z2（CCD1、CCD2）＋讀碼器
-const I = P('IN'), [ix, iy, iz] = at('IN');
+const I = P('IN'), [ix, iy] = at('IN'), G = P('GAN'), [gx, gyy, gz] = at('GAN');
 export const INPUT = {
-  lanes: [iz + I.lane1, iz + I.lane2],                 // 兩條入料線的 Z（間距 200：兩顆 Ø180 本體並排）
+  lanes: [at('X1')[2], at('X2')[2]],                 // 兩條入料線的 Z（間距 200：兩顆 Ø180 本體並排）
   load: ix + I.load, ccd1: ix + I.ccd1, ccd2: ix + I.ccd2, pick: ix + I.pick,   // 載具停點 X：上料（機外）、CCD1、CCD2、手臂取件
   nestTop: iy + I.nestTop,              // 載具治具面高度
-  gantryX: ix + I.gantryX, gantryY: iy + I.gantryY, gantryZ: [iz + I.gantryZ0, iz + I.gantryZ1],
+  gantryX: gx, gantryY: gyy + G.top, gantryZ: [gz + G.z0, gz + G.z1],
 };
 // 手臂（DENSO VS-068，舊機既有）：基座底面中心（台面上）、基座轉向（°，J1 = 0 朝 +X 再轉 yaw）
 export const ROBOT = {

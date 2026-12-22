@@ -64,8 +64,8 @@
   ],
   "modes": {
     "body": {
-      "ct": 13.85,
-      "total": 88.04,
+      "ct": 13.31,
+      "total": 84.73,
       "ends": [
         "pass",
         "pass",
@@ -74,8 +74,8 @@
       ]
     },
     "cover": {
-      "ct": 8.77,
-      "total": 56.14,
+      "ct": 6.81,
+      "total": 50.16,
       "ends": [
         "pass",
         "pass",

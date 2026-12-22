@@ -14,9 +14,11 @@
 //   輸出：review/optics-sim.json（數值，進版控）；docs/optics-sim/sim-st3.png、sim-st4.png（模擬影像，只留本機；評估簡報會放）
 //   每面一頁（評估簡報）：docs/optics-sim/faces/face-NN-body.png（本體圖，檢測面橘色）、-sim.png（該面的模擬成像）、
 //     -hole.png／-scratch.png（原解析度特寫，框色＝判定）、clips/<姿態>.gif（拍攝動畫，tools/face-clips.mjs 產生），加上 docs/optics-sim/faces.json（相機、鏡頭、光源、拍攝方式）
+//   算圖最花時間又不用亂數：每個姿態一個執行緒先算好，主執行緒再照原順序組合（雜訊的亂數順序不變，結果和單執行緒逐位元相同）
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/optics-sim.mjs
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { evaluate } from '@core/optics/optics.js';
 import { encodePng } from '@core/tools/png.mjs';
@@ -137,7 +139,7 @@ function defectShade(defs, p, n) {
 }
 
 // ---------------------------------------------------------------- 渲染一個視野（物方網格：中心 (cx, cy)、每格 step mm、w × h）
-function render(cam, dv, G, L, defs, cx, cy, step, w, h, ss = 1) {
+function renderView(cam, dv, G, L, defs, cx, cy, step, w, h, ss = 1) {
   const img = new Float32Array(w * h), depth = new Float32Array(w * h), face = new Int16Array(w * h).fill(-1);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let sum = 0, zs = 0;
@@ -164,6 +166,12 @@ function render(cam, dv, G, L, defs, cx, cy, step, w, h, ss = 1) {
     img[j * w + i] = sum / (ss * ss); depth[j * w + i] = zs / (ss * ss);
   }
   return { img, depth, face, w, h };
+}
+// 執行緒：只跑自己那個姿態、依呼叫順序記下每張圖；主執行緒：依同樣的順序取用
+const drawn = new Map(), mine = isMainThread ? null : workerData.cam, record = [];
+function render(cam, ...a) {
+  if (mine) { const r = renderView(cam, ...a); record.push(r); return r; }
+  return drawn.get(cam.id).shift();
 }
 // 模糊（高斯，σ 像素）＋雜訊
 function gauss(img, w, h, sig) {
@@ -234,7 +242,12 @@ const FACE_PAGES = [];
 const cov = coverageReport({ cameras: BODY_CAMERAS }), camRep = Object.fromEntries(cov.cameras.map(c => [c.id, c]));
 const result = { note: '幾何光學近似（射線渲染＋鏡面瓣），打樣時用實品校正', material: MAT, strobeUs: STROBE_US, scratchWidth: SCRATCH_W, limit: LIMIT, glOk: GL_OK, glWarn: GL_WARN, segments: [], faces: [] };
 const figures = { 3: [], 4: [] };
+if (isMainThread) await Promise.all(BODY_CAMERAS.map(cam => new Promise((ok, fail) => {
+  const w = new Worker(new URL(import.meta.url), { workerData: { cam: cam.id } });
+  w.once('message', r => { drawn.set(cam.id, r); }); w.once('error', fail); w.once('exit', () => drawn.has(cam.id) ? ok() : fail(new Error(`${cam.id} 算圖失敗`)));
+})));
 for (const cam of BODY_CAMERAS) {
+  if (mine && cam.id !== mine) continue;
   const seg = SEGMENTS.find(s => s.id === cam.seg), rig = RIGS[cam.rig], rep = camRep[cam.id], dv = derive(cam), G = stationGrid(cam.station), tm = segmentTiming(seg);
   const S = SENSORS[cam.sensor], bObj = rep.bDesign, sigObj = bObj / 2.355;                       // 設計模糊 b 當作 FWHM
   const L = { pts: lightPoints(cam, dv), lobe: rig.light.kind === 'coaxial' ? 4 : MAT.lobe };
@@ -304,12 +317,14 @@ for (const cam of BODY_CAMERAS) {
     const zv = [...Zr.img].filter((v, k) => Zr.face[k] === s.face).sort((a, b) => a - b), zg = .85 / Math.max(1e-6, zv.length >= 50 ? zv[Math.floor(zv.length * .99)] : Math.max(...Zr.img));
     const hx = ZW / 2 + (x0 - zcx) / zs, hy = ZH / 2 - (y0 - zcy) / zs, holePx = LIMIT[f.zone] / (zs * z0 / dv.wd);
     const dir = join(SITE, 'docs', 'optics-sim', 'faces'), nn = String(s.face).padStart(2, '0'); mkdirSync(dir, { recursive: true });
+    if (mine) continue;
     writeFileSync(join(dir, `face-${nn}-body.png`), bodyView(dv, s.face));
     writeFileSync(join(dir, `face-${nn}-sim.png`), grayPng(Zr.img.map(v => v * zg), ZW, ZH, { scale: 2, boxes: [[hx, hy, Math.max(24, holePx * 2 * 3), [220, 40, 40]]] }));
     for (const [kind, key] of [['砂孔', 'hole'], ['刮傷', 'scratch']]) { const c = faceImg[kind]; writeFileSync(join(dir, `face-${nn}-${key}.png`), grayPng(c.img, c.n, c.n, { scale: Math.max(1, Math.ceil(240 / c.n)), frame: VERDICT_COLOR[c.verdict] })); }
     FACE_PAGES.push({ face: s.face, rig: cam.rig, seg: cam.seg, row: rowOut, view: { zoomW: r2(ww), zoomMmpx: r2(zs * z0 / dv.wd * 1000) / 1000 }, faceImg: Object.fromEntries(Object.entries(faceImg).map(([k, c]) => [k, { n: c.n, verdict: c.verdict }])),
       cam: { wd: Math.round(dv.wd), fov: [Math.round(dv.fovW), Math.round(dv.fovH)], N: rep.Ndesign, dof: Math.round(rep.dofDesign), sensor: cam.sensor, f: cam.f } });
   }
+  if (mine) { parentPort.postMessage(record); process.exit(0); }
   // L1：core/optics（景深、運動模糊、頻寬、取像時間）
   const fastest = Math.max(...cam.faces.map(n => { const f = FACES.find(x => x.no === n); return (f.r[0] + f.r[1]) / 2; }));
   const ev = evaluate({ camera: { pixel: S.pitch * 1000, hPx: S.px[0], vPx: S.px[1], fps: rig.fps, interface: 'USB3' }, lens: { focal: cam.f, fNumber: Math.round(rep.Ndesign * 10) / 10 },

@@ -41,8 +41,7 @@ const result = { ok: false, brightness: [], modes: {}, faces: Object.fromEntries
 for (const mode of ['body', 'cover']) {
   const project = createProject({ scene: new THREE.Scene(), mode });
   for (const r of project.layoutChecks()) if (!r.ok) failures.push(`${mode} ${r.group}：${r.name}（${r.value}）`);
-  const st = project.apply(project.total);
-  const ends = Array.from({ length: N_PARTS }, (_, k) => st[`part${k + 1}`].ref.split(':')[0]);
+  const ends = Array.from({ length: N_PARTS }, (_, k) => project.holderOf(`P${k + 1}`, project.total).toLowerCase());
   ends.forEach((e, k) => { const want = k === NG_PART ? 'ng' : 'pass'; if (e !== want) failures.push(`${mode} 第 ${k + 1} 顆最後在 ${e}（應為 ${want}）`); });
   result.modes[mode] = { ct: +project.ct.toFixed(2), total: +project.total.toFixed(2), ends };
 }

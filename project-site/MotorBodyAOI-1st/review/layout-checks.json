@@ -5,44 +5,26 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "count": 6,
+      "count": 3,
       "failures": [],
       "rows": [
         {
-          "group": "手臂",
-          "name": "IK 位置誤差 ≤ 1 mm（全部路徑點）",
+          "group": "設計資料",
+          "name": "每個步驟都做得到",
           "ok": true,
-          "value": "0.00 mm"
+          "value": "350 步"
         },
         {
-          "group": "手臂",
-          "name": "IK 姿態誤差 ≤ 0.5°",
+          "group": "設計資料",
+          "name": "外部訊號（模擬時當成立即成立）",
           "ok": true,
-          "value": "0.00°"
-        },
-        {
-          "group": "手臂",
-          "name": "Robot-1 關節角在限位內",
-          "ok": true,
-          "value": "OK"
-        },
-        {
-          "group": "手臂",
-          "name": "每個拍攝姿態都有不碰撞的解（整站規劃）",
-          "ok": true,
-          "value": "OK"
-        },
-        {
-          "group": "手臂",
-          "name": "Robot-2 關節角在限位內",
-          "ok": true,
-          "value": "OK"
+          "value": "沒有"
         },
         {
           "group": "節拍",
           "name": "穩態節拍（本體（擴充））≤ 15 s（規格）",
           "ok": true,
-          "value": "13.9 s"
+          "value": "13.3 s"
         }
       ]
     },
@@ -52,44 +34,26 @@
         "mode": "cover"
       },
       "ok": true,
-      "count": 6,
+      "count": 3,
       "failures": [],
       "rows": [
         {
-          "group": "手臂",
-          "name": "IK 位置誤差 ≤ 1 mm（全部路徑點）",
+          "group": "設計資料",
+          "name": "每個步驟都做得到",
           "ok": true,
-          "value": "0.02 mm"
+          "value": "286 步"
         },
         {
-          "group": "手臂",
-          "name": "IK 姿態誤差 ≤ 0.5°",
+          "group": "設計資料",
+          "name": "外部訊號（模擬時當成立即成立）",
           "ok": true,
-          "value": "0.00°"
-        },
-        {
-          "group": "手臂",
-          "name": "Robot-1 關節角在限位內",
-          "ok": true,
-          "value": "OK"
-        },
-        {
-          "group": "手臂",
-          "name": "每個拍攝姿態都有不碰撞的解（整站規劃）",
-          "ok": true,
-          "value": "OK"
-        },
-        {
-          "group": "手臂",
-          "name": "Robot-2 關節角在限位內",
-          "ok": true,
-          "value": "OK"
+          "value": "沒有"
         },
         {
           "group": "節拍",
           "name": "穩態節拍（端蓋（既有））≤ 15 s（規格）",
           "ok": true,
-          "value": "8.8 s"
+          "value": "6.8 s"
         }
       ]
     }

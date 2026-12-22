@@ -26,8 +26,7 @@ const { timeline, stationStart, parts, optics } = project;
 let curT = 0;
 // ---------------------------------------------------------------- 共用版面：焦點追隨目前在手臂上的工件
 const heldPart = () => {
-  const st = timeline.sample(curT);
-  for (let k = 0; k < parts.length; k++) if (/^R[12]:/.test(st[`part${k + 1}`].ref)) return parts[k].mesh;
+  const k = Math.max(project.heldBy('R1', curT), project.heldBy('R2', curT)); if (k >= 0) return parts[k].mesh;
   return parts.find(p => p.mesh.visible)?.mesh ?? null;
 };
 const workspace = createViewerWorkspace({

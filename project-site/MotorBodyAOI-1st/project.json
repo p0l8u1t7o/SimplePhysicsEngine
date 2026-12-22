@@ -10,7 +10,8 @@
   "checks": {
     "quick": [
       "tools/verify.mjs",
-      "tools/motion-check.mjs"
+      "tools/motion-check.mjs",
+      "tools/plan-check.mjs"
     ],
     "full": [
       "tools/optics-sim.mjs"

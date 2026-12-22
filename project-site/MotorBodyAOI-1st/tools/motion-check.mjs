@@ -92,8 +92,8 @@ const solid = m => !anc(m).some(n => NONSOLID.test(n)) && !m.material?.transpare
 function movingSet(rn, st) {
   const a = armOf(rn), set = [];
   a.j.j1.traverse(o => { if (o.isMesh && solid(o)) set.push(o); });
-  const tool = p.robots[rn].tools[st[rn].tool]; if (tool) tool.root.traverse(o => { if (o.isMesh && solid(o)) set.push(o); });
-  p.parts.forEach((x, k) => { if (st[`part${k + 1}`].ref.startsWith(rn + ':') && x.mesh.visible) set.push(x.mesh); });
+  const tool = p.robots[rn].tools[p.toolOf(rn, 0, st)]; if (tool) tool.root.traverse(o => { if (o.isMesh && solid(o)) set.push(o); });
+  const held = p.heldBy(rn, 0, st); if (held >= 0) set.push(p.parts[held].mesh);
   return set;
 }
 function others(rn, st, moving) {
