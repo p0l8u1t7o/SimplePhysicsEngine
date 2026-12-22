@@ -59,7 +59,7 @@
     },
     "cobot": {
       "ok": true,
-      "total": 332.9,
+      "total": 378.7,
       "follow": 0.16,
       "minGapInside": 16.8,
       "minNeckGap": 22,
@@ -69,7 +69,7 @@
         "nl": 1
       },
       "tightest": {
-        "t": 227.2,
+        "t": 261.9,
         "mesh": "pfa-tape",
         "y": 435
       },

@@ -17,6 +17,7 @@ import { MAT, std } from '@core/geom/materials.js';
 import { block, cylinder } from '@core/geom/shapes.js';
 import { addArmServices, addPeripheryDetails, addExtraction } from './details.js';
 import { estimatePayload, combinePayloads } from '@core/robot/payload.js';
+import { ptpTime, S_PEAK_V } from '@core/robot/motion.js';
 import { createHoses } from './hose.js';
 
 export { PLANS };
@@ -126,13 +127,17 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
 
   function program(cell) {
     const { T, W, cp, RP, poses, slots, sOut, sMid, k } = cell;
-    const go = (track, dur, vals, o = {}) => { const st = track.add(dur, vals, { at: cell.t, ...o }); cell.t = st.start + st.dur; return st; };
+    const go = (track, dur, vals, o = {}) => { if (track === T.arm && meta.spin === 'j1') dur = armTime(vals, dur, o.ease === linear); const st = track.add(dur, vals, { at: cell.t, ...o }); cell.t = st.start + st.dur; return st; };
     const with_ = (track, dur, vals, o = {}) => track.add(dur, vals, { at: o.at ?? cell.t - dur, ...o });     // 與上一個步驟同時（同一段時間）
     const A = (text, sub = '') => ({ action: dual ? `第 ${k + 1} 線｜${text}` : text, sub, station: cell.station });
     cell.A = A;
     const pose = p => ({ ...p });
     const nearAngle = (target, cur) => target + 2 * Math.PI * Math.round((cur - target) / (2 * Math.PI));
     const j1Base = poses.weldC.pose.j1;
+    // C 案（協作臂速度低，J1 還要轉到焊道方位再轉回來）：手臂的每個動作都不超過各軸最高速度的 70%，
+    // 示意時間不夠就加長（core/robot/motion.js，角度與速度都用度）；等速動作（J1 繞桶軸）峰值就是平均
+    const armMax = Object.fromEntries(Object.entries(cell.arm.arm.root.userData.robot.max).map(([n, v]) => [n, v * D]));
+    const armTime = (to, min, even = false) => Math.max(min, Math.ceil(ptpTime(T.arm.state, to, armMax, { use: .7 * (even ? S_PEAK_V : 1) }) * 100) / 100);
 
     // ---- 載具移動（B／C：橫移在高處做；A：只有軸向）
     const moveCarrier = (to, text, dur) => {
@@ -181,11 +186,13 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
         // C：J1 相對焊接姿態的偏移（整圈環縫從 −180° 走到 +180°；縱縫取 ±180° 內）
         const off = circ ? -180 + 360 * u0 : Math.atan2(Math.sin(theta0 - cp.psi), Math.cos(theta0 - cp.psi)) * D;
         j10 = j1Base + off; tuckAt.j1 = j10; weldAt.j1 = j10;
-        go(T.carrier, .9, { s: sStart }, A(`${label}：定位`, circ ? '載具到環縫高度' : '載具到縱縫起點'));
-        with_(T.arm, .9, pose(tuckAt));
+        const d = armTime(tuckAt, .9);
+        go(T.carrier, d, { s: sStart }, A(`${label}：定位`, circ ? '載具到環縫高度' : '載具到縱縫起點'));
+        with_(T.arm, d, pose(tuckAt));
       }
       go(T.arm, DEMO.approach, pose(weldAt), A(`${label}：下刀`, '工具貼上焊道'));
       go(T.tool, 0, { fx: 1, mode });
+      if (circ && meta.spin === 'j1') dur = armTime({ j1: j10 + 360 * (u1 - u0) }, dur, true);      // 進度軌要跟 J1 一樣長
       if (circ) {
         if (meta.spin === 'tank') go(T.spin, dur, { phi: phi0 + 2 * Math.PI * (u1 - u0) }, { ...A(label, sub), ease: linear });
         else go(T.arm, dur, { j1: j10 + 360 * (u1 - u0) }, { ...A(label, sub + '｜J1 繞桶軸'), ease: linear });
@@ -194,7 +201,7 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
       if (keepOn) return;                                                      // 停在焊道上（NG 處理接著做）
       go(T.tool, 0, { fx: 0, mode: 0 });
       go(T.arm, DEMO.approach * .8, pose({ ...tuckAt, j1: T.arm.state.j1 }), A(`${label}：退刀`));
-      if (meta.spin === 'j1') go(T.arm, .6, { j1: j1Base }, A(`${label}：退刀`, 'J1 回正'));
+      if (meta.spin === 'j1') go(T.arm, armTime({ j1: j1Base }, .6), { j1: j1Base }, A(`${label}：退刀`, 'J1 回正'));
     };
     const enter = () => {
       moveCarrier({ s: sOut, lat: 0 }, '移到人孔上方');

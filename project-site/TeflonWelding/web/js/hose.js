@@ -29,14 +29,15 @@ export const HOSE = {
 // 各手臂的夾點（連桿局部座標，與 details.js addArmServices 的原走線同一側；折線，節點沿折線每 seg 釘一點）：
 //   upper：上臂（j2）；fore：前臂（j3，延伸到 J4 殼體上方，縮短手腕自由彎）；clampU／clampF：管夾位置（在連桿外殼上）；
 //   inlet：J5 殼體（j5）後側的入口，管束由 +Z 往下接入；入口與上方一點都在焊槍尾端掃掠範圍（x ≥ −36，C 案 −6）之後
-//   肘部：兩端都靠近 J3 軸（跨距小），而且在 J3 軸向離關節蓋 ≥ 14 mm 的平面上（z = 100；VS-068 肘蓋 ±75、COBOTTA ±75），自由彎不會掃進肘部；
+//   肘部：兩端都靠近 J3 軸（跨距小），而且在 J3 軸向離關節蓋 ≥ 14 mm 的平面上（VS-068 z = 100、COBOTTA z = 108；肘蓋都是 ±75），自由彎不會掃進肘部；
+//   COBOTTA 原本也是 z = 100，J1 帶著手臂甩時自由彎會被上臂與前臂夾到（2026-12-22 量到），往外移 8 mm 後不會；
 //   肘部轉角大（VS-068 J3 −59～90°，前臂與上臂的夾角變化約 149°），自由彎長度由彎曲半徑決定
 function routeOf(arm, compact) {
   const L = arm.L, fx = L.fore - L.wrist1;                  // fx：J4 在前臂座標的位置
   // wU／wF：上臂、前臂外殼的半寬（z），管夾的支架從這裡伸出
   if (compact) return {
-    upper: [[42, 140, 74], [42, L.upper - 130, 74], [42, L.upper - 30, 100]], wU: 60, clampU: [0, 1],
-    fore: [[30, L.foreOffset, 100], [140, L.foreOffset, 66], [fx - 10, L.foreOffset, 66], [fx + 50, L.foreOffset, 66]], wF: 48, clampF: [1, 2],
+    upper: [[42, 140, 74], [42, L.upper - 130, 74], [42, L.upper - 30, 108]], wU: 60, clampU: [0, 1],
+    fore: [[30, L.foreOffset, 108], [140, L.foreOffset, 66], [fx - 10, L.foreOffset, 66], [fx + 50, L.foreOffset, 66]], wF: 48, clampF: [1, 2],
     inlet: [-30, 0, 64], from: [-30, 0, 84],
   };
   return {

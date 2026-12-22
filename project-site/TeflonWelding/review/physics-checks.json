@@ -100,12 +100,12 @@
           "name": "焊接管束",
           "kind": "rope",
           "bodies": 1,
-          "steps": 19977,
+          "steps": 22720,
           "rest": 0,
           "peak": 0,
-          "hash": "7f51db11",
+          "hash": "1139d21c",
           "nodes": 44,
-          "stretch": 0.0025
+          "stretch": 0.0063
         }
       ],
       "failures": []

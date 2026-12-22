@@ -7,7 +7,7 @@
 //      - 夾到（失敗）：相鄰節點同時進入兩個部件（例如上臂與前臂）各 > PINCH_TOL，而且兩者之間的關節（例如 J3）正在轉動；
 //      - 壓進（失敗）：手臂與載具都靜止（前後 SETTLE 秒內沒有動作）時，管束中心線進入部件（深度 > 管半徑）連續 ≥ RESTING 秒——
 //        不是甩動或加速度造成的，是走線本身不對；
-//      - 夾到、壓進都不算動畫超速的段落（前 OVERSPEED 秒內任一軸超過額定轉速：動畫比實機快，甩動不代表實機），這些另外記；
+//      - 夾到、壓進都不算動畫超速的段落（前 OVERSPEED 秒內任一軸超過最高速度：動畫比實機快，甩動不代表實機），這些另外記；
 //      - 碰觸（只記錄）：其餘的短暫接觸（載具加速、甩動把自由彎甩到手臂上；實機會被手臂擋住，護套耐磨）
 //   6. 彎曲半徑：相鄰三節點外接圓半徑的最小值（只記錄；節點間距 20 mm，最小可量 10 mm，實機以軟管規格另查）
 // 結果寫 review/hose-physics.json
@@ -20,8 +20,8 @@ import { createProject } from '../web/js/project.js';
 import { wallAt } from '../web/js/tank.js';
 import { LINER_R } from '../web/js/spec.js';
 import { HOSE } from '../web/js/hose.js';
-import { JOINT_SPEED as VS068_SPEED } from '@core/models/robots/denso-vs068.js';
-import { JOINT_SPEED as COBOTTA_SPEED } from '@core/models/robots/denso-cobotta-pro900.js';
+import { RATING as VS068 } from '@core/models/robots/denso-vs068.js';
+import { RATING as COBOTTA } from '@core/models/robots/denso-cobotta-pro900.js';
 
 const DT = .2, HOT_GAP = 40, PINCH_TOL = 3, SEAM_BAND = 40, STRETCH_TOL = .03, RESTING = 1, SETTLE = 1, OVERSPEED = .5;
 const out = { ok: true, hose: { radius: HOSE.radius, seg: HOSE.seg, bend: HOSE.bend, damping: HOSE.damping, slack: HOSE.slack, bendR: HOSE.bendR, dt: HOSE.dt, substeps: HOSE.substeps }, plans: {} };
@@ -66,8 +66,8 @@ for (const plan of ['roll', 'dual', 'turntable', 'cobot']) {
       p.apply(t); scene.updateMatrixWorld(true);
       const pts = at(t), ts = p.timeline.sample(t)[cell.pf + 'tool'], TR = p.timeline.tracks;
       const armStep = TR[cell.pf + 'arm'].active(t);
-      // 動畫超速：前 OVERSPEED 秒內任一軸超過額定轉速（數值微分，度 → rad/s）
-      const rated = p.meta.arm === 'vs068' ? VS068_SPEED : COBOTTA_SPEED, AT = TR[cell.pf + 'arm'];
+      // 動畫超速：前 OVERSPEED 秒內任一軸超過最高速度（數值微分，度 → rad/s）
+      const rated = p.meta.arm === 'vs068' ? VS068.max : COBOTTA.max, AT = TR[cell.pf + 'arm'];
       const over = [0, .1, .2, .3, .4, .5].filter(dt => dt <= OVERSPEED).some(dt => { const a = AT.sample(Math.max(0, t - dt - .05)), b = AT.sample(t - dt + .05); return Object.keys(rated).some(k => Math.abs(b[k] - a[k]) / .1 * Math.PI / 180 > rated[k]); });
       const turning = (a, b) => !!armStep && ['j1', 'j2', 'j3', 'j4', 'j5', 'j6'].slice(Math.min(a, b), Math.max(a, b)).some(k => Math.abs(armStep.end[k] - armStep.initial[k]) > .1);
       const still = [0, SETTLE / 2, SETTLE].every(dt => !['arm', 'carrier', 'load'].some(k => TR[cell.pf + k].active(Math.max(0, t - dt))));

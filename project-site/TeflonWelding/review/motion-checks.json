@@ -6,6 +6,7 @@
       "params": {},
       "ok": true,
       "applicable": true,
+      "gate": true,
       "samples": 12690,
       "dt": 0.05,
       "rows": [
@@ -94,6 +95,7 @@
       },
       "ok": true,
       "applicable": true,
+      "gate": true,
       "samples": 18370,
       "dt": 0.05,
       "rows": [
@@ -254,6 +256,7 @@
       },
       "ok": true,
       "applicable": true,
+      "gate": true,
       "samples": 11679,
       "dt": 0.05,
       "rows": [
@@ -342,16 +345,17 @@
       },
       "ok": true,
       "applicable": true,
-      "samples": 25632,
+      "gate": true,
+      "samples": 30390,
       "dt": 0.05,
       "rows": [
         {
           "group": "robot",
-          "name": "J1 速度",
+          "name": "速度與範圍",
           "ok": true,
-          "warn": true,
-          "value": "562.5 °/s（最高 240，234%）",
-          "note": "t=77.16 s 超過最高速度；放慢這段動作或拉長時間；最高速度是假設值"
+          "warn": false,
+          "value": "最高 J1 70%",
+          "note": "都在最高速度與可動範圍內；J1、J3、J6 高於規劃速度；最高速度是假設值"
         }
       ],
       "arms": [
@@ -361,34 +365,34 @@
           "basis": "assumed",
           "peak": {
             "j1": {
-              "v": 562.5,
-              "t": 77.16,
-              "ratio": 2.344
+              "v": 167.9,
+              "t": 101.41,
+              "ratio": 0.7
             },
             "j2": {
-              "v": 96.8,
-              "t": 138.11,
-              "ratio": 0.484
+              "v": 70.5,
+              "t": 109.49,
+              "ratio": 0.352
             },
             "j3": {
-              "v": 157.8,
-              "t": 138.11,
-              "ratio": 0.658
+              "v": 143.9,
+              "t": 291.9,
+              "ratio": 0.6
             },
             "j4": {
               "v": 0.1,
-              "t": 60.68,
+              "t": 71.8,
               "ratio": 0
             },
             "j5": {
-              "v": 112.1,
-              "t": 138.11,
-              "ratio": 0.374
+              "v": 109.5,
+              "t": 291.9,
+              "ratio": 0.365
             },
             "j6": {
-              "v": 346.1,
-              "t": 138.11,
-              "ratio": 0.962
+              "v": 251.9,
+              "t": 62.98,
+              "ratio": 0.7
             }
           },
           "range": {
@@ -420,9 +424,7 @@
           "jumps": {}
         }
       ],
-      "warnings": [
-        "robot J1 速度：562.5 °/s（最高 240，234%）（t=77.16 s 超過最高速度；放慢這段動作或拉長時間；最高速度是假設值）"
-      ],
+      "warnings": [],
       "failures": []
     }
   ]

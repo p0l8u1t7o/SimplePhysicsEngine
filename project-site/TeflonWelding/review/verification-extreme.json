@@ -59,7 +59,7 @@
     },
     "cobot·極端排版": {
       "ok": true,
-      "total": 363.6,
+      "total": 413.4,
       "follow": 0.16,
       "minGapInside": 16.8,
       "minNeckGap": 17.8,
@@ -69,9 +69,9 @@
         "nl": 2
       },
       "tightest": {
-        "t": 253.6,
+        "t": 301.4,
         "mesh": "pfa-tape",
-        "y": 265
+        "y": 890
       },
       "failures": []
     }
