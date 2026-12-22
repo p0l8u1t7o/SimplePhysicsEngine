@@ -25,6 +25,8 @@ export const MATERIALS = {
   車削鋁: { kd: 0.3, ks: 0.6, lobe: 8 },
   噴砂面: { kd: 0.55, ks: 0.25, lobe: 20 },
 };
+// 偏光片（光源與鏡頭各一片、互相垂直，light.polarized）：鏡面反光約剩 2%，漫射亮度約一半
+const POLARIZED = { glare: 0.02, dim: 0.5 }, PLAIN = { glare: 1, dim: 1 };
 export const DEFECT_KINDS = ['刮傷', '凹痕', '髒污', '缺件'];
 const FIELD_LABEL = { bright: '明場（平整表面的反光進鏡頭）', dark: '暗場（平整表面的反光不進鏡頭，凸顯刮傷與邊緣）', mixed: '明暗混合（視野內有的地方反光進鏡頭）', diffuse: '漫射（穹頂，抑制反光）', back: '背光（輪廓與透光）' };
 
@@ -137,11 +139,11 @@ function domeSpec(p, n, toCam, beta, dome) {
 function context(setup, derived, material) {
   const lens = setup.lens || {}, light = setup.light || {}, sc = setup.scene || {}, wd = derived.wd || num(sc.wd) || 300;
   const N = num(lens.fNumber) ?? num(lens.fMin) ?? 4, f = num(lens.focal) ?? 25, m = derived.magnification || 0.1;
-  const M = MATERIALS[material] || MATERIALS['霧面金屬'];
+  const M0 = MATERIALS[material] || MATERIALS['霧面金屬'], pol = light.polarized ? POLARIZED : PLAIN, M = { ...M0, kd: M0.kd * pol.dim, ks: M0.ks * pol.glare };
   return {
     lights: lightSamples(light, wd), boxes: (sc.obstacles || []).filter(b => num(b.w) && num(b.d) && num(b.h)), href: num(light.distance) ?? 50,
     cam: { pos: [0, 0, wd], pupil: f / N / 2, tele: !!derived.telecentric, accept: Math.atan(m / (2 * N)) },
-    sigma: rad(M.lobe), M, back: light.type === '背光',
+    sigma: rad(M.lobe), M, pol, back: light.type === '背光',
     // 穹頂：半徑、相機孔直徑（預設 40 mm，至少要讓鏡頭看得出去）、底部開口的仰角（預設 8°）
     dome: light.type === '穹頂' ? { R: Math.max(num(light.size) ? num(light.size) / 2 : 0, num(light.distance) ?? 50, 40), hole: num(light.hole) ?? 40, rim: rad(8) } : null,
   };
@@ -151,10 +153,10 @@ function intensity(x, y, ctx, ctxBg, defects, inTarget) {
   const def = inTarget ? surfaceAt(x, y, defects) : null, onPart = inTarget && !def?.missing;
   if (ctx.back) return onPart ? (ctx.M.transmit ?? 0) * (def?.a ?? 1) : 1;
   const c = onPart ? ctx : ctxBg, n = def && !def.missing ? def.n : [0, 0, 1];
-  if (def?.dirt) { const r = respond([x, y, 0], n, c, rad(30)); return r.hidden ? 0.08 : 0.2 * r.E + 0.05 * r.S; }
+  if (def?.dirt) { const r = respond([x, y, 0], n, c, rad(30)); return r.hidden ? 0.08 : 0.2 * c.pol.dim * r.E + 0.05 * c.pol.glare * r.S; }
   const rough = def?.rough, r = respond([x, y, 0], n, c, rough ? Math.max(c.sigma, rad(25)) : c.sigma);
   if (r.hidden) return 0.08;
-  return (rough ? Math.max(c.M.kd, 0.35) : c.M.kd) * (def?.a ?? 1) * r.E + c.M.ks * (rough ? 0.5 : def?.k ?? 1) * r.S;
+  return (rough ? Math.max(c.M.kd, 0.35 * c.pol.dim) : c.M.kd) * (def?.a ?? 1) * r.E + c.M.ks * (rough ? 0.5 : def?.k ?? 1) * r.S;
 }
 
 // 打光分析：視野內 nx × ny 的取樣（平整表面），加上缺陷的對比
@@ -167,6 +169,7 @@ export function lighting(setup, derived, { nx = 48 } = {}) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = (i + 0.5) / nx * fov[0] - fov[0] / 2, y = (j + 0.5) / ny * fov[1] - fov[1] / 2, k = j * nx + i;
     const r = ctx.back ? { S: 0, E: 1, hidden: false, shadow: 0 } : respond([x, y, 0], [0, 0, 1], ctx);
+    r.S *= ctx.pol.glare;      // 有偏光片時鏡面反光進不了鏡頭
     S[k] = r.S; E[k] = r.E; H[k] = r.hidden ? 1 : 0; Sh[k] = r.shadow;
     if (r.S >= 0.5) bright++; if (r.hidden) hidden++; if (r.shadow > 0.25) shadow++;
     if (!r.hidden) { eMin = Math.min(eMin, r.E + r.S); eMax = Math.max(eMax, r.E + r.S); }

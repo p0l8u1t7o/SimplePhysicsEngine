@@ -6,6 +6,7 @@ import { api, sameHost } from './api.js';
 import { Select, ConfirmButton } from './fields.jsx';
 import { flatten } from './PartsCategories.jsx';
 import { OpticsRender } from './OpticsRender.jsx';
+import { QuestionCard } from './QuestionCard.jsx';
 
 const MOUNTS = ['', 'C', 'CS', 'F', 'M42', 'M58', 'M72'];
 const MATS = ['', '鏡面金屬', '霧面金屬', '車削鋁', '噴砂面', '黑色塑膠', '白色塑膠', '透明', 'PCB 綠漆', '銅箔'];
@@ -15,7 +16,7 @@ const F = {
     ['interface', '介面', '', ['', 'GigE', '2.5GigE', '5GigE', '10GigE', 'USB3', 'CoaXPress', 'Camera Link']], ['mount', '鏡頭接口', '', MOUNTS], ['lineScan', '線掃描', '', ['', '是']], ['lineRate', '最高行頻', 'kHz']],
   lens: [['type', '鏡頭類型', '', ['', '定焦', '遠心', '變焦', '微距', '線掃描']], ['focal', '焦距', 'mm'], ['magnification', '倍率（遠心）', '×'], ['fNumber', '使用光圈', 'F'],
     ['imageCircle', '像圈', 'mm'], ['mount', '鏡頭接口', '', MOUNTS], ['mod', '最近對焦距離', 'mm'], ['wd', '工作距離（遠心）', 'mm']],
-  light: [['type', '光源類型', '', ['', '環形', '條形', '穹頂', '同軸', '背光', '點光', '線光', '平面']], ['size', '發光尺寸', 'mm'], ['distance', '距離工件', 'mm'], ['beamAngle', '光束角', '°'], ['wavelength', '波長', 'nm'], ['offset', '水平偏移（條形、點光）', 'mm'], ['width', '發光寬度', 'mm']],
+  light: [['type', '光源類型', '', ['', '環形', '條形', '穹頂', '同軸', '背光', '點光', '線光', '平面']], ['size', '發光尺寸', 'mm'], ['distance', '距離工件', 'mm'], ['beamAngle', '光束角', '°'], ['wavelength', '波長', 'nm'], ['offset', '水平偏移（條形、點光）', 'mm'], ['width', '發光寬度', 'mm'], ['polarized', '偏光片', '', ['', '有']]],
   scene: [['wd', '工作距離', 'mm'], ['target.w', '工件寬', 'mm'], ['target.h', '工件長', 'mm'], ['target.heightRange', '工件高低差', 'mm'], ['defect', '最小缺陷', 'mm'], ['pxPerDefect', '缺陷要佔幾個像素', 'px'],
     ['speed', '輸送速度', 'mm/s'], ['exposureUs', '曝光時間', 'µs'], ['taktS', '節拍', 's'], ['imagesPerCycle', '每節拍取像', '張'],
     ['material', '工件材質（L2 打光）', '', MATS], ['background', '背景材質', '', MATS]],
@@ -23,16 +24,25 @@ const F = {
 const TITLE = { camera: '相機', lens: '鏡頭', light: '光源', scene: '工件與場景' };
 const CAT = { camera: '相機與讀碼', lens: '鏡頭與光學', light: '光源' };
 const STATUS = { ok: '✓ 符合', warn: '! 注意', fail: '✗ 不符合', info: '' };
+// 需求卡（開發書 W22）：每一項的值與來源；「假設」是平台的預設，不是使用者說的
+const CARD = { defectKinds: '要檢出的缺陷', defect: '最小缺陷', material: '工件材質', target: '檢測範圍', wd: '工作距離', heightRange: '工件高低差', takt: '節拍', speed: '移動速度', background: '背景材質' };
+const cardVal = (k, c) => c.value == null ? '—' : k === 'target' ? `${c.value[0]} × ${c.value[1]} mm` : Array.isArray(c.value) ? c.value.join('、') : `${c.value} ${c.unit || ''}`;
+const SOURCE = { user: ['ok', '✓ 你說的'], 假設: ['warn', '！假設'], missing: ['warn', '？待確認'] };
+function RequestCard({ card, request }) {
+  return <details className="req-card" open><summary><b>需求卡</b>{request && <span className="mute">　{request}</span>}</summary>
+    <table className="data"><tbody>{Object.entries(CARD).filter(([k]) => card[k] && (card[k].value != null || card[k].why)).map(([k, label]) => <tr key={k}><td>{label}</td><td><b>{cardVal(k, card[k])}</b></td>
+      <td className="nowrap"><span className={`chip ${SOURCE[card[k].source]?.[0]}`} title={card[k].quote ? `原文：${card[k].quote}` : ''}>{SOURCE[card[k].source]?.[1]}</span></td></tr>)}</tbody></table></details>;
+}
 const BLANK = { camera: {}, lens: {}, light: {}, scene: { pxPerDefect: 3 }, quantity: {} };
 const getIn = (o, path) => path.split('.').reduce((x, k) => x?.[k], o);
 const setIn = (o, path, v) => { const [k, ...rest] = path.split('.'); return { ...o, [k]: rest.length ? setIn(o?.[k] || {}, rest.join('.'), v) : v }; };
 const nt = v => v == null ? '—' : `NT$ ${Number(v).toLocaleString('en-US')}`;
 // 數字欄位：空字串＝沒填（用元件的值）；其他轉成數字
-const val = (f, v) => v === '' ? undefined : f[2] && !f[3] ? Number(v) : f[0] === 'lineScan' ? v === '是' : v;
+const val = (f, v) => v === '' ? undefined : f[2] && !f[3] ? Number(v) : f[0] === 'lineScan' ? v === '是' : f[0] === 'polarized' ? v === '有' : v;
 
 export function Optics({ projects, catalogPort }) {
   const [project, setProject] = useState(''), [setups, setSetups] = useState([]), [cur, setCur] = useState({ id: null, name: '', data: BLANK });
-  const [ask, setAsk] = useState(''), [waitN, setWaitN] = useState(0);      // 光學代理：需求、送出時的方案數（之後輪詢到變多就停）
+  const [ask, setAsk] = useState(''), [wait, setWait] = useState(null), [st, setSt] = useState(null), [auto, setAuto] = useState(false);      // 光學代理：需求、等待中（送出時最大的方案 id）、需求卡與提問、交出方案後自動算影像
   const [res, setRes] = useState(null), [msg, setMsg] = useState(''), [opts, setOpts] = useState({}), [cmp, setCmp] = useState(new Set());
   const frame = useRef(null);
   const proj = projects.find(p => p.id === project), canEdit = proj?.canEdit !== false;
@@ -46,13 +56,34 @@ export function Optics({ projects, catalogPort }) {
   }, []);
   const loadSetups = useCallback(() => project && api.aoiList(project).then(r => setSetups(r.setups)).catch(e => setMsg('✗ ' + e.message)), [project]);
   useEffect(() => { loadSetups(); setCmp(new Set()); }, [loadSetups]);
-  // 等光學代理交方案：換專案就不再等；代理失敗或被停止時方案數不會增加，等太久就放棄，不要一直停用「送出」
-  const waitSince = useRef(0), WAIT_MAX = 20 * 60000;
-  useEffect(() => { setWaitN(0); }, [project]);
-  useEffect(() => { if (!waitN) return; if (setups.length >= waitN) { setWaitN(0); setMsg('✓ 光學代理的方案已加進清單'); return; }
-    if (Date.now() - waitSince.current > WAIT_MAX) { setWaitN(0); setMsg('✗ 光學代理 20 分鐘內沒有交出方案（可能失敗或被停止），請看專案頁的執行輸出'); return; }
-    const t = setTimeout(loadSetups, 4000); return () => clearTimeout(t); }, [waitN, setups, loadSetups]);
-  const askAgent = async () => { setMsg(''); try { await api.run(project, { cmd: 'optics', text: ask }); waitSince.current = Date.now(); setWaitN(setups.length + 2); setAsk(''); setMsg('✓ 已排進代理佇列：光學角色提 2～3 個方案，通過檢查後會出現在方案清單（幾分鐘）'); } catch (e) { setMsg('✗ ' + e.message); } };
+  // 光學代理的進度：需求卡、要問的問題；結束時把新方案勾起來比較並產生影像
+  const poll = useCallback(async () => {
+    if (!project) return null;
+    const s = await api.opticsState(project); setSt(s); return s;
+  }, [project]);
+  useEffect(() => { setSt(null); setWait(null); setAuto(false); poll().then(s => { if (s?.active) setWait({ since: null }); }).catch(() => {}); }, [poll]);
+  useEffect(() => {
+    if (!wait) return;
+    let off = false, idle = 0;
+    const tick = async () => {
+      try {
+        const s = await poll(); if (off || !s) return;
+        if (s.busy || s.questions.length) { idle = 0; return; }
+        // 剛送出時可能還沒進佇列，連續兩次都沒在跑才算結束
+        if (++idle < 2) return;
+        const list = (await api.aoiList(project)).setups; if (off) return;
+        setSetups(list); setWait(null);
+        if (s.active) { setMsg('✗ 光學代理停在中途（可能失敗或被停止），原因在專案頁的執行輸出；要繼續請在專案頁按「繼續」'); return; }
+        const fresh = wait.since == null ? [] : list.filter(x => x.id > wait.since);
+        if (fresh.length) { setCmp(new Set([...fresh.map(x => x.id), ...(wait.base ? [wait.base] : [])])); setAuto(true); setMsg(`✓ 光學代理交出 ${fresh.length} 個方案，已勾選比較：${fresh.map(x => x.name).join('、')}`); }
+        else if (s.reply?.no) setMsg(`✗ 沒有修改：${s.reply.no}`);
+      } catch (e) { if (!off) setMsg('✗ ' + e.message); }
+    };
+    const t = setInterval(tick, 1500); return () => { off = true; clearInterval(t); };
+  }, [wait, poll, project]);
+  const saved = setups.find(s => s.id === cur.id), canChange = !!saved && JSON.stringify(saved.data) === JSON.stringify(cur.data);
+  const [toChange, setToChange] = useState(false), changing = toChange && canChange;
+  const askAgent = async () => { setMsg(''); try { await api.run(project, { cmd: 'optics', text: ask, ...(changing ? { setup: cur.id } : {}) }); setWait({ since: Math.max(0, ...setups.map(s => s.id)), base: changing ? cur.id : null }); setAsk(''); setMsg(changing ? `✓ 已排進代理佇列：會另存成新方案，原本的「${cur.name}」不動` : '✓ 已排進代理佇列：先整理需求卡，缺的會在這裡問你'); } catch (e) { setMsg('✗ ' + e.message); } };
   // 即時計算（停止輸入 300 ms 後），結果也送給 3D 檢視
   useEffect(() => {
     const t = setTimeout(() => api.opticsEval(cur.data).then(r => { setRes(r); frame.current?.contentWindow?.postMessage({ type: 'optics', setup: r.setup }, '*'); }).catch(e => setMsg('✗ ' + e.message)), 300);
@@ -77,7 +108,7 @@ export function Optics({ projects, catalogPort }) {
     </div>}
     <div className="tfields">{F[kind].map(f => {
       const path = `${kind}.${f[0]}`, mine = getIn(cur.data, path), from = getIn(filled, path);
-      const shownVal = mine === undefined ? '' : f[0] === 'lineScan' ? (mine ? '是' : '') : String(mine);
+      const shownVal = mine === undefined ? '' : f[0] === 'lineScan' ? (mine ? '是' : '') : f[0] === 'polarized' ? (mine ? '有' : '') : String(mine);
       const ph = mine === undefined && from !== undefined && from !== null && from !== '' ? String(from === true ? '是' : from) : '';
       return <label key={f[0]}><span>{f[1]}{f[2] && <small className="mute">（{f[2]}）</small>}</span>
         {f[3] ? <Select value={shownVal} onChange={v => set(path, val(f, v))} options={f[3].map(o => [o, o || (ph ? `（元件：${ph}）` : '—')])} />
@@ -89,9 +120,42 @@ export function Optics({ projects, catalogPort }) {
   </section>;
 
   return <div className="page wide optics">
-    <div className="head"><div><h2>光學工作台</h2><div className="sub" style={{ marginBottom: 0 }}>評估 AOI 架構：相機、鏡頭、光源的選用與配置。公式在 core/optics（L1 計算，薄透鏡近似；L2 幾何打光：明暗場、缺陷對比）；最下面的「模擬影像」用光線追蹤算。結果是選型估算，不能取代實際打樣。</div></div>
+    <div className="head"><div><h2>光學工作台</h2><div className="sub" style={{ marginBottom: 0 }}>評估 AOI 架構：相機、鏡頭、光源的選用與配置。公式在 core/optics（L1 計算，薄透鏡近似；L2 幾何打光：明暗場、缺陷對比）；「模擬影像」用光線追蹤算。結果是選型估算，不能取代實際打樣。</div></div>
       <label className="inline">專案 <Select value={project} onChange={v => { setProject(v); setCur({ id: null, name: '', data: BLANK }); }} options={projects.map(p => [p.id, `${p.title}${p.repo ? '（本庫）' : ''}`])} /></label></div>
     {msg && <div className={`notice ${msg.startsWith('✗') ? 'bad' : 'ok'}`}>{msg}</div>}
+    {canEdit && project && <section className="card agent-ask"><h3>{changing ? `修改「${cur.name}」` : '用一句話提需求'}</h3>
+            <p className="mute">{changing ? '例如「反光少一點」。會轉成修改紀錄，另存成新方案並列出前後差異' : '用一句話寫需求。會改變選型又沒寫到的才會問你，其他用預設值並標「假設」；數字一律由平台計算'}</p>
+            {canChange && <div className="bar" role="radiogroup" aria-label="要代理做什麼"><label className="check"><input type="radio" checked={!toChange} onChange={() => setToChange(false)} />提新方案</label>
+              <label className="check"><input type="radio" checked={toChange} onChange={() => setToChange(true)} />修改「{cur.name}」</label></div>}
+            <textarea rows={2} value={ask} onChange={e => setAsk(e.target.value)} placeholder={changing ? '例如「反光少一點」「工作距離拉長到 200 mm」' : '例如「鏡面不鏽鋼蓋 40×30 mm，刮傷 0.05 mm 與髒污都要檢出，節拍 3 秒」'} aria-label="光學需求" />
+            <div className="bar"><span className="grow" />{wait && <span className="mute">{st?.questions?.length ? '等你回答下面的問題' : '代理工作中…'}</span>}<button className={cur.name.trim() ? '' : 'primary'} disabled={!ask.trim() || !!wait} title={wait ? '代理還在處理上一個需求' : !ask.trim() ? '先寫需求' : ''} onClick={askAgent}>送出</button></div>
+            {st?.questions?.length > 0 && <div className="ask-grid">{st.questions.map(q => <QuestionCard key={q.id} projectId={project} q={q} onDone={() => { poll(); setWait(w => w || { since: Math.max(0, ...setups.map(s => s.id)) }); }} />)}</div>}
+            {st?.card && <RequestCard card={st.card} request={st.request} />}
+    </section>}
+        <section className="card"><h3>方案{proj && <span className="chip">{proj.title}</span>}</h3>
+          <fieldset className="plain" disabled={!canEdit || !project}>
+            <div className="bar"><input value={cur.name} onChange={e => setCur(c => ({ ...c, name: e.target.value }))} placeholder="方案名稱，例如「5MP＋遠心＋同軸光」" aria-label="方案名稱" style={{ flex: 1 }} />
+              <button className="primary" disabled={!cur.name.trim()} onClick={() => save(false)}>{cur.id ? '儲存' : '存成方案'}</button>
+              {cur.id && <button onClick={() => save(true)}>另存新方案</button>}
+              <button onClick={() => setCur({ id: null, name: '', data: BLANK })}>新方案</button></div>
+          </fieldset>
+          {!canEdit && <p className="mute">你不是這個專案的成員，只能看與試算，不能存方案。</p>}
+          {setups.length > 0 && <table className="data"><thead><tr><th>比較</th><th>方案</th><th>視野</th><th>每像素</th><th>缺陷</th><th>結果</th><th className="num">成本</th><th /></tr></thead><tbody>
+            {setups.map(s => <tr key={s.id} className={cur.id === s.id ? 'on' : ''}>
+              <td><input type="checkbox" aria-label={`比較 ${s.name}`} checked={cmp.has(s.id)} onChange={e => setCmp(x => { const n = new Set(x); if (e.target.checked) n.add(s.id); else n.delete(s.id); return n; })} /></td>
+              <td><b>{s.name}</b>{s.status === 'chosen' && <span className="chip ok">選用</span>}{s.note && <details className="note"><summary className="mute">說明</summary>{s.note.split('\n').map((l, i) => <div key={i}>{l}</div>)}</details>}</td>
+              <td className="nowrap">{metric(s, 'fov')?.value ?? '—'}</td><td className="nowrap">{metric(s, 'resolution')?.value ?? '—'} µm</td><td className="nowrap">{metric(s, 'defect')?.value ?? '—'} px</td>
+              <td className={s.result.status === 'fail' ? 'bad' : s.result.status === 'warn' ? 'warn' : 'ok'}>{STATUS[s.result.status] || '✓'}</td><td className="num">{nt(s.result.cost)}</td>
+              <td className="ops"><button onClick={() => setCur({ id: s.id, name: s.name, data: s.data })}>開啟</button>
+                {canEdit && s.status !== 'chosen' && <button title="其他方案改回草稿；這個方案的相機、鏡頭、光源加進專案的成本表" onClick={() => act(async () => { const r = await api.aoiChoose(project, s.id); setMsg(`✓ 已選用「${s.name}」${r.added.length ? `，${r.added.join('、')} 加進成本表` : ''}`); })}>選用</button>}
+                {canEdit && <ConfirmButton onConfirm={() => act(() => api.aoiDelete(project, s.id), '已刪除')} />}</td></tr>)}
+          </tbody></table>}
+          {shown.length > 1 && <div className="scroll"><table className="data compare"><thead><tr><th>項目</th>{shown.map(s => <th key={s.id}>{s.name}</th>)}</tr></thead><tbody>
+            {[...new Set(shown.flatMap(s => s.result.results.map(r => r.key)))].map(k => { const lab = shown.map(s => s.result.results.find(r => r.key === k)).find(Boolean); return <tr key={k}><td>{lab.label}</td>
+              {shown.map(s => { const r = s.result.results.find(x => x.key === k); return <td key={s.id} className={r?.status === 'fail' ? 'bad' : r?.status === 'warn' ? 'warn' : ''}>{r ? `${r.value ?? '—'} ${r.unit}` : '—'}</td>; })}</tr>; })}
+            <tr><td>元件成本</td>{shown.map(s => <td key={s.id}>{nt(s.result.cost)}</td>)}</tr></tbody></table></div>}
+        </section>
+    <OpticsRender items={renderItems} auto={auto && shown.length > 0} onAuto={() => setAuto(false)} />
     <div className="optics-layout">
       <div>{['camera', 'lens', 'light', 'scene'].map(section)}</div>
       <div className="optics-side">
@@ -104,36 +168,7 @@ export function Optics({ projects, catalogPort }) {
           {catalogPort ? <iframe ref={frame} className="frame optics-frame" title="光學配置 3D" src={sameHost(`http://127.0.0.1:${catalogPort}/core/optics/view.html`)}
             onLoad={() => res && frame.current?.contentWindow?.postMessage({ type: 'optics', setup: res.setup }, '*')} /> : <p className="mute">預覽伺服器還沒準備好。</p>}
         </section>
-        <section className="card form"><h3>方案{proj && <span className="chip">{proj.title}</span>}</h3>
-          <fieldset className="plain" disabled={!canEdit || !project}>
-            <div className="bar"><input value={cur.name} onChange={e => setCur(c => ({ ...c, name: e.target.value }))} placeholder="方案名稱，例如「5MP＋遠心＋同軸光」" aria-label="方案名稱" style={{ flex: 1 }} />
-              <button className="primary" disabled={!cur.name.trim()} onClick={() => save(false)}>{cur.id ? '儲存' : '存成方案'}</button>
-              {cur.id && <button onClick={() => save(true)}>另存新方案</button>}
-              <button onClick={() => setCur({ id: null, name: '', data: BLANK })}>新方案</button></div>
-          </fieldset>
-          {!canEdit && <p className="mute">你不是這個專案的成員，只能看與試算，不能存方案。</p>}
-          {setups.length > 0 && <table className="data"><thead><tr><th>比較</th><th>方案</th><th>視野</th><th>每像素</th><th>缺陷</th><th>結果</th><th className="num">成本</th><th /></tr></thead><tbody>
-            {setups.map(s => <tr key={s.id} className={cur.id === s.id ? 'on' : ''}>
-              <td><input type="checkbox" aria-label={`比較 ${s.name}`} checked={cmp.has(s.id)} onChange={e => setCmp(x => { const n = new Set(x); if (e.target.checked) n.add(s.id); else n.delete(s.id); return n; })} /></td>
-              <td><b>{s.name}</b>{s.status === 'chosen' && <span className="chip ok">選用</span>}</td>
-              <td className="nowrap">{metric(s, 'fov')?.value ?? '—'}</td><td className="nowrap">{metric(s, 'resolution')?.value ?? '—'} µm</td><td className="nowrap">{metric(s, 'defect')?.value ?? '—'} px</td>
-              <td className={s.result.status === 'fail' ? 'bad' : s.result.status === 'warn' ? 'warn' : 'ok'}>{STATUS[s.result.status] || '✓'}</td><td className="num">{nt(s.result.cost)}</td>
-              <td className="ops"><button onClick={() => setCur({ id: s.id, name: s.name, data: s.data })}>開啟</button>
-                {canEdit && s.status !== 'chosen' && <button title="其他方案改回草稿；這個方案的相機、鏡頭、光源加進專案的成本表" onClick={() => act(async () => { const r = await api.aoiChoose(project, s.id); setMsg(`✓ 已選用「${s.name}」${r.added.length ? `，${r.added.join('、')} 加進成本表` : ''}`); })}>選用</button>}
-                {canEdit && <ConfirmButton onConfirm={() => act(() => api.aoiDelete(project, s.id), '已刪除')} />}</td></tr>)}
-          </tbody></table>}
-          {canEdit && project && <div className="agent-ask">
-            <div className="lbl">請光學代理提方案<small className="mute">需求寫檢測項目、缺陷尺寸、工件材質、節拍、空間限制；代理從元件庫挑相機、鏡頭、光源，平台用 L1＋L2 檢查，沒通過會退回重做</small></div>
-            <textarea rows={2} value={ask} onChange={e => setAsk(e.target.value)} placeholder="例如「鏡面不鏽鋼蓋 40×30 mm，刮傷 0.05 mm 與髒污都要檢出，節拍 3 秒」" aria-label="光學需求" />
-            <div className="bar"><span className="grow" />{waitN > 0 && <span className="mute">代理工作中…</span>}<button className="primary" disabled={!ask.trim() || waitN > 0} onClick={askAgent}>送出</button></div>
-          </div>}
-          {shown.length > 1 && <div className="scroll"><table className="data compare"><thead><tr><th>項目</th>{shown.map(s => <th key={s.id}>{s.name}</th>)}</tr></thead><tbody>
-            {[...new Set(shown.flatMap(s => s.result.results.map(r => r.key)))].map(k => { const lab = shown.map(s => s.result.results.find(r => r.key === k)).find(Boolean); return <tr key={k}><td>{lab.label}</td>
-              {shown.map(s => { const r = s.result.results.find(x => x.key === k); return <td key={s.id} className={r?.status === 'fail' ? 'bad' : r?.status === 'warn' ? 'warn' : ''}>{r ? `${r.value ?? '—'} ${r.unit}` : '—'}</td>; })}</tr>; })}
-            <tr><td>元件成本</td>{shown.map(s => <td key={s.id}>{nt(s.result.cost)}</td>)}</tr></tbody></table></div>}
-        </section>
       </div>
     </div>
-    <OpticsRender items={renderItems} />
   </div>;
 }

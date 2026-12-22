@@ -120,6 +120,7 @@ export function evaluate(setup) {
     else if (h && r != null) { angle = deg(Math.atan2(r, h)); kind = angle < 30 ? '明場（高角度）' : angle < 60 ? '中角度' : '暗場（低角度，凸顯刮傷與邊緣）'; }
     d.lightAngle = angle;
     push('light', '打光方式', angle != null ? `${kind}，入射角約 ${round(angle, 1)}°` : kind || t, '', 'info', angle != null ? `光源半徑 ${r} mm、距離工件 ${h} mm（入射角從法線算）` : '');
+    if (light.polarized) push('polarized', '偏光片', '有', '', 'info', '鏡面反光約剩 2%，亮度約一半，曝光要加長');
     if (h && num(light.beamAngle) && r != null) { d.lightSpot = 2 * (r + h * Math.tan(rad(light.beamAngle / 2))); if (d.fov) push('lightSpot', '照射範圍（直徑）', d.lightSpot, 'mm', d.lightSpot >= Math.hypot(d.fov[0], d.fov[1] || 0) ? 'ok' : 'warn', '要蓋住整個視野'); }
   }
   // L2 打光幾何（core/optics/lighting.js）：有工件材質時才算。scene.defectKinds 是要檢出的缺陷種類（判定符合與否），沒列的只當資訊

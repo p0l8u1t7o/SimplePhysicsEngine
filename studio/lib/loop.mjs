@@ -8,13 +8,14 @@
 //   審查（計畫書 4.7）：看截圖、比對拍板事項與規則；必修項自動送修正 → 重新檢查 → 再審查（最多 3 次）
 //   補強：記下基準（commit、排程指紋、效能、截圖）→ 補強角色 → 守門檢查（檢查全過、指紋與空間檢核不變、效能在預算內，
 //         沒過就退回補強角色，最多 3 次）→ 前後對照頁 → 使用者接受／要求調整／整批還原
-import { existsSync, writeFileSync, mkdirSync, renameSync, statSync } from 'node:fs';
+import { existsSync, writeFileSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { adapterFor, runAgent } from './adapters/index.mjs';
 import { agentEnv, AUTH_MODES, loadSystem } from './agent-auth.mjs';
 import { resolveRole, loadRoleContext } from './roles.mjs';
 import { paths, projectPaths, acquireLock, addClientNames, readClientNames, redactNames, addProjectNames, writeSpecSummary } from './workspace.mjs';
 import { snapshot, verifyAndRestore } from './isolation.mjs';
+import { applyAnswer as opticsAnswer } from './optics-card.mjs';
 import { loadQuestions, pendingQuestions, askInteractive, writeAppQuestion, readAnswer, printQuestion } from './questions.mjs';
 import { runChecks, takeShots, failureSummary, runFingerprint, runCycle, compareRenderFingerprint, scheduleDiffSummary, runPerf, comparePerf } from './checks.mjs';
 import { header, rolePrompt, taskPrompt, chatTurnPrompt, chatFirstNote, answersPrompt, fixAgainPrompt, invalidQuestionsPrompt, mustFixPrompt, renderGuardPrompt, renderRevisePrompt, selfReviewPrompt, scheduleChangeText, scheduleReviewNote, perfReviewNote } from './prompts.mjs';
@@ -362,6 +363,11 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       if (a.choices[0] === 0 && !a.text) state.proposalApproved = true;
       else state.planFeedback = [a.text, a.note].filter(Boolean).join('；') || '請修改提案';
     }
+    if (a.id.startsWith('vs3d-optics-')) {      // 光學需求卡的缺項：平台直接讀答案；看不懂的下一輪再問
+      const q = loadQuestions(J).list.find(x => x.id === a.id);
+      if (q && state.opticsCard && !opticsAnswer(state.opticsCard, q, a)) state.opticsRetry = [...(state.opticsRetry || []), a.id.replace(/^vs3d-optics-/, '').replace(/-[^-]*$/, '')];
+      save(); return;
+    }
     if (a.id.startsWith('vs3d-stage2')) {
       if (a.choices[0] === 0 && !a.text) { beginSegment2(state, J); log('\n▶ 開始第二段：電控、電盤、配線、相機'); }
       else if (a.text) { beginSegment2(state, J); state.planNote = [a.text, a.note].filter(Boolean).join('；'); log('\n▶ 開始第二段（附使用者說明）'); }
@@ -545,15 +551,43 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           await round('plan', planSession ? `你還沒有寫出 \`.studio/plan/${pfile}\`。請完成提案（需要拍板的事寫問題檔）。` : rolePrompt('plan', ctxFor({ role: 'plan' })) + note, { resume: !!planSession });
           break;
         }
-        case 'optics-design': {   // AOI 光學方案（評估平台 Q7）：optics 角色提 2～3 個方案 → 平台用 L1＋L2 檢查（不通過退回，最多 3 次）→ 存成 AOI 方案
-          const { opticsCatalog, opticsPrompt, checkSetups, OPTICS_DIR } = await import('./aoi.mjs'), dir = join(J.dir, ...OPTICS_DIR.split('/')), file = join(dir, 'setups.json');
+        case 'optics-design': {   // AOI 光學方案（評估平台 Q7、開發書 W22）：需求卡 → 缺項追問 → 2～3 個方案 → 平台用 L1＋L2 檢查（不通過退回，最多 3 次）→ 存成 AOI 方案
+          const { opticsCatalog, opticsPrompt, checkSetups, OPTICS_DIR } = await import('./aoi.mjs'), C = await import('./optics-card.mjs'), dir = join(J.dir, ...OPTICS_DIR.split('/')), file = join(dir, 'setups.json');
+          const head = () => [header({ ...ctxFor({ role: 'optics' }), role: 'optics' }), ''].join('\n') + '\n';
+          // 1. 需求卡：代理只摘錄，平台核對引句與數字；改兩次還不對的項目當成沒提到，改問使用者
+          if (!state.opticsCard) {
+            const cf = join(dir, C.CARD_FILE);
+            if (!state.opticsCardTries) {
+              mkdirSync(dir, { recursive: true }); for (const f of [C.CARD_FILE, C.REQUEST_FILE, 'setups.json']) rmSync(join(dir, f), { force: true });
+              await withDb(db => writeJson(join(dir, 'parts.json'), opticsCatalog(db)));
+              await round('optics', head() + C.cardPrompt(state.opticsRequest || '', OPTICS_DIR), { resume: false });
+              state.opticsCardTries = 1; break;
+            }
+            const r = C.checkCard(readJson(cf, null), [state.opticsRequest || '', readText(J.agents)]);
+            if (r.errors.length && state.opticsCardTries < 3) {
+              state.opticsCardTries++;
+              log(`  ! 需求卡有 ${r.errors.length} 項對不上使用者的話，退回光學角色`); for (const e of r.errors.slice(0, 8)) log(`    ✗ ${e}`);
+              await round('optics', `app 核對 \`${OPTICS_DIR}/${C.CARD_FILE}\`，發現下列問題，請修正後結束：\n\n${r.errors.map(e => '- ' + e).join('\n')}`, { resume: true });
+              break;
+            }
+            Object.assign(state, { opticsCard: r.card, opticsAskN: 0, opticsRetry: [] }); break;
+          }
+          // 2. 會改變選型的缺項：一次最多問 3 題，回答由平台讀（applyAppAnswer）
+          if (C.missingOf(state.opticsCard).length) {
+            state.opticsAskN = (state.opticsAskN || 0) + 1;
+            if (state.opticsAskN > 6) throw new Stop('光學需求問了 6 次還有看不懂的回答，請重新寫一次需求');
+            const qs = C.nextQuestions(state.opticsCard, { tag: `r${state.round}n${state.opticsAskN}`, retry: state.opticsRetry || [] });
+            for (const q of qs) writeAppQuestion(J, q);
+            state.opticsRetry = []; state.waiting = { askedBy: 'app', ids: qs.map(q => q.id) }; break;
+          }
+          // 3. 方案
           if (!state.opticsAsked) {
-            mkdirSync(dir, { recursive: true });
-            await withDb(db => writeJson(join(dir, 'parts.json'), opticsCatalog(db)));
-            await round('optics', [header({ ...ctxFor({ role: 'optics' }), role: 'optics' }), '', opticsPrompt(state.opticsRequest || '')].join('\n'), { resume: false });
+            C.finishCard(state.opticsCard); writeJson(join(dir, C.REQUEST_FILE), { request: state.opticsRequest, card: state.opticsCard });
+            log('  需求卡：' + C.cardText(state.opticsCard).join('；'));
+            await round('optics', opticsPrompt(state.opticsRequest || '', state.opticsCard), { resume: true });
             state.opticsAsked = true; state.opticsTries = 0; break;
           }
-          const r = await withDb(db => checkSetups(db, file));
+          const r = await withDb(db => checkSetups(db, file, state.opticsCard));
           if (r.errors.length) {
             state.opticsTries = (state.opticsTries || 0) + 1;
             if (state.opticsTries > 3) throw new Stop(`光學方案修了 3 次還沒通過檢查：${r.errors.slice(0, 4).join('；')}`);
@@ -561,11 +595,42 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             await round('optics', `app 用 core/optics 檢查 \`${OPTICS_DIR}/setups.json\`，發現下列問題，請修正方案（可以換元件、改距離或光源）後結束：\n\n${r.errors.map(e => '- ' + e).join('\n')}`, { resume: true });
             break;
           }
-          const saved = await withDb(db => db.withActor('optics 代理', () => r.setups.map(s => db.aoi.save(pkey, { name: s.name, data: s.setup, note: [s.rationale, r.compare && `比較：${r.compare}`].filter(Boolean).join('\n') }))));
+          for (const d of r.dropped) log(`  · ${d}，用元件庫的值`);
+          const saved = await withDb(db => db.withActor('optics 代理', () => r.setups.map(s => db.aoi.save(pkey, { name: s.name, data: s.setup, note: [s.rationale, r.compare && `比較：${r.compare}`, `需求：${C.cardText(state.opticsCard).join('；')}`].filter(Boolean).join('\n') }))));
           log(`  ✓ 光學方案 ${saved.length} 個存進專案的 AOI 方案：${saved.map(s => `${s.name}（${{ ok: '全部符合', warn: '有要注意的項目' }[s.result.status] || s.result.status}）`).join('、')}；到光學工作台比較、選用`);
           if (r.compare) log(`  比較：${short(r.compare, 300)}`);
-          Object.assign(state, { opticsAsked: false, opticsRequest: null, opticsTries: 0, flow: null });
+          Object.assign(state, { opticsAsked: false, opticsRequest: null, opticsTries: 0, opticsCard: null, opticsCardTries: 0, opticsAskN: 0, opticsRetry: [], flow: null });
           state.stage = 'done'; break;
+        }
+        case 'optics-change': {   // 後續對話（開發書 W22）：「反光少一點」→ 修改紀錄 → 平台套用、重算、列出前後差異 → 另存成新方案（原方案不動）
+          const { opticsCatalog, lockSpecs, OPTICS_DIR } = await import('./aoi.mjs'), C = await import('./optics-card.mjs'), dir = join(J.dir, ...OPTICS_DIR.split('/')), file = join(dir, C.CHANGE_FILE);
+          const base = await withDb(db => db.aoi.get(state.opticsSetup));
+          if (!state.opticsAsked) {
+            mkdirSync(dir, { recursive: true }); rmSync(file, { force: true });
+            await withDb(db => writeJson(join(dir, 'parts.json'), opticsCatalog(db)));
+            await round('optics', [header({ ...ctxFor({ role: 'optics' }), role: 'optics' }), '', C.changePrompt(state.opticsRequest || '', base, base.result.results || [], OPTICS_DIR)].join('\n'), { resume: false });
+            state.opticsAsked = true; state.opticsTries = 0; break;
+          }
+          const end = () => { Object.assign(state, { opticsAsked: false, opticsRequest: null, opticsTries: 0, opticsSetup: null, flow: null }); state.stage = 'done'; };
+          const c = C.checkChange(readJson(file, null), base.data);
+          if (c.no) { log(`  光學角色說做不到：${c.no}`); state.opticsReply = { at: now(), setup: base.id, no: c.no }; end(); break; }
+          let result = null;
+          if (!c.errors.length) try { result = await withDb(db => { c.data = lockSpecs(db, c.data).setup; return db.aoi.evaluate(c.data); }); } catch (e) { c.errors.push(e.message); }
+          // 只退回這次改壞的項目；原本就不符合的不擋
+          const was = new Set((base.result.results || []).filter(x => x.status === 'fail').map(x => x.key));
+          for (const x of result?.results || []) if (x.status === 'fail' && !was.has(x.key)) c.errors.push(`改了之後「${x.label}」不符合（${x.note || x.value}）`);
+          if (c.errors.length) {
+            state.opticsTries = (state.opticsTries || 0) + 1;
+            if (state.opticsTries > 2) throw new Stop(`光學方案的修改沒有通過檢查：${c.errors.slice(0, 4).join('；')}`);
+            log(`  ! 修改沒有通過檢查（${c.errors.length} 項），退回光學角色`); for (const e of c.errors.slice(0, 8)) log(`    ✗ ${e}`);
+            await round('optics', `app 檢查 \`${OPTICS_DIR}/${C.CHANGE_FILE}\`，發現下列問題，請修正後結束（仍然是相對原方案的修改）：\n\n${c.errors.map(e => '- ' + e).join('\n')}`, { resume: true });
+            break;
+          }
+          const diff = C.resultDiff(base.result.results, result.results), root = base.name.replace(/（修改 \d+）$/, '');
+          const made = await withDb(db => { const names = new Set(db.aoi.list(pkey).map(s => s.name)); let n = 1; while (names.has(`${root}（修改 ${n}）`)) n++;
+            return db.withActor('optics 代理', () => db.aoi.save(pkey, { name: `${root}（修改 ${n}）`, data: c.data, note: [`從「${base.name}」改：${c.summary}`, ...c.lines.map(l => `・${l}`), diff.length ? `計算結果：${diff.join('；')}` : '計算結果沒有變'].join('\n') })); });
+          log(`  ✓ 另存「${made.name}」：${c.lines.join('；')}`); if (diff.length) log(`  計算結果：${diff.slice(0, 6).join('；')}`);
+          state.opticsReply = { at: now(), setup: made.id, summary: c.summary }; end(); break;
         }
         case 'assess-revise': {   // 修改評估（評估平台 Q6）：資料庫的最新版寫回 .studio/plan/ → 規劃角色照要求改 → 檢查格式 → 存回資料庫
           if (!state.assessRevised) {

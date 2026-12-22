@@ -5,7 +5,8 @@
 //   node studio/vs3d.mjs new <名稱> --prompt "<需求>" [--files 檔案…] [--title 標題] [--cli claude|codex] [--private "用戶名稱,…"]
 //                                                                 --private：不得顯示的用戶名稱（加進工作區名單，需求原文裡換成「（用戶）」）
 //                                                                 --components assess,3d,aoi,electrical：專案組成（評估＋成本／3D 動畫／AOI／電路圖；沒指定是只有 3D）
-//   node studio/vs3d.mjs optics <專案> --text "AOI 需求"          光學角色提 2～3 個相機、鏡頭、光源方案，平台用 L1＋L2 檢查後存成 AOI 方案
+//   node studio/vs3d.mjs optics <專案> --text "AOI 需求"          光學角色先整理需求卡（缺項會問你），再提 2～3 個相機、鏡頭、光源方案，平台用 L1＋L2 檢查後存成 AOI 方案
+//   node studio/vs3d.mjs optics <專案> --setup <方案 id> --text "反光少一點"   把要求轉成修改紀錄，另存成新方案並列出前後差異
 //   node studio/vs3d.mjs components <名稱> [--set assess,3d,aoi]   看或改專案組成（只做評估的專案加上 3D 後用 resume 開始第一段）
 //   node studio/vs3d.mjs assess <名稱> [show｜check] [--json]      評估資料：最新的可行性分析；平台檢查（feasibility、bom、cost）
 //   node studio/vs3d.mjs assess <名稱> import                      把 .studio/plan/ 的提案、可行性分析、bom.json 匯入資料庫（VS Code 等其他工具做的站）
@@ -85,7 +86,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--sel', '--recipe', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label', '--days']);
+const VALUE = new Set(['--text', '--setup', '--sel', '--recipe', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label', '--days']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -547,7 +548,9 @@ switch (cmd) {
       const J = needProject(); lockOrFail(); const s = loadState(J), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
       if (!text) fail('用法：vs3d optics <專案> --text "AOI 需求（檢測項目、缺陷尺寸、工件材質、節拍、空間限制）"');
       if (s.stage !== 'done') fail(`專案目前在「${s.stage}」階段，完成後才能請光學角色提方案（續跑用 vs3d resume）`);
-      Object.assign(s, { flowOpts: flowOpts(), stage: 'optics-design', flow: 'optics', opticsRequest: text, opticsAsked: false, opticsTries: 0, waiting: null });
+      // --setup <方案 id>：改這個方案（另存成新方案），沒給就是提新方案
+      if (o.setup && !/^\d+$/.test(String(o.setup))) fail('--setup 要寫 AOI 方案的 id（數字）');
+      Object.assign(s, { flowOpts: flowOpts(), stage: o.setup ? 'optics-change' : 'optics-design', flow: 'optics', opticsSetup: o.setup ? Number(o.setup) : null, opticsRequest: text, opticsAsked: false, opticsTries: 0, opticsCard: null, opticsCardTries: 0, opticsAskN: 0, opticsRetry: [], opticsReply: null, waiting: null });
       beginRepoFlow(J, s, 'optics');
       writeJson(J.state, s);
       report(await runProject(ws, name, { ...runOpts(), review: false, render: false, stage2: false }));

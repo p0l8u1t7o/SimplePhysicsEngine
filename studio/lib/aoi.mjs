@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { STUDIO, posix } from './util.mjs';
 import { evaluate, fromAttrs } from '../../core/optics/optics.js';
+import { cardText, sceneFrom, claimErrors } from './optics-card.mjs';
 
 export const V7_AOI = `
 CREATE TABLE aoi_setups (id INTEGER PRIMARY KEY, project TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, data TEXT NOT NULL DEFAULT '{}', result TEXT NOT NULL DEFAULT '{}',
@@ -90,11 +91,14 @@ export function opticsCatalog(db) {
   }
   return out;
 }
-export const opticsPrompt = request => `## 任務：AOI 光學方案
+export const opticsPrompt = (request, card) => `## 任務：AOI 光學方案
 
 使用者的 AOI 需求：
 
 ${String(request).split('\n').map(l => '> ' + l).join('\n')}
+
+需求卡（平台整理並和使用者確認過；標「假設」的是平台預設）：
+${cardText(card).map(l => '- ' + l).join('\n')}
 
 另外參考 \`AGENTS.md\` 的需求、\`docs/\` 的資料與 \`.studio/plan/\`（有的話）。可以選的元件在 \`${OPTICS_DIR}/parts.json\`（相機、鏡頭、光源，含規格欄位與參考單價）。
 
@@ -105,29 +109,44 @@ ${String(request).split('\n').map(l => '> ' + l).join('\n')}
   { "name": "甲：5MP＋0.35× 遠心＋同軸光", "rationale": "為什麼這樣選、優缺點",
     "setup": {
       "camera": { "part": "P-00132" }, "lens": { "part": "P-00140" }, "light": { "part": "P-00160", "distance": 50 },
-      "scene": { "wd": 110, "target": { "w": 20, "h": 16, "heightRange": 1 }, "defect": 0.05, "pxPerDefect": 3, "speed": 0, "exposureUs": 200, "taktS": 3, "imagesPerCycle": 1,
-                 "material": "鏡面金屬", "background": "黑色塑膠", "defectKinds": ["刮傷", "髒污"] },
+      "scene": { "wd": 110, "exposureUs": 200, "imagesPerCycle": 1 },
       "quantity": { "camera": 1, "lens": 1, "light": 1 } } }
 ], "compare": "幾句話比較這些方案，建議哪一個、為什麼" }
 \`\`\`
 
-- 相機、鏡頭、光源優先引用 parts.json 的元件（\`part\` 寫元件編號）；元件缺的參數直接寫在同一個物件裡（自己寫的值優先）。清單裡沒有合適的，可以不寫 part、只寫參數，並在 rationale 註明「新元件」。
-- 欄位與單位照 core 的 \`optics/README.md\`（長度 mm、像素尺寸 µm、曝光 µs、速度 mm/s）。光源類型：環形、條形、穹頂、同軸、背光、點光、線光、平面；\`distance\` 是光源到工件的距離，條形與點光可以加 \`offset\`（水平偏移）。
-- 工件材質 \`material\`：鏡面金屬、霧面金屬、車削鋁、噴砂面、黑色塑膠、白色塑膠、透明、PCB 綠漆、銅箔；\`defectKinds\` 是要檢出的缺陷（刮傷、凹痕、髒污、缺件），平台會用幾何打光模型估算每種缺陷的對比，對比太低的方案不通過。有治具擋住視線時用 \`obstacles\`（[{ x, y, w, d, h }]，工件座標 mm）。
-- 每個方案都要通過平台的檢查（視野、解析度、最小缺陷、景深、運動模糊、頻寬、要檢出的缺陷）；可以先自己檢查：\`node "${VS3D}" optics eval <只含 setup 的 JSON 檔> --json\`。
-- 只寫 \`${OPTICS_DIR}/\` 與 \`.studio/questions/\`；需求不清楚就寫問題檔。
+- 需求（檢測範圍、最小缺陷、材質、要檢出的缺陷、節拍、速度、高低差）一律以需求卡為準，平台會自己填進 \`scene\`，你寫了也不採用。\`scene\` 只寫 \`wd\`${card.wd.source === 'user' ? `（使用者指定 ${card.wd.value} mm，不能改）` : '（需求卡是假設值，可以依鏡頭調整）'}、\`exposureUs\`、\`imagesPerCycle\`、\`obstacles\`。
+- 相機、鏡頭、光源優先引用 parts.json 的元件（\`part\` 寫元件編號）；元件缺的參數才直接寫在同一個物件裡（元件庫已經有的規格以元件庫為準）。清單裡沒有合適的，可以不寫 part、只寫參數，並在 rationale 註明「新元件」。
+- 欄位與單位照 core 的 \`optics/README.md\`（長度 mm、像素尺寸 µm、曝光 µs）。光源類型：環形、條形、穹頂、同軸、背光、點光、線光、平面；\`distance\` 是光源到工件的距離，條形與點光可以加 \`offset\`（水平偏移）；\`polarized: true\` 是加偏光片（擋掉鏡面反光，亮度也會降低）。
+- **不要寫結果數字**：name、rationale、compare 不能出現解析度、對比、視野、景深、均勻度、像素數這類數字，平台會算好顯示；規格名稱（5MP、0.35×）可以寫。
+- 每個方案都要通過平台的檢查（視野、解析度、最小缺陷、景深、運動模糊、頻寬、要檢出的缺陷）；可以先自己檢查：\`node "${VS3D}" optics eval <只含 setup 的 JSON 檔> --json\`（這時 scene 要自己補上需求卡的值）。有治具擋光時用 \`scene.obstacles\`（工件座標的方塊）。
+- 只寫 \`${OPTICS_DIR}/\`。
 `;
-// 檢查代理的方案檔：回傳 { setups: [{ name, rationale, setup, result }], errors: [] }
-export function checkSetups(db, file) {
+// 引用元件庫的元件時，元件庫已經有的規格不能被代理寫的值蓋掉（使用時可以調的光圈、安裝距離等除外）
+const ADJUST = { camera: ['part'], lens: ['part', 'fNumber'], light: ['part', 'distance', 'offset', 'polarized'] };
+export function lockSpecs(db, setup) {
+  const out = structuredClone(setup || {}), dropped = [];
+  for (const k of KINDS) {
+    if (!out[k]?.part) continue;
+    const spec = db.aoi.evaluate({ [k]: { part: out[k].part } }).setup[k];
+    for (const f of Object.keys(out[k])) if (!ADJUST[k].includes(f) && spec[f] != null && spec[f] !== out[k][f]) { dropped.push(`${LABEL[k]} ${f}（代理寫 ${out[k][f]}，元件庫是 ${spec[f]}）`); delete out[k][f]; }
+  }
+  return { setup: out, dropped };
+}
+// 檢查代理的方案檔：回傳 { setups: [{ name, rationale, setup, result }], errors: [], dropped: [] }；card 是需求卡，場景的需求欄位以它為準
+export function checkSetups(db, file, card = null) {
   let raw; try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { setups: [], errors: [`${OPTICS_DIR}/setups.json 讀不到或不是 JSON：${e.message}`], compare: '' }; }
   const list = Array.isArray(raw?.setups) ? raw.setups : [], errors = [];
   if (list.length < 2) errors.push(`至少要 2 個方案（現在 ${list.length} 個）`);
+  if (list.length > 3) errors.push(`最多 3 個方案（現在 ${list.length} 個）`);
+  const dropped = [];
+  errors.push(...claimErrors(raw?.compare).map(e => `比較的${e}`));
   const setups = list.map((s, i) => {
     const name = text(s?.name) || `方案 ${i + 1}`;
-    let result; try { result = db.aoi.evaluate(s?.setup || {}); } catch (e) { errors.push(`「${name}」：${e.message}`); return null; }
+    for (const e of [...claimErrors(s?.name), ...claimErrors(s?.rationale)]) errors.push(`「${name}」的${e}`);
+    let result, setup = s?.setup || {}; try { const l = lockSpecs(db, setup); setup = card ? { ...l.setup, scene: sceneFrom(card, l.setup.scene) } : l.setup; dropped.push(...l.dropped.map(d => `「${name}」${d}`)); result = db.aoi.evaluate(setup); } catch (e) { errors.push(`「${name}」：${e.message}`); return null; }
     const bad = result.results.filter(r => r.status === 'fail');
     if (bad.length) errors.push(`「${name}」沒有通過：${bad.map(r => `${r.label}（${r.note || r.value}）`).join('；')}`);
-    return { name, rationale: text(s?.rationale), setup: s.setup, result };
+    return { name, rationale: text(s?.rationale), setup, result };
   }).filter(Boolean);
-  return { setups, errors, compare: text(raw?.compare) };
+  return { setups, errors, dropped, compare: text(raw?.compare) };
 }

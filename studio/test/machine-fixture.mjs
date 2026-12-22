@@ -13,8 +13,8 @@ export const log = s => console.log(`[${((Date.now() - t0) / 1000).toFixed(1).pa
 /** env：另外給伺服器的環境變數；blank：在暫存庫用 new-project --machine 建一個空的站，不複製現有的站 */
 export async function start(ID, { blank = false, env: more = {} } = {}) {
   const shotDir = opt('--shots') && resolve(opt('--shots')), dir = mkdtempSync(join(tmpdir(), 'vs3d-machine-')), git = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  const skip = new Set(['node_modules', 'data', '.studio', 'docs', 'TEMP']);
-  for (const d of ['core', 'studio', ...(blank ? [] : [`project-site/${ID}`])]) cpSync(join(REPO, d), join(dir, d), { recursive: true, filter: s => !relative(join(REPO, d), s).split(sep).some(x => skip.has(x)) });
+  const skip = new Set(['node_modules', '.venv', '__pycache__', 'data', '.studio', 'docs', 'TEMP']);
+  for (const d of ['core', 'studio', 'tools/optics-rt', ...(blank ? [] : [`project-site/${ID}`])]) cpSync(join(REPO, d), join(dir, d), { recursive: true, filter: s => !relative(join(REPO, d), s).split(sep).some(x => skip.has(x)) });
   for (const f of ['.gitignore', 'AGENTS.md', 'CLAUDE.md']) copyFileSync(join(REPO, f), join(dir, f));
   if (blank) { mkdirSync(join(dir, 'project-site')); execFileSync(process.execPath, [join(dir, 'core', 'tools', 'new-project.mjs'), ID, '端對端測試', '--machine'], { cwd: dir, stdio: 'pipe' }); }
   git('init', '-q', '-b', 'main'); git('add', '-A'); git('commit', '-q', '-m', 'base');

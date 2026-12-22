@@ -770,6 +770,12 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             const l = loc(id);
             try { return json(200, cancelFlow(l.root, l.name)); } catch (e) { return json(400, { error: e.message }); }
           }
+          // 光學代理的進度（開發書 W22）：需求卡、等使用者回答的缺項、上一次修改的回覆
+          if (b === 'optics' && req.method === 'GET') {
+            const J = Jof(id), s = loadState(J), active = ['optics-design', 'optics-change'].includes(s.stage), doc = readJson(join(J.studio, 'optics', 'request.json'), null);
+            return json(200, { active, busy: busyWith(id), card: s.opticsCard || doc?.card || null, request: s.opticsRequest || doc?.request || '', reply: s.opticsReply || null,
+              questions: active ? loadQuestions(J).list.filter(q => !q.answered) : [] });
+          }
           if (b === 'answer' && req.method === 'POST') {
             const v = await jbody(), J = Jof(id), q = loadQuestions(J).list.find(x => x.id === v.qid);
             if (!q) return json(404, { error: `找不到問題 ${v.qid}` });
@@ -790,7 +796,8 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             if ((cmd === 'change' || cmd === 'chat' || cmd === 'assess' || cmd === 'optics') && !String(v.text || '').trim()) return json(400, { error: '請輸入要修改的內容' });
             const args = cmd === 'export' ? (v.formats || ['zip', 'html']).filter(f => ['zip', 'html', 'mp4'].includes(f)).map(f => '--' + f)
               : cmd === 'change' || cmd === 'chat' ? ['--text', String(v.text).trim(), ...(v.keepTiming ? ['--keep-timing'] : [])]
-              : cmd === 'assess' || cmd === 'optics' ? ['--text', String(v.text).trim()]
+              : cmd === 'optics' ? ['--text', String(v.text).trim(), ...(Number.isInteger(v.setup) ? ['--setup', String(v.setup)] : [])]
+              : cmd === 'assess' ? ['--text', String(v.text).trim()]
               : cmd === 'check' ? (v.full ? ['--full'] : [])
               : [...(v.pick ? ['--pick'] : []), ...(v.focus ? ['--focus', v.focus] : [])];
             try { return json(200, { started: true, ...start(cmd, id, args, user?.name || '') }); } catch (e) { return json(400, { error: e.message }); }

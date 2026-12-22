@@ -215,9 +215,9 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
-## 2026-12-23：core 1.41.0 光學材質（平台升級 W20）
+## 2026-12-23：core 1.41.0 光學材質與偏光片（平台升級 W20、W22）
 
-`core/optics/lighting.js` 的 `MATERIALS` 加「車削鋁」「噴砂面」，其他材質與公式不變，各站不用改。光線追蹤本身在根目錄 `tools/optics-rt/`（選用），不在 core。
+`core/optics/lighting.js` 的 `MATERIALS` 加「車削鋁」「噴砂面」；光源加 `polarized`（偏光片：鏡面反光約剩 2%、漫射約一半）。其他材質與沒有偏光片時的結果不變，各站不用改。光線追蹤本身在根目錄 `tools/optics-rt/`（選用），不在 core。
 
 ## 2026-12-23：core 1.40.0 主題、編輯外殼與新版展示外殼（平台升級 W30、W37）
 
@@ -655,7 +655,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
-| 1.41.0 | 2026-12-23 | 光學材質加「車削鋁」「噴砂面」 |
+| 1.41.0 | 2026-12-23 | 光學材質加「車削鋁」「噴砂面」；光源加偏光片 `polarized` |
 | 1.39.0 | 2026-12-23 | 編輯分頁的尺寸即時預覽；`machine-eval.mjs` 試算；`diffMachine`、`describeOps` |
 | 1.38.0 | 2026-12-23 | `core/tools/autosequence.mjs`：給 AutoSequence 的設備、點位、建議值與動作順序 |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |

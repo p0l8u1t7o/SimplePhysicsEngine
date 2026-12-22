@@ -413,6 +413,8 @@ td.ops button { min-height: 28px; padding: 0 11px; margin-left: 4px; font-size: 
 .optics .tfields { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 table.compare td, table.compare th { white-space: nowrap; }
 tr.on td { background: var(--accent-soft); }
+.qcard h3 .chip { white-space: nowrap; flex: none; } .ask-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.req-card { margin-top: 12px; } .req-card summary { cursor: pointer; } .req-card td { padding-block: 4px; } details.note { font-size: 12px; max-width: 60em; white-space: normal; }
 .rt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
 .rt-item { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; } .rt-item figcaption { margin-bottom: 8px; } .rt-item figcaption .chip { margin-left: 6px; }
 .rt-item > img { width: 100%; display: block; border-radius: 6px; } .rt-item .warn { margin: 6px 0; }
@@ -445,7 +447,7 @@ img.plan2d { display: block; width: 100%; max-width: 1280px; height: auto; borde
 .sketches figcaption { font-size: 12.5px; color: var(--mute); margin-top: 4px; }
 textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 .bar.components { margin: 0 0 10px; }
-.agent-ask { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+
 .agent-ask textarea { width: 100%; }
 .optics-res td.lab { min-width: 6.5em; } .optics-res td.txt { min-width: 10em; }
 .optics-side .card { overflow-x: auto; }
@@ -503,11 +505,11 @@ textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px;
 .medit-props fieldset { border: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
 .medit-props legend { font-size: 12.5px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 6px; }
 .medit-props ul { padding-left: 18px; margin: 6px 0; overflow-wrap: anywhere; }
-.num { display: grid; grid-template-columns: minmax(52px, 92px) minmax(0, 1fr) 26px; align-items: center; gap: 8px; font-size: 13px; }
-.num span { overflow-wrap: anywhere; }
-.num input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
-.num input[aria-invalid=true] { border-color: var(--bad); }
-.num i { font-style: normal; color: var(--mute); }
+label.num { display: grid; grid-template-columns: minmax(52px, 92px) minmax(0, 1fr) 26px; align-items: center; gap: 8px; font-size: 13px; }
+label.num span { overflow-wrap: anywhere; }
+label.num input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+label.num input[aria-invalid=true] { border-color: var(--bad); }
+label.num i { font-style: normal; color: var(--mute); }
 @media (max-width: 1439px) { .medit-top > input { width: 150px; } .medit-top h2 { max-width: 170px; } }
 .impact { margin-top: 14px; }
 .impact h3 small { font-weight: 400; }

@@ -9,6 +9,7 @@
 //     core/                      內附的 core（工作區的 core 從這裡複製）
 //     tools/circuit-drawings/    第二段的電路圖冊（B1；需要 Python 與 reportlab、pypdf，沒裝就略過該項產出）
 //     tools/mech/                機構設計包（B6；需要 Python 與 build123d，沒裝就只寫資料、略過 STEP）
+//     tools/optics-rt/           光學光線追蹤（W20；需要另外安裝 Python 套件，沒裝就退回近似影像）
 //     tools/bin/                 ffmpeg、ffprobe（--with-ffmpeg 才帶，約 300 MB；沒帶時用 PATH 或 FFMPEG_PATH）
 //     project-site/              本庫的站（git 追蹤的檔，不含 docs/），給代理當參考站（--no-sites 不帶）
 //     node/node.exe              可攜式 Node（這台建置機的 node；--no-node 不帶，改用主機安裝的 Node 22.13 以上）
@@ -45,7 +46,7 @@ if (!flag('--skip-ui') && spawnSync(npm, ['--version'], { shell: process.platfor
 if (flag('--skip-ui') && !existsSync(join(STUDIO, 'ui', 'dist', 'index.html'))) problems.push('studio/ui/dist 還沒建置（拿掉 --skip-ui）');
 if (flag('--with-ffmpeg') && !existsSync(join(REPO, 'tools', 'bin', 'ffmpeg.exe'))) problems.push('tools/bin/ffmpeg.exe 不在（scripts\\setup.ps1 -Ffmpeg 下載）');
 if (problems.length) fail(problems.join('；'));
-const dirty = git(REPO, ['status', '--porcelain', '--', 'studio', 'core', 'tools/circuit-drawings', 'tools/mech']).trim();
+const dirty = git(REPO, ['status', '--porcelain', '--', 'studio', 'core', 'tools/circuit-drawings', 'tools/mech', 'tools/optics-rt']).trim();
 if (dirty) console.log(`! 有未提交的改動，打包的是工作目錄裡的版本：\n${dirty}`);
 
 // ---------------------------------------------------------------- 前端
@@ -58,7 +59,7 @@ if (!flag('--skip-ui')) {
 // ---------------------------------------------------------------- 暫存 app：只取 git 追蹤的檔（docs/、data/、node_modules、TEMP 都不會進來）
 step(30, `暫存 app 到 ${app}`);
 rmSync(dest, { recursive: true, force: true });
-const areas = ['core', 'studio', 'tools/circuit-drawings', 'tools/mech', 'requirements.txt', ...(flag('--no-sites') ? [] : ['project-site'])];
+const areas = ['core', 'studio', 'tools/circuit-drawings', 'tools/mech', 'tools/optics-rt', 'requirements.txt', ...(flag('--no-sites') ? [] : ['project-site'])];
 const tracked = git(REPO, ['ls-files', '-z', '--', ...areas]).split('\0').filter(Boolean)
   .filter(f => !/^studio\/(test|bench\/results)\//.test(f) && f !== 'studio/lib/subscription.mjs' && !/^studio\/data\//.test(f) && !/^core\/review\//.test(f) && existsSync(join(REPO, f)));
 for (const f of tracked) { mkdirSync(dirname(join(app, f)), { recursive: true }); copyFileSync(join(REPO, f), join(app, f)); }
@@ -98,6 +99,8 @@ r = run('--input-type=module', '-e', `
   const { systemDefaults } = await import(${JSON.stringify(pathToFileURL(join(app, 'studio', 'lib', 'settings.mjs')).href)});
   const { dataDir, defaultWorkspace } = await import(${JSON.stringify(pathToFileURL(join(app, 'studio', 'lib', 'util.mjs')).href)});
   const s = systemDefaults(); console.log(JSON.stringify({ parallel: s['queue.parallel'], claude: s['agents.auth.claude'], codex: s['agents.auth.codex'], web: s['web.planSearch'], dataDir: dataDir(), ws: defaultWorkspace() }));`);
+// 介面的伺服器模組載得起來：打包清單漏了資料夾（例如 tools/ 底下新加的工具）時在這裡就停
+{ const s = run('--input-type=module', '-e', `await import(${JSON.stringify(pathToFileURL(join(app, 'studio', 'lib', 'server.mjs')).href)}); process.exit(0);`); if (s.status !== 0) fail(`介面的伺服器模組載入失敗（打包清單可能漏了檔案）：\n${s.stdout}${s.stderr}`); }
 let facts; try { facts = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { fail(`讀不到部署版的設定：${r.stdout}${r.stderr}`); }
 const expect = { parallel: 2, claude: 'apiKey', codex: 'apiKey', web: false };
 for (const [k, v] of Object.entries(expect)) if (facts[k] !== v) fail(`部署版的預設值 ${k} 應該是 ${v}，實際 ${facts[k]}`);

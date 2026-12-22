@@ -140,23 +140,37 @@ test('只做評估的專案（假代理）：格式不對退回 → 提案確認
   assert.equal(loadState(J).deckDirty, null);
 });
 
-test('光學代理（假代理）：提 2 個方案 → 一個沒通過被退回 → 修正後存成 AOI 方案', async () => {
+test('光學代理（假代理）：需求卡 → 追問 → 2 個方案、一個被退回後修正 → 存成 AOI 方案 → 一句話修改', async () => {
   const J = await createProject(ws, { id: 'Aoi', title: 'AOI 評估', prompt: '鏡面工件的刮傷與髒污' });
   writeJson(J.studioJson, { ...readJson(J.studioJson, {}), components: ['aoi'] });
   writeJson(J.state, { stage: 'optics-design', flow: 'optics', opticsRequest: '鏡面工件，刮傷與髒污都要檢出，最小 0.05 mm', round: 0, sessions: {}, streak: {}, waiting: null, violations: [] });
-  const logs = [], r = await runProject(ws, 'Aoi', { override: { cli: 'fake', roles: {} }, full: false, shots: false, review: false, render: false, stage2: false, log: s => logs.push(s) });
+  const logs = [], opts = { override: { cli: 'fake', roles: {} }, full: false, shots: false, review: false, render: false, stage2: false, log: s => logs.push(s) };
+  // 需求卡：亂寫的節拍被退回；檢測範圍與工作距離沒說，要先問（開發書 W22）
+  let r = await runProject(ws, 'Aoi', opts);
+  assert.equal(r.status, 'waiting', logs.join('\n')); assert.ok(logs.some(l => /節拍：7 s 不是引句/.test(l)));
+  const qs = loadQuestions(J).list.filter(q => !q.answered); assert.deepEqual(qs.map(q => q.header), ['檢測範圍', '工作距離']);
+  recordAnswer(J, qs[0], { text: '16×12 mm' }); recordAnswer(J, qs[1], { choices: [3] });
+  r = await runProject(ws, 'Aoi', opts);
   assert.equal(r.status, 'done', logs.join('\n'));
   assert.ok(logs.some(l => /光學方案沒有通過檢查/.test(l)) && logs.some(l => /最小缺陷佔的像素/.test(l)), '一般鏡頭看 0.05 mm 缺陷要被退回');
   assert.ok(existsSync(join(J.dir, '.studio', 'optics', 'parts.json')), '給代理的元件清單');
+  const req = readJson(join(J.dir, '.studio', 'optics', 'request.json'), null).card;
+  assert.deepEqual([req.takt.source, req.wd.source, req.target.value, req.defect.source], ['假設', '假設', [16, 12], 'user']);
   const db = openPartsDb(dbFile);
   try {
     const list = db.aoi.list('Aoi');
-    assert.deepEqual(list.map(s => s.name).sort(), ['乙：5MP＋0.5× 遠心＋低角度環形光', '甲：5MP＋0.35× 遠心＋同軸光']);
-    assert.ok(list.every(s => s.result.status !== 'fail' && s.created_by === 'optics 代理' && /比較：/.test(s.note)));
-    assert.equal(list.find(s => s.name.startsWith('乙')).result.results.find(x => x.key === 'defect-刮傷').status, 'ok');
+    assert.deepEqual(list.map(s => s.name).sort(), ['乙：5MP＋0.5× 遠心＋平面光', '甲：5MP＋0.35× 遠心＋同軸光']);
+    assert.ok(list.every(s => s.result.status !== 'fail' && s.created_by === 'optics 代理' && /比較：/.test(s.note) && /工作距離：200 mm（假設）/.test(s.note)));
+    for (const s of list) assert.deepEqual([s.data.scene.target.w, s.data.scene.defectKinds, s.data.scene.wd], [16, ['刮傷', '髒污'], 110], '場景的需求以需求卡為準，工作距離是假設時照鏡頭');
+    // 後續對話：反光少一點 → 另存新方案、原方案不動；改需求要拒絕
+    const base = list.find(s => s.name.startsWith('甲')), change = async text => { writeJson(J.state, { ...loadState(J), stage: 'optics-change', flow: 'optics', opticsSetup: base.id, opticsRequest: text, opticsAsked: false, opticsReply: null }); return runProject(ws, 'Aoi', opts); };
+    assert.equal((await change('反光少一點')).status, 'done', logs.join('\n'));
+    const made = db.aoi.list('Aoi').find(s => s.name === `${base.name}（修改 1）`);
+    assert.equal(made.data.light.polarized, true); assert.match(made.note, /偏光片：（沒設） → 有/); assert.match(made.note, /計算結果：/); assert.equal(db.aoi.get(base.id).data.light.polarized, undefined);
+    await change('缺陷改成 0.02'); assert.equal(db.aoi.list('Aoi').length, 3); assert.match(loadState(J).opticsReply.no, /需求/);
   } finally { db.close(); }
   const rounds = readFileSync(J.rounds, 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(x => x.role);
-  assert.deepEqual(rounds.map(x => x.role), ['optics', 'optics']);
+  assert.deepEqual(rounds.map(x => x.role), Array(6).fill('optics'));
 });
 
 test('評估＋3D（假代理）：第一段完成後把排程節拍回填到可行性分析（新的一版）', async () => {

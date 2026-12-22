@@ -277,8 +277,9 @@ def band(wavelength):
     return "blue" if wavelength < 500 else "green" if wavelength < 590 else "red" if wavelength < 780 else "red"
 
 
-def bsdf(mi, M, color, kind="surface"):
-    """材質表 → Mitsuba 的 BSDF。kind：surface 一般表面、scratch 刮傷溝壁。"""
+def bsdf(mi, M, color, kind="surface", pol=False):
+    """材質表 → Mitsuba 的 BSDF。kind：surface 一般表面、scratch 刮傷溝壁。pol：偏光片（鏡面反光剩 2%、漫射剩一半，和 core/optics 相同）。"""
+    glare, dim = (0.02, 0.5) if pol else (1.0, 1.0)
     import numpy as np
     s = M.get("scratch", {}) if kind == "scratch" else {}
     two = lambda b: {"type": "twosided", "b": b}
@@ -286,7 +287,7 @@ def bsdf(mi, M, color, kind="surface"):
     pick = lambda v: v[color] if isinstance(v, dict) else v
     if M["model"] == "metal":
         au, av = (s["alpha"], s["alpha"]) if s else M["alpha"]
-        spec = {"type": "roughconductor", "material": "none", "distribution": "ggx", "alpha_u": au, "alpha_v": av, "specular_reflectance": sp(pick(M["reflect"]))}
+        spec = {"type": "roughconductor", "material": "none", "distribution": "ggx", "alpha_u": au, "alpha_v": av, "specular_reflectance": sp(pick(M["reflect"]) * glare)}
         g = M.get("grooves")
         if g and not s:
             # 刀紋：每一道是刀鼻留下的圓弧，斜率在一個進給裡由 -slope 線性變到 +slope；沿 y 重複
@@ -295,11 +296,11 @@ def bsdf(mi, M, color, kind="surface"):
             tex = np.stack([np.zeros(k), ny, np.sqrt(1 - ny ** 2)], axis=1).reshape(k, 1, 3) * 0.5 + 0.5
             spec = {"type": "normalmap", "b": spec, "normalmap": {"type": "bitmap", "raw": True, "wrap_mode": "repeat", "bitmap": mi.Bitmap(tex.astype(np.float32)),
                                                                   "to_uv": mi.ScalarTransform4f().scale([1 / g["pitch"], 1 / g["pitch"], 1])}}
-        return two({"type": "blendbsdf", "weight": float(s.get("mix", M["mix"])), "a": spec, "b": {"type": "diffuse", "reflectance": sp(M["diffuse"])}})
+        return two({"type": "blendbsdf", "weight": float(s.get("mix", M["mix"])), "a": spec, "b": {"type": "diffuse", "reflectance": sp(M["diffuse"] * dim)}})
     if M["model"] == "glass" and not s:
         return {"type": "thindielectric", "int_ior": M["ior"]}
     return two({"type": "roughplastic", "distribution": "ggx", "int_ior": M["ior"], "alpha": s.get("alpha", M.get("alpha", 0.2)),
-                "diffuse_reflectance": sp(s.get("diffuse", pick(M.get("diffuse", 0.3))))})
+                "specular_reflectance": sp(glare), "diffuse_reflectance": sp(s.get("diffuse", pick(M.get("diffuse", 0.3))) * dim)})
 
 
 # ---------------- 量測 ----------------
@@ -442,8 +443,9 @@ def main():
     home = os.getcwd()
     with tempfile.TemporaryDirectory(prefix="optics-rt-") as tmp:
         os.chdir(tmp)
-        look = {"surface": bsdf(mi, M, color), "scratch": bsdf(mi, M, color, "scratch"), "background": bsdf(mi, B, color),
-                "dirt": {"type": "twosided", "b": {"type": "diffuse", "reflectance": {"type": "spectrum", "value": 0.2}}},
+        pol = light.get("polarized") is True
+        look = {"surface": bsdf(mi, M, color, pol=pol), "scratch": bsdf(mi, M, color, "scratch", pol), "background": bsdf(mi, B, color, pol=pol),
+                "dirt": {"type": "twosided", "b": {"type": "diffuse", "reflectance": {"type": "spectrum", "value": 0.1 if pol else 0.2}}},
                 "wall": {"type": "twosided", "b": {"type": "diffuse", "reflectance": {"type": "spectrum", "value": 0.06}}}}
         scene = {"type": "scene", "integrator": {"type": "path", "max_depth": 6}}
         for i, (m, kind) in enumerate(parts):
