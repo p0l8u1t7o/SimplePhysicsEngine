@@ -25,7 +25,7 @@
 | 清單 | 一筆代表 | 重點 |
 |---|---|---|
 | `items` | 設備、模組、加工件、工件 | `type`：`model`、`module`、`make`、`work`；`ref` 是模型或模組的 id，站內自有的用 `local:` 開頭；`pos` 與 `attach` 剛好填一個；`state` 是一開始的狀態（例如夾爪開口） |
-| `optics` | 一組取像 | `camera`、`lens`、`light` 都是 `items` 的 id |
+| `optics` | 一組取像 | `camera`、`light` 是 `items` 的 id；鏡頭畫在相機模型上，`lens` 寫元件編號，並列在相機項目的 `parts`（沒有 3D 模型的光源也這樣寫） |
 | `io` | 一個訊號 | `id` 用 `DI00`、`DO01` 這種格式，方向要和編號一致 |
 | `devices` | 一個電控裝置（PLC、控制器、電源、相機、光源） | `kind` 見 `schema.js` 的 `DEVICE_KINDS`；`item` 指到場景裡的設備；`existing: true` 是沿用原設備，不列進採購 |
 | `links` | 一條接線 | `from`、`to` 是 `devices` 的 id；`kind` 見 `LINK_KINDS`；要買的線材寫 `cable` |
@@ -130,6 +130,16 @@ const undone = applyPatch(machine, inverse).machine;      // 內容和 current �
 - 操作：`add`、`remove`、`set`、`connect`（寫法在 `patch.js` 開頭）。`set` 不帶 `value` 是刪掉欄位。
 - 一筆紀錄全部成功或全部不套用；刪掉還有人引用的項目會被擋下。
 - 版本不符時丟 `conflict`。中間的修改沒碰到同一個欄位，可以用 `rebasePatch` 移到新版本再套用。
+
+## 光學方案
+
+`optics.js` 把光學工作台選用的方案寫成設計資料，場景、成本表與光學結果就用同一組元件編號（3D工作室的「放進 3D 設計」呼叫這裡）。
+
+- `placeOptics(machine, { name, setup, parts, wd, at })`：回傳改好的設計資料。`at` 是檢測面：介面埠 `{ port }`、座標 `{ pos }`，或換掉既有的一組 `{ group }`（位置不變）。
+- 相機的鏡頭前緣放在檢測面正上方，距離是工作距離；光源的距離、偏移與角度和 `core/optics` 的打光計算相同。
+- 相機已經裝到支架上（不是用 `lens` 埠）或轉過方向時，只換型號，不動位置。
+- 數量大於 1 時場景只放一個，其他記在 `parts` 給成本表用。支架不會自動加。
+- `opticsDiff(machine, plan)`：列出方案和設計資料不同的地方。
 
 測試：`core/machine/test/*.test.mjs`（core 的 `engineering` 檢查會跑）；範例的干涉、倒序、手臂速度與「Node 和瀏覽器結果相同」由 core 的 `machine` 檢查負責。
 

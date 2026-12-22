@@ -100,6 +100,7 @@ export const api = {
   aoiList: id => call('GET', `/api/projects/${encodeURIComponent(id)}/aoi`),
   aoiSave: (id, sid, v) => sid ? call('PUT', `/api/projects/${encodeURIComponent(id)}/aoi/${sid}`, v) : call('POST', `/api/projects/${encodeURIComponent(id)}/aoi`, v),
   aoiDelete: (id, sid) => call('DELETE', `/api/projects/${encodeURIComponent(id)}/aoi/${sid}`),
+  aoiPlace: (id, sid, v) => call(v ? 'POST' : 'GET', `/api/projects/${encodeURIComponent(id)}/aoi/${sid}/place`, v),
   aoiChoose: (id, sid) => call('POST', `/api/projects/${encodeURIComponent(id)}/aoi/${sid}/choose`),
   // 匯率（改只有管理者）
   fx: () => call('GET', '/api/fx'),

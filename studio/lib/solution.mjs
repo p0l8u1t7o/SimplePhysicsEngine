@@ -137,7 +137,7 @@ export function checkSolutionFormat(s) {
 // 回傳 [{ id, topic, level: 'warn'|'info', message }]；id 是穩定的代號，確認過不是問題的可以記在站的 studio.json 的 solutionIgnore
 export function checkSolution(s, { ignore = [], cycleTolerance = 0.1 } = {}) {
   const out = [], add = (id, topic, level, message) => { if (!ignore.includes(id)) out.push({ id, topic, level, message }); };
-  for (const f of s.design?.findings || []) add(f.id, f.topic, f.level, f.message);        // 設計資料（machine.json）↔ 成本表、電路圖
+  for (const f of [...s.design?.findings || [], ...s.optics?.findings || []]) add(f.id, f.topic, f.level, f.message);        // 設計資料（machine.json）↔ 成本表、電路圖
   const eq = s.equipment, bomEq = eq.filter(e => e.source === 'bom'), sum = (list, k) => list.reduce((a, e) => a + (e[k] || 0), 0);
   const comps = s.electrical?.components || [];
 
@@ -225,5 +225,8 @@ export async function collectSolution({ J, coreDir, db = null, pkey, runCycleFn 
   if (!circuit) notes.push('沒有電路圖資料（circuit-data.json）');
   const m = designOf(J);
   if (m) sol.design = { rev: m.rev, findings: designCheck(m, { lines: b?.lines || null, circuit: circuit?.data || null }) };
+  // 選用的 AOI 方案和設計資料、成本表用的是不是同一組元件；沒有設計資料的專案不查
+  const chosen = db?.aoi.list(pkey).find(s => s.status === 'chosen'), mm = readJson(join(J.dir, 'web', 'machine.json'), null);
+  if (chosen && mm) try { const O = await import('./optics-place.mjs'), found = O.opticsFindings(mm, O.planOf(db, chosen), b?.lines || []); sol.optics = { findings: found }; } catch (e) { notes.push(`選用的光學方案沒辦法比對：${e.message}`); }
   return { solution: sol, notes };
 }

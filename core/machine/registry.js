@@ -21,6 +21,7 @@ function belt(inst, top, over) {
   return [MOUNT, { id: 'belt', kind: 'belt', pos: [0, top, 0], dir: up, on },
     { id: 'pick', kind: 'pick', pos: [0, top, 0], dir: up }, ...flow(inst, top, over)];
 }
+const LIGHT = pos => ({ id: 'light', kind: 'mount', pos, dir: [0, -1, 0] });
 const PORTS = {
   conveyor: i => belt(i, i.params.height),
   'belt-conveyor': i => belt(i, i.params.top, i.params.rollerR),
@@ -29,7 +30,11 @@ const PORTS = {
   // 相機：安裝面在機身側面（−Z；上面是接頭）
   camera: i => [{ ...MOUNT, pos: [0, i.params.lensL + i.params.body * .65, -i.params.body / 2], dir: [0, 0, -1] }, { id: 'lens', kind: 'mount', pos: [0, 0, 0], dir: [0, -1, 0] }],
   'vision-camera': i => [{ ...MOUNT, pos: [0, i.params.lensL + i.params.bodyL / 2, -i.params.bodyD / 2], dir: [0, 0, -1] }, { id: 'lens', kind: 'mount', pos: [0, 0, 0], dir: [0, -1, 0] }],
-  'ring-light': i => [{ ...MOUNT, pos: [0, i.params.height, 0], dir: [0, 1, 0] }],
+  // 光源：light 埠在出光面（環形、穹頂是底緣），貼到檢測面的埠上就朝著工件；offset 的 Y 就是光源到工件的距離
+  'ring-light': i => [{ ...MOUNT, pos: [0, i.params.height, 0], dir: [0, 1, 0] }, LIGHT([0, 0, 0])],
+  'bar-light': i => [{ ...MOUNT, pos: [0, i.params.h / 2, 0], dir: [0, 1, 0] }, LIGHT([0, -i.params.h / 2, 0])],
+  'dome-light': () => [MOUNT, LIGHT([0, 0, 0])],
+  'coax-light': () => [MOUNT, LIGHT([0, 0, 0])],
   'linear-axis': i => [MOUNT, { id: 'carriage', kind: 'mount', pos: [0, i.params.height + 4 + i.params.carH, 0], dir: [0, 1, 0], on: i.carriage }],
   // 夾爪：安裝面朝手臂；工作點在標準手指的中段
   'parallel-gripper': i => [{ ...MOUNT, dir: [0, 0, -1] }, { id: 'tcp', kind: 'tcp', pos: [0, 0, i.params.bodyOffset + i.params.bodyW + i.params.jawW + 47], dir: [0, 0, 1] }],

@@ -519,3 +519,7 @@ label.num i { font-style: normal; color: var(--mute); }
 .scenarios td { font-variant-numeric: tabular-nums; } .scenarios td .bar { margin: 0; }
 .medit-view .prompt { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(680px, calc(100% - 28px)); margin: 0; max-height: calc(100% - 80px); overflow: auto; box-shadow: var(--pop); scrollbar-width: thin; display: flex; flex-direction: column-reverse; }
 .prompt { padding: 10px 14px; } .prompt form.bar { flex-wrap: nowrap; margin: 0; } .prompt form input { flex: 1; min-width: 0; } .prompt p { margin: 6px 0 0; } .prompt .notice { margin: 10px 0 0; }
+/* 光學方案放進 3D 設計（W23） */
+.place-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.plain-list { margin: 4px 0 0; padding-left: 18px; } .plain-list li { margin: 3px 0; overflow-wrap: anywhere; }
+.optics-place input.short { width: 84px; }

@@ -43,7 +43,7 @@ export function costOf(rows, lines, priceOf = () => null) {
 /** 完整的試算結果，加上成本表差異 */
 export async function evaluate(J, machine, { core, lines = null, priceOf } = {}) {
   const r = await runEval(core, J.dir, machine); if (r.error) return r;
-  const { bom, missing, ...rest } = r;
+  const { bom, missing, ports, ...rest } = r;
   return { ...rest, bom: { count: bom.length, missing, diffs: lines ? compareBom(bom, lines).map(d => ({ kind: d.kind, message: d.message })) : null, cost: lines ? costOf(bom, lines, priceOf) : null } };
 }
 // 兩份設計之間改了什麼；最上層欄位不同（例如格式版本）時說明不能比

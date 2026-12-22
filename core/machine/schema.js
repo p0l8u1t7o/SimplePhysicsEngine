@@ -197,7 +197,9 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
     if (hung) { err(hung[0], `互相依附成循環：${hung.join(' → ')}`); break; }
   }
 
-  for (const o of by.optics.values()) for (const k of ['camera', 'lens', 'light']) if (o[k] !== undefined && !item(o[k])) err(o.id, `${k} 的項目不存在（${o[k]}）`);
+  // 鏡頭與沒有模型的光源不是單獨的項目：可以寫元件編號，但那個編號要在相機項目的 parts 裡
+  const inCamera = o => new Set((Array.isArray(by.items.get(o.camera)?.parts) ? by.items.get(o.camera).parts : []).map(p => p?.part).filter(Boolean));
+  for (const o of by.optics.values()) for (const k of ['camera', 'lens', 'light']) if (o[k] !== undefined && !item(o[k]) && (k === 'camera' || !inCamera(o).has(o[k]))) err(o.id, `${k} 的項目不存在（${o[k]}）${k === 'camera' ? '' : '；寫元件編號時要列在相機項目的 parts'}`);
   for (const o of by.io.values()) {
     if (typeof o.dir === 'string' && !o.id.startsWith(o.dir)) err(o.id, `dir ${o.dir} 和編號不符`);
     if (o.item !== undefined && !item(o.item)) err(o.id, `item 的項目不存在（${o.item}）`);

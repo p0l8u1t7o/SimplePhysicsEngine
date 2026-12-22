@@ -743,7 +743,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             res.writeHead(200, { 'Content-Type': type, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fname)}`, 'Cache-Control': 'no-store' });
             res.end(body); return;
           }
-          // AOI 方案（lib/aoi.mjs）：GET｜POST /aoi；PUT｜DELETE /aoi/:id；POST /aoi/:id/choose（選用，元件加進 BOM）
+          // AOI 方案（lib/aoi.mjs）：GET｜POST /aoi；PUT｜DELETE /aoi/:id；POST /aoi/:id/choose（選用，元件加進 BOM）；GET｜POST /aoi/:id/place（放進設計資料）
           if (b === 'aoi') {
             const st = await store(); if (!st) return json(500, { error: '元件資料庫開不了（需要 Node.js 22.13 以上）' });
             const A = st.aoi, [, , , , c, d] = seg, m = req.method, ok = v => json(200, v);
@@ -754,9 +754,15 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
                 if (c && !d && m === 'PUT') return ok(A.save(id, await jbody(), c));
                 if (c && !d && m === 'DELETE') return ok(A.delete(id, c));
                 if (c && d === 'choose' && m === 'POST') return ok(A.choose(id, c));
+                // 選用的方案放進設計資料（lib/optics-place.mjs）：GET 看可以放哪裡、POST { at, base, dry }
+                if (c && d === 'place' && (m === 'GET' || m === 'POST')) {
+                  const O = await import('./optics-place.mjs'), J = Jof(id); if (m === 'GET') return ok(await O.placeState(J, st, id, c, { core: engCore }));
+                  const v = await jbody(), o = { at: v.at, base: v.base, core: engCore, by: user?.name || '', busy: busyWith(id), names: readClientNames(ws) };
+                  return ok(v.dry === true ? await O.placeSetup(J, st, id, c, { ...o, dry: true }) : await O.placeSetup(J, st, id, c, { ...o, touch: f => touching(id, f) }));
+                }
                 return json(404, { error: '未知的 API' });
               });
-            } catch (e) { if (e.status) return json(e.status, { error: e.message }); throw e; }
+            } catch (e) { if (e.status) return json(e.status, { error: e.message, code: e.code }); throw e; }
           }
           if (!b && req.method === 'DELETE') {
             const v = await jbody(), l = loc(id);

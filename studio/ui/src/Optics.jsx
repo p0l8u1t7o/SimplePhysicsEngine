@@ -1,11 +1,12 @@
 // 光學工作台（評估平台 Q4）：從元件庫挑相機、鏡頭、光源（參數取元件的規格欄位，可以覆寫），設定工件與場景，
 // 即時算出視野、解析度、最小缺陷、景深、運動模糊、頻寬、打光（core/optics，和 vs3d optics eval 同一份公式），右邊是 3D 視錐。
-// 方案存在專案底下（AOI 方案），可以並排比較；「選用」會把相機、鏡頭、光源加進專案的成本表。
+// 方案存在專案底下（AOI 方案），可以並排比較；「選用」會把相機、鏡頭、光源加進專案的成本表；有設計資料（machine.json）的專案再由 OpticsPlace 放進 3D 設計。
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, sameHost } from './api.js';
 import { Select, ConfirmButton } from './fields.jsx';
 import { flatten } from './PartsCategories.jsx';
 import { OpticsRender } from './OpticsRender.jsx';
+import { OpticsPlace } from './OpticsPlace.jsx';
 import { QuestionCard } from './QuestionCard.jsx';
 
 const MOUNTS = ['', 'C', 'CS', 'F', 'M42', 'M58', 'M72'];
@@ -94,7 +95,7 @@ export function Optics({ projects, catalogPort }) {
   const act = async (fn, done) => { setMsg(''); try { await fn(); await loadSetups(); if (done) setMsg('✓ ' + done); } catch (e) { setMsg('✗ ' + e.message); } };
   const save = asNew => act(async () => { const r = await (cur.id && !asNew ? api.aoiSave(project, cur.id, cur) : api.aoiSave(project, null, cur)); setCur({ id: r.id, name: r.name, data: r.data }); }, '已儲存方案');
   const metric = (s, key) => s.result.results?.find(x => x.key === key);
-  const shown = setups.filter(s => cmp.has(s.id));
+  const shown = setups.filter(s => cmp.has(s.id)), chosen = setups.find(s => s.status === 'chosen');
   // 模擬影像：目前的方案＋勾選比較的方案；平台檢查不符合的不算（要先修到符合）
   const canRender = r => r && r.status !== 'fail' && r.setup?.scene?.material && r.setup?.light?.type && r.derived?.fov;
   const renderItems = [...(canRender(res) && !shown.some(s => s.id === cur.id && JSON.stringify(s.data) === JSON.stringify(cur.data)) ? [{ key: 'cur', name: cur.id ? `${cur.name}（修改中）` : cur.name || '目前的設定', setup: res.setup }] : []),
@@ -155,6 +156,7 @@ export function Optics({ projects, catalogPort }) {
               {shown.map(s => { const r = s.result.results.find(x => x.key === k); return <td key={s.id} className={r?.status === 'fail' ? 'bad' : r?.status === 'warn' ? 'warn' : ''}>{r ? `${r.value ?? '—'} ${r.unit}` : '—'}</td>; })}</tr>; })}
             <tr><td>元件成本</td>{shown.map(s => <td key={s.id}>{nt(s.result.cost)}</td>)}</tr></tbody></table></div>}
         </section>
+    {chosen && <OpticsPlace key={`${project}-${chosen.id}`} project={project} setup={chosen} canEdit={canEdit} />}
     <OpticsRender items={renderItems} auto={auto && shown.length > 0} onAuto={() => setAuto(false)} />
     <div className="optics-layout">
       <div>{['camera', 'lens', 'light', 'scene'].map(section)}</div>

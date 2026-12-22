@@ -215,6 +215,14 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.42.0 光學方案寫進設計資料（平台升級 W23）
+
+- 新增 `core/machine/optics.js`：把選用的光學方案轉成 `items`（相機、光源）與 `optics`，並比對兩邊是不是同一組元件。說明在 `core/machine/README.md`「光學方案」。
+- `optics` 的 `lens`、`light` 除了 `items` 的 id，也可以寫元件編號；那個編號要列在相機項目的 `parts`。原有的資料不用改。
+- 四種光源模型在設計資料裡多一個介面埠 `light`（出光面）；`bar-light` 的 `mount` 改在外殼背面（原本是外殼中心）。目前沒有站用到。
+- `machine-eval.mjs` 的結果多了 `ports`：不會動、朝上的介面埠，可以當檢測面。
+- **修正**：`bom` 檢查會漏算裝在另一個共用模型上的設備（例如裝在輸送帶上的相機），因為被當成那個模型裡的零件。設計資料的項目現在各自算一項；手寫 `project.js` 的站結果不變。
+
 ## 2026-12-23：core 1.41.0 光學材質與偏光片（平台升級 W20、W22）
 
 `core/optics/lighting.js` 的 `MATERIALS` 加「車削鋁」「噴砂面」；光源加 `polarized`（偏光片：鏡面反光約剩 2%、漫射約一半）。其他材質與沒有偏光片時的結果不變，各站不用改。光線追蹤本身在根目錄 `tools/optics-rt/`（選用），不在 core。
@@ -655,6 +663,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.42.0 | 2026-12-23 | `core/machine/optics.js`：光學方案寫進設計資料；`bom` 檢查修正裝在別的模型上的設備漏算 |
 | 1.41.0 | 2026-12-23 | 光學材質加「車削鋁」「噴砂面」；光源加偏光片 `polarized` |
 | 1.39.0 | 2026-12-23 | 編輯分頁的尺寸即時預覽；`machine-eval.mjs` 試算；`diffMachine`、`describeOps` |
 | 1.38.0 | 2026-12-23 | `core/tools/autosequence.mjs`：給 AutoSequence 的設備、點位、建議值與動作順序 |
