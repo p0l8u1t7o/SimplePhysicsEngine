@@ -163,7 +163,9 @@ def extract(shape, section=False):
         used |= {a, b}
         u, v = (ea['c'][0] + d[0] / 2, ea['c'][1] + d[1] / 2)
         al = 0 if abs(d[0]) > abs(d[1]) else 1
-        out['slots'].append({'axis': ea['axis'], 'c': [round(u, 2), round(v, 2)], 'w': round(2 * ea['r'], 2), 'l': round(L + 2 * ea['r'], 2), 'along': al})
+        slot = {'axis': ea['axis'], 'c': [round(u, 2), round(v, 2)], 'w': round(2 * ea['r'], 2), 'l': round(L + 2 * ea['r'], 2), 'along': al}
+        if slot not in out['slots']:         # 兩片耳片上對齊的同一條長孔（一刀銑穿）只算一條，和同軸的圓孔一致
+            out['slots'].append(slot)
         ru, rv = (L / 2 + ea['r'], ea['r']) if al == 0 else (ea['r'], L / 2 + ea['r'])
         covered.append(span(ea['axis'], u, v, ru, rv, ea['lo'], ea['hi']))
     # 方孔：外表面上只有直線的內圈

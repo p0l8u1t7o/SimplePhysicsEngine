@@ -107,7 +107,7 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
     out = []
     for i, g in enumerate(groups.values(), 1):
         no = f'{prefix}-P{i:02d}'
-        name = re.sub(r'-(p|n|\d+)$', '', g['name']) if len(g['labels']) > 1 else g['name']
+        name = re.sub(r'-(p|n|\d+)$', '', re.sub(r'-\d+(?=-)', '', g['name'])) if len(g['labels']) > 1 else g['name']      # 合併的零件拿掉流水號
         stem = f"{no}_{re.sub(r'[^A-Za-z0-9._-]+', '-', name)}"
         s, qty = g['shape'], sum(g['use'].values())
         bent = 'bracket' in g['name'] and not g['material']

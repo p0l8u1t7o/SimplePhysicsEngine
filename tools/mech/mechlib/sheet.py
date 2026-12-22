@@ -60,8 +60,8 @@ class Sheet:
             a = math.radians(ang + d * 14)
             self.line([tip, (tip[0] + 2.4 * math.cos(a), tip[1] + 2.4 * math.sin(a))], layer, group)
 
-    def dim(self, view, axis, a, b, base, pa, pb, at, value, kind):
-        """水平（axis 'u'）或垂直（'v'）尺寸：pa、pb 是圖紙上的兩端，base 是輪廓邊，at 是尺寸線位置"""
+    def dim(self, view, axis, a, b, base, pa, pb, at, value, kind, cross=()):
+        """水平（axis 'u'）或垂直（'v'）尺寸：pa、pb 是圖紙上的兩端，base 是輪廓邊，at 是尺寸線位置；cross 是外側尺寸的延伸線會穿過的位置，數字要避開"""
         g = f'dim{len(self.dims)}'
         lab, em = fmt(value), 3.2
         self.dims.append({'view': view, 'axis': axis, 'from': round(a, 3), 'to': round(b, 3), 'value': round(value, 3), 'text': lab, 'kind': kind, 'group': g})
@@ -71,14 +71,17 @@ class Sheet:
         H = (lambda x, y: (x, y)) if axis == 'u' else (lambda x, y: (y, x))
         for p in (pa, pb):
             self.line([H(p, base + sgn * 1), H(p, at + sgn * 1.5)], 'dim', g)
-        self.line([H(pa - (6 if out else 0), at), H(pb + (w + 5 if out else 0), at)], 'dim', g)
+        free = lambda s: all(p < s - .6 or p > s + w + .6 for p in cross)
+        start = [pb + 3 + k for k in range(0, 12)] + [pa - 3 - w - k for k in range(0, 12)] if out else [(pa + pb - w) / 2 + k * q for k in range(0, int(max(0, (pb - pa - w) / 2 - 1)) + 1) for q in (1, -1)]
+        t0 = next((s for s in start if free(s)), start[0])          # 數字起點：離原位最近、不被延伸線穿過
+        self.line([H(min(pa - (6 if out else 0), t0 - 1 if out else pa), at), H(max(pb + (6 if out else 0), t0 + w + 2 if out else pb), at)], 'dim', g)
         rot = 0 if axis == 'u' else 90
         self.arrow(H(pa, at), (180 if out else 0) + (0 if axis == 'u' else (90 if not out else 90)), 'dim', g)
         self.arrow(H(pb, at), (0 if out else 180) + (0 if axis == 'u' else 90), 'dim', g)
         if axis == 'u':
-            self.text(pb + 3 if out else (pa + pb) / 2, at + .9, lab, em, 'left' if out else 'center', 'bottom', 0, 'dimtext', g)
+            self.text(t0, at + .9, lab, em, 'left', 'bottom', 0, 'dimtext', g)
         else:
-            self.text(at - .9, pb + 3 if out else (pa + pb) / 2, lab, em, 'left' if out else 'center', 'bottom', rot, 'dimtext', g)
+            self.text(at - .9, t0, lab, em, 'left', 'bottom', rot, 'dimtext', g)
 
 
 def view_frame(feat):
@@ -262,7 +265,7 @@ def layout(shape, part, project_info):
             for i, d in enumerate(ds):
                 base = oy if a == 'u' else ox
                 o = ox if a == 'u' else oy
-                sh.dim(name, a, d['from'], d['from'] + d['value'], base, o + d['from'] * s, o + (d['from'] + d['value']) * s, base - 10 - 7 * i, d['value'], d['kind'])
+                sh.dim(name, a, d['from'], d['from'] + d['value'], base, o + d['from'] * s, o + (d['from'] + d['value']) * s, base - 10 - 7 * i, d['value'], d['kind'], [o + q * s for e in ds[i + 1:] for q in (e['from'], e['from'] + e['value'])])
     # 圖框、表格、說明（先放，標記才避得開）
     column(sh, part, rows, project_info, sname, feat)
     for name in vs:

@@ -53,7 +53,7 @@ export default function () {   // 也可以是 async
 
 | 樣板 | 用途 | 欄位 |
 |---|---|---|
-| `camera-rig` | 相機＋光源的可調固定機構：底板 → XY 可調平台（長孔＋推頂螺絲）→ 40×40 主立柱 → Z 滑塊 → 相機轉接板；同軸光、條形光、鏡頭前環形光、分區環形光的支架；整組傾斜（`lean`）時多一塊垂直光軸的安裝板。主立柱方向、條形光立柱內外側、吊臂方向用窮舉挑（和 `obstacles` 間隙最大、避開手臂方向 ±`exclude`°） | `id`、`rig`（相機與光源位姿，CAD 座標）、`robot`、`exclude`、`labels`（零件名稱裡的元件編號與型號）；說明在 `mechlib/camera_rig.py` 開頭 |
+| `camera-rig` | 相機＋光源的可調固定機構（2026-12-23 第二版）：底板 → X、Y 滑板（長孔＋推頂座）→ 40×40 主立柱（端面 M8＋兩側角座）→ ㄇ形 Z 滑塊＋頂升塊 → 相機轉接板。光源板、懸臂或 20×20 獨立立柱裝同軸光與條形光；鏡頭前環形光鎖鏡頭。整組傾斜（`lean`）時底下是兩片斜頂側板＋肋板＋安裝板。同一個 `base` 的組共用一片底板。主立柱方向與獨立立柱的距離用窮舉挑：和 `obstacles`、前面排好的組間隙夠大，且離手臂方向最遠（避開 ±`exclude`°）。螺絲鎖不到立柱、Z 行程不夠、孔放不下都會列進待處理 | `id`、`base`（共用底板的名稱，省略＝自己一片）、`rig`（相機與光源位姿，CAD 座標）、`robot`、`exclude`、`labels`（零件名稱裡的元件編號與型號）；說明在 `mechlib/camera_rig.py` 開頭 |
 | `parts` | 一般非標準件清單：`plate`、`block`（孔、沉頭孔、長孔）、`extrusion`（from／to、斷面邊長）、`angle`（角鐵） | `id`、`frame`（`world` 場景座標或 `cad`）、`parts[]`；說明在 `mechlib/parts.py` 開頭。新站建議用這個：場景畫方塊和這裡出 STEP 用同一張清單 |
 
 要加新樣板：在 `mechlib/` 寫 `build(ctx, data, items, log, debug)`（回傳每組結果與共用的 `obbs`、`sceneExtra`，寫法照 `parts.py`）和 `SCENE_PARTS`（哪些零件畫進場景的正規式），並在 `gen.py` 的 `TEMPLATES` 登記。

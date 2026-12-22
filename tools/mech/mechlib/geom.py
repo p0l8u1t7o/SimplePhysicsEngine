@@ -35,15 +35,21 @@ class Ctx:
         self.fast = False
         self.choices = {}         # 上次挑好的方案（資料與程式都沒變才會給）：有就不重新窮舉
 
-    def place(self, s, center, xd, zd, name, size=None, obb=True):
-        """局部座標（原點在中心，x 沿 xd、z 沿 zd）的實體放到世界；size 給 OBB 半徑"""
+    def place(self, s, center, xd, zd, name, size=None, obb=True, boxes=None):
+        """局部座標（原點在中心，x 沿 xd、z 沿 zd）的實體放到世界。s 可以是「回傳實體的函式」：快速模式不建實體、回傳 None。
+           size：外形框（以原點為中心）；boxes：不是單一方塊的零件改給 [(名稱後綴, 局部中心, 尺寸)]"""
         fr = Plane(origin=center, x_dir=xd, z_dir=zd)
-        s = fr * s
-        s.label = name
         self.frames[name] = fr
-        if obb and size is not None:
+        if obb and (boxes or size is not None):
+            xd, zd = unit(xd), unit(zd)
             yd = zd.cross(xd)
-            self.obbs.append({'name': name, 'c': list(center), 'ax': [list(unit(xd)), list(unit(yd)), list(unit(zd))], 'h': [size[0] / 2, size[1] / 2, size[2] / 2]})
+            for suffix, c, h in boxes or [('', (0, 0, 0), size)]:
+                q = center + xd * c[0] + yd * c[1] + zd * c[2]
+                self.obbs.append({'name': name + suffix, 'c': list(q), 'ax': [list(xd), list(yd), list(zd)], 'h': [h[0] / 2, h[1] / 2, h[2] / 2]})
+        if self.fast:
+            return None
+        s = fr * (s() if callable(s) else s)
+        s.label = name
         return s
 
     def add_made(self, name, material, size, note):
@@ -78,16 +84,16 @@ def cbore(x, y, z_top, d, D, cdepth, t):
 
 def extrusion(ctx, p, q, s, up, name):
     """鋁擠型（s×s，四面 T 槽＋中心孔），從 p 到 q；up 決定斷面方向"""
-    d = q - p
-    zd = unit(d)
-    xd = perp(up, zd)
-    L = d.length
-    slot_w, slot_d = (8, 7) if s >= 40 else (6, 5)
-    b = Box(s, s, L)
-    for (x, y, w, h) in ((s / 2, 0, slot_d * 2, slot_w), (-s / 2, 0, slot_d * 2, slot_w), (0, s / 2, slot_w, slot_d * 2), (0, -s / 2, slot_w, slot_d * 2)):
-        b = b - Pos(x, y, 0) * Box(w, h, L + 2)
-    b = b - Cylinder(3.5 if s >= 40 else 2.1, L + 2)
-    return ctx.place(b, (p + q) / 2, xd, zd, name, (s, s, L))
+    zd = unit(q - p)
+    L = (q - p).length
+
+    def solid():
+        slot_w, slot_d = (8, 7) if s >= 40 else (6, 5)
+        b = Box(s, s, L)
+        for (x, y, w, h) in ((s / 2, 0, slot_d * 2, slot_w), (-s / 2, 0, slot_d * 2, slot_w), (0, s / 2, slot_w, slot_d * 2), (0, -s / 2, slot_w, slot_d * 2)):
+            b = b - Pos(x, y, 0) * Box(w, h, L + 2)
+        return b - Cylinder(3.5 if s >= 40 else 2.1, L + 2)
+    return ctx.place(solid, (p + q) / 2, perp(up, zd), zd, name, (s, s, L))
 
 
 def cyl_at(ctx, center, r, h, zd, name, r_in=0, extra=None):
@@ -98,18 +104,6 @@ def cyl_at(ctx, center, r, h, zd, name, r_in=0, extra=None):
         s = extra(s)
     xd = perp(V((1, 0, 0)) if abs(zd.X) < .9 else V((0, 1, 0)), zd)
     return ctx.place(s, center, xd, zd, name, (2 * r, 2 * r, h))
-
-
-def post_bracket(ctx, p, A, d, rid, name, s=40):
-    """立柱角座（L 形，兩片）"""
-    v = unit(A.cross(d))
-    out = []
-    for k, dirv in enumerate((v, -v)):
-        L = Box(s, 4, s) + Pos(0, -s / 2 + 2, -s / 2 + 2) * Box(s, s, 4)
-        L = L - hole_y(0, 6, 2.75 if s >= 40 else 2.1, 6, 3) - hole_z(0, -s / 2 + 6, 2.75 if s >= 40 else 2.1, 6, -s / 2 + 5)
-        c = p + dirv * (s / 2 + 2) + A * (s / 2)
-        out.append(ctx.place(L, c, d, A, f'{rid}-{name}-bracket-{k}', obb=False))
-    return out
 
 
 def obb_gap(a, b):

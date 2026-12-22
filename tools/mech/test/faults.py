@@ -7,7 +7,7 @@ from build123d import Box, Pos   # noqa: E402
 from mechlib import sheet as sh               # noqa: E402
 from mechlib.drawcheck import check           # noqa: E402
 from mechlib.features import extract, broken_holes   # noqa: E402
-from mechlib.geom import hole_z, hole_x, slot_z, cbore   # noqa: E402
+from mechlib.geom import hole_z, hole_x, hole_y, slot_z, cbore   # noqa: E402
 from mechlib.package import size_issue        # noqa: E402
 
 part = {'no': 'T-P01', 'name': 'plate', 'material': 'A6061-T6', 'finish': '黑色陽極', 'process': 'CNC', 'qty': 1, 'note': 'M6 ×4 鎖附', 'section': False}
@@ -69,4 +69,12 @@ out['brokenEdge'] = [[a, b] for a, b, _ in broken_holes(extract(edge))]
 out['brokenClean'] = broken_holes(feat)
 out['size'] = [size_issue('10 × 100 × 140', (100, 130, 10), False), size_issue('10 × 100 × 130', (100, 130, 10), False), size_issue('長 283', (20, 20, 277.1), True), size_issue('16 × 40 × 22／40 × 16 × 12', (12, 16, 40), False), size_issue('L 40 × 40 × 5，長 120', (120, 40, 40), False), size_issue('L 40 × 40 × 5，長 120', (120, 40, 42.5), False)]
 out['through'] = extract(Box(40, 4, 40) + Pos(0, -18, -18) * Box(40, 40, 4) - hole_z(0, -20, 2.75, 10, -14))['holes'][0].get('through')
+ears = Pos(0, -25, 0) * Box(30, 8, 80) + Pos(0, 25, 0) * Box(30, 8, 80) + Pos(-13, 0, 0) * Box(4, 58, 80)      # ㄇ形件：兩片耳片同位置的長孔
+for y in (-25, 25):
+    ears = ears - Pos(4, y, 0) * Box(6, 10, 30) - Pos(4, y, 15) * hole_y(0, 0, 3, 10, 5) - Pos(4, y, -15) * hole_y(0, 0, 3, 10, 5)
+twin = extract(ears)
+out['twinSlot'] = [len(twin['slots']), broken_holes(twin)]
+step = Box(100, 60, 8) + Pos(-40, 0, 11.5) * Box(20, 60, 15) - Pos(30, 0, 0) * Box(41, 30, 10)        # 小階面旁邊有別的尺寸的延伸線：數字不能壓在線上
+s, _ = sh.layout(step, part, info)
+out['shortStep'] = sorted({e['kind'] for e in check(s, *sh.expected(extract(step), [tuple(v) for v in s.meta['frame']]))})
 print(json.dumps(out, ensure_ascii=False))

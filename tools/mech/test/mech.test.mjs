@@ -64,6 +64,7 @@ test('草圖與設計檢查：故意放錯都抓得到，正常的不誤報', { 
   assert.deepEqual(o.brokenClean, []);
   assert.deepEqual(o.brokenEdge, [['Ø9', '零件外緣']]);
   assert.deepEqual(o.size.map(x => !!x), [true, false, true, false, false, true]);
+  assert.deepEqual(o.twinSlot, [1, []], '兩片耳片對齊的長孔算一條，不誤報相通'); assert.deepEqual(o.shortStep, []);
   assert.equal(o.through, true, 'L 形件一片上的孔是貫穿');
 });
 
@@ -94,6 +95,25 @@ test('製造包：不同的零件不併、人放的檔案不刪、同一組也�
     writeFileSync(join(m, 'design-notes.md'), '人改的'); put([{ name: 'p', type: 'plate' }]); assert.equal((await run(bars)).status, 'failed'); assert.equal(readFileSync(join(m, 'design-notes.md'), 'utf8'), '人改的');
     put([bar('b1', 0)]); assert.equal((await run(bars)).status, 'done'); assert.equal(readFileSync(join(m, 'design-notes.edited-1.md'), 'utf8'), '人改的');
   } finally { for (const d of [good, bad, bars]) rmSync(d, { recursive: true, force: true }); }
+});
+
+test('camera-rig 樣板：共用一片底板、零件不重疊、螺絲都鎖得到；Z 行程不夠要講', { skip: !PY && '沒有裝 build123d 的 Python', timeout: 300000 }, async () => {
+  const data = JSON.parse(readFileSync(new URL('./camera-rig.json', import.meta.url), 'utf8')), src = d => `export default () => (${JSON.stringify(d)});`;
+  const dir = site(src(data)), high = structuredClone(data);
+  // 台面抬高 90 mm：Z 滑塊降到最低時頂升塊會碰到 Y 滑板
+  high.assemblies = high.assemblies.filter(a => a.id === 'B4-2'); high.table += 90; high.obstacles = [];
+  const low = site(src(high));
+  try {
+    const [r, b] = await Promise.all([buildMech(dir, { quick: true, log: () => {} }), buildMech(low, { quick: true, log: () => {} })]);
+    assert.equal(r.status, 'done', r.message);
+    const out = join(dir, 'docs', 'mech'), read = f => JSON.parse(readFileSync(join(out, f), 'utf8')), names = read('shapes.json').map(s => s.label), review = JSON.parse(readFileSync(join(dir, 'review', 'mech.json'), 'utf8'));
+    assert.deepEqual(names.filter(n => n.endsWith('base-plate')), ['B4-base-plate']);
+    assert.deepEqual(review.clashes ?? [], []); assert.deepEqual(review.problems ?? [], []);
+    for (const id of ['B4-1', 'B4-2']) { const c = review.assemblies[id].choice; assert.ok(c.final > 2 && c.gap > 2, JSON.stringify(c)); };
+    assert.ok(!names.some(n => /B4-2-tilt/.test(n)) && names.some(n => /B4-1-tilt-gusset/.test(n)), '只有傾斜的那組有傾斜座');
+    const p = JSON.parse(readFileSync(join(low, 'review', 'mech.json'), 'utf8')).problems ?? [];
+    assert.ok(p.some(x => x.kind === 'travel'), `${b.status}：${JSON.stringify(p)}`);
+  } finally { for (const d of [dir, low]) rmSync(d, { recursive: true, force: true }); }
 });
 
 test('製造包：檔案齊全、重跑雜湊不變、改過就不覆蓋；重疊的零件擋下發包', { skip: !PY && '沒有裝 build123d 的 Python', timeout: 300000 }, async () => {
