@@ -26,17 +26,21 @@ F(Math.min(...gaps) >= CT - 1e-3, `取放間隔 ${Math.min(...gaps).toFixed(3)} 
 const burst = gaps.filter(g => near(g, CT, .02)).length;
 F(burst >= 5, `連續運轉段只有 ${burst} 個 1.40 s 間隔，不足以展示滿載節拍`);
 notes.push(`取放 ${jobs.length} 趟，連續 ${burst + 1} 抓的相鄰間隔為 ${CT.toFixed(2)} s`);
-notes.push(`跨帶（B）單趟節拍 ${Math.max(...project.metrics.ctB).toFixed(2)} s，同側（A）${Math.min(...project.metrics.ctA).toFixed(2)} s`);
+notes.push(`單趟節拍：投放到 B ${Math.min(...project.metrics.ctB).toFixed(2)}～${Math.max(...project.metrics.ctB).toFixed(2)} s，投放到 A ${Math.min(...project.metrics.ctA).toFixed(2)}～${Math.max(...project.metrics.ctA).toFixed(2)} s`);
+// 90% 軸速只用在滿載連抓段（間距 280 mm 的那 8 件）：其他趟次要用 70%（承諾產能的依據）
+F(jobs.every(j => j.burst === (j.ref.id >= 16 && j.ref.id <= 23)), `用 90% 軸速的趟次 ${jobs.filter(j => j.burst).map(j => j.ref.id)} 和滿載連抓段（16～23）不同`);
 
 // 承諾產能以混合料流加權平均計（已拍板 ct-mixed）
 const tp = project.throughput;
-F(Math.abs(tp.ct.AA - CT) <= .01, `同類連抓節拍 ${tp.ct.AA.toFixed(3)} s 與規格 ${CT} s 不符`);
-F(tp.ct.BB >= tp.ct.AA, `跨帶節拍 ${tp.ct.BB} s 不應小於同類節拍 ${tp.ct.AA} s`);
-F(tp.mixed > tp.ct.AA && tp.mixed < tp.ct.BB, `加權平均節拍 ${tp.mixed} s 應落在 ${tp.ct.AA}…${tp.ct.BB} s 之間`);
+// 2026-12-22 起：承諾用 70% 軸速（tp.ct），同類連抓 1.40 s 是 90% 軸速的短時能力（tp.fast）
+const trips = Object.values(tp.ct);
+F(Math.abs(tp.fast.AA - CT) <= .01, `同類連抓節拍（90% 軸速）${tp.fast.AA.toFixed(3)} s 與規格 ${CT} s 不符`);
+F(Object.keys(tp.ct).every(k => tp.ct[k] > tp.fast[k]), '70% 軸速的節拍不應比 90% 快');
+F(tp.mixed >= Math.min(...trips) && tp.mixed <= Math.max(...trips), `加權平均節拍 ${tp.mixed} s 應落在 ${Math.min(...trips)}…${Math.max(...trips)} s 之間`);
 F(Math.abs(tp.mixed - mixedCT(tp.ct)) < 1e-3, '加權平均節拍與 mixedCT() 不一致');
 F(tp.hour === perHour(tp.mixed), '承諾產能與加權平均節拍不一致');
 F(tp.pitch >= Math.ceil(CT * BELT_V), `加權節拍對應的目標間距 ${tp.pitch} mm 不應小於同類連抓的 ${CT * BELT_V} mm`);
-notes.push(`四種轉移節拍 AA ${tp.ct.AA} / AB ${tp.ct.AB} / BA ${tp.ct.BA} / BB ${tp.ct.BB} s`);
+notes.push(`四種轉移節拍（70% 軸速）AA ${tp.ct.AA} / AB ${tp.ct.AB} / BA ${tp.ct.BA} / BB ${tp.ct.BB} s`);
 notes.push(`混合料流（食品 ${Math.round(MIX.food * 100)}%）加權平均 ${tp.mixed} s／瓶，稼動 ${Math.round(MIX.uptime * 100)}% → 約 ${tp.hour} 瓶/小時；目標間距需 ≥ ${tp.pitch} mm`);
 
 // ---------------------------------------------------------------- 2. 類別與投放目的地一致
@@ -158,7 +162,7 @@ F(project.bad.length === 0, `逆解失敗：${project.bad.join('；')}`);
 const result = {
   ok: !failures.length, total: TOTAL, ct: CT, mixedCT: tp.mixed, perHour: tp.hour,
   jobs: jobs.length, missed: missed.length, burstIntervals: burst, abbJobs: abbJobs.length, passed: passed.length, abbCT: ABB_CT,
-  transitions: tp.ct, metrics: project.metrics, notes, failures,
+  transitions: tp.ct, burstTransitions: tp.fast, metrics: project.metrics, notes, failures,
 };
 mkdirSync(new URL('../review/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../review/verification.json', import.meta.url), JSON.stringify(result, null, 2));

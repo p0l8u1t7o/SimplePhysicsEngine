@@ -79,5 +79,8 @@
   - 順序：先修動作問題，再並行設計資料、渲染與提示詞光學。
   - 第一批只做 W01 速度基準、W02 DRAM-Inspection 姿態、W07 設計資料格式；做完給使用者看過再進下一批。
   - 重排超速站時，規劃速度用**最高速度的 70%**（和 MotorBodyAOI-1st 相同）。
-  - HSR065 先用假設的速度並標「估」；三站（DRAM-Inspection、RecycleSorter、StatorHeightMeasurement）在重排時間時一起換成官方尺寸，有位置到不了先回報。
+  - HSR065 先用假設的速度並標「估」；三站（DRAM-Inspection、RecycleSorter、StatorHeightMeasurement）在重排時間時一起換成官方尺寸，有位置到不了先回報。（同日查到 DENSO 2024 型錄的最高速度，core 1.30.0 已改用型錄值。）
+  - 官方尺寸搆不到的位置改轉手臂底座：RecycleSorter 轉 180°、StatorHeightMeasurement 下料機轉 90°，其他設備位置不動。
+  - RecycleSorter 同類連抓 1.40 s 用最高速度的 90%，註明是短時能力；承諾產能仍用 70% 計算。
+  - StatorHeightMeasurement 逐顆量測改用梯形加減速，畫面註明。
 - 各站的拍板紀錄在各站的 `AGENTS.md`。

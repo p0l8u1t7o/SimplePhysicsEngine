@@ -89,7 +89,8 @@ export function unloaderDetails(root, arm) {
     for (const y of [300, 380]) cylinder(root, 8, 8, [x, y, 1750], MAT.steelDark, 'z', 6);
   }
   const tray = block(root, [900, 45, 90], [S.x + 430, 470, 1100], MAT.steelDark); tray.name = 'unloader cable tray';
-  tube(root, [[S.x + 820, 500, 1100], [S.x + 200, 500, 1100], [S.x, 680, 700], [S.x, 930, 620]], 12, hoseMat, 20);
+  // 手臂電纜：線槽 → 底座頂板北緣外側上來 → 手臂底座後方的出線口（底座轉 90°，出線口朝西）
+  tube(root, [[S.x + 820, 500, 1100], [S.x - 160, 500, 1100], [S.x - 220, 505, 900], [S.x - 290, 560, 680], [S.x - 320, 720, 670], [S.x - 350, 870, 740], [S.x - 335, 925, 840], [S.x - 280, 930, S.z]], 12, hoseMat, 40);
   const air = frl.create(); air.root.position.set(F.x1 - 210, 420, 1550); root.add(air.root);
   const manifold = block(root, [180, 22, 64], [F.x1 - 210, 560, 1550], stainless); manifold.name = 'valve manifold';
   for (let k = 0; k < 4; k++) {

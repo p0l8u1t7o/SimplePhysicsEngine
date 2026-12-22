@@ -6,7 +6,6 @@
 
 ### 1. core 與各站的後續
 
-- [ ] HSR065 改用官方規格（core 1.23.0）：DRAM-Inspection、RecycleSorter、StatorHeightMeasurement 還在呼叫 `useLegacyHSR065()` 維持舊尺寸（350＋300、J1 ±170°、J2 ±145°）。各站用官方值（375＋275、J1 ±130°、J2 ±150°）重新驗證可達與干涉：RecycleSorter 的取放點在 J1 ±130° 下有解不出 IK 的（導料寬度 280 mm 是用舊尺寸推的），要重看手臂位置或帶寬；其他兩站拿掉那行後跑完整檢查與截圖。都改完後移除 `useLegacyHSR065`。
 - [ ] 第二批沒換的市購品：
   - 軍規的載具側夾氣缸、S3 翻轉治具的滑台與馬達（對照文件沒有涵蓋）。
   - 杯體量測站的相機、光源與運動元件（`spec.js` 的資料驅動幾何，和碰撞包絡同源，要一起處理）。
@@ -21,7 +20,7 @@
   - 作業員 `operator`（`core/models/people.js`）：ChemicalTankWashing（`filling.js` 的 `person()`）、ParkingEMS、PlumbingFixtureInspection（各站的 `operator.js`）、StatorHeightMeasurement（`boxes.js` 的 `createOperator`）、WheelHangingAutomaticLine（`operator.js`）。
   - 環形光／同軸光 `ringLight`、`coaxLight`：目前沒有適合換用的站（杯體量測站的光源已拍板不換、shutter assembly 已用 `visionCamera` 的 `ring`、PlumbingFixtureInspection 是光度立體用的 8 扇區 LED 環），新站直接用。
   - 移動計時 `@core/robot/motion.js`（`ptpTime`、`linTime`、`trapezoid`）：MotorBodyAOI-1st 的 `planStation` 計時與 `trapEase`、WaferInspection 的梯形（`sequence.js`）、MilitaryGradePC 的 `trapEase`（`v2/sequence.js`）還是站內複本；DRAM-Inspection、PlumbingFixtureInspection、RobotArmPressSSD、shutter assembly、酸鹼也有站內的 `ptpTime`。
-- [ ] 各站 `coreVersion`：2026-12-20 整理時 MotorBodyAOI-1st、RecycleSorter、SolarDismantling、StatorHeightMeasurement、TeflonWelding 在 1.27.0 下快速檢查通過，已更新為 1.27.0；其餘 14 站停在 1.24.0（1.25.0～1.27.0 的全站截圖回歸 0 張超過門檻，但沒有逐站跑檢查），下次完整檢查通過後一起更新。
+- [ ] 各站 `coreVersion`：2026-12-20 整理時 MotorBodyAOI-1st、SolarDismantling 在 1.27.0 下快速檢查通過，已更新為 1.27.0（RecycleSorter、StatorHeightMeasurement、TeflonWelding、DRAM-Inspection 2026-12-22 已更新為 1.30.0）；其餘 14 站停在 1.24.0（1.25.0～1.27.0 的全站截圖回歸 0 張超過門檻，但沒有逐站跑檢查），下次完整檢查通過後一起更新。
 - [ ] ParkingEMS 短場次的「使用中」少算：全天調度段 1.5 s＝1 小時，進出車動畫各 0.6 s，不到 0.8 h 的場次車停不妥、樁顯示「可使用」但能量流照算（旗艦型示範場次 13.9～14.65 h、都會型 17.6～18.25 h 都是）。可改成進出車時間依場次長度縮短（例如 `min(DRIVE, 場次秒數/3)`）或樁狀態直接看場次功率；會改到所有短場次的畫面。
 - [ ] ParkingEMS 住商型的吊車有幾秒停在施工期管溝示意帶上（目前以窄 allow 放行）；若要算施工動線問題，要改吊車停位與排程。
 - [ ] 各站畫面快取 key 漏狀態（2026-12-19 巡檢修了 Wafer、DRAM、Solar、RecycleSorter、ParkingEMS 等）：determinism 只比場景物件、比不到 DOM 面板；可考慮在 ui-check 加一項「連播與跳播到同一時間點的主要面板文字相同」。
@@ -52,12 +51,11 @@
 
 ### 2b. 平台升級（2026-12-22 拍板，見 `core/DECISIONS.md`；完整開發書只在本機 `TEMP/proposal-2026-12-22/開發書.md`）
 
-- [ ] W03～W05 依行程重排時間：StatorHeightMeasurement（約 217%，「逐顆」情境的第二支手臂約 1,300%）、RecycleSorter（185%）、TeflonWelding C 案 J1（234%）。節拍會變長，要列前後對照給使用者。規劃速度用最高速度的 70%。DRAM-Inspection、RecycleSorter、StatorHeightMeasurement 同時換成 HSR065 官方尺寸，有位置到不了先回報。
-- [ ] W06 `project.json` 的 `gates` 開關；新站範本預設開。
 - [ ] W08、W09 `core/machine`：編譯與動作排程；MotorBodyAOI-1st 試點轉換（格式與修改紀錄 W07 已在 core 1.29.0 完成）。
 - [ ] W10～W13 渲染（後處理分級、材質、精細外形、離線主圖）；W20～W23 光線追蹤與提示詞光學。
 - [ ] W30～W37 編輯器、主題、拖曳、首批 2 個模組、參數面板；W40～W44 製造包、電控補齊、AutoSequence 骨架（支架試點 W41 先不做：支架已發包）；W50～W52 實機對照。
-- [ ] 待使用者提供：HSR065、COBOTTA PRO 900 的原廠最高速度（目前是假設值），以及各手臂的加速度；材質樣品與灰階板；工程圖框與審核人；EPLAN 版本；1 台實機的訊號紀錄。
+- [ ] 其他沒有 `motion` 警告的舊站是否也開 `gates: ["motion"]`（目前只有新站範本與這四站：DRAM-Inspection、RecycleSorter、StatorHeightMeasurement、TeflonWelding）。
+- [ ] 待使用者提供：COBOTTA PRO 900 的原廠最高速度（目前是假設值；型錄只有可動範圍），以及各手臂的加速度（HSR065、COBOTTA 用在 StatorHeightMeasurement、RecycleSorter、TeflonWelding 的節拍）；材質樣品與灰階板；工程圖框與審核人；EPLAN 版本；1 台實機的訊號紀錄。
 - [ ] 待與 AutoSequence 協調：MD v2 的軸必填 `index`、`travel`、`vMax`、`aMax`，但都歸 AutoSequence 擁有，只輸出自己擁有的欄位會通不過驗證；建議由匯入功能帶入設計建議值。
 
 ### 3. 自動化專案評估平台
@@ -245,7 +243,7 @@ SPE 端說明在 `core/twin/README.md`。M1～M3 已完成；2026-11-11 AutoSequ
   - 既有電控櫃內實際可用的空間與分電容量：照片的櫃子上層約 0.9 m 高，畫面上做到 1150 高、櫃深 700，DENSO 的 900 高背板與 OmniCore C30（深 443）才放得下；要量實際尺寸，放不下就得縮背板或加高。
   - 空壓機放在電控櫃下層：散熱、震動、噪音與冷凝水排放待評估（上層是控制器與電盤）；空壓機與儲氣筒的容量要用兩支手臂真空產生器的耗氣量算。
   - ABB 控制器的型號與擴充模組（OmniCore C30＋DSQC 2000）是照片判讀，接線與既有的追蹤設定待確認。
-  - A／B 分流帶收進來與手臂立座同列之後，B 帶節拍變長（混合料流 1.51 → 1.57 s、約 2026 → 1944 瓶/小時）：待使用者確認接受，或把 B 帶往外移回一部分換回節拍。
+  - 手臂加速度型錄沒有給：混合料流 1.53 s／瓶與連抓 1.40 s（90% 最高速度）待原廠節拍試算或實機確認。
   - 主帶沿用既有驅動：後段要從既有系統拿到的訊號（運轉、急停連鎖）與編碼器的安裝位置。
   - 既有分類帶的長度與帶尾怎麼收料（畫面上各放一個收料箱）。
   - 並聯手臂的連桿尺寸是示意值，待 IRB 360 型錄核對（模型是 core 的 `abb-irb360.js`）。

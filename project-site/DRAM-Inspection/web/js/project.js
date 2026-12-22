@@ -11,9 +11,7 @@ import { MAT } from '@core/geom/materials.js';
 import { createBoard, createCarrier, createInterposer, createSocamm, createScrew, createTray, SLOTS, MOD, INT, SOC, SCREW, TRAY, TRAY_SEAT, CARRIER, pocketZ, FIDUCIALS } from './parts.js';
 import { LAY, LIFT, PCB_TOP, INT_Y, SOC_Y, SOC_TOP, CARRIER_D, LOCK, MAG, magRail, buildFrame, buildIndicators, buildConveyor, buildTrayLane, buildStations, buildLocker } from './machine.js';
 import { createRobot, ikWorld, fkWorld, ptpTime, OFF } from './robot.js';
-import { useLegacyHSR065, HSR065 } from '@core/models/robots/denso-hsr065.js';
-// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
-useLegacyHSR065();
+import { HSR065 } from '@core/models/robots/denso-hsr065.js';
 
 export { LAY };
 export const STATIONS = ['載台進站定位', 'Tray 上面檢查', 'interposer 取放', 'SOCAMM 清潔取放', '壓持鎖附', '出站'];
@@ -136,11 +134,13 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
   const hold = (dur, extra = {}, o = {}) => rb.add(dur, extra, { ease: STEP, ...o });
   const up = (o = {}, extra = {}) => { if (q.d3 > SAFE_D3 + .01) moveJ({ ...q, d3: SAFE_D3 }, Math.max(.18, 1.875 * (q.d3 - SAFE_D3) / HSR065.speed.d3 * 1.2), extra, o); else if (Object.keys(extra).length) hold(.2, extra, o); };
   // 移到目標上方（安全高度），然後下降：先快速到 +slow，最後 slow mm 慢速
-  function goTo(key, p, yaw, label, o = {}, { slow = 6, slowDur = .3, ext } = {}) {
+  function goTo(key, p, yaw, label, o = {}, { slow = 6, slowDur = .3, ext, fold = 0 } = {}) {
     up();
     const above = solve(key, V(p.x, yAt(key, SAFE_D3), p.z), yaw, label);
     const extra = ext ? { A: ext === 'A' ? 1 : 0, B: ext === 'B' ? 1 : 0 } : {};
-    moveJ(above, Math.max(ptpTime(q, above), ext && !cur[ext] ? .35 : 0), extra, o);
+    // fold：移動途中 J2 多摺幾度（中點最大、兩端為 0），讓前臂外側的 Z 軸拖鏈避開高的設備
+    const a2 = q.j2, b2 = above.j2, dip = Math.sign(b2) * fold * D2R;
+    moveJ(above, Math.max(ptpTime(q, above), ext && !cur[ext] ? .35 : 0), extra, fold ? { ...o, motion: e => ({ j2: a2 + (b2 - a2) * e + dip * Math.sin(Math.PI * e) }) } : o);
     if (ext) cur = { A: +(ext === 'A'), B: +(ext === 'B') };
     const near = solve(key, p.clone().add(V(0, slow, 0)), yaw, label);
     moveJ(near, Math.max(.15, 1.875 * Math.abs(near.d3 - q.d3) / HSR065.speed.d3 * 1.2));
@@ -153,7 +153,7 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
     const q0 = { ...q }, side = elbow;                 // 播放時才逆解：記住排程當下的肘向（elbow 之後會換）
     const solveAt = e => { const p = fn(e), qn = ikWorld(key, p, yaw, q0, side); if (!qn) throw new Error('直線段到不了 ' + p.toArray().map(Math.round)); return qn; };
     const qEnd = solveAt(1);
-    reach.push({ label: o.label || o.action || '直線段', key, p: fn(.5).toArray().map(v => +v.toFixed(1)), ok: true, j2: solveAt(.5).j2 / D2R });
+    reach.push({ label: o.label || o.action || '直線段', key, p: fn(.5).toArray().map(v => +v.toFixed(1)), ok: true, j2: Math.max(...[0, .25, .5, .75, 1].map(e => Math.abs(solveAt(e).j2))) / D2R });   // 端點的摺角可能比中點大
     const s = rb.add(dur, { ...qEnd, ...extra }, { ...o, ease: t => t, motion: e => { const qe = solveAt(e); return { j1: qe.j1, j2: qe.j2, d3: qe.d3, j4: qe.j4 }; } });
     q = qEnd; return s;
   }
@@ -191,7 +191,7 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
   function upCam(kind, partName, station, recheck = false) {
     const h = head[kind], [x, z] = LAY.st[kind === 'I' ? 'camI' : 'camS'];
     const p = V(x, st.camFront + 75 + (kind === 'I' ? INT.pin + INT.t : SOC.t), z);
-    goTo(h, p, 0, `上視相機 ${kind}`, { action: `${recheck ? '複檢' : '覆拍'} ${partName}`, sub: kind === 'I' ? '上視 20 MP：三孔位置修正量、底面外觀' : '上視 20 MP：底面焊墊髒污、刮傷；三孔位置修正量', station }, { slow: 4, slowDur: .2 });
+    goTo(h, p, 0, `上視相機 ${kind}`, { action: `${recheck ? '複檢' : '覆拍'} ${partName}`, sub: kind === 'I' ? '上視 20 MP：三孔位置修正量、底面外觀' : '上視 20 MP：底面焊墊髒污、刮傷；三孔位置修正量', station }, { slow: 4, slowDur: .2, fold: recheck ? 12 : 0 });   // 複檢從吹乾槽過來，會掃過 SOCAMM Tray 的立柱
     const s = hold(.18, { flash: 1 }, { action: '取像', sub: '同軸＋環形光頻閃', station });
     sta.add(0, { cam: kind === 'I' ? 1 : 2 }, { at: s.start }); sta.add(0, { cam: 0 }, { at: s.start + s.dur });
     hold(.05, { flash: 0 });

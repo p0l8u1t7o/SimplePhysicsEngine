@@ -3,7 +3,7 @@
 //   node core/tools/check-structure.mjs --staged      pre-commit：只檢查這次提交到的站
 // check.mjs 的內建項目 structure 用同一個函式（快速）。
 // 檢查項目（new-project.mjs 由 core/template 帶出的檔案與慣例）：
-//   project.json  合法 JSON，有 title、summary，coreVersion 是語意化版本、不超過 core/VERSION
+//   project.json  合法 JSON，有 title、summary，coreVersion 是語意化版本、不超過 core/VERSION；gates 只能列認得的檢查（打錯字會變成沒開）
 //   規則檔        AGENTS.md（各站規則，「規格摘要」不得為空）、CLAUDE.md 引用 @AGENTS.md
 //   寫檔關卡      .claude/settings.json 掛 scope-guard.mjs（只有本庫；studio 工作區另外掛關卡）
 //   docs/         不進版控（git check-ignore）
@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { CORE, REPO, ROOT, WORKSPACE, PROJECTS_DIR, pickProjects } from './projects.mjs';
 
+export const GATES = ['motion'];                    // project.json 的 gates 可以列的檢查
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const cmpVer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 const htmlFiles = d => !existsSync(d) ? [] : readdirSync(d).flatMap(n => { const f = join(d, n); return statSync(f).isDirectory() ? htmlFiles(f) : n.endsWith('.html') ? [f] : []; });
@@ -45,6 +46,7 @@ export function checkStructure(p) {
       if (!SEMVER.test(String(pj.coreVersion || ''))) out.push(`project.json 的 coreVersion 要是語意化版本（目前 core ${core}；記錄最後一次驗證通過的 core 版本）`);
       else if (cmpVer(pj.coreVersion, core) > 0) out.push(`project.json 的 coreVersion ${pj.coreVersion} 比 core/VERSION ${core} 新`);
       if (pj.checks && (typeof pj.checks !== 'object' || [pj.checks.quick, pj.checks.full].some(v => v !== undefined && !Array.isArray(v)))) out.push('project.json 的 checks.quick／checks.full 要是陣列');
+      if (pj.gates !== undefined && (!Array.isArray(pj.gates) || pj.gates.some(g => !GATES.includes(g)))) out.push(`project.json 的 gates 要是陣列，可以列的有：${GATES.join('、')}`);
     }
   }
 

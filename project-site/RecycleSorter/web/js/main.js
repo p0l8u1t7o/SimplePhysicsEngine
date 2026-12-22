@@ -14,7 +14,7 @@ import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { renderVisionFrame } from './vision.js';
 import { createProject } from './project.js';
 import { LAYOUT, STATIONS } from './layout.js';
-import { CHAPTERS, CT, AXIS, BELT_V, VISION_TO_PICK, MIX, FLOW, ABB_CT } from './schedule.js';
+import { CHAPTERS, CT, AXIS, AXIS_BURST, USE, BELT_V, VISION_TO_PICK, MIX, FLOW, ABB_CT } from './schedule.js';
 import { CLS_LABEL, KINDS } from './items.js';
 
 const qp = new URLSearchParams(location.search);
@@ -196,11 +196,11 @@ $('notes').innerHTML = [
   `取像站設在 X ${v.x}（原案 −450 會落在手臂掃掠範圍內）；到抓取點 ${VISION_TO_PICK} mm，飛行時間 ${(VISION_TO_PICK / BELT_V).toFixed(2)} s ≫ 視覺鏈路 0.29 s。`,
   `後段導料板把料流收攏到 <b>280 mm</b>（已拍板）：HSR065（R650）側邊立座扣掉最小迴轉半徑與 J2 基座干涉區後，實際只覆蓋這個帶寬。`,
   `機台寬度已拍板放寬到 <b>1460 mm</b>（原估 1300）：立柱在 Z −730／+670。`,
-  `<b>A／B 分流帶收進來與手臂立座排成同一列</b>（2026-10-05）：A 在立座上游側、B 在下游側，兩端滾筒離立座 58 mm，馬達改吊在帶子下方。代價是 B 帶到了手臂的另一側——J1 不能越過 ±170°，搬到 B 帶要繞 <b>271°</b>（原本 232°），而且搬運中的工件要繞過立座，半徑不能小於 ${a.swingR} mm。`,
-  `節拍以<b>混合料流加權平均</b>承諾（已拍板）：同類連抓 ${throughput.ct.AA.toFixed(2)} s、跨帶 ${throughput.ct.BB.toFixed(2)} s，`
+  `<b>A／B 分流帶收進來與手臂立座排成同一列</b>（2026-10-05）：A 在立座上游側、B 在下游側，兩端滾筒離立座 58 mm，馬達改吊在帶子下方。2026-12-22 手臂底座<b>轉 180°</b> 正對皮帶（HSR065 的 J1 只有 ±130°，原本的方向搆不到皮帶中央），A、B 變成在正前方的左右兩側，搬到哪一條時間都差不多；搬運中的工件要繞過立座，半徑不能小於 ${a.swingR} mm。`,
+  `節拍以<b>混合料流加權平均</b>承諾（已拍板）：手臂用型錄最高速度的 ${USE.normal * 100}%，投放到同一條或跨到另一條帶一趟 ${Math.min(...Object.values(throughput.ct)).toFixed(2)}～${Math.max(...Object.values(throughput.ct)).toFixed(2)} s，`
   + `按食品類佔 ${Math.round(MIX.food * 100)}%（示意）加權為 <b>${throughput.mixed.toFixed(2)} s／瓶</b>、稼動 ${Math.round(MIX.uptime * 100)}% 換算 <b>約 ${throughput.hour} 瓶/小時</b>。`,
-  `對應的帶上目標物平均間距需 ≥ <b>${throughput.pitch} mm</b>（同類連抓時 ${(CT * BELT_V).toFixed(0)} mm）；「後段連續運轉節拍」段用 280 mm 的滿載同類料流驗證 1.40 s，其後一件目標間距只有 240 mm 排不進空檔，流到末端觸發警報。`,
-  `手臂軸速上限取 DENSO HSR 型錄等級的假設值（J1／J2 ${AXIS.j1}°/s、J4 ${AXIS.j4}°/s、Z ${AXIS.z} mm/s），每個子動作的時間由行程反推，待型錄核對。`,
+  `對應的帶上目標物平均間距需 ≥ <b>${throughput.pitch} mm</b>；「後段連續運轉節拍」段用 ${(CT * BELT_V).toFixed(0)} mm 的滿載同類料流驗證 1.40 s，這一段軸速提高到最高速度的 <b>${USE.burst * 100}%</b>，是<b>短時能力</b>，不列入承諾；其後一件目標間距只有 240 mm 排不進空檔，流到末端觸發警報。`,
+  `手臂軸速上限依 DENSO HSR065 型錄最高速度（J1 450、J2 785、T 2500°/s、Z 2300 mm/s）：平常 ${USE.normal * 100}%（J1 ${AXIS.j1.toFixed(0)}°/s）、連抓 ${USE.burst * 100}%（J1 ${AXIS_BURST.j1.toFixed(0)}°/s），每個子動作的時間由行程反推。加速度型錄沒有給，實際節拍待原廠節拍試算或實機確認。`,
   `兩段 AI 分析為凍結畫面，ABB 抓取與放行、編碼器追蹤、兩段補抓為慢動作（1/5、1/4、1/6、1/5）：製程時間整體放慢，兩站的帶速與手臂速度同步縮放，不是單獨調慢帶子。`,
   `DENSO 系統盤：500 × 900 的背板裝在既有電控櫃上層的下游側板內面（盤面朝櫃內），19 個元件；六組穿板接頭開在櫃頂，立管由櫃頂翻到側板外面下到地面。RC8A 在櫃內控制器鐵架的上層。⚡ 開啟電控檢視器可選取元件（含 ABB 的兩件，共 21 個）、查看用途與連線。`,
   `電源由既有電控櫃分電（AC 220 V／24 VDC 240 W，概算負載 160 W）；主輸送帶<b>沿用既有驅動</b>（已拍板），後段只外掛編碼器追蹤、急停與既有系統連鎖，所以只有 A／B 兩台分流帶變頻器。PLC／高速計數、視覺 IPC／PoE 與 RC8A 控制器均為<b>配置示意</b>，型號與施工線徑待選定。`,

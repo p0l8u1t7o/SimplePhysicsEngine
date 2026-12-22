@@ -8,10 +8,10 @@ import { verifyMotion } from '../motion.mjs';
 const S = u => u * u * u * (10 + u * (-15 + 6 * u)), clamp = u => Math.max(0, Math.min(1, u)), D = Math.PI / 180;
 const RATING = armRating({ max: { j1: 200 }, deg: true, plan: { j1: 100 * D }, basis: 'catalog', source: '測試' });
 // 一支單軸手臂，角度（度）是時間的函式
-function run(angle, { total = 4, rating = RATING, visible = () => true, limits = { j1: [-170, 170] } } = {}) {
+function run(angle, { total = 4, rating = RATING, visible = () => true, limits = { j1: [-170, 170] }, clock, gate } = {}) {
   const scene = new THREE.Scene(), root = new THREE.Group(); root.name = 'R'; scene.add(root);
   let q = 0; tagArm(root, { model: 'test', joints: ['j1'], limits, rating, read: () => ({ j1: q }) });
-  return verifyMotion({ total, apply: t => { q = angle(t) * D; root.visible = visible(t); } }, scene);
+  return verifyMotion({ total, apply: t => { q = angle(t) * D; root.visible = visible(t); }, verify: clock ? { motion: { clock } } : {} }, scene, { gate });
 }
 const move = (d, T, t0 = 1) => t => d * S(clamp((t - t0) / T));
 const names = r => r.rows.filter(x => x.warn).map(x => x.name);
@@ -53,6 +53,27 @@ test('站宣告只給 speed 時當成最高速度；假設值要註明', () => {
   assert.deepEqual(names(verifyMotion(p, new THREE.Scene())), ['J1 速度']);
   const guess = armRating({ max: { j1: 200 }, deg: true, basis: 'assumed' });
   assert.match(run(move(90, .5), { rating: guess }).warnings[0], /假設值/);
+});
+test('clock：快轉、慢動作都換算成實際速度', () => {
+  // 製程 1 s 轉 90°（峰值 84%），20 倍快轉重播 10 趟來回
+  const real = u => 90 * S(u % 2 < 1 ? u % 2 : 2 - u % 2), fast = run(t => real(20 * t), { total: 1, clock: t => 20 * t });
+  assert.deepEqual(names(fast), []); assert.ok(Math.abs(fast.arms[0].peak.j1.ratio - .84) < .06, `量到 ${fast.arms[0].peak.j1.ratio}`);
+  assert.deepEqual(names(run(t => real(20 * t), { total: 1 })), ['J1 速度']);
+  // 1/6 慢動作：畫面上看不出超速，換算後要抓到（製程 0.4 s 轉 90°＝211%）
+  const slow = t => 90 * S(clamp(t / 6 / .4)), r = run(slow, { clock: t => t / 6 });
+  assert.deepEqual(names(run(slow)), []); assert.deepEqual(names(r), ['J1 速度']); assert.ok(Math.abs(r.arms[0].peak.j1.ratio - 2.11) < .03);
+});
+test('clock：凍結時關節不動不警告，還在動要警告', () => {
+  const clock = t => Math.min(t, 2) + Math.max(0, t - 3);
+  assert.deepEqual(names(run(move(90, 1, .5), { clock })), []);
+  assert.deepEqual(names(run(move(20, .8, 2.1), { clock })), ['J1 速度']);
+});
+test('gate：有警告就不通過，沒有就通過；預設不擋', () => {
+  const fast = move(90, .3), ok = move(90, 2);
+  assert.equal(run(fast).ok, true); assert.equal(run(fast, { gate: true }).ok, false); assert.equal(run(ok, { gate: true }).ok, true);
+  assert.equal(run(fast, { gate: true }).failures.length, 1);
+  assert.equal(run(t => t < 2.013 ? -60 : 60, { gate: true }).ok, false);
+  assert.equal(run(move(90, 2), { gate: true, limits: { j1: [-80, 80] } }).ok, false);
 });
 test('armRating：規劃速度不能超過最高速度，依據一定要寫', () => {
   assert.throws(() => armRating({ max: { j1: 1 }, plan: { j1: 2 }, basis: 'catalog' }));

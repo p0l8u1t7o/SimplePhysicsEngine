@@ -6,7 +6,7 @@ import { unloaderDetails } from './equipment-details.js';
 import { polished } from './finishes.js';
 import { block, cylinder, rod, plate, decal } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
-import { useLegacyHSR065, createHSR065 } from '@core/models/robots/denso-hsr065.js';
+import { createHSR065 } from '@core/models/robots/denso-hsr065.js';
 import { tagPart } from '@core/models/parts.js';
 import { create as createConveyor } from '@core/models/conveyor.js';
 import { stopper } from '@core/models/transport.js';
@@ -15,8 +15,6 @@ import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { lightCurtain } from '@core/models/sensors.js';
 import { LAYOUT, BOX } from './spec.js';
 import { partMesh } from './parts.js';
-// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
-useLegacyHSR065();
 
 const U = LAYOUT.unloader, F = U.frame, CV = U.conveyor;
 export const TOOL = 100;                                   // 法蘭面到吸盤唇的距離
@@ -82,7 +80,7 @@ export function createUnloader(scene, part) {
   const S = U.scara;
   block(root, [300, S.y - F.top - 20, 300], [S.x, F.top + (S.y - F.top - 20) / 2, S.z], paint);
   block(root, [340, 20, 340], [S.x, S.y - 10, S.z], MAT.steelDark);
-  const arm = createHSR065(); arm.root.position.set(S.x, S.y, S.z); root.add(arm.root); tagPart(arm.root, 'P-00205');
+  const arm = createHSR065(); arm.root.position.set(S.x, S.y, S.z); arm.root.rotation.y = S.yaw; root.add(arm.root); tagPart(arm.root, 'P-00205');
   const tool = createSuctionTool(arm.flange, part, 'unloader tool', { wallSensor: true });
 
   // ---- 鐵盒輸送：滾筒輸送線（腳改成立在底座頂板上的短座）

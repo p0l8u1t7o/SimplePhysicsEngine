@@ -1,6 +1,6 @@
 // 後段混合料流的物理版分析（評估平台 Q10 驗收，core/physics）：前段 ABB 放行的工件，照排程的時間與位置放上導料板出口後的主帶，
 // 由皮帶摩擦帶到抓取窗口；算皮帶上的密度、相鄰間隙、碰在一起的比例，以及到抓取窗口時「可以吸」的比例（平躺、四周有空隙），
-// 和現有拍板的料流節拍（混合料流 1.57 s／瓶、目標間距 ≥ 315 mm）對照。結果寫 review/physics-flow.json。
+// 和現有拍板的料流節拍（混合料流 1.53 s／瓶、目標間距 ≥ 307 mm）對照。結果寫 review/physics-flow.json。
 //   node --import ../../core/tools/register.mjs tools/physics-flow.mjs
 import '../../../core/verify/dom-stub.mjs';
 import * as THREE from 'three';

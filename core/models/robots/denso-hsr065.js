@@ -11,8 +11,8 @@ const D2R = Math.PI / 180;
 /**
  * 機型參數。臂長 375＋275、J1 ±130°、J2 ±150°、Z 行程 200 mm（標準型 *20）、T ±360° 取自 DENSO HSR 系列官網規格表
  * （https://www.densorobotics.com/products/4-axis/hsr-series，2026-12-09 查核；1.23.0 前誤為 350＋300、±170°、±145°）。
- * J1 座高、法蘭高、外殼尺寸與速度仍是假設值，需以 DENSO CAD 核對。
- * flange0：Z＝0（最上）時法蘭端面距底座底面的高度。speed：假設型錄最高速度的 50%（rad/s、mm/s）。
+ * J1 座高、法蘭高與外殼尺寸仍是假設值，需以 DENSO CAD 核對。
+ * flange0：Z＝0（最上）時法蘭端面距底座底面的高度。speed：規劃速度（rad/s、mm/s），約型錄最高速度的 37～48%。
  */
 export const HSR065 = {
   L1: 375, L2: 275, colH: 320, arm1H: 80, arm2H: 70,
@@ -20,17 +20,10 @@ export const HSR065 = {
   limits: { j1: [-130, 130], j2: [-150, 150], d3: [0, 200], j4: [-360, 360] },
   speed: { j1: 3.3, j2: 6.1, d3: 850, j4: 21 },
 };
-/**
- * 過渡用：1.23.0 前的尺寸（350＋300、J1 ±170°、J2 ±145°）。還沒用官方規格重新驗證的站在載入模型前呼叫一次
- * （改的是本模組共用的 HSR065，每個網頁與每個檢查行程各自一份），驗證完就拿掉這行。待辦見 PENDING。
- */
-export function useLegacyHSR065() {
-  Object.assign(HSR065, { L1: 350, L2: 300 });
-  HSR065.limits.j1 = [-170, 170]; HSR065.limits.j2 = [-145, 145];
-}
 // 速度的統一名稱（core 1.29.0 起分兩種，寫法見 @core/robot/motion.js 的 armRating；j1、j2、j4 rad/s，d3 mm/s）：
-// RATING.max 最高速度（假設值，待 DENSO 資料）、RATING.plan 規劃速度（＝HSR065.speed，最高速度的 50%）；RATING.speed＝plan（舊名稱）
-export const RATING = armRating({ max: { j1: 6.6, j2: 12.2, d3: 1700, j4: 42 }, plan: HSR065.speed, basis: 'assumed', source: '假設值，待 DENSO 資料' });
+// RATING.max 型錄最高速度（J1 450、J2 785、T 2500 °/s，Z 行程 200 為 2300 mm/s；1.30.0 前是假設值 378／699／2406／1700）、
+// RATING.plan 規劃速度（＝HSR065.speed）；RATING.speed＝plan（舊名稱）
+export const RATING = armRating({ max: { j1: 450 * D2R, j2: 785 * D2R, d3: 2300, j4: 2500 * D2R }, plan: HSR065.speed, basis: 'catalog', source: 'DENSO Robotics General Product Catalogue 2024，HSR065A1（Z 行程 200）' });
 /** 關節名稱：j1、j2、j4 為 rad，d3 為 Z 下降量 mm（0＝最上） */
 export const JOINTS = ['j1', 'j2', 'd3', 'j4'];
 export const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));

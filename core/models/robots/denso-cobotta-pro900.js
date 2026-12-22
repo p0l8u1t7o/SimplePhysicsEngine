@@ -14,7 +14,7 @@ const D2R = Math.PI / 180;
 // 連桿尺寸：基座到 J2 高 290（base 160 + shoulderY 130）、上臂 450、前臂 450、J5 到法蘭 110
 export const L = Object.freeze({ base: 160, shoulderY: 130, shoulderX: 0, upper: 450, fore: 450, foreOffset: 0, wrist1: 120, wrist2: 100, flange: 10 });
 export const JOINTS = Object.freeze(['j1', 'j2', 'j3', 'j4', 'j5', 'j6']);
-// COBOTTA PRO 900 型錄範圍：J1 ±270、J2 ±150、J3 ±150、J4 ±270、J5 ±150、J6 ±360（假設，需核對）。
+// COBOTTA PRO 900 型錄範圍：J1 ±270、J2 ±150、J3 ±150、J4 ±270、J5 ±150、J6 ±360（2024 型錄核對過）；型錄沒有列各軸最高速度。
 // 換算到本模型座標（假設 DENSO J2 零點為上臂垂直、J3=90° 為前臂水平；正向相反）：j2 = −J2、j3 = 90° − J3。
 export const LIMITS = Object.freeze({ j1: [-270, 270], j2: [-150, 150], j3: [-60, 240], j4: [-270, 270], j5: [-150, 150], j6: [-360, 360] });
 // 型錄最高速度（°/s，假設）

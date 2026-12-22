@@ -15,21 +15,19 @@ import { block, blockBetween, cylinder, rod, plate, decal, D2R } from '@core/geo
 import { MAT, std, finished } from '@core/geom/materials.js';
 import { foot, bolts, motor, sensor, housing } from '@core/geom/hardware.js';
 import { floor } from '@core/geom/environment.js';
-import { useLegacyHSR065, createHSR065, HSR065, fk } from '@core/models/robots/denso-hsr065.js';
+import { RATING, createHSR065, HSR065, fk } from '@core/models/robots/denso-hsr065.js';
 import { signalTower, hmi as hmiModel } from '@core/models/indicators.js';
 import { barLight } from '@core/models/lights.js';
 import { beltConveyor } from '@core/models/transport.js';
 import { vacuumEjector, solenoidValve, floatRod, suctionCup, rotaryEncoder } from '@core/models/motion.js';
 import { LAYOUT, STATIONS } from './layout.js';
 import { buildItem } from './items.js';
-import { createTiming, ITEMS, CHAPTERS, chapterAt, PHASES, GRAB_PHASES, AXIS, CT, BELT_V, TOTAL, VISION_TO_PICK, MIX, mixedCT, perHour, ABB_PHASES, ABB_CT, footprintGap, zOf, leadOf, laneAt, LANE_X } from './schedule.js';
+import { createTiming, ITEMS, CHAPTERS, chapterAt, PHASES, GRAB_PHASES, AXIS, AXIS_BURST, USE, BURST_GAP, CT, BELT_V, TOTAL, VISION_TO_PICK, MIX, mixedCT, perHour, ABB_PHASES, ABB_CT, footprintGap, zOf, leadOf, laneAt, LANE_X } from './schedule.js';
 import { createCameras, createElectrical } from './electrical.js';
 import { SURFACE, beltTexture, detailBatch, addDetails, createLightPatch } from './appearance.js';
 import { createFrontLine, RUST, SITE_FRAME } from './frontline.js';
 import { deltaIK } from './delta.js';
 import { bake, sampler } from '@core/physics/physics.js';
-// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
-useLegacyHSR065();
 
 const L = LAYOUT, G = 9810;                          // 重力 mm/s²
 const BELT_MAT = std(0x304b3b, .93, .01);
@@ -159,7 +157,7 @@ export async function createProject({ scene }) {
   decal(robot, 240, 60, [a.x, 760, a.z - pd / 2 - 1], [0, Math.PI, 0], 'HSR065', { color: '#8da2b0', center: true });
 
   const arm = createHSR065();
-  arm.root.position.set(a.x, a.baseY, a.z); robot.add(arm.root);
+  arm.root.position.set(a.x, a.baseY, a.z); arm.root.rotation.y = a.yaw; robot.add(arm.root);
   const armBase = arm.root.position;
 
   // 吸盤工具（真空發生器 + Ø40 波紋吸盤 ×2 + 80 mm 氣壓浮動桿）：裝在法蘭本地 −y，吸盤面在 −(260＋浮動量)
@@ -355,19 +353,21 @@ export async function createProject({ scene }) {
   // 弧線路徑上某幾個取樣點會跳到另一組（J2 一次變 180°），路徑就不連續了。
   const { L1: ARM1, L2: ARM2, flange0: FLANGE0, limits: LIM } = HSR065;
   const wrapPi = r => Math.atan2(Math.sin(r), Math.cos(r));
+  const CY = Math.cos(a.yaw), SY = Math.sin(a.yaw);
   function solve(x, y, z, yaw, turn) {
-    const fl = flFor(y), fx = x - a.x, fz = z - a.z;                               // 工具只往 −y 偏移，水平位置不隨 J4 改變
+    const fl = flFor(y), dx = x - a.x, dz = z - a.z;                               // 工具只往 −y 偏移，水平位置不隨 J4 改變
+    const fx = dx * CY - dz * SY, fz = dx * SY + dz * CY;                          // 換到底座座標（底座轉 a.yaw）
     const c2 = (fx * fx + fz * fz - ARM1 * ARM1 - ARM2 * ARM2) / (2 * ARM1 * ARM2);
     if (Math.abs(c2) > 1) return null;
     const j2 = ELBOW * Math.acos(c2);
     const j1 = wrapPi(Math.atan2(fx, fz) - Math.atan2(ARM2 * Math.sin(j2), ARM1 + ARM2 * Math.cos(j2)));
-    const d3 = armBase.y + FLANGE0 - y - (T.len + fl), j4 = yaw - j1 - j2 + turn;
+    const d3 = armBase.y + FLANGE0 - y - (T.len + fl), j4 = yaw - a.yaw - j1 - j2 + turn;
     if (Math.abs(j1) > LIM.j1[1] * D2R || Math.abs(j2) > LIM.j2[1] * D2R) return null;
     if (d3 < -1e-6 || d3 > LIM.d3[1] + 1e-6 || Math.abs(j4) > LIM.j4[1] * D2R) return null;
     return { j1, j2, d3, j4, fl };
   }
-  // 極座標角度：取使 J1 落在 ±170° 內的那個等價角（取料點在 −180° 側，投放點在 ±90° 內）
-  const phiOf = (x, z) => { const p = Math.atan2(x - a.x, z - a.z); return p > 130 * D2R ? p - 2 * Math.PI : p; };
+  // 極座標角度：相對底座正前方（取料點在 0° 附近，A、B 投放點在 ±90°）
+  const phiOf = (x, z) => wrapPi(Math.atan2(x - a.x, z - a.z) - a.yaw);
   /**
    * 極座標弧線：角度線性轉、半徑中途先收（dip）再伸；回傳 u → 關節值。
    * j4From 有給時 J4 由該值線性轉到終點姿態的 J4——工件沒被吸著時手腕角度可以自由轉，
@@ -380,22 +380,34 @@ export async function createProject({ scene }) {
     const j4To = j4From == null ? null : solve(p1.x, p1.y, p1.z, yaw, turn)?.j4 ?? j4From;
     return u => {
       const e = EASE(u), fi = f0 + (f1 - f0) * e, r = r0 + (r1 - r0) * e - dip * Math.sin(Math.PI * u);
-      const q = solve(a.x + r * Math.sin(fi), p0.y + (p1.y - p0.y) * e, a.z + r * Math.cos(fi), yaw, turn);
+      const q = solve(a.x + r * Math.sin(fi + a.yaw), p0.y + (p1.y - p0.y) * e, a.z + r * Math.cos(fi + a.yaw), yaw, turn);
       if (q && j4To != null) q.j4 = j4From + (j4To - j4From) * e;
       return q;
     };
   }
   /** 這條路徑在軸速上限下最少要幾秒（路徑形狀已含梯形曲線，所以直接用取樣的最大斜率） */
-  function durFor(path, base, N = 48) {
+  function durFor(path, base, AX = AXIS, N = 48) {
     let need = 0, prev = path(0);
     for (let i = 1; i <= N; i++) {
       const q = path(i / N);
       if (q && prev) need = Math.max(need,
-        Math.abs(q.j1 - prev.j1) / D2R * N / AXIS.j1, Math.abs(q.j2 - prev.j2) / D2R * N / AXIS.j2,
-        Math.abs(q.j4 - prev.j4) / D2R * N / AXIS.j4, Math.abs(q.d3 + q.fl - prev.d3 - prev.fl) * N / AXIS.z);
+        Math.abs(q.j1 - prev.j1) / D2R * N / AX.j1, Math.abs(q.j2 - prev.j2) / D2R * N / AX.j2,
+        Math.abs(q.j4 - prev.j4) / D2R * N / AX.j4, Math.abs(q.d3 + q.fl - prev.d3 - prev.fl) * N / AX.z);
       prev = q;
     }
     return Math.max(base, Math.ceil(need * 1000) / 1000);
+  }
+  // ---- 子動作時間：基準時間與「軸速上限下最少要幾秒」取大者。burst＝連抓，軸速上限用 90%（平常 70%）
+  const D0 = PHASES.map(p => p.dur), zDur = (stroke, AX) => stroke * (4 / 3) / AX.z;   // 梯形曲線峰值是平均的 4/3 倍
+  /** 抓取前：[接近, 下降]。pathOf(下降秒數) 給接近段的路徑（帶子在動，下降多久會改變接近段的終點） */
+  function preDur(pathOf, stroke, burst) {
+    const AX = burst ? AXIS_BURST : AXIS, down = Math.max(D0[1], zDur(stroke, AX));
+    return [durFor(pathOf(down), D0[0], AX), down];
+  }
+  /** 抓取後：[上升, 搬移, 下降到投放] */
+  function postDur(swing, up, down, burst) {
+    const AX = burst ? AXIS_BURST : AXIS;
+    return [Math.max(D0[3], zDur(up, AX)), durFor(swing, D0[4], AX), Math.max(D0[5], zDur(down, AX))];
   }
   // 法蘭轉角：吸盤桿是對稱的，θ+90° 與 θ−90° 等效；取讓 J4 不超限又最接近上一姿態的組合
   function chooseYaw(it, poses, prevJ4) {
@@ -409,11 +421,15 @@ export async function createProject({ scene }) {
     }
     return best;
   }
-  const tcpOf = q => fk(q, { x: 0, y: -(T.len + q.fl), z: 0 }, armBase);
+  const tcpOf = q => {                                                             // 底座座標 → 世界
+    const r = fk(q, { x: 0, y: -(T.len + q.fl), z: 0 }, armBase), dx = r.p.x - a.x, dz = r.p.z - a.z;
+    r.p.x = a.x + dx * CY + dz * SY; r.p.z = a.z - dx * SY + dz * CY;
+    return { p: r.p, yaw: r.yaw + a.yaw };
+  };
 
   // ================================================================ 取放工單與手臂路徑
   // 依帶上順序掃過每個目標物：手臂閒下來才排得進去，排不進去的就是漏抓（流到末端觸發警報）。
-  // 每個子動作的時間＝基準時間與「關節行程 ÷ 軸速上限」取大者，所以跨到另一條分流帶時節拍會自動加長。
+  // 平常用最高速度的 70%；和前一件或後一件離得太近（BURST_GAP）時，那一側的半趟改用 90%，還是趕不上才算漏抓。
   const HOME_P = { x: a.home[0], y: a.carryY, z: a.home[1] };
   const HOME = solve(HOME_P.x, HOME_P.y, HOME_P.z, 0, 0);
   const jobs = [], missed = [], segs = [], bad = [];
@@ -421,32 +437,29 @@ export async function createProject({ scene }) {
   const binUse = { A: 0, B: 0 };
   let q = HOME, qP0 = HOME_P, tau = 0, free = 0;
 
-  for (const it of items) {
-    if (it.cls === 'other' || it.abbJob) continue;
+  const grabAt = it => (pk.cx - it.off) / BELT_V;
+  const queue = items.filter(it => it.cls !== 'other' && !it.abbJob);               // 帶上順序（表列順序就是由下游到上游）
+  for (const [qi, it] of queue.entries()) {
     const dest = it.cls === 'food' ? 'A' : 'B', d = divOf(dest);
-    const grabTau = (pk.cx - it.off) / BELT_V, grabY = b.top + 2 + it.H + 1.5;
-    const dBase = PHASES.map(p => p.dur);
-    // 抓取前兩段的時間與接近段無關，所以接近段結束的位置可以先算出來
-    const xA = it.off + BELT_V * (grabTau - dBase[1] - dBase[2]);
-    const poses = [{ x: xA, y: a.carryY, z: it.z }, { x: pk.cx, y: grabY, z: it.z },
+    const grabTau = grabAt(it), grabY = b.top + 2 + it.H + 1.5;
+    const close = o => !!o && Math.abs(grabAt(o) - grabTau) < BURST_GAP;
+    const burstIn = close(queue[qi - 1]), burstOut = close(queue[qi + 1]), burst = burstIn || burstOut;
+    const aboveAt = down => ({ x: it.off + BELT_V * (grabTau - down - D0[2]), y: a.carryY, z: it.z });   // 接近段結束的位置：下降前帶子已經走到哪
+    const poses = [aboveAt(D0[1]), { x: pk.cx, y: grabY, z: it.z },
     { x: d.place, y: a.carryY, z: d.z }, { x: d.place, y: L.release, z: d.z }];
     const pickYaw = chooseYaw(it, poses, q.j4);
     if (!pickYaw) { bad.push(`工件 ${it.id}（${it.kind}）逆解失敗`); continue; }
-    const { yaw, turn, qs: [qA, qV, qP, qR] } = pickYaw;
+    const { yaw, turn, qs: [, qV, qP, qR] } = pickYaw;
     const qL = { ...qV, d3: 0, fl: 0 };
     const pV = { x: pk.cx, y: a.carryY, z: it.z };
     const swing = arcPath(pV, poses[2], yaw, turn);
-    const dur = [...dBase];
-    // Z 軸段：梯形曲線峰值是平均的 4/3 倍。基準時間已足夠（最矮的瓶子行程 255 mm → 0.16 s），
-    // 所以同側連續取放的 CT 不會隨瓶高變動。
-    dur[3] = Math.max(dBase[3], (qV.d3 + qV.fl) * (4 / 3) / AXIS.z);
-    dur[4] = durFor(swing, dBase[4]);
-    dur[5] = Math.max(dBase[5], (qR.d3 + qR.fl - qP.d3 - qP.fl) * (4 / 3) / AXIS.z);
+    const [up, move, low] = postDur(swing, qV.d3 + qV.fl, qR.d3 + qR.fl - qP.d3 - qP.fl, burstOut);
     // 接近段：離上一趟有明顯空檔時手臂會先回待機位，接近段要改從待機位起算（會影響 tau0，所以先決定）
-    const startAt = (p0, j4a) => grabTau - durFor(arcPath(p0, poses[0], yaw, turn, j4a), dBase[0]) - dur[1] - dur[2];
-    let fromHome = startAt(qP0, q.j4) - tau > 1.4;
-    let tau0 = fromHome ? startAt(HOME_P, HOME.j4) : startAt(qP0, q.j4);
-    if (fromHome && tau0 - tau <= 1.4) { fromHome = false; tau0 = startAt(qP0, q.j4); }
+    const startFrom = (p0, j4a) => { const [near, down] = preDur(dn => arcPath(p0, aboveAt(dn), yaw, turn, j4a), qV.d3 + qV.fl, burstIn); return { near, down, tau0: grabTau - near - down - D0[2] }; };
+    let pre = startFrom(qP0, q.j4), fromHome = false;
+    if (pre.tau0 - tau > 1.4) { const h = startFrom(HOME_P, HOME.j4); if (h.tau0 - tau > 1.4) { pre = h; fromHome = true; } }
+    const tau0 = pre.tau0, dur = [pre.near, pre.down, D0[2], up, move, low, D0[6]];
+    poses[0] = aboveAt(pre.down);
     if (tau0 < free - 1e-9) { missed.push({ item: it, dest, grabTau, tau0, free }); continue; }
     if (fromHome) {                                                                // 回待機位 + 等料
       const ret = q === HOME ? 0 : Math.min(1.2, tau0 - tau);
@@ -454,10 +467,9 @@ export async function createProject({ scene }) {
       put({ tau0: tau + ret, dur: tau0 - tau - ret, kind: 'hold', q0: HOME, action: '待機', sub: '追蹤窗口內無目標' });
       q = HOME; qP0 = HOME_P;
     }
-    dur[0] = durFor(arcPath(qP0, poses[0], yaw, turn, q.j4), dBase[0]);
     const total = sumDur(dur, dur.length);
     const job = {
-      item: it, ref: it, dest, dur, tau0, grabTau, total, endTau: tau0 + total,
+      item: it, ref: it, dest, dur, tau0, grabTau, total, burst, burstIn, burstOut, endTau: tau0 + total,
       releaseTau: tau0 + sumDur(dur, 6), t0: timing.timeAt(tau0), grabT: timing.timeAt(grabTau),
     };
     job.landTau = job.releaseTau + Math.sqrt(2 * Math.max(1, L.release - 1.5 - it.H - d.top - 2) / G);
@@ -610,10 +622,11 @@ export async function createProject({ scene }) {
 
   // ================================================================ 空間檢核
   const metrics = (() => {
-    const n = 4000, out = { maxR: 0, minR: Infinity, maxJ2: 0, maxJ4: 0, vj1: 0, vj2: 0, vj4: 0, vd3: 0, maxZ: -Infinity, minX: Infinity, maxX: -Infinity };
-    let prev = null;
+    const n = 4000, out = { maxR: 0, minR: Infinity, maxJ2: 0, maxJ4: 0, vj1: 0, vj2: 0, vj4: 0, vd3: 0, use: { normal: 0, burst: 0 }, maxZ: -Infinity, minX: Infinity, maxX: -Infinity };
+    const fastSeg = g => !!g.job && (PHASES.findIndex(p => p.key === g.key) < GRAB_PHASES ? g.job.burstIn : g.job.burstOut);
+    let prev = null, prevSeg = null;
     for (let i = 0; i <= n; i++) {
-      const τ = timing.tauTotal * i / n, { q: qq } = armAt(τ), p = tcpOf(qq).p;
+      const τ = timing.tauTotal * i / n, { q: qq, seg } = armAt(τ), p = tcpOf(qq).p;
       out.maxR = Math.max(out.maxR, Math.hypot(p.x - a.x, p.z - a.z)); out.minR = Math.min(out.minR, Math.hypot(p.x - a.x, p.z - a.z));
       out.maxZ = Math.max(out.maxZ, p.z); out.minX = Math.min(out.minX, p.x); out.maxX = Math.max(out.maxX, p.x);
       out.maxJ2 = Math.max(out.maxJ2, Math.abs(qq.j2)); out.maxJ4 = Math.max(out.maxJ4, Math.abs(qq.j4));
@@ -622,7 +635,12 @@ export async function createProject({ scene }) {
         out.vj1 = Math.max(out.vj1, Math.abs(qq.j1 - prev.j1) / h); out.vj2 = Math.max(out.vj2, Math.abs(qq.j2 - prev.j2) / h);
         out.vj4 = Math.max(out.vj4, Math.abs(qq.j4 - prev.j4) / h); out.vd3 = Math.max(out.vd3, Math.abs(qq.d3 + qq.fl - prev.d3 - prev.fl) / h);
       }
-      prev = qq;
+      if (prev && seg === prevSeg) {                                               // 各軸速度佔最高速度的比例：平常段與連抓段分開記
+        const h = timing.tauTotal / n, k = fastSeg(seg) ? 'burst' : 'normal';
+        out.use[k] = Math.max(out.use[k], Math.abs(qq.j1 - prev.j1) / h / RATING.max.j1, Math.abs(qq.j2 - prev.j2) / h / RATING.max.j2,
+          Math.abs(qq.j4 - prev.j4) / h / RATING.max.j4, Math.abs(qq.d3 - prev.d3) / h / RATING.max.d3);
+      }
+      prev = qq; prevSeg = seg;
     }
     for (const k of ['maxJ2', 'maxJ4', 'vj1', 'vj2', 'vj4']) out[k] /= D2R;
     out.clear = a.carryY - 1.5 - Math.max(...jobs.map(j => j.ref.H)) - (b.top + 2 + maxBeltH);
@@ -636,17 +654,18 @@ export async function createProject({ scene }) {
   const throughput = (() => {
     const repH = 76, yaw = Math.PI / 2;                                            // 七款目標物高度 62…95 的中位數
     const above = { x: pk.cx, y: a.carryY, z: pk.cz }, grabY = b.top + 2 + repH + 1.5;
-    const qGrab = solve(pk.cx, grabY, pk.cz, yaw, 0), ct = {};
-    for (const prev of ['A', 'B']) for (const dest of ['A', 'B']) {
-      const dp = divOf(prev), dd = divOf(dest);
-      const rel = { x: dp.place, y: L.release, z: dp.z }, qRel = solve(rel.x, rel.y, rel.z, yaw, 0);
-      const d0 = durFor(arcPath(rel, above, yaw, 0, qRel.j4), PHASES[0].dur);
-      const d4 = durFor(arcPath(above, { x: dd.place, y: a.carryY, z: dd.z }, yaw, 0), PHASES[4].dur);
-      const d3 = Math.max(PHASES[3].dur, (qGrab.d3 + qGrab.fl) * (4 / 3) / AXIS.z);
-      ct[prev + dest] = +(d0 + PHASES[1].dur + PHASES[2].dur + d3 + d4 + PHASES[5].dur + PHASES[6].dur).toFixed(3);
-    }
+    const qGrab = solve(pk.cx, grabY, pk.cz, yaw, 0);
+    const cycle = (prev, dest, fast) => {
+      const dp = divOf(prev), dd = divOf(dest), rel = { x: dp.place, y: L.release, z: dp.z }, qRel = solve(rel.x, rel.y, rel.z, yaw, 0);
+      const over = { x: dd.place, y: a.carryY, z: dd.z }, z = p => { const r = solve(p.x, p.y, p.z, yaw, 0); return r.d3 + r.fl; };
+      const pre = preDur(() => arcPath(rel, above, yaw, 0, qRel.j4), qGrab.d3 + qGrab.fl, fast);
+      const post = postDur(arcPath(above, over, yaw, 0), qGrab.d3 + qGrab.fl, z({ ...over, y: L.release }) - z(over), fast);
+      return +[...pre, D0[2], ...post, D0[6]].reduce((s, d) => s + d, 0).toFixed(3);
+    };
+    const ct = {}, fast = {};                                                      // ct：平常速度（承諾產能用這組）；fast：連抓的短時能力
+    for (const prev of ['A', 'B']) for (const dest of ['A', 'B']) { ct[prev + dest] = cycle(prev, dest, false); fast[prev + dest] = cycle(prev, dest, true); }
     const mixed = +mixedCT(ct).toFixed(3);
-    return { ct, mixed, hour: perHour(mixed), hourPeak: perHour(CT), pitch: Math.ceil(mixed * BELT_V) };
+    return { ct, fast, mixed, hour: perHour(mixed), hourPeak: perHour(CT), pitch: Math.ceil(mixed * BELT_V) };
   })();
   const ctGaps = jobs.slice(1).map((j, i) => +(j.tau0 - jobs[i].tau0).toFixed(4));
   const burst = ctGaps.filter(g => Math.abs(g - CT) < .02).length;
@@ -726,13 +745,11 @@ export async function createProject({ scene }) {
     { group: '節拍', name: '連續運轉段節拍 1.40 s（≥6 連抓）', ok: burst >= 5, value: `${burst + 1} 連抓 × ${CT.toFixed(2)} s` },
     { group: '節拍', name: '最短取放間隔不小於 CT', ok: Math.min(...ctGaps) >= CT - 1e-3, value: `${Math.min(...ctGaps).toFixed(2)} s` },
     { group: '節拍', name: '跨帶（B）單趟節拍 ≤2.0 s', ok: Math.max(...metrics.ctB) <= 2, value: `${Math.max(...metrics.ctB).toFixed(2)} s` },
-    { group: '節拍', name: '同類連抓節拍＝規格 1.40 s', ok: Math.abs(throughput.ct.AA - CT) <= .01, value: `AA ${throughput.ct.AA.toFixed(2)} s` },
-    { group: '節拍', name: '混合料流加權節拍 ≤1.8 s（示意）', ok: throughput.mixed <= 1.8, value: `${throughput.mixed.toFixed(2)} s · 約 ${throughput.hour} 瓶/小時` },
-    // 軸速上限為 DENSO HSR 型錄等級的假設值（示意）：模型 meta 的 speed 註明是型錄 50%，這裡以型錄級核算
-    { group: '軸速（示意）', name: `J1 峰值 ≤${AXIS.j1}°/s`, ok: metrics.vj1 <= AXIS.j1 * 1.02, value: `${metrics.vj1.toFixed(0)}°/s` },
-    { group: '軸速（示意）', name: `J2 峰值 ≤${AXIS.j2}°/s`, ok: metrics.vj2 <= AXIS.j2 * 1.02, value: `${metrics.vj2.toFixed(0)}°/s` },
-    { group: '軸速（示意）', name: `J4 峰值 ≤${AXIS.j4}°/s`, ok: metrics.vj4 <= AXIS.j4 * 1.02, value: `${metrics.vj4.toFixed(0)}°/s` },
-    { group: '軸速（示意）', name: `Z 軸峰值 ≤${AXIS.z} mm/s`, ok: metrics.vd3 <= AXIS.z * 1.02, value: `${metrics.vd3.toFixed(0)} mm/s` },
+    { group: '節拍', name: `同類連抓節拍＝規格 1.40 s（軸速 ${USE.burst * 100}%，短時能力）`, ok: Math.abs(throughput.fast.AA - CT) <= .01, value: `${throughput.fast.AA.toFixed(2)} s` },
+    { group: '節拍', name: `混合料流加權節拍 ≤1.8 s（軸速 ${USE.normal * 100}%）`, ok: throughput.mixed <= 1.8, value: `${throughput.mixed.toFixed(2)} s · 約 ${throughput.hour} 瓶/小時` },
+    // 軸速上限：HSR065 型錄最高速度 × 使用率；加速度型錄沒有給，沒有檢核
+    { group: '軸速', name: `平常動作各軸 ≤ 型錄最高速度的 ${USE.normal * 100}%`, ok: metrics.use.normal <= USE.normal * 1.02, value: `${(metrics.use.normal * 100).toFixed(0)}%` },
+    { group: '軸速', name: `連抓各軸 ≤ 型錄最高速度的 ${USE.burst * 100}%（短時）`, ok: metrics.use.burst <= USE.burst * 1.02, value: `${(metrics.use.burst * 100).toFixed(0)}%` },
   ];
 
   return {
@@ -755,6 +772,7 @@ export async function createProject({ scene }) {
     },
     verify: {
       dt: .6,
+      motion: { clock: t => timing.tau(t) },                                       // 慢動作與凍結段：關節速度以製程時間計
       cables: { interval: .3, obstacles: () => {
         const meshes = [...arm.armParts, ...windowFrame];
         for (const it of items) it.grp.traverse(m => { if (m.isMesh) meshes.push(m); });   // 搬運中的工件也不能掃到線材

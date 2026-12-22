@@ -4,6 +4,7 @@
   "order": 50,
   "coreVersion": "__CORE_VERSION__",
   "strict": true,
+  "gates": ["motion"],
   "checks": {
     "quick": ["tools/verify.mjs"],
     "full": []

@@ -15,9 +15,9 @@
   "graspable": 13,
   "graspableRatio": 1,
   "decided": {
-    "mixedCT": 1.574,
-    "spacing": 315,
-    "densityAtSpacing": 3.17
+    "mixedCT": 1.533,
+    "spacing": 307,
+    "densityAtSpacing": 3.26
   },
   "grasp": [
     {

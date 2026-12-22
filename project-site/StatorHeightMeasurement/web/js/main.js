@@ -7,7 +7,7 @@ import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, LAYOUT, PLANS, PARTS } from './project.js';
 import { QB } from './qc-box.js';
 import { QP } from './qc-piece.js';
-import { RATE, slot } from './spec.js';
+import { RATE, slot, CYCLE } from './spec.js';
 import { drawMeasurement } from './measurement-view.js';
 
 const qp = new URLSearchParams(location.search), movie = qp.has('movie');
@@ -91,7 +91,7 @@ $('plans').innerHTML = Object.values(PLANS).map(p => `<button data-plan="${p.key
 $('plans').querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.plan !== planKey && reload('plan', b.dataset.plan));
 $('parts').innerHTML = Object.values(PARTS).map(p => `<button data-part="${p.key}" class="${p.key === partKey ? 'on' : ''}">${p.name}</button>`).join('');
 $('parts').querySelectorAll('button').forEach(b => b.onclick = () => b.dataset.part !== partKey && reload('part', b.dataset.part));
-$('planDesc').textContent = plan.method;
+$('planDesc').textContent = plan.method + (plan.mode === 'box' ? '' : `｜手臂用型錄最高速度的 ${CYCLE.use * 100}%、梯形加減速`);
 $('specLine').textContent = `高度 ${part.h} +${part.tolP}/−${part.tolN} mm・每盒 ${cap} 顆（${part.grid.rows} 列 × ${part.grid.cols}）・沖壓 ${RATE.perMin} 顆／分`;
 
 // ---------------------------------------------------------------- 面板

@@ -6,7 +6,7 @@
       "params": {},
       "ok": true,
       "applicable": true,
-      "samples": 1989,
+      "samples": 1521,
       "dt": 0.05,
       "rows": [
         {
@@ -14,35 +14,35 @@
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
-          "value": "最高 J1 50%",
-          "note": "都在最高速度與可動範圍內；最高速度是假設值"
+          "value": "最高 J4 47%",
+          "note": "都在最高速度與可動範圍內"
         }
       ],
       "arms": [
         {
           "name": "robot",
           "model": "denso-hsr065",
-          "basis": "assumed",
+          "basis": "catalog",
           "peak": {
             "j1": {
               "v": 188.4,
               "t": 6.21,
-              "ratio": 0.498
+              "ratio": 0.419
             },
             "j2": {
               "v": 134,
               "t": 10.55,
-              "ratio": 0.192
+              "ratio": 0.171
             },
             "d3": {
-              "v": 598.3,
-              "t": 0.41,
-              "ratio": 0.352
+              "v": 571.1,
+              "t": 25.9,
+              "ratio": 0.248
             },
             "j4": {
               "v": 1175.5,
               "t": 11.38,
-              "ratio": 0.488
+              "ratio": 0.47
             }
           },
           "range": {
@@ -76,7 +76,7 @@
       },
       "ok": true,
       "applicable": true,
-      "samples": 2240,
+      "samples": 1736,
       "dt": 0.05,
       "rows": [
         {
@@ -84,35 +84,35 @@
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
-          "value": "最高 J1 50%",
-          "note": "都在最高速度與可動範圍內；最高速度是假設值"
+          "value": "最高 J4 47%",
+          "note": "都在最高速度與可動範圍內"
         }
       ],
       "arms": [
         {
           "name": "robot",
           "model": "denso-hsr065",
-          "basis": "assumed",
+          "basis": "catalog",
           "peak": {
             "j1": {
               "v": 188.4,
               "t": 6.21,
-              "ratio": 0.498
+              "ratio": 0.419
             },
             "j2": {
               "v": 134,
               "t": 10.55,
-              "ratio": 0.192
+              "ratio": 0.171
             },
             "d3": {
-              "v": 598.8,
-              "t": 28.5,
-              "ratio": 0.352
+              "v": 570.9,
+              "t": 29,
+              "ratio": 0.248
             },
             "j4": {
               "v": 1175.5,
               "t": 11.38,
-              "ratio": 0.488
+              "ratio": 0.47
             }
           },
           "range": {
@@ -146,7 +146,7 @@
       },
       "ok": true,
       "applicable": true,
-      "samples": 1945,
+      "samples": 1486,
       "dt": 0.05,
       "rows": [
         {
@@ -154,35 +154,35 @@
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
-          "value": "最高 J1 50%",
-          "note": "都在最高速度與可動範圍內；最高速度是假設值"
+          "value": "最高 J4 47%",
+          "note": "都在最高速度與可動範圍內"
         }
       ],
       "arms": [
         {
           "name": "robot",
           "model": "denso-hsr065",
-          "basis": "assumed",
+          "basis": "catalog",
           "peak": {
             "j1": {
               "v": 188.4,
               "t": 6.21,
-              "ratio": 0.498
+              "ratio": 0.419
             },
             "j2": {
               "v": 134,
               "t": 10.55,
-              "ratio": 0.192
+              "ratio": 0.171
             },
             "d3": {
-              "v": 598.3,
-              "t": 0.41,
-              "ratio": 0.352
+              "v": 571.1,
+              "t": 25.7,
+              "ratio": 0.248
             },
             "j4": {
               "v": 1175.5,
               "t": 11.38,
-              "ratio": 0.488
+              "ratio": 0.47
             }
           },
           "range": {

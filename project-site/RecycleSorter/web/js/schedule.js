@@ -10,6 +10,7 @@
 // 製程時間整體後移 PRE_ROLL = 6 s（帶上工件一起往上游退 1200 mm），所以後段的取放工單、節拍與相對時序都沒有變。
 import { LAYOUT } from './layout.js';
 import { KINDS } from './items.js';
+import { RATING } from '@core/models/robots/denso-hsr065.js';
 
 export const CT = 1.40;                        // 同類連抓的節拍（s/瓶），開案報告第 4、8 頁規格
 export const BELT_V = LAYOUT.belt.v;           // 200 mm/s
@@ -32,13 +33,18 @@ export function mixedCT(ct, food = MIX.food) {
 }
 export const perHour = (ctSec, uptime = MIX.uptime) => Math.round(3600 / ctSec * uptime);
 
-// 手臂軸速上限（示意）：DENSO HSR 型錄等級的假設值。模型 meta 的 speed 註明是型錄 50%，這裡以型錄級核算。
+// 手臂軸速上限：HSR065 型錄最高速度（core 的 RATING.max）× 使用率（2026-12-22 拍板）。
+//   USE.normal 70%：平常的速度，承諾產能用它算；USE.burst 90%：下一件來不及時才用，是短時能力（同類連抓 1.40 s）。
 // 每個子動作的實際時間由「關節行程 ÷ 軸速上限 × 梯形曲線峰值係數」決定，不夠就自動加長（見 project.js durFor）。
-export const AXIS = { j1: 700, j2: 700, j4: 1400, z: 2200 };      // °/s、°/s、°/s、mm/s
+export const USE = { normal: .7, burst: .9 };
+export const axisAt = use => ({ j1: RATING.max.j1 * 180 / Math.PI * use, j2: RATING.max.j2 * 180 / Math.PI * use, j4: RATING.max.j4 * 180 / Math.PI * use, z: RATING.max.d3 * use });   // °/s、mm/s
+export const AXIS = axisAt(USE.normal), AXIS_BURST = axisAt(USE.burst);
+// 相鄰兩件目標的抓取間隔小於這個值就算連抓（平常速度一趟約 1.55 s，跟不上）。視覺站在抓取點上游 4.25 s，排程時已經知道下一件多近。
+export const BURST_GAP = 1.6;
 
 // ---------------------------------------------------------------- 手臂取放的七個子動作
-// dur 是「同一側連續取放」的基準時間，合計 = CT 1.40 s。跨到另一條分流帶時擺幅變大，
-// 接近段與搬移段會依軸速上限自動加長（所以 B 帶單趟節拍比 1.40 s 長，見側欄註記）。
+// dur 是基準時間，合計 = CT 1.40 s。軸速上限用 70% 時接近段與搬移段（J1 是瓶頸）會自動加長，一趟約 1.5 s；
+// 連抓用 90% 時基準時間就夠，一趟剛好 1.40 s。
 export const PHASES = [
   { key: 'approach', dur: .30, action: '移到抓取點上方', sub: 'J1／J2 迴轉、J4 依長軸角度擺正、同步帶速追蹤' },
   { key: 'descend', dur: .24, action: 'Z 軸下降、吸盤浮動接觸', sub: '氣壓浮動桿吸收立體量測的高度誤差' },
@@ -146,9 +152,9 @@ export const CHAPTERS = [
   { id: 'ai', name: 'AI 分類與 3D 定位', t: [54.8, 65], station: 5, view: 'visionTop', flow: 4, note: '實例分割 → 材質與食品屬性；左右視差 → 頂面高度與長軸角度' },
   { id: 'track', name: '編碼器追蹤', t: [65, 72.8], station: 6, view: 'track', flow: 5, note: '座標隨帶位置推進，進入 240 mm 追蹤窗口排隊（1/4 慢動作）' },
   { id: 'pickA', name: '補抓：食品 HDPE', t: [72.8, 83.4], station: 7, view: 'pick', flow: 5, note: '七個子動作拆解，投放到 A 帶（1/6 慢動作）' },
-  { id: 'pickB', name: '補抓：非食品 HDPE', t: [83.4, 92.6], station: 7, view: 'pick', flow: 5, note: '同一手臂改投放到 B 帶；擺幅較大，單趟節拍比 1.40 s 長（1/5 慢動作）' },
-  { id: 'pass', name: '混合料流與非目標續流', t: [92.6, 98.6], station: 7, view: 'outfeed', flow: 5, note: 'PET／鐵罐／薄膜不抓，由皮帶末端續流；非食品 HDPE 轉到 B 帶（跨帶擺幅大，單趟節拍較長）' },
-  { id: 'burst', name: '後段連續運轉節拍 CT 1.4 s', t: [98.6, 112], station: 7, view: 'overview', flow: 5, note: '前段剛才每 1.4 s 抓一件、放行一件，放行的 9 件接連到後段：滿載 7 連抓驗證同類節拍 1.40 s，最後一件間距只有 240 mm 被漏抓' },
+  { id: 'pickB', name: '補抓：非食品 HDPE', t: [83.4, 92.6], station: 7, view: 'pick', flow: 5, note: '同一手臂改投放到另一側的 B 帶（1/5 慢動作）' },
+  { id: 'pass', name: '混合料流與非目標續流', t: [92.6, 98.6], station: 7, view: 'outfeed', flow: 5, note: 'PET／鐵罐／薄膜不抓，由皮帶末端續流；非食品 HDPE 轉到 B 帶；手臂用最高速度的 70%，一趟約 1.5 s' },
+  { id: 'burst', name: '後段連續運轉節拍 CT 1.4 s', t: [98.6, 112], station: 7, view: 'overview', flow: 5, note: '前段剛才每 1.4 s 抓一件、放行一件，放行的 9 件接連到後段：滿載 7 連抓（軸速提高到最高速度的 90%，短時能力）驗證同類節拍 1.40 s，最後一件間距只有 240 mm 被漏抓' },
   { id: 'result', name: '分流結果與承諾產能', t: [112, 120], station: 8, view: 'outfeed', flow: 6, note: '前段、後段兩路成果統計、漏抓警報，以及後段混合料流加權平均節拍換算的承諾產能' },
 ];
 // 整合流程（側欄）：新視覺系統把兩支手臂串成一條線

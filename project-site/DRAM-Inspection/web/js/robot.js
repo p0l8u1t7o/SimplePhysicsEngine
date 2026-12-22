@@ -5,15 +5,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, cylinder, decal } from '@core/geom/shapes.js';
 import { MAT, std } from '@core/geom/materials.js';
-import { useLegacyHSR065, createHSR065, HSR065, JOINTS, withinLimits, wrapPi, fk as armFk } from '@core/models/robots/denso-hsr065.js';
+import { createHSR065, HSR065, JOINTS, withinLimits, wrapPi, fk as armFk } from '@core/models/robots/denso-hsr065.js';
 import { slideTable } from '@core/models/motion.js';
 import { visionCamera } from '@core/models/vision.js';
 import { tagPart } from '@core/models/parts.js';
 import { MOD } from './parts.js';
 import { LAY } from './machine.js';
 import { REF } from './refs.js';
-// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
-useLegacyHSR065();
 
 const PB = -16;                                     // 轉接板底面
 export const TOOL = {
@@ -57,7 +55,7 @@ export function fkWorld(q, key) {
   const r = armFk(q, OFF[key], BASE);
   return { p: new THREE.Vector3(R.x - r.p.x, r.p.y, R.z - r.p.z), yaw: r.yaw + Math.PI };
 }
-/** 點到點移動時間（各軸以型錄 50% 速度、五次 S 曲線的峰值係數 1.875） */
+/** 點到點移動時間（各軸以規劃速度 HSR065.speed、五次 S 曲線的峰值係數 1.875） */
 export function ptpTime(a, b) {
   return Math.max(.25, 1.875 * Math.max(...JOINTS.map(n => Math.abs(b[n] - a[n]) / HSR065.speed[n])));
 }

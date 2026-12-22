@@ -13,7 +13,7 @@ import { createBox, createCart, createOperator } from './boxes.js';
 import { createQcRoom } from './qc-common.js';
 import { createBoxStation, QB } from './qc-box.js';
 import { createPieceStation, QP } from './qc-piece.js';
-import { solve, atHeight, padAt, evalSegs, pickPlace } from './motion.js';
+import { solve, atHeight, padAt, evalSegs, pickPlace, moveTime, CURVE } from './motion.js';
 import { partMesh } from './parts.js';
 import { createMeasurementEffects } from './measurement-effects.js';
 import { TILT, PIN, DETECT, escapement, flashAt, pusherX } from './lane.js';
@@ -66,12 +66,10 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   const op = createOperator(scene);
 
   // ---------------------------------------------------------------- 下料 SCARA：取放時刻表
-  const C = RATE.cycle, T = CYCLE.unloader, START_FILL = cap - 12;    // B 盒一開始已擺到 cap−12 顆
-  const ubase = un.arm.root.position.clone(), uTravel = 1070, home0 = { j1: 0, j2: 0, d3: 0, j4: 0 };
+  const C = RATE.cycle, START_FILL = cap - 12;    // B 盒一開始已擺到 cap−12 顆
+  const ubase = Object.assign(un.arm.root.position.clone(), { yaw: U.scara.yaw }), uTravel = 1070, home0 = { j1: 0, j2: 0, d3: 0, j4: 0 };
   const tp0 = n => .5 + n * C;
-  const XS = tp0(11) + 1.6, XE = XS + 4.2;                          // 換盒（滿盒送出、空盒補入）
-  const XM0 = XE + .1;                                               // 換盒後：手臂側裝雷射伸進空盒量內壁（修正擺盒原點）
-  let XM1 = XM0;
+  let XM1 = 0;
   const tp = n => n < 12 ? tp0(n) : XM1 + .2 + (n - 12) * C;
   const laneOf = n => n % LAYOUT.lane.n;
   const fillSlot = n => n < 12 ? { box: 'B', i: START_FILL + n } : { box: 'C', i: n - 12 };
@@ -87,21 +85,23 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
     // 放在格位上方 1 mm 釋放（吸盤浮動緩衝，不壓到盒底）
     const s = slot(part, fillSlot(n).i), c = V(boxFill + s.x, CV.top + BOX.bottom + 1, CV.z + s.z);
     const place = solve(ubase, padAt(part, c, s.rot), s.rot, pick);
-    const pp = pickPlace({ from, pick, place, travel: uTravel, base: ubase, T: { move: T.move, down: T.down, grip: T.grip } });
+    const pp = pickPlace({ from, pick, place, travel: uTravel, base: ubase, grip: CYCLE.unloader.grip });
     const out = { ...pp, ref: place, t: tp(n) };
     uCache.set(n, out); return out;
   }
   for (let n = 0; n < 12; n++) uCycle(n);
+  const XS = tp0(11) + uCycle(11).end + .1, XE = XS + 4.2;           // 最後一顆放好、手臂抬起後換盒（滿盒送出、空盒補入）
+  const XM0 = XE + .1;                                               // 換盒後：手臂側裝雷射伸進空盒量內壁（修正擺盒原點）
   // 量盒內壁：西壁兩點（盒子轉角）、南壁一點；感測器出光面在工具本地 +x，吸盤高度 872（法蘭下限）
   mWall = (() => {
     const yPad = 872, pts = [[-120, -60, Math.PI], [-120, 60, Math.PI], [60, 40, -Math.PI / 2]].map(([dx, dz, yaw]) => ({ p: V(boxFill + dx, yPad, CV.z + dz), yaw }));
     let ref = uCycle(11).ref, t = 0; const segs = [], beams = [];
     const qs = pts.map(o => (ref = solve(ubase, o.p, o.yaw, ref)));
-    const up = q => atHeight(q, ubase, uTravel), seg = (dur, a, b) => { segs.push({ t0: t, t1: t + dur, a, b }); t += dur; };
-    seg(.45, uCycle(11).last, up(qs[0])); seg(.25, up(qs[0]), qs[0]);
+    const up = q => atHeight(q, ubase, uTravel), seg = (dur, a, b) => { segs.push({ t0: t, t1: t + dur, a, b }); t += dur; }, go = (a, b) => seg(moveTime(a, b), a, b);
+    go(uCycle(11).last, up(qs[0])); go(up(qs[0]), qs[0]);
     const meas = q => { beams.push({ t0: t, t1: t + .2 }); seg(.2, q, q); };
     const inner = { w: BOX.size[0] / 2 - BOX.wall, d: BOX.size[2] / 2 - BOX.wall };
-    meas(qs[0]); seg(.25, qs[0], qs[1]); meas(qs[1]); seg(.4, qs[1], qs[2]); meas(qs[2]); seg(.25, qs[2], up(qs[2]));
+    meas(qs[0]); go(qs[0], qs[1]); meas(qs[1]); go(qs[1], qs[2]); meas(qs[2]); go(qs[2], up(qs[2]));
     beams[0].len = beams[1].len = inner.w - 120 - SENSOR.x; beams[2].len = inner.d - 40 - SENSOR.x;
     XM1 = XM0 + t;
     return { segs, beams, dur: t, last: up(qs[2]), ref: qs[2] };
@@ -214,6 +214,9 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
 
   // ---------------------------------------------------------------- 量測站排程
   let pieceT = null;
+  const pCache = new Map();
+  const pbase = plan.mode === 'piece' ? st.arm.root.position.clone().add(st.root.position) : null;
+  const pTravel = 1100, home1 = { j1: 0, j2: 0, d3: 0, j4: 0 };
   const ngs = ngList(part), qcEnd = plan.mode === 'box' ? scheduleBox(t0) : schedulePiece(t0);
   // 放行：作業員把（良品）盒子搬回推車
   const tOut = qcEnd + .3;
@@ -298,29 +301,29 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
 
   // 逐顆：前 5 顆真實速度，其餘快轉
   function schedulePiece(t0) {
-    const cyc = CYCLE.piece[plan.sensor], K = 5, FF = 18;
+    const K = 5, FF = 18, starts = [0];                               // starts[n]＝第 n 顆開始的製程時間（每顆行程不同，時間也不同）
+    for (let n = 0; n < cap; n++) starts.push(starts[n] + pCycle(n).end);
+    const cyc = starts[cap] / cap;                                     // 平均每顆
     const pw = tl.track('pwall', { wall: 0 });
     pw.add(0, { wall: 1 }, { at: t0, action: '雷射量入料盒、出料盒的實際位置（修正取放座標）', station: 3 });
     pw.add(.8, {}); pw.add(0, { wall: 0 });
     t0 = pw.t + .1;
-    const rate = (cap * cyc - K * cyc) / FF, t1 = t0 + K * cyc, tEnd = t1 + FF;
-    pieceT = { t0, t1, tEnd, cyc, rate };
+    const rate = (starts[cap] - starts[K]) / FF, t1 = t0 + starts[K], tEnd = t1 + FF;
+    pieceT = { t0, t1, tEnd, cyc, rate, starts, total: starts[cap] };
     tl.track('piece', {}).add(tEnd - t0, {}, { at: t0 });
-    mark(t0, 'SCARA 從入料盒吸起第 1 顆、放上量測砧', 3, `每顆 ${cyc.toFixed(2)} s（${(60 / cyc).toFixed(1)} 顆／分 ≥ 18）`);
-    // 第一顆循環的段落時間（與 pCycle 相同：移動、下降、吸放、上升，量測後再下降取回）
-    const M = { move: .32, down: .1, grip: .06 }, meas = plan.sensor === 'vision' ? .25 : .46;
-    const tMeas = 2 * M.move + 4 * M.down + 2 * M.grip, tBack = tMeas + meas + 2 * M.down + M.grip;
+    mark(t0, 'SCARA 從入料盒吸起第 1 顆、放上量測砧', 3, `平均每顆 ${cyc.toFixed(2)} s（${(60 / cyc).toFixed(1)} 顆／分 ≥ 18）`);
+    const M = pCycle(0).marks, tMeas = M.measure[0], tBack = M.leave;
     mark(t0 + tMeas, plan.sensor === 'vision' ? '兩組正交遠心相機拍側面輪廓' : '量測頭滑入：一點量頂面、一點量砧面', 4);
     mark(t0 + tBack, 'OK 放回出料盒同一格、NG 丟進滑槽', 5);
-    mark(t1, `快轉：其餘 ${cap - K} 顆（實際約 ${((cap - K) * cyc / 60).toFixed(1)} 分鐘）`, 4);
+    mark(t1, `快轉：其餘 ${cap - K} 顆（實際約 ${((starts[cap] - starts[K]) / 60).toFixed(1)} 分鐘）`, 4);
     return tEnd;
   }
-  const tau = t => !pieceT || t < pieceT.t0 ? -1 : t < pieceT.t1 ? t - pieceT.t0 : Math.min(cap * pieceT.cyc, (pieceT.t1 - pieceT.t0) + (t - pieceT.t1) * pieceT.rate);
+  const tau = t => !pieceT || t < pieceT.t0 ? -1 : t < pieceT.t1 ? t - pieceT.t0 : Math.min(pieceT.total, (pieceT.t1 - pieceT.t0) + (t - pieceT.t1) * pieceT.rate);
+
+  // 逐顆製程時間 tt → 第幾顆 n 與該顆循環內的時間 phi
+  const pieceAt = tt => { const s = pieceT.starts; let lo = 0, hi = cap - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m] <= tt) lo = m; else hi = m - 1; } return { n: lo, phi: tt - s[lo] }; };
 
   // 逐顆的取放（站內 SCARA）：每顆兩段 pickPlace（入料盒 → 砧、砧 → 出料盒或 NG 滑槽）
-  const pCache = new Map();
-  const pbase = plan.mode === 'piece' ? st.arm.root.position.clone().add(st.root.position) : null;
-  const pTravel = 1100, home1 = { j1: 0, j2: 0, d3: 0, j4: 0 }, PIECE_T = { move: .32, down: .1, grip: .06 };
   function boxPartCenter(b, i) {
     const s = slot(part, i), y = Math.sin(QP.boxYaw), c = Math.cos(QP.boxYaw);
     return { c: V(S.x + b.x + s.x * c + s.z * y, QP.nestTop + BOX.bottom, S.z + b.z - s.x * y + s.z * c), yaw: QP.boxYaw + s.rot };
@@ -335,20 +338,19 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
     const dst = ng ? { c: V(S.x + QP.ng.x, QP.ng.y - part.h, S.z + QP.ng.z), yaw: src.yaw } : boxPartCenter(QP.outBox, n);
     const place = solve(pbase, padAt(part, dst.c, dst.yaw), dst.yaw, onA);
     const up = q => atHeight(q, pbase, pTravel), pa = up(pick), an = up(onA), pl = up(place);
-    const from = prev ? prev.last : pa, M = PIECE_T, meas = plan.sensor === 'vision' ? .25 : .46;
+    const from = prev ? prev.last : atHeight(pa, pbase, QP.heads.wait), grip = CYCLE.piece.grip, meas = CYCLE.piece.measure[plan.sensor];
     let t = 0; const segs = [], marks = {};
-    const seg = (dur, a, b, hold, key) => { segs.push({ t0: t, t1: t + dur, a, b, hold }); if (key) marks[key] = t + dur / 2; t += dur; };
-    seg(M.move, from, pa); seg(M.down, pa, pick); seg(M.grip, pick, pick, true, 'grip'); seg(M.down, pick, pa);
+    const seg = (dur, a, b, hold, key) => { segs.push({ t0: t, t1: t + dur, a, b, hold }); if (key) marks[key] = t + dur / 2; t += dur; }, go = (a, b) => seg(moveTime(a, b, CURVE.TRAP), a, b);
+    go(from, pa); go(pa, pick); seg(grip, pick, pick, true, 'grip'); go(pick, pa);
     // 放上砧後抬到等待高度（量測頭從下方滑入），量完再下降取回
     const anW = atHeight(onA, pbase, QP.heads.wait);
-    seg(M.move, pa, an); seg(M.down, an, onA); seg(M.grip, onA, onA, false, 'onAnvil'); seg(M.down, onA, anW);
+    go(pa, an); go(an, onA); seg(grip, onA, onA, false, 'onAnvil'); go(onA, anW);
     const m0 = t; seg(meas, anW, anW); marks.measure = [m0, t];
-    seg(M.down, anW, onA); seg(M.grip, onA, onA, true, 'regrip'); seg(M.down, onA, an);
-    seg(M.move, an, pl); seg(M.down, pl, place); seg(M.grip, place, place, false, 'release'); seg(M.down, place, pl);
+    go(anW, onA); seg(grip, onA, onA, true, 'regrip'); go(onA, an); marks.leave = t;
+    go(an, pl); go(pl, place); seg(grip, place, place, false, 'release'); go(place, pl);
     const out = { segs, ref: place, ng, last: pl, marks, end: t };
     pCache.set(n, out); return out;
   }
-  if (plan.mode === 'piece') for (let n = 0; n < cap; n++) pCycle(n);
 
   // ---------------------------------------------------------------- apply(t)
   const qBox = new THREE.Quaternion(), qx = new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0);
@@ -479,10 +481,9 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   }
 
   function applyPiece(t, smp) {
-    const R = st, tt = tau(t), cyc = pieceT.cyc;
-    const nIdx = tt < 0 ? -1 : Math.min(cap - 1, Math.floor(tt / cyc)), phi = tt < 0 ? 0 : tt - nIdx * cyc;
-    let q = atHeight(pCycle(0).segs[0].a, pbase, QP.heads.wait), hold = false;
-    if (nIdx >= 0) ({ q, hold } = evalSegs(pCycle(nIdx).segs, phi, { q: pCycle(nIdx).segs[0].a, hold: false }));
+    const R = st, tt = tau(t), { n: nIdx, phi } = tt < 0 ? { n: -1, phi: 0 } : pieceAt(tt);
+    let q = pCycle(0).segs[0].a, hold = false;
+    if (nIdx >= 0) ({ q, hold } = evalSegs(pCycle(nIdx).segs, phi, { q: pCycle(nIdx).segs[0].a, hold: false }, CURVE.TRAP));
     R.arm.setJoints(q); R.tool.set({ hold });
     // 工件數量
     let picked = 0, outN = 0, onAnvil = false, measuring = false, ngIn = 0;
@@ -513,8 +514,9 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   // ---------------------------------------------------------------- 站別、空間檢核、檢查設定
   const stationStart = STATIONS.map((_, k) => Math.min(...tl.events.filter(e => e.station === k).map(e => e.start), total));
   const results = Array.from({ length: cap }, (_, i) => ({ i, h: heightOf(part, i), ng: isNG(part, heightOf(part, i)) }));
-  const cycleQc = plan.mode === 'box' ? qcEnd - t0 : cap * CYCLE.piece[plan.sensor];
+  const cycleQc = plan.mode === 'box' ? qcEnd - t0 : pieceT.total;
   const LP = lanePhys, BP = boxPhys;
+  const uEnds = Array.from({ length: 39 }, (_, i) => uCycle(i + 1).end), uMax = Math.max(...uEnds), uAvg = uEnds.reduce((a, b) => a + b, 0) / uEnds.length;
   function layoutChecks() {
     const F = U.frame, P = LAYOUT.pit, [gx0, gx1, gz0, gz1] = P.grate;
     const feet = [];
@@ -525,7 +527,7 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
     const qcOffPit = Q.x0 > P.x1;
     const rate = 60 / (cycleQc / cap);
     return [
-      { group: '下料', name: '節拍：SCARA 取放一顆 ≤ 3.33 s', ok: uCycle(1).end <= C, value: `${uCycle(1).end.toFixed(2)} s／${C.toFixed(2)} s` },
+      { group: '下料', name: '節拍：SCARA 取放一顆 ≤ 3.33 s', ok: uMax <= C, value: `最久 ${uMax.toFixed(2)} s`, note: `平均 ${uAvg.toFixed(2)} s，手臂用型錄最高速度的 ${CYCLE.use * 100}%` },
       { group: '下料', name: '調整腳全部落在蓋板支撐樑上', ok: onBeam, value: `${feet.length} 支` },
       { group: '下料', name: '不壓在落料網格上', ok: offGrate, value: '網格保持可落料' },
       { group: '下料', name: '空盒＋滿盒緩衝（人員多久換一次盒）', ok: true, value: `${(4 * cap * C / 60).toFixed(0)} 分鐘` },
@@ -558,7 +560,7 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
       return { count: (d + 1) * cols + k, current: cur, row: scanning ? row : -1, has };
     }
     const tt = tau(t); if (tt < 0) return { count: 0, current: -1, has: () => false };
-    const cyc = pieceT.cyc, n = Math.min(cap - 1, Math.floor(tt / cyc)), M = pCycle(n).marks, phi = tt - n * cyc;
+    const { n, phi } = pieceAt(tt), M = pCycle(n).marks;
     const count = Math.min(cap, n + (phi >= M.measure[1] ? 1 : 0));
     return { count, current: phi >= M.measure[0] && phi < M.measure[1] ? n : -1, has: i => i < count };
   }
@@ -572,6 +574,8 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
       skip: o => o.userData?.operatorProxy || o.name === 'walkway marking' || o.name === 'floor',
       allow: [],
       envelope: ['unloader'],
+      // 逐顆方案的量測站手臂（第二支）從第 6 顆起快轉：速度要用製程時間算
+      motion: { clock: (t, arm) => (pieceT && / #2$/.test(arm) ? Math.max(0, tau(t)) + Math.min(0, t - pieceT.t0) + Math.max(0, t - pieceT.tEnd) : t) },
       physics: { restTol: 8, budgetMs: 4000 },        // 兩份烘焙在開發機各約 0.15～0.3 s
     },
   };

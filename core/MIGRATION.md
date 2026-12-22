@@ -215,6 +215,20 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-22：core 1.30.0 HSR065 原廠最高速度、`motion` 的製程時間與發布開關
+
+- **`denso-hsr065`**：`RATING.max` 由假設值換成型錄值——J1 378 → **450**、J2 699 → **785**、T 2406 → **2500** °/s、Z 1700 → **2300** mm/s（Z 行程 200）；`basis` 改成 `catalog`。出處是 DENSO Robotics General Product Catalogue 2024，歐洲版與 2017 年 HSR 單張型錄的速度相同。`HSR065.speed`（＝`RATING.plan`）沒有改，用它排時間的站節拍不變。
+  - J1 可動範圍 ±130° 再次確認（2024 型錄）；2017 單張型錄的規格表寫 ±155°，以新版為準。
+- **`verify.motion.clock`**：播放有快轉、慢動作或凍結的站，給 `clock(t, 手臂名稱)` 回傳製程時間，速度依它換算。沒給時照舊當成實時播放。1.29.0 對 StatorHeightMeasurement「逐顆」第二支手臂報的約 5,300% 是約 20 倍快轉造成的，實際約 260%。
+- **`project.json` 的 `gates`**：`["motion"]` 時 `motion` 有任何警告就不通過（`check.mjs`、PR 與發布都會擋）。新站範本預設開；舊站沒有這一欄，維持只警告。`structure` 檢查會擋掉不認得的名稱。
+- **移除 `useLegacyHSR065()`**：DRAM-Inspection、RecycleSorter、StatorHeightMeasurement 都換成官方尺寸（375＋275、J1 ±130°、J2 ±150°）。站內還在呼叫的會 import 失敗，拿掉那行、重新檢查可達與干涉。
+- 四站依最高速度的 70% 重排手臂時間，並開 `gates: ["motion"]`（使用者拍板，見 `core/DECISIONS.md`）；畫面是刻意改變：
+  - StatorHeightMeasurement：下料機底座轉 90°；下料每顆由手填 1.52 s 改成平均約 2.2 s（最久 2.6 s，仍小於 3.33 s）；逐顆量測改梯形加減速，2.6 → 2.84 s（雷射）、2.4 → 2.63 s（視覺）。第一顆起點 25 mm 的跳動一併修掉。
+  - RecycleSorter：底座轉 180°、A 帶投放點外移 50 mm；混合料流 1.57 → 1.53 s／瓶（70%）；同類連抓 1.40 s 改用 90%，註明是短時能力。
+  - TeflonWelding C 案：手臂每個動作都不超過 70%，總長 332.9 → 378.7 s；肘部管束走線外移 8 mm（原本會被上臂與前臂夾到）。A、A2、B 案不變。
+  - DRAM-Inspection：底面線雷射站與 NG 盒各移 15、5 mm，複檢移動途中第二臂多摺 12° 避開料盤立柱；總長 121.6 → 121.3 s。
+- 測試：`core/verify/test/motion.test.mjs` 增加製程時間與開關。
+
 ## 2026-12-22：core 1.29.0 手臂最高速度與規劃速度分開、設計資料的格式
 
 平台升級第一批（W01、W02、W07；拍板在 `core/DECISIONS.md`）。各站的畫面與節拍不變。
@@ -547,6 +561,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.30.0 | 2026-12-22 | HSR065 型錄最高速度；`motion` 檢查依製程時間換算（`verify.motion.clock`）；`project.json` 的 `gates` 可讓 `motion` 擋下發布；移除 `useLegacyHSR065()`，四站依 70% 最高速度重排 |
 | 1.29.0 | 2026-12-22 | 手臂 `RATING` 分成 `max`／`plan`（`armRating`）、`motion` 改用最高速度判定並加密取樣、設計資料 `core/machine/`（格式與修改紀錄）；DRAM-Inspection 的鏡像姿態修正 |
 | 1.28.3 | 2026-12-20 | `cdp.mjs` 關閉時等 Chrome 結束再刪暫存設定檔（重試）、啟動時清掉 12 小時以前的舊設定檔 |
 | 1.28.2 | 2026-12-20 | `cdp.mjs` 在沙箱裡用 `--no-sandbox`（`CDP_NO_SANDBOX=1`，或啟動後立刻結束時重試） |

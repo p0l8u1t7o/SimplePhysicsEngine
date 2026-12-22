@@ -2,7 +2,7 @@
   "variant": "預設",
   "params": {},
   "ok": true,
-  "meshes": 2376,
+  "meshes": 2388,
   "moving": 321,
   "joints": 78,
   "samples": 201,
@@ -14,11 +14,11 @@
   "envelope": {
     "robot": {
       "minX": -2292,
-      "maxX": 727,
+      "maxX": 730,
       "minY": -2,
       "maxY": 1758,
       "minZ": -1151,
-      "maxZ": 670
+      "maxZ": 433
     },
     "abbRobot": {
       "minX": -4069,

@@ -67,7 +67,7 @@ for (const v of variants) {
     r = verifySolar(project, { dir, previous: prev?.variants ? prev.variants.find(x => x.variant === v.name) : prev });
   }
   else if (check === 'dynamics') r = await verifyDynamics(project);
-  else if (check === 'motion') r = verifyMotion(project, scene);
+  else if (check === 'motion') r = verifyMotion(project, scene, { gate: (meta.gates || []).includes('motion') });
   else if (check === 'bom') { project.apply(0); scene.updateMatrixWorld(true); r = verifyBom(scene, dir, { strict: meta.strict === true }); }
   else if (check === 'cycle') { console.log('CYCLE ' + JSON.stringify(cycleReport(project))); return 0; }
   else if (check === 'fingerprint') r = { ok: true, ...fingerprint(project, scene), layout: (project.layoutChecks?.() || []).map(x => [x.group || '', x.name, !!x.ok, x.value ?? null]) };
@@ -116,8 +116,8 @@ for (const r of runs) {
     for (const x of r.rows) console.log(`${tag}  ${!x.ok ? '✗' : x.warn ? '!' : '✓'} ${x.group} ${x.name}：${x.value}（${x.note}）`);
   } else if (check === 'motion') {
     if (!r.applicable) { console.log(`${tag}略過：場景沒有標記的手臂，也沒有宣告 verify.motion.arms`); continue; }
-    console.log(`${tag}${r.arms.length} 支手臂、${r.samples} 個取樣點，${r.warnings.length} 列警告（只警告不擋）`);
-    for (const x of r.rows) console.log(`${tag}  ${x.warn ? '!' : '✓'} ${x.group} ${x.name}：${x.value}（${x.note}）`);
+    console.log(`${tag}${r.arms.length} 支手臂、${r.samples} 個取樣點，${r.warnings.length} 列警告（${r.gate ? 'gates 開啟：有警告就不通過' : '只警告不擋'}）`);
+    for (const x of r.rows) console.log(`${tag}  ${x.warn ? (r.gate ? '✗' : '!') : '✓'} ${x.group} ${x.name}：${x.value}（${x.note}）`);
   } else if (check === 'physics') {
     if (!r.applicable) { console.log(`${tag}略過：沒有用 core/physics`); continue; }
     console.log(tag + JSON.stringify({ ok: r.ok, bakes: r.bakes, bodies: r.bodies, rest: r.rest, ms: r.ms }));

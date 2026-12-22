@@ -149,16 +149,22 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
   // E3 與手臂纜線：由 RC8A 背面到櫃背的線槽空間（上層底板後緣留 70 mm），下到地面後從櫃背底部出線接到 C1
   const WZ = K.z[1] - WALL - 35, rcX = RK.x + 100;
   fromPanel('E3', 'RC1 動力與交握', [...fromRiser(2,5,BUS.E3),[rcX,60,BUS.E3],[rcX,60,WZ],[rcX,rcY,WZ],[rcX,rcY,rcBack+2]], CABLE.power,5);
-  // 手臂支路線槽：動力走電源側（−X）、編碼器走訊號側（+X），疊在槽內線上；出槽口（Z −100）後才斜回立座的兩道立管（X 150／166）
+  // 手臂支路線槽：動力走電源側（−X）、編碼器走訊號側（+X），疊在槽內線上；出槽口（Z −100）後才斜回立座的兩道立管（X 150／166）。
+  // 底座轉 180° 之後原廠出線口在操作面（+Z）：立管上到搬運中工件底面（Y 973）以下，沿立座下游側面繞到操作面再往上接。
+  // 編碼器線（下層 890）先轉彎、動力線（上層 905）從它上面跨過；到操作面反過來，動力線先上去，兩條不交叉。
   for (const [j,z] of [[0,-10],[1,-10]]) {
     const x = RK.x - 155 + j * 16, r = j ? 4 : 5, lane = 150 + (j ? LANE : -LANE), y = inTray(r);
-    route(robot, j ? 'RC1 / 手臂編碼器與煞車' : 'RC1 / 手臂動力', [[x,rcY,rcBack+2],[x,rcY,WZ],[x,60,WZ],[x,60,BUS['RC'+j]],[lane,60,BUS['RC'+j]],[lane,y,-800],[lane,y,-60],[150+j*16,60,z],[150+j*16,1025,z],[150+j*16,1040,-110],[150,1090,-128]], j?CABLE.signal:CABLE.power,r);
+    route(robot, j ? 'RC1 / 手臂編碼器與煞車' : 'RC1 / 手臂動力', [[x,rcY,rcBack+2],[x,rcY,WZ],[x,60,WZ],[x,60,BUS['RC'+j]],[lane,60,BUS['RC'+j]],[lane,y,-800],[lane,y,-60],[150+j*16,60,z],[150+j*16,905-j*15,z],[342,905-j*15,z],[342,905-j*15,292],[224-j*15,905-j*15,292],[224-j*15,985,292],[224-j*15,1010,308],[224-j*15,1050,308],[165-j*8,1052,385],[155-j*8,1088,408]], j?CABLE.signal:CABLE.power,r);
   }
-  // 原廠基座後方出線口離立座 120 mm：L 形托架承接服務彎，避開底座本體。
-  // 托架只伸到出線口正下方（Z −121）：再往外就進到搬運中工件的掃掠範圍（0.1 s 取樣抓到瓶蓋擦過原本伸到 Z −175 的托架）。
-  block(robot,[100,12,112],[150,1038,-65],MAT.steelDark);
-  block(robot,[100,65,10],[150,1008,-12],MAT.steelDark);
-  block(robot,[24,940,4],[150,510,-3],MAT.alu);
+  // 原廠基座後方出線口在立座操作面外 120 mm：L 形托架承接服務彎，避開底座本體。
+  block(robot,[100,12,100],[150,1038,351],MAT.steelDark);
+  block(robot,[100,65,10],[150,1008,306],MAT.steelDark);
+  // 承接條：北面立管、下游側面、操作面
+  block(robot,[24,860,4],[150,470,-3],MAT.alu);
+  block(robot,[188,30,4],[238,897,-3],MAT.alu);
+  block(robot,[4,30,280],[333,897,140],MAT.alu);
+  block(robot,[132,30,4],[266,897,283],MAT.alu);
+  block(robot,[36,75,4],[216,949.5,283],MAT.alu);
 
   // 馬達支路沿地面線槽與支脚上升，不穿過承載面。主輸送帶是既有皮帶，沿用既有驅動，這裡只拉 A／B 兩條分流帶。
   // 分流帶與手臂架台同列（中心 Z = DZ）：橫越主帶下方的分支線槽直接到分流帶腳邊，沿支腳的 −Z 面上到馬達。
@@ -243,8 +249,8 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
   decal(robot,90,22,[150,525,296],[0,0,0],'0.5 MPa（示意）',{center:true});
   // 氣源：既有電控櫃下層的空壓機＋儲氣筒（分配座的 DENSO 出口），沿櫃背地面到機台，接立座上的三點組
   route(robot,'儲氣筒 / 壓縮空氣（往 DENSO 站）',[airOut,[airOut[0],6,airOut[2]],[airOut[0],6,-865],[400,6,-865],[400,6,310],[230,6,310],[230,470,310],[213,470,304]],CABLE.air,6);
-  route(robot,'FRL / 臂內氣路入口',[[88,470,304],[65,470,304],[65,1010,304],[65,1020,-110],[150,1060,-110],[150,1090,-128]],CABLE.air,4,
-    {backing:{offset:[-12,0,0],feet:[[0,[105,470,280]],[2,[65,1000,280]],[5,[150,1038,-128]]],radius:4}});
+  route(robot,'FRL / 臂內氣路入口',[[88,470,304],[65,470,304],[65,1000,304],[65,1052,316],[135,1054,385],[145,1088,408]],CABLE.air,4,
+    {backing:{offset:[-12,0,0],feet:[[0,[105,470,280]],[2,[65,990,280]],[4,[135,1038,385]]],radius:4}});
   // 氣壓回授要由機台走回 E5 的立管，方向和其他線相反：在線床底下（Y 22）走，不和線床上的線交叉
   const vx = K.x[1] + 44, z4 = entries[4][2];
   // 沿氣源支路線槽的訊號側（−X）、疊在槽內線上；由槽口外（Z 350）轉進槽、出槽口（Z −730）後才往下
@@ -278,7 +284,7 @@ export function createElectrical(scene, { cab, frame, robot, belt, vision, hmi, 
       line(`A 食品 HDPE：${st.counts.A}`,185,'#d8eef6',30);
       line(`B 非食品 HDPE：${st.counts.B}`,238,'#d8eef6',30);
       line(`其餘：${st.counts.other}／漏抓：${st.counts.missed}`,291,'#d8eef6',30);
-      line('同類 1.4 s／混合約 1.6 s',342,'#8eafc0',27);
+      line('同類 1.4 s／混合約 1.5 s',342,'#8eafc0',27);
       // 同步計數旁的取像示意縮圖，固定 ROI 不宣稱實測影像。
       ctx.fillStyle='#638395';ctx.fillRect(568,145,360,212);
       ctx.fillStyle='#243844';ctx.fillRect(573,150,350,202);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { block, cylinder, decal } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
-import { useLegacyHSR065, createHSR065 } from '@core/models/robots/denso-hsr065.js';
+import { createHSR065 } from '@core/models/robots/denso-hsr065.js';
 import { tagPart } from '@core/models/parts.js';
 import { visionCamera } from '@core/models/vision.js';
 import { LAYOUT, BOX } from './spec.js';
@@ -13,8 +13,6 @@ import { partMesh } from './parts.js';
 import { createSuctionTool } from './unloader.js';
 import { createBase, createEnclosure } from './qc-common.js';
 import { qcDetails, armHoses } from './equipment-details.js';
-// core 1.23.0 起 HSR065 改為 DENSO 官方規格（375＋275、J1 ±130°、J2 ±150°）；本站尚未用官方規格重新驗證，暫時維持舊尺寸（見 PENDING）
-useLegacyHSR065();
 
 export const QP = {
   // 取放點都在 SCARA 半徑 330～620 mm 的環帶內（J2 不進 >120° 的本體干涉區）

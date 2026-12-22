@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "assertions": 16030,
+  "assertions": 16160,
   "variants": [
     {
       "plan": "box-laser",
@@ -25,17 +25,17 @@
     {
       "plan": "piece-laser",
       "part": "stator",
-      "samples": 21
+      "samples": 23
     },
     {
       "plan": "piece-laser",
       "part": "rotor",
-      "samples": 26
+      "samples": 24
     },
     {
       "plan": "piece-vision",
       "part": "stator",
-      "samples": 18
+      "samples": 20
     },
     {
       "plan": "piece-vision",

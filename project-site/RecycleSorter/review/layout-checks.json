@@ -2,7 +2,7 @@
   "variant": "預設",
   "params": {},
   "ok": true,
-  "count": 32,
+  "count": 30,
   "failures": [],
   "rows": [
     {
@@ -77,19 +77,19 @@
       "group": "可達性",
       "name": "不進入最小迴轉半徑",
       "ok": true,
-      "value": "最近 360 mm"
+      "value": "最近 358 mm"
     },
     {
       "group": "可達性",
       "name": "J2 避開基座干涉區（≤125°）",
       "ok": true,
-      "value": "113°"
+      "value": "115°"
     },
     {
       "group": "可達性",
       "name": "J4 在 ±360° 內",
       "ok": true,
-      "value": "295°"
+      "value": "281°"
     },
     {
       "group": "可達性",
@@ -119,7 +119,7 @@
       "group": "淨空",
       "name": "工具掃掠在機台框架平面內",
       "ok": true,
-      "value": "Z ≤625 / 700、X -375…675"
+      "value": "Z ≤215 / 700、X -425…675"
     },
     {
       "group": "淨空",
@@ -162,43 +162,31 @@
       "group": "節拍",
       "name": "跨帶（B）單趟節拍 ≤2.0 s",
       "ok": true,
-      "value": "1.82 s"
+      "value": "1.63 s"
     },
     {
       "group": "節拍",
-      "name": "同類連抓節拍＝規格 1.40 s",
+      "name": "同類連抓節拍＝規格 1.40 s（軸速 90%，短時能力）",
       "ok": true,
-      "value": "AA 1.40 s"
+      "value": "1.40 s"
     },
     {
       "group": "節拍",
-      "name": "混合料流加權節拍 ≤1.8 s（示意）",
+      "name": "混合料流加權節拍 ≤1.8 s（軸速 70%）",
       "ok": true,
-      "value": "1.57 s · 約 1944 瓶/小時"
+      "value": "1.53 s · 約 1996 瓶/小時"
     },
     {
-      "group": "軸速（示意）",
-      "name": "J1 峰值 ≤700°/s",
+      "group": "軸速",
+      "name": "平常動作各軸 ≤ 型錄最高速度的 70%",
       "ok": true,
-      "value": "699°/s"
+      "value": "70%"
     },
     {
-      "group": "軸速（示意）",
-      "name": "J2 峰值 ≤700°/s",
+      "group": "軸速",
+      "name": "連抓各軸 ≤ 型錄最高速度的 90%（短時）",
       "ok": true,
-      "value": "121°/s"
-    },
-    {
-      "group": "軸速（示意）",
-      "name": "J4 峰值 ≤1400°/s",
-      "ok": true,
-      "value": "1104°/s"
-    },
-    {
-      "group": "軸速（示意）",
-      "name": "Z 軸峰值 ≤2200 mm/s",
-      "ok": true,
-      "value": "1616 mm/s"
+      "value": "86%"
     }
   ]
 }

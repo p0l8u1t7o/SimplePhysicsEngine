@@ -69,6 +69,7 @@ API 的寫法以 [`core/README.md`](README.md) 為準，本檔只寫做事的步
 | 4 | 站的 `AGENTS.md` 已更新 | 「規格摘要」寫明設備、節拍、主要選型（含元件編號）、資料來源；「已拍板事項」一條一行（3D工作室由 app 寫入回答） |
 | 5 | `project.json` 正確 | `title`、`summary`、`coreVersion`（＝目前的 `core/VERSION`）、`checks` |
 | 6 | 場景與成本表一致 | `bom` 檢查沒有落差；新站（`project.json` 有 `"strict": true`）有落差就不通過 |
+| 6b | 手臂動作做得到 | `motion` 檢查沒有警告（超過最高速度、超出可動範圍、姿態跳換）；`project.json` 的 `gates` 有 `motion` 的站（新站預設）有警告就不通過。動作時間用 `ptpTime(起, 訖, RATING.max, { use: 0.7 })` 算，不要手填 |
 | 7 | 評估簡報與成本表（新站） | 見下一節；開發機會把檔案寫到站的 `docs/assessment/` |
 | 8 | review JSON 已整理 | 只有時間戳、`seconds`、`generated` 改變的先還原，有實質變化的才提交 |
 | 9 | 待辦已記錄 | 沒做完、待使用者提供或待現場確認的事，寫進根目錄 `PENDING.md`「各站待確認」 |

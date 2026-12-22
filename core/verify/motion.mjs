@@ -1,5 +1,6 @@
 // 站層的手臂動作檢查（check.mjs 的 motion，core 1.24.0；1.29.0 改用最高速度判定）：沿整個週期取樣，讀回每支手臂的關節值，
-// 檢查每軸峰值速度對最高速度的比例、關節角是否超出可動範圍、有沒有姿態跳換（一瞬間換到另一個姿態）。只警告：超過的列標 warn，整體 ok 仍是 true。
+// 檢查每軸峰值速度對最高速度的比例、關節角是否超出可動範圍、有沒有姿態跳換（一瞬間換到另一個姿態）。預設只警告：超過的列標 warn，整體 ok 仍是 true。
+// 站的 project.json 有 "gates": ["motion"] 時（1.30.0，新站範本預設開），有任何一列警告就不通過、擋下發布。
 //
 // 判定：
 //   超過最高速度（RATING.max）  警告。超過多少都算超速，不會因為太快就改列成跳動
@@ -20,11 +21,13 @@
 //     dt = 0.05,             // 第一輪的取樣間隔（s）
 //     ignore: ['名稱'],      // 不檢查的手臂（root.name 或 arms 的 name）
 //     arms: [ … ],
+//     clock: (t, 手臂名稱) => 製程時間,   // 播放有快轉、慢動作或凍結時給（1.30.0）：速度＝關節位移 ÷ 製程時間差。沒給時當成實時播放
 //   }
 //   project.verify.motion = false   // 整站不做這項檢查
 // 場景沒有標記的手臂、也沒宣告 arms 時略過（applicable: false）。
 const DEG = 180 / Math.PI;
 const REFINE = 10, REFINE_FROM = .3;       // 細取樣的段數；平均速度達最高速度幾成才細取樣
+const REFINE_MAX = 20;                      // 快轉時細取樣的段數上限（依倍率加密）
 const JUMP_SPLITS = 8;                      // 跳換判定：把可疑的一段對半切幾次（5 ms → 約 0.02 ms）
 const JUMP_MIN = { deg: .5, mm: .5 };       // 小於這個位移不算跳換
 
@@ -42,7 +45,7 @@ function discover(scene) {
 
 const fmt = (v, d = 2) => +v.toFixed(d);
 
-export function verifyMotion(project, scene) {
+export function verifyMotion(project, scene, { gate = false } = {}) {
   const cfg = project.verify?.motion;
   if (cfg === false) return { ok: true, applicable: false };
   const ignore = new Set(cfg?.ignore || []);
@@ -51,9 +54,13 @@ export function verifyMotion(project, scene) {
   if (!arms.length) return { ok: true, applicable: false };
   const total = project.total, dt = cfg?.dt ?? .05;
   // 看不見的手臂（情境切換藏起來的）不計速度與範圍，回傳 null
+  // 兩個播放時間之間經過的製程時間（s）
+  const clock = cfg?.clock, span = (a, t0, t1) => clock ? clock(t1, a.name) - clock(t0, a.name) : t1 - t0;
   let samples = 0;
   const readAll = t => { project.apply(t); samples++; return arms.map(a => { if (!a.visible()) return null; const q = a.read(); return q ? { ...q } : null; }); };
-  const ratioOf = (a, p, q, h) => { let m = 0; if (p && q) for (const n in q) if (a.max[n] > 0 && Number.isFinite(q[n]) && Number.isFinite(p[n])) m = Math.max(m, Math.abs(q[n] - p[n]) / h / a.max[n]); return m; };
+  // 凍結時（製程時間不動）關節也不該動；還在動就是無限快
+  const speedOf = (d, h) => (d < 1e-9 ? 0 : h > 1e-9 ? d / h : Infinity);
+  const ratioOf = (a, p, q, h) => { let m = 0; if (p && q) for (const n in q) if (a.max[n] > 0 && Number.isFinite(q[n]) && Number.isFinite(p[n])) m = Math.max(m, speedOf(Math.abs(q[n] - p[n]), h) / a.max[n]); return m; };
 
   // 取樣：[{ t, q: [每支手臂的關節值] }]
   const list = [{ t: 0, q: readAll(0) }];
@@ -61,7 +68,12 @@ export function verifyMotion(project, scene) {
     const t = Math.min(i * dt, total), prev = list[list.length - 1];
     if (t - prev.t < 1e-9) break;
     const q = readAll(t), h = t - prev.t;
-    if (arms.some((a, k) => ratioOf(a, prev.q[k], q[k], h) > REFINE_FROM)) for (let n = 1; n < REFINE; n++) { const tn = prev.t + h * n / REFINE; list.push({ t: tn, q: readAll(tn) }); }
+    // 快轉的一格含很長的製程時間，可能來回動了好幾趟，一定要加密
+    const fast = clock ? Math.max(...arms.map(a => span(a, prev.t, t) / h)) : 1;
+    if (fast > 1.5 || arms.some((a, k) => ratioOf(a, prev.q[k], q[k], span(a, prev.t, t)) > REFINE_FROM)) {
+      const N = Math.min(REFINE_MAX, Math.ceil(REFINE * Math.max(1, fast)));
+      for (let n = 1; n < N; n++) { const tn = prev.t + h * n / N; list.push({ t: tn, q: readAll(tn) }); }
+    }
     list.push({ t, q });
   }
 
@@ -79,7 +91,7 @@ export function verifyMotion(project, scene) {
   const rows = [], report = [];
   arms.forEach((a, k) => {
     const g = a.name, peak = {}, min = {}, max = {}, jumps = {}; let seen = false;
-    const speedAt = (i, n) => { const p = list[i - 1]?.q[k]?.[n], q = list[i]?.q[k]?.[n]; return Number.isFinite(p) && Number.isFinite(q) ? Math.abs(q - p) / (list[i].t - list[i - 1].t) : 0; };
+    const speedAt = (i, n) => { const p = list[i - 1]?.q[k]?.[n], q = list[i]?.q[k]?.[n]; return Number.isFinite(p) && Number.isFinite(q) ? speedOf(Math.abs(q - p), span(a, list[i - 1].t, list[i].t)) : 0; };
     list.forEach(({ t, q: all }, i) => {
       const q = all[k]; if (!q) return; seen = true;
       for (const [n, v] of Object.entries(q)) {
@@ -118,5 +130,6 @@ export function verifyMotion(project, scene) {
     }
     report.push({ name: g, model: a.model, basis: a.basis, peak: out, range, jumps: Object.fromEntries(Object.entries(jumps).map(([n, J]) => [n, J.n])) });
   });
-  return { ok: true, applicable: true, samples, dt, rows, arms: report, warnings: rows.filter(x => x.warn).map(x => `${x.group} ${x.name}：${x.value}（${x.note}）`), failures: [] };
+  const warnings = rows.filter(x => x.warn).map(x => `${x.group} ${x.name}：${x.value}（${x.note}）`);
+  return { ok: !gate || !warnings.length, applicable: true, ...(gate ? { gate } : {}), samples, dt, rows, arms: report, warnings, failures: gate ? warnings : [] };
 }

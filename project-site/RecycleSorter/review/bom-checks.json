@@ -4,9 +4,9 @@
   "ok": true,
   "applicable": true,
   "source": "studio（@RecycleSorter）",
-  "sceneModels": 28,
+  "sceneModels": 32,
   "bomLines": 45,
-  "matched": 5,
+  "matched": 9,
   "sceneOnly": [
     {
       "model": "belt-conveyor",
@@ -144,12 +144,6 @@
   ],
   "bomOnly": [
     {
-      "line": "2-01",
-      "code": "P-00132",
-      "model": "camera",
-      "name": "工業相機"
-    },
-    {
       "line": "7-03",
       "code": "P-00150",
       "model": "camera",
@@ -173,7 +167,6 @@
     "場景有 air-compressor ×1（siteCabinet/air-compressor），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 air-tank ×1（siteCabinet/air-tank），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 air-manifold ×1（siteCabinet/air-manifold-unit），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
-    "成本表 2-01 P-00132 工業相機（模型 camera）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
     "成本表 7-03 P-00150 高速相機方案（模型 camera）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene"
   ]
 }

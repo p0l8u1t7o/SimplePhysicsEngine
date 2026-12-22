@@ -21,7 +21,7 @@
 //   bom          場景的共用模型對照平台的 BOM（舊站只警告；新站 project.json 的 strict 會擋；本機沒有平台資料庫就略過）
 //   physics      core/physics 的烘焙：再烘焙一次雜湊相同、靜止接觸穿透、烘焙時間（快速；沒用物理就略過）
 //   electrical   電控元件在櫃內、不重疊、櫃內連線、穿板孔；project.verify.cables 宣告時另做配線動態取樣（快速；沒有電控就略過）
-//   motion       core 手臂模型（userData.robot）的關節速度對額定、可動範圍、瞬間跳動（快速；只警告；沒有手臂就略過）
+//   motion       core 手臂模型（userData.robot）的關節速度對額定、可動範圍、姿態跳換（快速；預設只警告，project.json 的 gates 有 motion 時會擋；沒有手臂就略過）
 //   structure    開發架構：project.json、AGENTS.md／CLAUDE.md、寫檔關卡、docs/ 不進版控、favicon、importmap（check-structure.mjs，快速；不管專案是哪個工具做的）
 //   names        不得出現用戶名稱（本機名單 .private/client-names.txt 或工作區 .studio/client-names.txt；沒有名單就略過，快速）
 //   ui           標準互動測試：桌面／手機直向／手機橫向／觸控平板的播放列、選單、側欄、標籤與版面（ui-check.mjs，只在完整檢查）
@@ -73,7 +73,7 @@ const BUILTIN = {
   bom: { quick: true, needsProject: true, merged: true, run: viaRunner('bom') },     // 場景 ↔ 平台 BOM（舊站只警告、strict 新站會擋；沒有 BOM 資料就略過）
   solar: { quick: true, needsProject: true, merged: true, run: viaRunner('solar') },     // verify.solar：冬至列間遮陰與對照組（沒宣告就略過）
   dynamics: { quick: true, needsProject: true, merged: true, run: viaRunner('dynamics') },   // verify.dynamics：手臂峰值扭矩、負載力矩（只警告；沒宣告就略過）
-  motion: { quick: true, needsProject: true, merged: true, run: viaRunner('motion') },       // core 手臂的關節速度、可動範圍、跳動（只警告；沒有手臂就略過）
+  motion: { quick: true, needsProject: true, merged: true, run: viaRunner('motion') },       // core 手臂的關節速度、可動範圍、姿態跳換（預設只警告，gates 有 motion 時會擋；沒有手臂就略過）
   ui: { quick: false, run: async p => {
     const r = await runScript(p, join(CORE, 'tools', 'ui-check.mjs'), [p.id, '--port', String(p.uiPort ?? (process.env.UI_PORT || 8771))], { echo: false }), lines = r.out.trim().split('\n');
     const rows = lines.filter(l => /^[✓✗] /.test(l));

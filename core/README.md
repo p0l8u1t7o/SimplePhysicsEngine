@@ -90,6 +90,7 @@ node core/tools/serve.mjs Chemical        # 直接開某專案（名稱可只打
   "order": 2,
   "coreVersion": "1.0.0",
   "strict": true,
+  "gates": ["motion"],
   "checks": { "quick": ["tools/verify.mjs"], "full": ["tools/verify-gripper.mjs"] },
   "core": { "skip": [], "quick": [] },
   "variants": [{ "name": "NG", "params": { "ng": "A1" } }],
@@ -100,6 +101,7 @@ node core/tools/serve.mjs Chemical        # 直接開某專案（名稱可只打
 
 - 必填：`title`、`summary`、`coreVersion`（最後一次驗證通過的 core 版本，不能超過 `core/VERSION`；`structure` 檢查會看）。`order` 是首頁排序。
 - `strict`：新站（2026-11-14 起由範本帶出）。`bom` 檢查有落差、或本機有平台資料庫卻沒有成本表就不通過；舊站沒有這一欄，維持只警告。
+- `gates`：原本只警告、這站要擋下發布的檢查，目前可以列 `motion`（1.30.0）。新站範本預設開；舊站的動作修好後逐站加上。
 - `checks.quick`／`checks.full`：專案自有檢查（快速檢查只跑 `quick`）。
 - `core.skip`：不跑的內建檢查；`core.quick`：本來只在完整檢查跑、但這站要放進快速檢查的內建項目。
 - `variants`：預設情境之外另外跑一次的情境（`params` 傳給 `createProject`），檢查與場景傾印都會跑。
@@ -275,7 +277,7 @@ layout、solar、bom、dynamics、motion、determinism 在同一個行程依序�
 | `bom` | ✓ | 場景的共用模型（`userData.coreModel`，優先用 `partRef` 編號）對照平台的 BOM：場景有但沒列進成本、成本表有模型但場景沒畫（標 `noScene` 的除外）；標 `noBom` 的現場既有設備不算。舊站只警告；新站（`project.json` 的 `strict`）有落差、或沒有成本表就不通過，並提醒還沒產生評估簡報。本機沒有平台資料庫（例如 CI）就略過。結果寫入 `review/bom-checks.json` |
 | `solar` | ✓ | `project.verify.solar` 宣告的光伏陣列（固定式或單軸追日）：冬至 9～15 時列間遮陰 ≤ `tol`（預設 0.5%）；對照組把排距縮成 90%（追日的回溯仍用設計排距）一定要抓得到遮陰，抓不到代表檢查放水；追日另列真追日的遮陰（資訊）；有 `obstacles`（`box`、`quads`、`terrain`）時另列含外部遮擋的最大遮陰（給 `obstacleTol` 才判定）。可以用 `structure`（core/structure 的鋼構參數＋方位）取代 `layout`：板片照鋼構實際算、排距對照組重算鋼構、鋼構的檢查列一起列。有 `energy`（天候檔、pdc0、預期值）時另列全年發電，和預期值（例如 pvlib）或上次結果相差 ≤ 2%（`SITE_PRECISION.energyRel`）。沒宣告就略過。結果寫入 `review/solar-checks.json`（`core/verify/solar.mjs`） |
 | `dynamics` | ✓ | `project.verify.dynamics.arms` 宣告的手臂（型號 `denso-vs068` 或 spec 物件、負載（數值，或回傳 `estimatePayload` 結果的函式）、`sample(t)` 關節角、倒裝或斜裝時的 `gravity`（基座座標））：MuJoCo 逆動力學的每軸峰值扭矩對型錄上限、負載質量、手腕力矩與慣量、軌跡連續。**只警告**（超過的列標 `warn`，不擋）；型號不存在才失敗。沒宣告就略過。結果寫入 `review/dynamics-checks.json`（`core/verify/dynamics.mjs`） |
-| `motion` | ✓ | 場景裡 core 手臂模型（`userData.robot`，`tagArm` 標記）與 `project.verify.motion.arms` 另外宣告的手臂：沿週期取樣關節值，快的地方自動加密。警告三種情況：超過**最高速度**（`RATING.max`）、超出可動範圍、姿態跳換（一瞬間換到另一個姿態，不計入峰值）。只高於規劃速度（`RATING.plan`）不警告、在說明裡註明；最高速度是假設值時也會註明。**只警告**；`verify.motion = false` 整站不做、`ignore` 排除某支手臂。沒有手臂就略過。結果寫入 `review/motion-checks.json`（`core/verify/motion.mjs`） |
+| `motion` | ✓ | 場景裡 core 手臂模型（`userData.robot`，`tagArm` 標記）與 `project.verify.motion.arms` 另外宣告的手臂：沿週期取樣關節值，快的地方自動加密。警告三種情況：超過**最高速度**（`RATING.max`）、超出可動範圍、姿態跳換（一瞬間換到另一個姿態，不計入峰值）。只高於規劃速度（`RATING.plan`）不警告、在說明裡註明；最高速度是假設值時也會註明。預設**只警告**；`project.json` 的 `gates` 列了 `motion` 的站有警告就不通過（1.30.0）。播放有快轉、慢動作或凍結時給 `verify.motion.clock = (t, 手臂名稱) => 製程時間`，速度依製程時間換算。`verify.motion = false` 整站不做、`ignore` 排除某支手臂。沒有手臂就略過。結果寫入 `review/motion-checks.json`（`core/verify/motion.mjs`） |
 | `ui` |  | 標準互動測試（`core/tools/ui-check.mjs`）：桌面、手機直向、手機橫向、觸控平板四種尺寸，檢查載入與主控台錯誤、版面不溢出、畫布面積、播放／暫停、上一步／下一步／步驟選單、視角按鈕與選單收合、側欄、標籤在畫布內且（精簡版面）不重疊、點按目標 ≥ 30 px、`?movie`；結果寫入 `review/ui-check.json`，`--shots 資料夾` 另存截圖；`project.json` 的 `ui.skip`／`ui.params` 可設定 |
 | 專案自有 | 依 `checks` | `project.json` 的 `checks.quick`／`checks.full` |
 

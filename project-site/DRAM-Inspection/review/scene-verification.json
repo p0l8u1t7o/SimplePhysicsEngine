@@ -8,20 +8,20 @@
       "meshes": 1680,
       "moving": 490,
       "joints": 92,
-      "samples": 1217,
+      "samples": 1214,
       "dt": 0.1,
-      "total": 121.60239849377092,
+      "total": 121.30260081230215,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot": {
           "minX": -641,
-          "maxX": 656,
+          "maxX": 662,
           "minY": 840,
           "maxY": 1538,
-          "minZ": -240,
-          "maxZ": 870
+          "minZ": -242,
+          "maxZ": 881
         }
       },
       "allowances": [
@@ -64,16 +64,16 @@
       "meshes": 1680,
       "moving": 475,
       "joints": 85,
-      "samples": 1087,
+      "samples": 1084,
       "dt": 0.1,
-      "total": 108.60929376152053,
+      "total": 108.37375168466379,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot": {
           "minX": -641,
-          "maxX": 656,
+          "maxX": 662,
           "minY": 840,
           "maxY": 1538,
           "minZ": -245,
@@ -120,20 +120,20 @@
       "meshes": 1687,
       "moving": 497,
       "joints": 94,
-      "samples": 1279,
+      "samples": 1276,
       "dt": 0.1,
-      "total": 127.84092180867682,
+      "total": 127.51437490687145,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot": {
           "minX": -641,
-          "maxX": 661,
+          "maxX": 666,
           "minY": 840,
           "maxY": 1538,
           "minZ": -243,
-          "maxZ": 870
+          "maxZ": 881
         }
       },
       "allowances": [
@@ -175,20 +175,20 @@
       "ok": true,
       "meshes": 1684,
       "moving": 479,
-      "joints": 86,
-      "samples": 1138,
+      "joints": 84,
+      "samples": 1135,
       "dt": 0.1,
-      "total": 113.72205336268317,
+      "total": 113.4289744405079,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "robot": {
-          "minX": -642,
-          "maxX": 656,
+          "minX": -644,
+          "maxX": 662,
           "minY": 840,
           "maxY": 1538,
-          "minZ": -246,
+          "minZ": -240,
           "maxZ": 682
         }
       },

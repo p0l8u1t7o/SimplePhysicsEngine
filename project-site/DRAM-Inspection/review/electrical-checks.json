@@ -340,7 +340,7 @@
         "report": [
           {
             "scenario": "預設",
-            "samples": 528,
+            "samples": 527,
             "routes": 23,
             "supports": 18,
             "carriers": 4,
@@ -698,7 +698,7 @@
         "report": [
           {
             "scenario": "全部良品",
-            "samples": 489,
+            "samples": 488,
             "routes": 23,
             "supports": 18,
             "carriers": 4,
@@ -1414,7 +1414,7 @@
         "report": [
           {
             "scenario": "interposer PIN 歪斜 → NG",
-            "samples": 509,
+            "samples": 508,
             "routes": 23,
             "supports": 18,
             "carriers": 4,

@@ -19,8 +19,9 @@ for (const plan of ['box-laser', 'box-vision', 'piece-laser', 'piece-vision']) f
   const un = p.unloader, U = LAYOUT.unloader;
   let maxErr = 0;
   for (let n = 1; n < 12; n++) {
-    // 放下前一刻（release 標記前 0.02 s）
-    const t = .5 + n * RATE.cycle + 1.30 + .04;
+    // 放下前一刻（release 標記前 0.01 s）
+    const cy = p.unloaderCycle(n), t = cy.t + cy.marks.release - .01;
+    if (cy.end > RATE.cycle) fail(`第 ${n} 顆取放 ${cy.end.toFixed(2)} s，超過沖壓節拍 ${RATE.cycle.toFixed(2)} s`);
     p.apply(t); scene.updateMatrixWorld(true);
     if (!un.tool.carried.visible) { fail(`第 ${n} 顆放下時吸盤沒有吸住工件`); continue; }
     // 放下那一刻：水平位置＝格位，離盒底 1 mm（吸盤浮動、離底釋放）
