@@ -50,6 +50,7 @@ node core/tools/shots.mjs [專案…] --out TEMP/<新> --compare TEMP/<基準> -
 python core/tools/compare-review.py TEMP/<review 基準>   # review JSON 比對（忽略時間與雜湊）
 node core/tools/new-project.mjs <資料夾> "<標題>" ["一句說明"]   # 由範本建立新專案（含規則檔與寫檔關卡）
 node core/tools/export.mjs <專案> [--zip] [--html] [--mp4]   # 成品匯出到 TEMP/exports/：網站壓縮檔（雙擊離線開）、單一 HTML、MP4（全自動）
+node core/tools/hero.mjs <專案> --view iso --t 20 --studio   # 離線主圖：光線追蹤的靜態圖（提案、簡報封面），輸出到 TEMP/hero/
 node core/tools/twin.mjs <專案> --port 7600 --sse 8776      # 數位孿生 server（選配；AutoSequence Twin Hub 連入；網頁 ?twin=8776 觀看）；需要相鄰的 AutoSequence/schema（版本鎖在 core/twin/automation-schema.lock.json）
 node core/tools/scene-dump.mjs <專案> --out TEMP/<檔>.json      # 場景傾印（每個網格、燈光、走線五金）；--diff <前> <後> 比對，換用 core 模型或改 core 前後各傾印一次
 node core/tools/install-hooks.mjs                 # 安裝 pre-commit 範圍檢查（clone 後一次）

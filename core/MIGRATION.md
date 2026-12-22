@@ -215,6 +215,16 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.34.0 離線主圖
+
+平台升級 W13。只新增工具，網站與各站畫面不變。
+
+- **`core/tools/hero.mjs <站> [--view] [--t] [--size] [--samples] [--studio]`**：用光線追蹤把網頁的同一個視角、同一個時間輸出成靜態圖（提案封面、簡報用），輸出在 `TEMP/hero/`。`--studio` 換成淺色地面與背景。線條、標籤與相機光錐不畫。
+- **可以重出**：取樣順序與亂數種子固定；開發機上同樣設定重跑，不同的像素少於 0.01%。圖檔的文字區塊與旁邊的 `.json` 記錄設計版本（`machine.json` 或 `project.js` 的雜湊）、提交編號與全部設定。
+- **時間**：開發機（RTX 5090 Laptop）1280 × 720、80 個取樣約 8～26 秒；1920 × 1080、500 個取樣約 95 秒。
+- **函式庫**：three-gpu-pathtracer 0.0.28＋three-mesh-bvh 0.10.1（都是 MIT），放在 `core/tools/hero/vendor/`，不發布。改動與原因寫在該資料夾的 README。
+- **`openBrowser({ angle })`**（`core/tools/cdp.mjs`）：可以指定顯示卡介面。光線追蹤的著色器用 Direct3D 編譯要二十幾秒，用 Vulkan 只要一兩秒；沒有 Vulkan 時自動退回。
+
 ## 2026-12-23：core 1.33.0 外觀加工（倒角、表面細節、廠房環境光）
 
 平台升級 W11。沒有使用的站畫面不變。
@@ -596,6 +606,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.34.0 | 2026-12-23 | 離線主圖 `core/tools/hero.mjs`（光線追蹤） |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |

@@ -32,7 +32,7 @@ function sweepProfiles() {
 }
 const waitExit = (proc, ms = 3000) => proc.exitCode !== null || proc.signalCode !== null ? Promise.resolve() : Promise.race([new Promise(r => proc.once('exit', r)), sleep(ms)]);
 
-export async function openBrowser({ width = 1680, height = 1000 } = {}) {
+export async function openBrowser({ width = 1680, height = 1000, angle = 'd3d11' } = {}) {   // angle：顯示卡介面；光線追蹤用 vulkan 或 gl（d3d11 編譯大型著色器要二十幾秒）
   const exe = BROWSERS.find(existsSync);
   if (!exe) throw new Error('找不到 Chrome／Edge，可用環境變數 CHROME_PATH 指定');
   sweepProfiles();
@@ -44,7 +44,7 @@ export async function openBrowser({ width = 1680, height = 1000 } = {}) {
   const launch = async extra => {
     const profile = join(tmpdir(), 'core-cdp-' + process.pid + '-' + Date.now());
     const proc = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `--window-size=${width},${height}`,
-      '--hide-scrollbars', '--use-angle=d3d11', '--enable-unsafe-swiftshader', '--no-first-run', ...extra, 'about:blank'], { stdio: 'ignore' });
+      '--hide-scrollbars', `--use-angle=${angle}`, '--enable-unsafe-swiftshader', '--no-first-run', ...extra, 'about:blank'], { stdio: 'ignore' });
     let target, exited = false; proc.on('exit', () => { exited = true; });
     const portFile = join(profile, 'DevToolsActivePort');
     for (let i = 0; i < 75 && !target && !exited; i++) {
