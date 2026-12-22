@@ -129,6 +129,8 @@ export function commitProject(J, message, extra = []) {
 
 // 這個檔有沒有未提交的改動
 export const fileDirty = (J, rel) => { try { return !!git(J.dir, ['status', '--porcelain', '--', rel]).trim(); } catch { return false; } };
+/** 最後一次提交時的檔案內容；沒有提交過回傳 null */
+export const fileAtHead = (J, rel) => { try { return git(J.dir, ['show', `HEAD:${prefix(J)}${rel}`]); } catch { return null; } };
 // 只提交一個檔（設計資料的「儲存版本」，lib/machine.mjs）：同一站其他未提交的改動不動。本庫模式不在本站的流程分支上時先開本機分支（不改任何檔案）
 export function commitFile(J, rel, message) {
   if (!fileDirty(J, rel)) return { commit: null, branch: branch(J) };

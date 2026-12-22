@@ -19,6 +19,23 @@ function placed(id, build) {
 const existing = part => { part.root.userData.noBom = NO_BOM; return part; };
 const local = (id, [x, y, z]) => { const p = originOf(defOf(id)); return [x - p[0], y - p[1], z - p[2]]; };
 
+// 參數與狀態的名稱、單位、範圍：編輯分頁與提示詞修改用來顯示與擋掉不合理的值（外形由 layout.js 讀 machine.json，不是讀傳進來的參數）
+const mm = (label, min, max) => ({ label, unit: 'mm', min, max }), st = (...names) => Object.fromEntries(names.map(n => [n, { value: 0 }]));
+const META = {
+  frame: { params: { x0: mm('左緣 X', -3000, 0), x1: mm('右緣 X', 0, 3000), z0: mm('主框後緣 Z', -2000, 0), z1: mm('前緣 Z', 0, 2000), cabinetZ0: mm('電控櫃後緣 Z', -2500, 0), height: mm('機台高度', 1200, 2600), table: mm('台面高度', 600, 1100), plate: mm('台面板厚', 10, 40) } },
+  input: { params: { load: mm('上料停點 X', -2000, 0), ccd1: mm('CCD1 停點 X', -2000, 0), ccd2: mm('CCD2 停點 X', -2000, 0), pick: mm('取件停點 X', -2000, 0), nestTop: mm('治具面高度', 50, 400) } },
+  'input-lane-1': { states: st('x') }, 'input-lane-2': { states: st('x') },
+  'ccd-gantry': { params: { top: mm('橫梁高度', 400, 1000), z0: mm('橫移起點 Z', -600, 900), z1: mm('橫移終點 Z', -600, 900) }, states: st('y1', 'z1', 'y2', 'z2') },
+  'index-table': { params: { r: mm('工位半徑', 100, 400), plateR: mm('轉盤半徑', 150, 500), pitch: mm('治具切向間距', 40, 200), top: mm('轉盤高度', 50, 400), nestTop: mm('治具面高度', 50, 450) }, states: st('th') },
+  'flip-station': { params: { colX: mm('立柱 X', -200, 300), beamY: mm('橫梁高度', 400, 1000), park: mm('待命高度', 150, 700), turn: mm('翻轉高度', 150, 700), stroke: mm('滑台行程（單側）', 20, 300) }, states: st('x', 'py', 'rot', 'open', 'grip') },
+  'tool-dock': { params: { pitch: mm('兩格間距', 100, 400) } },
+  'outfeed-belt': { params: { length: mm('皮帶長度', 300, 3000), width: mm('皮帶寬度', 100, 600), top: mm('皮帶面高度', 50, 400), place: mm('放件位置（離入口）', 0, 1000) }, states: st('s') },
+  'cover-module': { params: { present: mm('拍攝距離', 50, 400) } },
+  'body-tool': { states: st('open') }, 'cover-tool': { states: st('open') },
+  'camera-rig': { params: { lean: { label: '往 Robot-2 傾斜', unit: '°', min: 0, max: 45 } } },
+};
+const withMeta = parts => Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, { ...p, meta: { params: {}, states: {}, ...(META[k] || {}) } }]));
+
 // kind：'body'（本體）或 'cover'（端蓋）。每次建場景呼叫一次：入料的三台設備（X1、X2、GAN）由 IN 一起畫好，再各自取走自己的部分
 export function localParts(kind) {
   let input = null;
@@ -26,7 +43,7 @@ export function localParts(kind) {
     return { ...existing(placed(id, g => { g.add(L.ax.root); })), set: ({ x }) => L.ax.set({ pos: x - mid }), ports: [{ id: 'nest', kind: 'place', pos: [0, 120, 0], dir: UP, on: L.car }] }; } });
   const tool = (build, suffix) => ({ create: (_, { id }) => { const rn = `R${id[1]}`, t = build(`${rn}-${suffix}`), tcp = suffix === 'cover-tool' ? TCP.cover : rn === 'R1' ? TCP.bodyO : TCP.bodyF;
     return { ...t, set: ({ open }) => t.setOpen(open), ports: [{ id: 'qc', kind: 'tool', pos: [0, 0, 0], dir: [0, 0, -1] }, { id: 'tcp', kind: 'tcp', pos: [0, 0, tcp - TCP.qc], dir: [0, 0, 1] }] }; } });
-  return {
+  return withMeta({
     frame: { create: (_, { id }) => ({ ...placed(id, g => { buildFrame(g); }), ports: [{ id: 'table', kind: 'mount', pos: [0, TABLE, 0], dir: UP }, { id: 'top', kind: 'mount', pos: [0, FRAME.h, 0], dir: UP }] }) },
     // 上料位：還沒輪到的料先放在這裡（畫面上不顯示）
     input: { create: (_, { id }) => ({ ...placed(id, g => (input = buildInput(g))), ports: [1, 2].map(k => ({ id: `load${k}`, kind: 'mount', pos: local(id, [INPUT.load, INPUT.nestTop, INPUT.lanes[k - 1]]), dir: UP })) }) },
@@ -51,5 +68,5 @@ export function localParts(kind) {
     'camera-rig': { create: (_, { id }) => placed(id, g => ({ unit: buildCameraRig(g, id) })) },
     // 工件：根部在底面中心、來料角度 0；網格依各自的 CAD 原點擺進去
     workpiece: { create: (_, { id }) => { const root = new THREE.Group(), mesh = workMesh(kind, `part-${id[1]}`); root.name = `work-${id[1]}`; mesh.matrix.copy(flatPose(kind, 'O', 0, 0, 0, 0)); root.add(mesh); return { root, mesh }; } },
-  };
+  });
 }

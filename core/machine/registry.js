@@ -3,6 +3,7 @@
 //
 // 站內零件：compileMachine(machine, { local: { frame: { meta?, create(params, { id }) } } })，create 回傳
 //   { root, set(state)?, ports?, actions?, arm? }     ports 的寫法同 core/modules/contract.js，另外可以用 on 指定埠跟著哪個物件動
+//   零件的外形完全由傳進來的 params 決定、每次 create 都是新物件時可以標 live: true：編輯時改尺寸就能即時預覽
 //   meta 可以省略；有 meta.params、meta.states 時會檢查參數與狀態名稱
 import * as THREE from 'three';
 import { MODELS } from '../models/index.js';
@@ -53,7 +54,7 @@ export function createRegistry(local = {}) {
       const ports = new Map(list.map(p => [p.id, { ...p, dir: p.dir || [0, 1, 0], on: p.on || inst.root }]));
       const states = arm ? { ...arm.ready } : Object.fromEntries(Object.entries(m.meta?.states || {}).map(([k, s]) => [k, s.value]));
       if (!own) inst.root.name = it.id;                    // 站內零件保留自己的名稱（檢查的放行規則會用）
-      return { inst, meta: m.meta || null, root: inst.root, set: arm ? arm.set : inst.set ? s => inst.set(s) : null, states, ports, actions: inst.actions || {}, arm };
+      return { inst, meta: m.meta || null, root: inst.root, set: arm ? arm.set : inst.set ? s => inst.set(s) : null, states, ports, actions: inst.actions || {}, arm, live: !own || m.live === true };
     },
   };
 }

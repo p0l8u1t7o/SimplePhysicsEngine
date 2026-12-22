@@ -28,7 +28,7 @@ export class MachineError extends Error {
 
 /**
  * 只建立零件、不排動作：檢查格式後依 pos／attach 把 items 放進場景。compileMachine 用它；動作還沒寫進 steps 的站（試點轉換的第一步）也可以單獨用。
- * @returns {{ items: Map(id → { root, inst, set, states, ports, actions, arm, def, name }), order, portOf }}
+ * @returns {{ items: Map(id → { root, inst, set, states, ports, actions, arm, def, name }), order, portOf, registry }}
  */
 export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
   const registry = createRegistry(local), { ok, errors } = validateMachine(machine, { metaOf: registry.metaOf });
@@ -62,7 +62,7 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
     } else { root.position.copy(pos); root.quaternion.copy(quat); (on || scene).add(root); }
     it.base = { ...it.states, ...(def.state || {}) };
   }
-  return { items, order, portOf };
+  return { items, order, portOf, registry };
 }
 
 /**
@@ -73,7 +73,7 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
  * @param o.strict   預設 true：有做不到的步驟就丟 MachineError。false（編輯中預覽用）照樣編譯，問題列在 problems
  */
 export function compileMachine(machine, { scene, local = {}, recipe, extend = null, strict = true } = {}) {
-  const { items, order, portOf } = buildMachine(machine, { scene, local, recipe });
+  const { items, order, portOf, registry } = buildMachine(machine, { scene, local, recipe });
   if (recipe !== undefined && !(machine.recipes || []).some(r => r.id === recipe)) throw new MachineError('設計資料', [{ where: 'recipes', message: `沒有配方 ${recipe}` }]);
   if (!!machine.ext !== !!extend) throw new MachineError('設計資料', [{ where: 'ext', message: machine.ext ? '有寫擴充程式，但沒有傳入 extend' : '傳入了 extend，但資料沒寫 ext' }]);
   recipe ??= machine.recipes?.[0]?.id ?? null;
@@ -211,7 +211,7 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
   const holds = (a, b, ctx) => { const x = itemOf(a), y = itemOf(b); return !!x?.holds && !!y && x !== y && x.holds.some(h => h.by === y.id && (!y.arm || ctx.bodyOf(b) === ctx.bodyOf(h.on))); };
   const loads = steps.filter(s => s.payload && items.get(s.actor).arm?.dynamics).reduce((m, s) => m.set(s.actor, Math.max(m.get(s.actor) || 0, s.payload)), new Map());
   const project = {
-    machine, recipe, scene, timeline: tl, items, steps: report, problems, apply,
+    machine, recipe, scene, timeline: tl, items, registry, steps: report, problems, apply,
     total: tl.total || 1, stationStart: tl.stationStart,
     layoutChecks: () => [
       { group: '設計資料', name: '每個步驟都做得到', ok: !problems.length, value: problems.length ? problems.map(p => `${p.where} ${p.message}`).join('；') : `${steps.length} 步` },

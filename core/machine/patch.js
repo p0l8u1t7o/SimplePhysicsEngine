@@ -110,3 +110,36 @@ export function rebasePatch(patch, since) {
   for (const [id, path] of patch.ops.flatMap(touches)) for (const [i2, p2] of theirs) if (id === i2 && overlap(path, p2)) conflicts.push(`${id}${path ? ` 的 ${path}` : ''} 同時被別人改過`);
   return conflicts.length ? { conflicts: [...new Set(conflicts)] } : { patch: { ...patch, base: patch.base + since.length } };
 }
+
+// 兩個值的差異：物件逐欄比到最小的欄位；欄位名稱不能當 path 的（例如含連字號）改成整個換掉上一層
+function fieldOps(id, a, b, path, out) {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => !same(a[k], b[k]) && (path || k !== 'id'));
+  if (path && keys.some(k => !SEGMENT.test(k) || RESERVED.has(k))) { out.push({ op: 'set', id, path, value: b, was: a }); return; }
+  for (const k of keys) {
+    const p = path ? `${path}.${k}` : k;
+    if (!own(b, k)) out.push({ op: 'set', id, path: p, was: a[k] });
+    else if (isObj(a[k]) && isObj(b[k])) fieldOps(id, a[k], b[k], p, out);
+    else out.push({ op: 'set', id, path: p, value: b[k], ...(own(a, k) ? { was: a[k] } : {}) });
+  }
+}
+/**
+ * 從 a 改成 b 要做的操作（方案比較、代理改完整份檔案時用）；applyPatch(a, { base: a.rev, ops }) 的內容和 b 相同，只有 rev 不同。
+ * 沒有差異時回傳空陣列。
+ */
+export function diffMachine(a, b) {
+  const out = [];
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!LISTS.includes(k) && k !== 'rev' && !DOC_FIELDS.has(k) && !same(a[k], b[k])) bad(`${k} 不同，不能寫成修改紀錄`);
+  fieldOps(DOC, Object.fromEntries([...DOC_FIELDS].filter(k => own(a, k)).map(k => [k, a[k]])), Object.fromEntries([...DOC_FIELDS].filter(k => own(b, k)).map(k => [k, b[k]])), '', out);
+  const home = m => new Map(LISTS.flatMap(l => (m[l] || []).map(o => [o.id, l]))), inA = home(a), inB = home(b);
+  // 先刪、再依 b 的順序補上與搬位置；留下來的逐欄比。整批一起檢查，所以中途引用不到的東西沒關係
+  for (const l of LISTS) {
+    const now = (a[l] || []).filter(o => inB.get(o.id) === l), order = now.map(o => o.id);
+    for (const o of a[l] || []) if (inB.get(o.id) !== l) out.push({ op: 'remove', id: o.id });
+    (b[l] || []).forEach((o, i) => {
+      if (order[i] === o.id) { fieldOps(o.id, now.find(x => x.id === o.id), o, '', out); return; }
+      const at = order.indexOf(o.id); if (at >= 0) { out.push({ op: 'remove', id: o.id }); order.splice(at, 1); }
+      out.push({ op: 'add', in: l, value: o, at: i }); order.splice(i, 0, o.id);
+    });
+  }
+  return structuredClone(out);
+}

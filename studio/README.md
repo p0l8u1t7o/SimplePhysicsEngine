@@ -402,6 +402,9 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - 代理正在執行這個專案時回 423，只能看。內容含客戶名稱會擋下（`machine.json` 會隨網站發布）。
 - 每次修改記在 `<專案>/.studio/machine/history.jsonl`（不進版控）；檔案在外面被改過之後，之前的修改不能再復原。
 - 「編輯」分頁（W32）：左邊設備清單、中間 3D（站的網頁加 `?edit=1`）、右邊數值。拖曳或改數值都送成一筆修改紀錄；左邊的「元件庫」可以拖設備進 3D 並自動吸附（W33）。端對端測試 `node studio/test/machine-e2e.mjs`、`machine-line-e2e.mjs`（複製到暫存庫執行，不動到真正的站）。
+- 「這次修改的影響」（W35）：存檔後重算節拍、做不到的動作、空間檢核、採購與加工金額、和成本表的差異、電控漏接，和上次儲存的版本並列；干涉與扭矩要按「檢查」，沒跑之前標「待重新驗證」。單價取自成本表，成本表沒有的用元件庫，都沒有就列「沒有單價」，不當成 0 元。
+- 「方案比較」（W35）：把目前的設計存成方案（最多 12 個，`.studio/machine/scenarios.json`，只留本機），並排比較；套用前先列出會改哪些地方，套用後可以復原。每次打開都重算，不顯示舊數字。
+- 上面兩項的 API：`GET …/machine/impact`；`GET｜POST …/machine/scenarios`（`{ name, note }`）、`POST …/scenarios/:方案/apply`（`{ base, dry }`）、`DELETE …/scenarios/:方案`。程式在 `lib/scenario.mjs`，測試 `scenario.test.mjs`、`machine-impact-e2e.mjs`。
 - 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
 
 ### 設計資料產生電路圖、I/O 表與成本表（W42）

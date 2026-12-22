@@ -42,6 +42,13 @@ try {
   assert.ok(flange, '找不到手臂'); await mouse('mousePressed', ...flange); await mouse('mouseReleased', ...flange); await done(v, '裝夾爪'); ops++;
   assert.deepEqual(machine().items[3].attach, { to: `${arm.id}.flange`, port: 'mount' }); await shot('line'); log(`${machine().items[3].id} 裝在 ${arm.id}.flange`);
 
+  // 改尺寸：打字時只重建這一台（100 ms 內），不寫檔；Esc 恢復
+  await click(`[...document.querySelectorAll('.medit .seg button')].find(b => b.textContent.startsWith('這一站'))`); await click(`[...document.querySelectorAll('.medit-list button')].find(b => b.innerText.endsWith('· ${c1.id}'))`);
+  const size = `[...document.querySelectorAll('.medit-props fieldset')].at(-1).querySelector('input')`; await until(`document.querySelectorAll('.medit-props fieldset').length === 3`, '尺寸參數'); v = rev(); const was = JSON.stringify(machine().items), key = ev => `${size}.dispatchEvent(new KeyboardEvent('keydown', { key: '${ev}', shiftKey: true, bubbles: true })); true`;
+  await browser.evaluate(`window.__ms = []; addEventListener('message', e => { if (e.data?.kind === 'preview' && 'params' in e.data) __ms.push([e.data.params, e.data.ms, !!e.data.skipped]); }); true`);
+  for (let i = 0; i < 20; i++) await browser.evaluate(key('ArrowUp')); await until('__ms.length >= 20', '尺寸預覽'); await shot('size-preview'); const ms = await browser.evaluate('__ms'); assert.ok(ms.every(x => x[1] < 100 && !x[2]), JSON.stringify(ms.slice(0, 4))); log(`尺寸預覽 20 次，最慢 ${Math.max(...ms.map(x => x[1]))} ms`);
+  await browser.evaluate(key('Escape')); await until('__ms.at(-1)[0] === null', '恢復'); assert.equal(rev(), v); assert.equal(JSON.stringify(machine().items), was); await click(`[...document.querySelectorAll('.medit-list button')].find(b => b.innerText.endsWith('· ${machine().items[3].id}'))`);
+
   // 被引用的設備不能刪；沒被引用的可以，復原後內容相同
   const all = JSON.stringify(machine().items); assert.equal((await T.post('/patches', { base: rev(), ops: [{ op: 'remove', id: arm.id }] })).status, 400); assert.equal(JSON.stringify(machine().items), all);
   v = rev(); await click(`[...document.querySelectorAll('.medit-props button')].find(b => b.textContent === '刪除')`); await done(v, '刪除夾爪'); assert.equal(machine().items.length, 3);

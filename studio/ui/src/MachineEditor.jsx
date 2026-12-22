@@ -2,6 +2,7 @@
 // 3D 裡放開滑鼠或在右邊改數值，都送成一筆修改紀錄（POST …/machine/patches），存檔後 3D 重新載入；衝突、代理執行中由伺服器擋下。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, sameHost } from './api.js';
+import { Impact, Scenarios } from './MachineImpact.jsx';
 import { pack, unpack } from '../../../core/edit/protocol.js';
 
 const AXES = ['X', 'Y', 'Z'], num = v => +(+v).toFixed(3), s1 = v => `${v.toFixed(2)} s`;
@@ -76,6 +77,7 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
       if (m.kind === 'report') setClash(m);
       if (m.kind === 'select') { setSel(m.id); setLive(null); setClash(null); }
       if (m.kind === 'preview' && 'add' in m) { if (!m.add) setAdding(null); return; }
+      if (m.kind === 'preview' && 'params' in m) return;                       // 尺寸預覽的回報（重建花了多久）
       if (m.kind === 'preview') setLive({ id: m.id, field: m.field, value: m.value, gap: m.gap });
       if (m.kind === 'commit') { if (m.step) step(m.step); else patch(m.ops, String(m.note || '移動設備').slice(0, 100)); }
     };
@@ -124,11 +126,13 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
           {live?.gap && <p className={live.gap.gap < .05 ? 'warn' : 'mute'}>最近的設備：{live.gap.name}，{live.gap.gap < .05 ? '外框相碰（放開後會做精確比對）' : `${live.gap.gap.toFixed(0)} mm`}</p>}
           <fieldset disabled={locked}><legend>角度</legend>{AXES.map((a, i) => <Num key={a} label={`R${a}`} unit="°" value={(it.rot || [0, 0, 0])[i]} disabled={locked} onCommit={v => setVec('rot', it.rot || [0, 0, 0], i, v, `轉動 ${it.name || it.id}`)} />)}</fieldset>
           <div className="bar"><button disabled={locked} onClick={turn}>轉 90°</button><button className="danger" disabled={locked} onClick={() => patch([{ op: 'remove', id: sel }], `刪除 ${it.name || it.id}`)}>刪除</button></div>
-          {Object.keys(params).length > 0 && <fieldset disabled={locked}><legend>尺寸參數</legend>{Object.entries(params).map(([k, v]) => { const p = info?.params?.[k] || {}, label = p.label || k; return <Num key={k} label={label} unit={p.unit || ''} value={v} min={p.min} max={p.max} disabled={locked} onCommit={n => patch([{ op: 'set', id: sel, path: `params.${k}`, value: n, ...(it.params?.[k] !== undefined ? { was: it.params[k] } : {}) }], `${it.name || it.id} 的${label}改成 ${n}`)} />; })}</fieldset>}
+          {Object.keys(params).length > 0 && <fieldset disabled={locked}><legend>尺寸參數</legend>{Object.entries(params).map(([k, v]) => { const p = info?.params?.[k] || {}, label = p.label || k; return <Num key={k} label={label} unit={p.unit || ''} value={v} min={p.min} max={p.max} disabled={locked} onPreview={n => tell('preview', { id: sel, params: n === num(v) ? null : { [k]: n } })} onCommit={n => patch([{ op: 'set', id: sel, path: `params.${k}`, value: n, ...(it.params?.[k] !== undefined ? { was: it.params[k] } : {}) }], `${it.name || it.id} 的${label}改成 ${n}`)} />; })}</fieldset>}
           {clash?.id === sel && (clash.list.length ? <div className="notice bad"><b>和別的設備撞到（{clash.list.length} 處，t＝{clash.t.toFixed(1)} s 這個時刻）</b><ul>{clash.list.map((x, i) => <li key={i} className="small">{partOf(x.a)} ↔ {partOf(x.b)}：穿插 {Math.abs(x.worst).toFixed(0)} mm</li>)}</ul></div> : <p className="ok small">這個時刻沒有和別的設備撞到。整段動作要按「檢查」。</p>)}
         </>}
         {d.history.length > 0 && <details><summary>修改紀錄（{d.history.length}）</summary><ul className="small">{d.history.map((h, i) => <li key={i}>第 {h.rev} 版　{h.kind === 'undo' ? '復原：' : h.kind === 'redo' ? '重做：' : ''}{h.note || '（沒有說明）'}{h.by ? `（${h.by}）` : ''}</li>)}</ul></details>}
       </div>
     </div>
+    <Impact id={id} version={`${d.hash}`} checked={c?.current ? { ok: c.ok, quick: c.quick, failures: c.failures.length } : null} />
+    <Scenarios id={id} version={`${d.hash}${c?.at || ''}`} locked={locked} onApply={change} />
   </div>;
 }

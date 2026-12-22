@@ -13,6 +13,7 @@
 //   POST /api/projects/:id/answer   回答問題（{ qid, choices, text, note }）；全部回答完就自動續跑
 //   POST /api/projects/:id/run      { cmd: resume｜review｜render, pick, focus }
 //   POST /api/projects/:id/cancel   取消進行中的流程，回到「完成」
+//   GET /api/projects/:id/machine/impact；GET|POST …/machine/scenarios { name, note }；POST …/scenarios/:方案/apply { base, dry }；DELETE …/scenarios/:方案   改設計的影響與方案比較（lib/scenario.mjs）
 //   GET /api/projects/:id/machine；POST …/machine/patches { base, note, ops, dry }｜undo { base }｜redo { base }｜save { note }｜checks { full }   設計資料與版本（lib/machine.mjs）
 //   DELETE /api/projects/:id        刪除工作區的專案（{ confirm: 專案名稱 }；移到工作區的 .studio/trash/）
 //   POST /api/stop { id }           停止執行中的一筆（同時只有一筆在跑時可以不帶 id）
@@ -654,6 +655,16 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
               if (!c && req.method === 'GET') return json(200, getMachine(J, opt));
               if (c === 'patches' && post) { const v = JSON.parse((await body(1024 * 1024)).toString('utf8') || '{}'); return json(200, touching(id, () => patchMachine(J, v, { ...opt, dry: v.dry === true }))); }
               if ((c === 'undo' || c === 'redo') && post) { const v = await jbody(); return json(200, touching(id, () => stepMachine(J, c, { ...opt, base: v.base }))); }
+              // 影響與方案比較（lib/scenario.mjs）：成本表開不了時照樣算，成本那幾欄留空
+              if (c === 'impact' || c === 'scenarios') {
+                const S = await import('./scenario.mjs'), st = await store(), lines = st?.bom.get(id)?.lines ?? null, sid = seg[5], act = seg[6];
+                const priceOf = code => { try { const p = st.getPart(code).prices[0]; return p && (p.currency || 'TWD') === 'TWD' ? p.unit_price : null; } catch { return null; } }, ev = { core: engCore, lines, priceOf };
+                if (c === 'impact' && req.method === 'GET') return json(200, await S.impact(J, ev));
+                if (c === 'scenarios' && !sid && req.method === 'GET') return json(200, await S.compareScenarios(J, ev));
+                if (c === 'scenarios' && !sid && post) { const v = await jbody(); return json(200, S.saveScenario(J, { ...opt, name: v.name, note: v.note })); }
+                if (c === 'scenarios' && sid && !act && req.method === 'DELETE') { S.deleteScenario(J, sid); return json(200, { ok: true }); }
+                if (c === 'scenarios' && sid && act === 'apply' && post) { const v = await jbody(); return json(200, v.dry === true ? S.applyScenario(J, sid, { dry: true }) : touching(id, () => S.applyScenario(J, sid, { ...opt, base: v.base }))); }
+              }
               if (c === 'save' && post) { const v = await jbody(); return json(200, touching(id, () => saveVersion(J, { ...opt, note: v.note }))); }
               if (c === 'checks' && post) { const v = await jbody(); if (opt.busy) return json(423, { error: '這個專案已經在執行或排隊中' }); return json(200, start('check', id, v.full ? ['--full'] : [], opt.by)); }
             } catch (e) {

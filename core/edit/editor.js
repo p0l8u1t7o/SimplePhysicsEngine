@@ -29,6 +29,7 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     if (!ctx || m.rev !== rev) return;
     if (m.kind === 'select') { stopAdd(false); select(m.id, false); }
     if (m.kind === 'preview' && 'add' in m) { if (m.add && !readOnly && !waiting) startAdd(m.add, !!m.now); else stopAdd(false); return; }
+    if (m.kind === 'preview' && 'params' in m) { stopAdd(false); select(m.id, false); if (sel && !readOnly) reshape(m.params); return; }
     if (m.kind === 'preview') { stopAdd(false); select(m.id, false); if (sel?.can.ok && sel.can.field === m.field && !readOnly) { sel.value = [...m.value]; show(false); } }
   });
 
@@ -63,7 +64,22 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     if (!it) sel = null; else { const can = movable(it, ctx.project), value = can.ok ? valueOf(it, can.field) : [0, 0, 0]; sel = { it, can, was: value, value: [...value], home: it.root.position.clone(), others: null, boxes: null }; }
     outline(); hud(); if (tell) post('select', { id: sel?.it.id ?? null });
   }
-  const restore = () => { if (sel?.can.ok) { sel.value = [...sel.was]; place(sel.it, sel.home, sel.was, sel.was); } };
+  // 尺寸參數的預覽：只重建選到的這一個項目，原本的外形先藏起來；掛在它上面的設備等存檔後重新載入才會跟著動
+  function reshape(params) {
+    const T0 = performance.now(), { it } = sel;
+    if (sel.shaped) { it.root.remove(sel.shaped.root); sel.shaped.hidden.forEach(o => { o.visible = true; }); sel.shaped = null; }
+    // 站內自有零件可能直接讀 machine.json、或共用同一批物件，重建一個會弄亂場景：只有標了 live 的才預覽，其他等存檔重新載入
+    if (params && it.def.ref.startsWith('local:') && !it.live) { tip.textContent = `${it.name}　按 Enter 或離開欄位後更新外形`; post('preview', { id: it.id, params, ms: 0, skipped: true }); return; }
+    if (params) {
+      let made; try { made = ctx.project.registry.create({ ...it.def, params: { ...(it.def.params || {}), ...params } }); made.set?.({ ...it.base, ...(it.track?.sample(ctx.player.T) || {}) }); }
+      catch (e) { tip.textContent = `這個尺寸建不出來：${e.message}`; outline(); return; }
+      const hidden = [], hide = o => { if (o !== it.root && o.userData.machineItem) return; if (o !== it.root && (o.isMesh || o.isLine || o.isPoints || o.isSprite) && o.visible) { o.visible = false; hidden.push(o); } o.children.forEach(hide); }, port = it.def.attach?.port;
+      hide(it.root); if (port && made.ports.has(port) && it.ports.has(port)) made.root.position.set(...it.ports.get(port).pos.map((v, i) => v - made.ports.get(port).pos[i]));      // 安裝面不動，外形往外長
+      delete made.root.userData.machineItem; it.root.add(made.root); it.root.updateMatrixWorld(true); sel.shaped = { root: made.root, hidden };
+    }
+    sel.others = null; outline(); hud(); post('preview', { id: it.id, params, ms: +(performance.now() - T0).toFixed(1) });
+  }
+  const restore = () => { if (sel?.shaped) reshape(null); if (sel?.can.ok) { sel.value = [...sel.was]; place(sel.it, sel.home, sel.was, sel.was); } };
   function cancel() { clearTimeout(keyTimer); keyTimer = 0; drag = null; snapNote = ''; lines.visible = false; if (ctx) ctx.stage.controls.enabled = true; restore(); outline(); }
   // 其他設備的外框：開始移動時算一次。它裝在上面的母體一定相碰，不比；掛在它上面的項目會跟著走，也不比
   function neighbours() {

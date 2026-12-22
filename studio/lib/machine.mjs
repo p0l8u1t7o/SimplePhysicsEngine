@@ -10,13 +10,18 @@ import { applyPatch, rebasePatch, PatchError } from '../../core/machine/patch.js
 import { formatMachine, validateMachine } from '../../core/machine/schema.js';
 import { appendJsonl, readJson, writeJson, sha1, now } from './util.mjs';
 import { redactNames } from './workspace.mjs';
-import { commitFile, fileDirty } from './repo.mjs';
+import { commitFile, fileDirty, fileAtHead } from './repo.mjs';
 
 export const MACHINE = 'web/machine.json';
 const KEEP = 500;                                             // 紀錄檔最多留幾筆（超過就只留最近的一半）
 const fail = (status, message, extra = {}) => { throw Object.assign(new Error(message), { status, ...extra }); };
 const files = J => ({ machine: join(J.dir, ...MACHINE.split('/')), history: join(J.studio, 'machine', 'history.jsonl'), checked: join(J.studio, 'machine', 'checked.json') });
 const hashOf = text => sha1(text.replaceAll('\r\n', '\n'));
+
+/** 只看內容、不看第幾版：復原後的內容和原來相同，就算同一份 */
+export const contentHash = m => sha1(formatMachine({ ...m, rev: 0 }));
+/** 上次儲存（提交）的版本；還沒提交過回傳 null */
+export function savedMachine(J) { const t = fileAtHead(J, MACHINE); try { return t ? JSON.parse(t) : null; } catch { return null; } }
 
 export const hasMachine = J => existsSync(files(J).machine);
 function load(J) {
@@ -92,5 +97,5 @@ export function saveVersion(J, { note = '', by = '', busy = false } = {}) {
 export const machineHash = J => hasMachine(J) ? load(J).hash : null;
 export function recordCheck(J, before, c) {
   if (!before || machineHash(J) !== before) return;
-  writeJson(files(J).checked, { hash: before, rev: load(J).machine.rev, ok: c.ok, quick: c.quick, at: now(), failures: c.failures.map(f => ({ check: f.check, note: f.note || '' })) });
+  const { machine } = load(J); writeJson(files(J).checked, { hash: before, content: contentHash(machine), rev: machine.rev, ok: c.ok, quick: c.quick, at: now(), failures: c.failures.map(f => ({ check: f.check, note: f.note || '' })) });
 }
