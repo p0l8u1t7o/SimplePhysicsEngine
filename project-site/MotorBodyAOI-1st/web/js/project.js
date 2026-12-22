@@ -14,10 +14,11 @@ import { COVER_MESH } from './endcover-mesh.js';
 import { BODY_CAMERAS, SEGMENTS, RIGS, segmentTiming, RAMP_DEG } from './body-optics.js';
 import { brightnessPlan, strobeSequence } from './brightness.js';
 import { BAND_CENTER } from './optics-plan.js';
-import { FRAME, TABLE, INPUT, INDEX, INDEX_POS, FLIP, OUT, DOCK, COVER_MODULE, H_PRESENT, bodyPose, bandOnFlat, nestPos } from './layout.js';
-import { buildFrame, buildInput, buildIndex, buildFlip, buildDocks, buildOutfeed, buildCoverModules, buildIndicators } from './machine.js';
-import { buildRobot, downQuat, sideQuat, TCP, J } from './robots.js';
-import { buildBodyOptics, shotPose } from './body-scene.js';
+import { FRAME, TABLE, INPUT, INDEX, INDEX_POS, FLIP, OUT, DOCK, COVER_MODULE, H_PRESENT, machine, bodyPose, bandOnFlat, nestPos } from './layout.js';
+import { buildMachine } from '@core/machine/compile.js';
+import { LOCAL } from './parts.js';
+import { robotControl, downQuat, sideQuat, TCP, J } from './robots.js';
+import { shotPose } from './body-scene.js';
 import { estimatePayload, combinePayloads } from '@core/robot/payload.js';
 import { meshBounds, separatingGap } from '@core/verify/clearance.mjs';
 import { meshGap } from './mesh-gap.js';
@@ -32,11 +33,11 @@ const D2R = Math.PI / 180, ROT = .8, GRIP = .2, UPDN = .25, HI = 130;
 export function createProject({ scene, mode = 'body' }) {
   const kind = mode === 'cover' ? 'cover' : 'body';
   floor(scene, { size: [5200, 4000], cell: 200 });
-  buildFrame(scene);
-  const input = buildInput(scene), index = buildIndex(scene), flip = buildFlip(scene);
-  buildDocks(scene); const outfeed = buildOutfeed(scene), modules = buildCoverModules(scene), indicators = buildIndicators(scene);
-  const optics = buildBodyOptics(scene);
-  const R = { R1: buildRobot(scene, 'R1'), R2: buildRobot(scene, 'R2') };
+  // 設備與位置在 web/machine.json；這裡只排動作
+  const { items } = buildMachine(machine, { scene, local: LOCAL }), inst = id => items.get(id).inst;
+  const input = inst('IN'), index = inst('IDX'), flip = inst('FLIP'), outfeed = { pass: inst('PASS').belt, ng: inst('NG').belt }, modules = { M1: inst('M1'), M2: inst('M2') }, indicators = inst('UI');
+  const optics = { units: Object.fromEntries(Object.keys(RIGS).map(id => [id, inst(id).unit])) };
+  const R = { R1: robotControl(scene, items, 'R1'), R2: robotControl(scene, items, 'R2') };
   scene.updateMatrixWorld(true);
   // 待命姿態：快換面在基座正前方 250 mm、台面上 620 mm，工具朝下（離翻轉站與分度台都遠）
   for (const rb of Object.values(R)) {
@@ -693,7 +694,7 @@ export function createProject({ scene, mode = 'body' }) {
         { why: '工件被載具、分度台治具、翻轉夾指、手臂夾爪或出料皮帶承載／夾持', test: partWith },
         { why: '換爪：工具側快換盤掛在爪座叉臂上', test: (a, b) => [a, b].some(m => anc(m).some(n => /-tool$/.test(n))) && [a, b].some(m => anc(m).some(n => /^dock-/.test(n))) },
       ],
-      envelope: ['robot-R1', 'robot-R2'],
+      envelope: ['R1', 'QC1', 'R2', 'QC2'],   // 手臂與接在法蘭上的快換
     },
   };
 }

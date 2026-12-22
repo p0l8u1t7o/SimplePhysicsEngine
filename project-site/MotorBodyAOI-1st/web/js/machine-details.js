@@ -205,7 +205,7 @@ export function detailBelt(belt, lane) {
   // 兩皮帶間的空隙不足以加五金，只補機外段朝外的維修面。
   for (const s of [lane.z === OUT.pass.z ? -1 : 1]) {
     // 側樑外側的張緊槽與軸承蓋；不碰皮帶承載面與滾筒。
-    const z = s * (lane.w / 2 + 22);
+    const z = s * (lane.w / 2 + 14);
     b.box([len / 2 - 100, 5, 1.5], [len / 4 + 50, OUT.top - 65, z]);
     for (const x of [len / 2 - 32]) {
       b.box([44, 8, 1.5], [x, OUT.top - 35, z]);

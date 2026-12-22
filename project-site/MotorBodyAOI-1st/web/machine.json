@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "motor-body-aoi-1st",
+  "rev": 1,
+  "title": "馬達本體 AOI（舊機擴充）",
+  "items": [
+    {"id":"FRAME","type":"make","ref":"local:frame","name":"機架、台面與電控櫃","pos":[0,0,0],"params":{"cabinetZ0":-900,"height":1850,"plate":20,"table":820,"x0":-1200,"x1":1200,"z0":-640,"z1":900}},
+    {"id":"IN","type":"make","ref":"local:input","name":"雙入料與 CCD 龍門","attach":{"to":"FRAME.table","port":"mount"},"offset":[0,0,0],"params":{"ccd1":-1143,"ccd2":-857,"gantryX":-1000,"gantryY":760,"gantryZ0":90,"gantryZ1":550,"lane1":220,"lane2":420,"load":-1440,"nestTop":140,"pick":-610}},
+    {"id":"IDX","type":"make","ref":"local:index-table","name":"分度台","attach":{"to":"FRAME.table","port":"mount"},"offset":[-15,0,280],"params":{"nestTop":148,"pitch":70,"plateR":270,"r":180,"top":130}},
+    {"id":"FLIP","type":"make","ref":"local:flip-station","name":"翻轉站","attach":{"to":"FRAME.table","port":"mount"},"offset":[-15,0,-250],"params":{"beamY":800,"colX":45,"park":340,"stroke":90,"turn":320}},
+    {"id":"DOCK1","type":"make","ref":"local:tool-dock","name":"Robot-1 換爪區","attach":{"to":"FRAME.table","port":"mount"},"offset":[-860,280,-540],"params":{"pitch":150}},
+    {"id":"DOCK2","type":"make","ref":"local:tool-dock","name":"Robot-2 換爪區","attach":{"to":"FRAME.table","port":"mount"},"offset":[830,280,-540],"params":{"pitch":150}},
+    {"id":"PASS","type":"make","ref":"local:outfeed-belt","name":"Pass 出料皮帶","attach":{"to":"FRAME.table","port":"mount"},"offset":[640,0,90],"params":{"length":1030,"place":90,"top":120,"width":260}},
+    {"id":"NG","type":"make","ref":"local:outfeed-belt","name":"NG 出料皮帶","attach":{"to":"FRAME.table","port":"mount"},"offset":[640,0,345],"params":{"length":1030,"place":90,"top":120,"width":200}},
+    {"id":"M1","type":"make","ref":"local:cover-module","name":"既有端蓋檢測模組 1","attach":{"to":"FRAME.table","port":"mount"},"offset":[-1110,330,-100],"params":{"present":120}},
+    {"id":"M2","type":"make","ref":"local:cover-module","name":"既有端蓋檢測模組 2","attach":{"to":"FRAME.table","port":"mount"},"offset":[1110,330,-180],"rot":[0,180,0],"params":{"present":120}},
+    {"id":"UI","type":"make","ref":"local:indicators","name":"三色燈與操作面板","pos":[0,0,0]},
+    {"id":"R1","type":"model","ref":"denso-vs068","name":"Robot-1","attach":{"to":"FRAME.table","port":"mount"},"offset":[-480,0,-150],"rot":[0,180,0]},
+    {"id":"R2","type":"model","ref":"denso-vs068","name":"Robot-2","attach":{"to":"FRAME.table","port":"mount"},"offset":[450,0,-150],"rot":[0,-60,0]},
+    {"id":"QC1","type":"make","ref":"local:quick-change","name":"Robot-1 快換（機器人側）","attach":{"to":"R1.flange","port":"mount"}},
+    {"id":"T1B","type":"make","ref":"local:body-tool","name":"Robot-1 本體三爪夾爪","attach":{"to":"DOCK1.body","port":"qc"}},
+    {"id":"T1C","type":"make","ref":"local:cover-tool","name":"Robot-1 端蓋平行夾爪","attach":{"to":"DOCK1.cover","port":"qc"}},
+    {"id":"QC2","type":"make","ref":"local:quick-change","name":"Robot-2 快換（機器人側）","attach":{"to":"R2.flange","port":"mount"}},
+    {"id":"T2B","type":"make","ref":"local:body-tool","name":"Robot-2 本體三爪夾爪","attach":{"to":"DOCK2.body","port":"qc"}},
+    {"id":"T2C","type":"make","ref":"local:cover-tool","name":"Robot-2 端蓋平行夾爪","attach":{"to":"DOCK2.cover","port":"qc"}},
+    {"id":"B3-1","type":"make","ref":"local:camera-rig","name":"站 3 軸向相機組","attach":{"to":"FRAME.table","port":"mount"},"offset":[-670,465,-479]},
+    {"id":"B3-2","type":"make","ref":"local:camera-rig","name":"站 3 斜視相機組","attach":{"to":"FRAME.table","port":"mount"},"offset":[-423,410,-475]},
+    {"id":"B4-1","type":"make","ref":"local:camera-rig","name":"站 4 軸向相機組","attach":{"to":"FRAME.table","port":"mount"},"offset":[450,445,-425],"params":{"lean":20}},
+    {"id":"B4-2","type":"make","ref":"local:camera-rig","name":"站 4 斜視相機組","attach":{"to":"FRAME.table","port":"mount"},"offset":[665,370,-450]}
+  ]
+}

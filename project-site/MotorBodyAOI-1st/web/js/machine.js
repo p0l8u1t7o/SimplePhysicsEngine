@@ -159,10 +159,8 @@ export function buildFlip(scene) {
 
 // ---------------------------------------------------------------- 換爪＆校正區：爪座（兩格，叉臂托住工具側快換盤，手臂只上下取放）＋校正塊
 // 工具掛在爪座時：工具根（快換盤上面）在 (D.x, D.y − 10, 格位 z)，快換盤底面落在叉臂頂面 D.y − 30
-export function buildDocks(scene) {
-  const out = {};
-  for (const [id, D] of Object.entries(DOCK)) {
-    const g = group(scene, `dock-${id}`), [za, zb] = D.z, s = D.x < 0 ? -1 : 1, yA = D.y - 36;
+export function buildDock(scene, id) {
+    const D = DOCK[id], g = group(scene, `dock-${id}`), [za, zb] = D.z, s = D.x < 0 ? -1 : 1, yA = D.y - 36;
     block(g, [50, yA - 6 - TABLE, 50], [D.x + s * 115, TABLE + (yA - 6 - TABLE) / 2, (za + zb) / 2], MAT.frame);   // 立柱
     block(g, [30, 12, zb - za + 140], [D.x + s * 85, yA, (za + zb) / 2], MAT.steelDark);                       // 橫桿
     block(g, [60, 12, 40], [D.x + s * 110, yA, (za + zb) / 2], MAT.steelDark);
@@ -170,38 +168,30 @@ export function buildDocks(scene) {
     block(g, [80, 40, 80], [D.x - s * 30, TABLE + 20, zb + 200], MAT.steelBlue);                               // 校正塊（示意）
     // 爪座位於相機支架預留區，只調表面材質，不加任何外凸五金。
     finishExisting(g);
-    out[id] = g;
-  }
-  return out;
+    return g;
 }
 
 // ---------------------------------------------------------------- Pass／NG 出料皮帶
-export function buildOutfeed(scene) {
-  const g = group(scene, 'outfeed');
-  const len = OUT.x[1] - OUT.x[0], cx = (OUT.x[0] + OUT.x[1]) / 2;
-  const mk = (lane, name) => {
-    const b = beltConveyor.create({ length: len, width: lane.w, top: OUT.top, name, legs: { x: [len / 2 - 160], z: [0], size: [50, OUT.top - 100, 50] } });
+export function buildOutfeed(scene, id) {
+    const lane = OUT[id], name = `${id}-belt`, g = group(scene, 'outfeed'), len = OUT.x[1] - OUT.x[0], cx = (OUT.x[0] + OUT.x[1]) / 2;
+    const b = beltConveyor.create({ length: len, width: lane.w, top: OUT.top, name,
+      // 兩條皮帶間的空隙只有 25 mm，側樑用 12 mm 厚才放得下兩片
+      sides: [{ h: 90, t: 12, y: OUT.top - 50, z: lane.w / 2 + 6, material: MAT.frame }, { h: 50, t: 10, y: OUT.top + 25, z: lane.w / 2 + 5, material: MAT.alu }], legs: { x: [len / 2 - 160], z: [0], size: [50, OUT.top - 100, 50] } });
     b.root.position.set(cx, 0, lane.z); g.add(b.root);
     block(g, [60, OUT.top - 60 - TABLE, lane.w - 40], [OUT.x[0] + 120, TABLE + (OUT.top - 60 - TABLE) / 2, lane.z], MAT.frame);   // 機內支架
     finishExisting(b.root); detailBelt(b, lane);
     return b;
-  };
-  return { group: g, pass: mk(OUT.pass, 'pass-belt'), ng: mk(OUT.ng, 'ng-belt') };
 }
 
 // ---------------------------------------------------------------- 既有的端蓋手臂檢測模組（示意）：立柱＋相機（水平）＋偏光環形光
-export function buildCoverModules(scene) {
-  const out = {};
-  for (const [id, M] of Object.entries(COVER_MODULE)) {
-    const g = group(scene, `cover-module-${id}`), [x, y, z] = M.cam, s = M.dir[0];
+export function buildCoverModule(scene, id) {
+    const M = COVER_MODULE[id], g = group(scene, `cover-module-${id}`), [x, y, z] = M.cam, s = M.dir[0];
     block(g, [30, y - TABLE + 80, 60], [x - s * 40, TABLE + (y - TABLE + 80) / 2, z], MAT.frame);
     block(g, [36, 62, 84], [x - s * 40, y, z], MAT.alu);
     const cam = visionCamera.create({ name: `cover-cam-${id}`, bodyW: 44, bodyD: 44, bodyL: 34, lensR: 20, lensL: 30, ringR: 55, fov: 26 });
     cam.root.position.set(x + s * 40, y, z); cam.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(...M.dir)); g.add(cam.root);
     finishExisting(g); detailCover(g, id);
-    out[id] = { group: g, cam };
-  }
-  return out;
+    return { group: g, cam };
 }
 
 export function buildIndicators(scene) {

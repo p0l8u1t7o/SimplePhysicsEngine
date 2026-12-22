@@ -3,8 +3,16 @@
 // 機台 2400 × 1800 × 1850：主框 1540 深＋後方電控櫃 260 深；入料段伸出左側 260、出料輸送伸出右側 471。
 import * as THREE from 'three';
 import { BAND_CENTER } from './optics-plan.js';
+import machine from '../machine.json' with { type: 'json' };
 
-export const FRAME = { x: [-1200, 1200], z: [-640, 900], cabinetZ: [-900, -640], h: 1850, table: 820, plate: 20 };
+// 設備的位置與尺寸寫在 web/machine.json（core/machine 的設計資料）；這裡換算成各模組用的世界座標，改位置請改 machine.json。
+// 掛在台面上的項目：offset 的高度從台面算起
+export { machine };
+const item = id => machine.items.find(i => i.id === id), P = id => item(id).params || {};
+const at = id => { const [x, y, z] = item(id).offset; return [x, TABLE + y, z]; }, yawOf = id => item(id).rot?.[1] ?? 0;
+
+const F = P('FRAME');
+export const FRAME = { x: [F.x0, F.x1], z: [F.z0, F.z1], cabinetZ: [F.cabinetZ0, F.z0], h: F.height, table: F.table, plate: F.plate };
 export const TABLE = FRAME.table;
 export const H_PRESENT = 1250;                // 本體拍攝時夾持帶中心的大約高度（相機裝在台面上的支撐架，往上看）
 // 台面挖口：2026-12-01 第二版不挖台面（改機成本高），相機全部裝在台面上的支撐架；保留空陣列給舊介面
@@ -15,34 +23,36 @@ export const PART = { cam12MP: 'P-00335', LI6132: 'P-00349', LI8332: 'P-00350' }
 export const NO_BOM = '舊機既有設備（本次擴充不採購）';
 
 // 雙入料（X1／X2 兩條線各一個載具）＋龍門 Y1／Y2、Z1／Z2（CCD1、CCD2）＋讀碼器
+const I = P('IN'), [ix, iy, iz] = at('IN');
 export const INPUT = {
-  lanes: [220, 420],                 // 兩條入料線的 Z（間距 200：兩顆 Ø180 本體並排）
-  load: -1440, ccd1: -1143, ccd2: -857, pick: -610,   // 載具停點 X：上料（機外）、CCD1、CCD2、手臂取件
-  nestTop: TABLE + 140,              // 載具治具面高度
-  gantryX: -1000, gantryY: 1580, gantryZ: [90, 550],
+  lanes: [iz + I.lane1, iz + I.lane2],                 // 兩條入料線的 Z（間距 200：兩顆 Ø180 本體並排）
+  load: ix + I.load, ccd1: ix + I.ccd1, ccd2: ix + I.ccd2, pick: ix + I.pick,   // 載具停點 X：上料（機外）、CCD1、CCD2、手臂取件
+  nestTop: iy + I.nestTop,              // 載具治具面高度
+  gantryX: ix + I.gantryX, gantryY: iy + I.gantryY, gantryZ: [iz + I.gantryZ0, iz + I.gantryZ1],
 };
 // 手臂（DENSO VS-068，舊機既有）：基座底面中心（台面上）、基座轉向（°，J1 = 0 朝 +X 再轉 yaw）
 export const ROBOT = {
-  R1: { base: [-480, TABLE, -150], yaw: 180 },         // J1 限位死區朝右（翻轉站側，Robot-1 不去）：站 3 兩台相機、入料、換爪區、分度台 L 都在可轉範圍內（2026-12-01 動作檢查）
-  R2: { base: [450, TABLE, -150], yaw: -60 },          // J1 限位死區朝左（翻轉站側），站 4 與出料都在可轉範圍內
+  R1: { base: at('R1'), yaw: yawOf('R1') },         // J1 限位死區朝右（翻轉站側，Robot-1 不去）：站 3 兩台相機、入料、換爪區、分度台 L 都在可轉範圍內（2026-12-01 動作檢查）
+  R2: { base: at('R2'), yaw: yawOf('R2') },          // J1 限位死區朝左（翻轉站側），站 4 與出料都在可轉範圍內
 };
 // 分度台（4 工位、每工位一個端蓋位＋一個本體位）：轉盤中心、工位半徑、兩個治具的切向間距
-export const INDEX = { c: [-15, 280], r: 180, plateR: 270, top: TABLE + 130, nestTop: TABLE + 148, pitch: 70 };
+const D = P('IDX'), [dx, dy, dz] = at('IDX');
+export const INDEX = { c: [dx, dz], r: D.r, plateR: D.plateR, top: dy + D.top, nestTop: dy + D.nestTop, pitch: D.pitch };
 // 工位方位（°，在 XZ 平面從 +X 量、往 −Z 為正）：L 左（Robot-1 放）、B 後（翻轉站）、R 右（Robot-2 取）、F 前（空位）
 export const INDEX_POS = { L: 180, B: 90, R: 0, F: 270 };
-export const FLIP = { base: [-15, -250], colX: 30, beamY: 1620, park: 1160, turn: 1140, xSlide: [-90, 90] };   // base[0]：滑台基準 X；colX：立柱 X（避開相機井）；park：樞軸待命高度；turn：翻轉時的樞軸高度   // park：樞軸待命高度；turn：翻轉時的樞軸高度
+const L = P('FLIP'), [lx, ly, lz] = at('FLIP');
+export const FLIP = { base: [lx, lz], colX: lx + L.colX, beamY: ly + L.beamY, park: ly + L.park, turn: ly + L.turn, xSlide: [-L.stroke, L.stroke] };   // base[0]：滑台基準 X；colX：立柱 X（避開相機井）；park：樞軸待命高度；turn：翻轉時的樞軸高度
 // 出料：Pass（OK）與 NG 兩條皮帶，從機內 X 640 伸出到 1670
-export const OUT = { x: [640, 1670], pass: { z: 90, w: 260 }, ng: { z: 345, w: 200 }, top: TABLE + 120, placeX: 730 };
+const O = P('PASS'), [ox, oy, oz] = at('PASS');
+export const OUT = { x: [ox, ox + O.length], pass: { z: oz, w: O.width }, ng: { z: at('NG')[2], w: P('NG').width }, top: oy + O.top, placeX: ox + O.place };
 // 換爪＆校正區（後方兩角）：每區兩格爪座；換線時放回的爪掛前格（z[1]），要取的爪在後格（z[0]），進出都不經過另一支爪的上方
-export const DOCK = {
-  R1: { x: -860, z: [-540, -390], y: TABLE + 280 },
-  R2: { x: 830, z: [-540, -390], y: TABLE + 280 },
-};
+const dock = id => { const [x, y, z] = at(id); return { x, y, z: [z, z + P(id).pitch] }; };
+export const DOCK = { R1: dock('DOCK1'), R2: dock('DOCK2') };
 // 既有的端蓋手臂檢測模組（示意）：相機水平、對著手臂送來的端蓋
-export const COVER_MODULE = {
-  M1: { cam: [-1110, 1150, -100], dir: [1, 0, 0], present: [-990, 1150, -100] },
-  M2: { cam: [1110, 1150, -180], dir: [-1, 0, 0], present: [990, 1150, -180] },
-};
+const cover = id => { const [x, y, z] = at(id), s = yawOf(id) === 180 ? -1 : 1; return { cam: [x, y, z], dir: [s, 0, 0], present: [x + s * P(id).present, y, z] }; };
+export const COVER_MODULE = { M1: cover('M1'), M2: cover('M2') };
+// 本體新增的 4 組相機：at 是對焦點的水平位置、focusY 是對焦高；lean 是往 Robot-2 傾斜的角度
+export const RIG_AT = Object.fromEntries(['B3-1', 'B3-2', 'B4-1', 'B4-2'].map(id => { const [x, y, z] = at(id), deg = P(id).lean; return [id, { at: [x, z], focusY: y, rot: yawOf(id), ...(deg ? { lean: { deg, to: [ROBOT.R2.base[0], ROBOT.R2.base[2]] } } : {}) }]; }));
 
 // ---------------------------------------------------------------- 工件姿態
 // 本體：O＝開口朝下（工件 +Z → 世界 −Y），F＝法蘭朝下（工件 +Z → 世界 +Y）；yaw：工件 +X 的水平方向（0＝世界 +Z）

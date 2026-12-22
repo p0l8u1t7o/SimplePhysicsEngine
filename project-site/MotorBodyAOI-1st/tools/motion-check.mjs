@@ -9,10 +9,13 @@
 //   5. 2026-12-02 合理性審查：J6 全程在 ±240°（夾爪氣管走手臂外部，防纏）；拍攝姿態 |J5| 離限位（±120°）≥ 8°；
 //      拍攝姿態與其他移動的網格間隙 < 10 mm、工具／工件到自己手臂 < 10 mm 改成失敗（原本只提醒，曾有 3.8 mm、7.5 mm）。
 //   結果寫 review/motion.json。
+//   第 3、4 項最花時間：每個拍攝姿態、每段其他移動互不相依，分給子行程平行算（MOTION_JOBS 改行程數，預設最多 4）。
 //   node core/tools/run.mjs MotorBodyAOI-1st tools/motion-check.mjs
 import '@core/verify/dom-stub.mjs';
 import * as THREE from 'three';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meshBounds, separatingGap } from '@core/verify/clearance.mjs';
@@ -129,30 +132,57 @@ function clearance(rn, t) {
 const SELF = new Set(['base', 'base-ring', 'shoulder', 'J2', 'upper-arm', 'elbow-cap', 'J3', 'forearm']);
 const label = n => n;
 const SAMPLE = .02;
-for (const w of windows) {
-  if (out.poses.some(x => x.seg === w.seg)) { /* 每個姿態只算第一顆（之後幾顆姿態相同） */ continue; }
+function poseTask(w) {
+  const failures = [];
   let best = { gap: Infinity }, reach = 0, self = Infinity;
   for (let t = w.from; t <= w.to + 1e-9; t += SAMPLE) { const c = clearance(w.rn, t); self = Math.min(self, c.self); if (c.gap < best.gap) best = { ...c, t }; }
   for (let t = w.on; t <= w.off + 1e-9; t += .1) { p.apply(t); reach = Math.max(reach, reachOf(w.rn)); }
   const row = { seg: w.seg, robot: w.rn, gap: r1(best.gap), with: label(best.b), part: best.a, at: r1(best.t), self: r1(self), reach: +reach.toFixed(3) };
-  out.poses.push(row);
   if (best.gap < 0) failures.push(`${w.seg} 包圍盒重疊 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s；網格干涉看 scene 檢查）`);
   else if (best.gap < GAP_OK) failures.push(`${w.seg} 最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，< ${GAP_OK} mm）`);
   if (self < GAP_OK) failures.push(`${w.seg} 工具／工件與自己手臂的最小間隙 ${r1(self)} mm（< ${GAP_OK} mm）`);
   { let j5 = 0; for (let t = w.on; t <= w.off + 1e-9; t += .05) j5 = Math.max(j5, Math.abs(tl.tracks[w.rn].sample(t).j5)); row.j5Margin = r1(120 - j5); if (120 - j5 < J5_MARGIN) failures.push(`${w.seg} 拍攝時 |J5| ${r1(j5)}°，離限位 ${r1(120 - j5)}°（< ${J5_MARGIN}°）`); }
   if (reach > REACH_MAX) failures.push(`${w.seg} 可達 ${Math.round(reach * 100)}%（> ${REACH_MAX * 100}%）`);
+  return { row, failures };
 }
 // 其他移動（第 2 顆的整個週期，排除拍攝窗）
-for (const rn of ['R1', 'R2']) {
-  let best = { gap: Infinity };
+const otherTimes = rn => {
   const ws = windows.filter(w => w.rn === rn), from = ws[0]?.to ?? 0, to = Math.min(p.total, (ws.find(w => w.from > from + 5)?.from ?? p.total));
+  const times = []; for (let t = from; t <= to; t += .05) if (!ws.some(w => t >= w.from && t <= w.to)) times.push(t);
+  return { from, to, times };
+};
+function otherTask(rn, times) {
+  let best = { gap: Infinity };
   // 取放件（低速下降、夾爪開合）時夾爪本來就要靠近治具，門檻用 GAP_PLACE；其餘移動用 GAP_OK
   let place = { gap: Infinity };
-  for (let t = from; t <= to; t += .05) {
-    if (ws.some(w => t >= w.from && t <= w.to)) continue;
+  for (const t of times) {
     const c = clearance(rn, t), act = tl.activity(t).map(s => s.action).filter(Boolean).join('、');
     if (PLACE_RE.test(act)) { if (c.gap < place.gap) place = { ...c, t, act }; } else if (c.gap < best.gap) best = { ...c, t, act };
   }
+  return { best, place };
+}
+
+// ---- 分工：子行程各自建一次場景，向主行程一件一件領工作；結果依原本的順序合併，和單行程逐一計算相同
+const CHUNK = 24, segs = windows.filter((w, i) => windows.findIndex(x => x.seg === w.seg) === i);   // 每個姿態只算第一顆（之後幾顆姿態相同）
+const tasks = [...segs.map((w, i) => ({ kind: 'pose', i })), ...['R1', 'R2'].flatMap(rn => { const n = otherTimes(rn).times.length; return Array.from({ length: Math.ceil(n / CHUNK) }, (_, c) => ({ kind: 'other', rn, c })); })];
+const runTask = k => k.kind === 'pose' ? poseTask(segs[k.i]) : otherTask(k.rn, otherTimes(k.rn).times.slice(k.c * CHUNK, (k.c + 1) * CHUNK));
+if (process.env.MOTION_WORKER) {
+  process.on('message', n => { if (n < 0) process.exit(0); process.send({ n, r: runTask(tasks[n]) }); });
+  process.send({ ready: true });
+  await new Promise(() => { });
+}
+const results = await new Promise((ok, fail) => {
+  const got = Array(tasks.length), jobs = Math.min(tasks.length, Math.max(1, +process.env.MOTION_JOBS || Math.min(4, availableParallelism() >> 1)));
+  let next = 0, left = tasks.length;
+  for (let k = 0; k < jobs; k++) {
+    const c = fork(fileURLToPath(import.meta.url), [], { env: { ...process.env, MOTION_WORKER: '1' }, serialization: 'advanced', stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    c.on('message', m => { if (!m.ready) { got[m.n] = m.r; if (!--left) ok(got); } c.send(next < tasks.length ? next++ : -1); });
+    c.on('error', fail); c.on('exit', code => { if (code) fail(new Error(`子行程結束碼 ${code}`)); });
+  }
+});
+for (const [i] of segs.entries()) { out.poses.push(results[i].row); failures.push(...results[i].failures); }
+for (const rn of ['R1', 'R2']) {
+  const { from, to } = otherTimes(rn), parts = results.filter((_, i) => tasks[i].rn === rn), pick = k => parts.reduce((m, x) => x[k].gap < m.gap ? x[k] : m, { gap: Infinity }), best = pick('best'), place = pick('place');
   out.other[rn] = { gap: r1(best.gap), part: best.a, with: best.b, at: r1(best.t), range: [r1(from), r1(to)], place: { gap: r1(place.gap), part: place.a, with: place.b, at: r1(place.t) } };
   if (best.gap < GAP_OK) failures.push(`${rn} 其他移動最小間隙 ${r1(best.gap)} mm（${best.a} ↔ ${best.b}，t=${r1(best.t)} s ${best.act}）`);
   if (place.gap < GAP_PLACE) failures.push(`${rn} 取放件最小間隙 ${r1(place.gap)} mm（${place.a} ↔ ${place.b}，t=${r1(place.t)} s ${place.act}，< ${GAP_PLACE} mm）`);

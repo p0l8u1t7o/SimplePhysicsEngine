@@ -38,28 +38,26 @@ export const segPose = shotPose;
 
 // 支架零件（CAD 產生的方塊）：鋁擠型灰、XYZ 調整件深色、加工板鋁色
 const fixMat = n => /post/.test(n) ? MAT.frame : /slide|push|slider|cap/.test(n) ? MAT.steelDark : MAT.alu;
-function buildFixtures(parent) {
+function buildFixtures(parent, rig) {
   for (const f of FIXTURES) {
+    if (!f.name.startsWith(`${rig}-`)) continue;
     const V = a => new THREE.Vector3(...a), m = new THREE.Mesh(new THREE.BoxGeometry(2 * f.h[0], 2 * f.h[1], 2 * f.h[2]), fixMat(f.name));
     m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(f.ax[0]), V(f.ax[1]), V(f.ax[2])));
     m.position.copy(V(f.c)); m.name = f.name; parent.add(m);
   }
 }
 
-export function buildBodyOptics(scene) {
+export function buildCameraRig(scene, rig) {
   const g = new THREE.Group(); g.name = 'body-optics'; scene.add(g);
   const mounts = new THREE.Group(); mounts.name = 'body-camera-mounts'; scene.add(mounts);
   const viz = new THREE.Group(); viz.name = 'body-optics-viz'; scene.add(viz);
-  const units = {};
   // 每台實體相機用它的第一個姿態建相機、光源與視錐（同一台相機各姿態的相機位置、光源都相同）
-  for (const [rig] of Object.entries(RIGS)) {
     const s = SEGMENTS.find(x => x.rig === rig), cam = BODY_CAMERAS.find(c => c.id === s.id), T = shotPose(s);
     const W = p => partPoint(T, p), D = v => partDir(T, v).normalize();
     const u = buildCameraUnit({ scene, g, mounts, viz, cam: { ...cam, id: rig }, color: CAM_COLOR[rig], name: rig, W, D, mount: { style: 'none' } });
-    u.rig = rig; u.segs = SEGMENTS.filter(x => x.rig === rig).map(x => x.id); units[rig] = u;
-  }
+    u.rig = rig; u.segs = SEGMENTS.filter(x => x.rig === rig).map(x => x.id);
   // 相機與光源的固定機構：照 CAD（docs/design/src/mb1-cad.py）輸出的零件方塊畫，和 STEP 同一份幾何（2026-12-02：XYZ 可調平台取代市售調整座）
-  buildFixtures(mounts);
+  buildFixtures(mounts, rig);
   markFx(viz);
-  return { group: g, mounts, viz, units };
+  return u;
 }

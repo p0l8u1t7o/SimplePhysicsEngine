@@ -1,10 +1,10 @@
 {
-  "ok": true,
+  "ok": false,
   "variants": [
     {
       "variant": "預設",
       "params": {},
-      "ok": true,
+      "ok": false,
       "meshes": 512,
       "moving": 226,
       "joints": 44,
@@ -12,23 +12,45 @@
       "dt": 0.1,
       "total": 88.03860869565224,
       "dynamic": [],
-      "static": [],
+      "static": [
+        {
+          "worst": -13,
+          "a": "B4-1/B4-1-base-plate:Box@(473,828,-469) 148×148×13",
+          "b": "B4-2/B4-2-base-plate:Box@(607,828,-484) 234×231×13"
+        }
+      ],
       "zfight": [],
       "envelope": {
-        "robot-R1": {
+        "R1": {
           "minX": -1027,
           "maxX": -134,
           "minY": 817,
           "maxY": 1655,
           "minZ": -601,
+          "maxZ": 468
+        },
+        "QC1": {
+          "minX": -1018,
+          "maxX": -159,
+          "minY": 1090,
+          "maxY": 1557,
+          "minZ": -577,
           "maxZ": 470
         },
-        "robot-R2": {
+        "R2": {
           "minX": 104,
-          "maxX": 1050,
+          "maxX": 1045,
           "minY": 817,
           "maxY": 1721,
           "minZ": -601,
+          "maxZ": 461
+        },
+        "QC2": {
+          "minX": 129,
+          "maxX": 1050,
+          "minY": 1090,
+          "maxY": 1613,
+          "minZ": -577,
           "maxZ": 464
         }
       },
@@ -50,7 +72,7 @@
       "params": {
         "mode": "cover"
       },
-      "ok": true,
+      "ok": false,
       "meshes": 512,
       "moving": 226,
       "joints": 42,
@@ -58,24 +80,46 @@
       "dt": 0.1,
       "total": 56.13899999999996,
       "dynamic": [],
-      "static": [],
+      "static": [
+        {
+          "worst": -13,
+          "a": "B4-1/B4-1-base-plate:Box@(473,828,-469) 148×148×13",
+          "b": "B4-2/B4-2-base-plate:Box@(607,828,-484) 234×231×13"
+        }
+      ],
       "zfight": [],
       "envelope": {
-        "robot-R1": {
-          "minX": -1026,
+        "R1": {
+          "minX": -1020,
           "maxX": -134,
           "minY": 817,
           "maxY": 1601,
           "minZ": -601,
+          "maxZ": 473
+        },
+        "QC1": {
+          "minX": -1026,
+          "maxX": -159,
+          "minY": 1090,
+          "maxY": 1480,
+          "minZ": -577,
           "maxZ": 479
         },
-        "robot-R2": {
+        "R2": {
           "minX": 104,
-          "maxX": 1025,
+          "maxX": 1020,
           "minY": 817,
           "maxY": 1592,
           "minZ": -601,
           "maxZ": 430
+        },
+        "QC2": {
+          "minX": 129,
+          "maxX": 1025,
+          "minY": 1090,
+          "maxY": 1470,
+          "minZ": -577,
+          "maxZ": 429
         }
       },
       "allowances": [

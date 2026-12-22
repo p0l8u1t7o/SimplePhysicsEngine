@@ -10,7 +10,7 @@
       "dt": 0.05,
       "rows": [
         {
-          "group": "R1-arm",
+          "group": "robot-R1",
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
@@ -18,7 +18,7 @@
           "note": "都在最高速度與可動範圍內；J1、J2、J3、J5、J6 高於規劃速度"
         },
         {
-          "group": "R2-arm",
+          "group": "robot-R2",
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
@@ -28,7 +28,7 @@
       ],
       "arms": [
         {
-          "name": "R1-arm",
+          "name": "robot-R1",
           "model": "denso-vs068",
           "basis": "catalog",
           "peak": {
@@ -92,7 +92,7 @@
           "jumps": {}
         },
         {
-          "name": "R2-arm",
+          "name": "robot-R2",
           "model": "denso-vs068",
           "basis": "catalog",
           "peak": {
@@ -170,7 +170,7 @@
       "dt": 0.05,
       "rows": [
         {
-          "group": "R1-arm",
+          "group": "robot-R1",
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
@@ -178,7 +178,7 @@
           "note": "都在最高速度與可動範圍內；J1、J2、J3、J4、J5、J6 高於規劃速度"
         },
         {
-          "group": "R2-arm",
+          "group": "robot-R2",
           "name": "速度與範圍",
           "ok": true,
           "warn": false,
@@ -188,7 +188,7 @@
       ],
       "arms": [
         {
-          "name": "R1-arm",
+          "name": "robot-R1",
           "model": "denso-vs068",
           "basis": "catalog",
           "peak": {
@@ -252,7 +252,7 @@
           "jumps": {}
         },
         {
-          "name": "R2-arm",
+          "name": "robot-R2",
           "model": "denso-vs068",
           "basis": "catalog",
           "peak": {

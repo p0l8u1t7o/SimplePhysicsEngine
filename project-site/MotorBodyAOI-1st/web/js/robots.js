@@ -4,10 +4,9 @@
 import * as THREE from 'three';
 import { block, cylinder } from '@core/geom/shapes.js';
 import { MAT } from '@core/geom/materials.js';
-import { createVS068 } from '@core/models/robots/denso-vs068.js';
 import { parallelGripper } from '@core/models/motion.js';
 import { JAWS } from './optics-plan.js';
-import { ROBOT, NO_BOM } from './layout.js';
+import { NO_BOM } from './layout.js';
 
 const rad = d => d * Math.PI / 180, D2R = Math.PI / 180;
 export const J = ['j1', 'j2', 'j3', 'j4', 'j5', 'j6'];
@@ -22,7 +21,7 @@ export const BODY_GRIP = { hubR: 90, hubL: 38, plate: 10, jawZ: 135.5 };
 export const TCP = { bodyO: G0 + BODY_GRIP.jawZ - 7.5, bodyF: G0 + BODY_GRIP.jawZ + 7.5, cover: G0 + COVER_GRIP.tcp, qc: TOOL0 };
 
 // 工具：tool root 原點在快換盤上面（接到機器人側快換的面），+Z 往夾爪
-function buildBodyTool(name) {
+export function buildBodyTool(name) {
   const t = new THREE.Group(); t.name = name; Object.assign(t.userData, { noBom: NO_BOM, cableHost: false });
   const G = BODY_GRIP;
   cylinder(t, QC.plateR, QC.plate, [0, 0, QC.plate / 2], MAT.steel, 'z', 32);                    // 工具側快換盤
@@ -40,7 +39,7 @@ function buildBodyTool(name) {
   }
   return { root: t, kind: 'body', setOpen: o => { for (const s of jaws) s.position.x = o * JAWS.stroke; } };
 }
-function buildCoverTool(name) {
+export function buildCoverTool(name) {
   const t = new THREE.Group(); t.name = name; Object.assign(t.userData, { noBom: NO_BOM, cableHost: false });
   cylinder(t, QC.plateR, QC.plate, [0, 0, QC.plate / 2], MAT.steel, 'z', 32);
   cylinder(t, 28, QC.neck, [0, 0, QC.plate + QC.neck / 2], MAT.steelDark, 'z', 24);
@@ -50,30 +49,31 @@ function buildCoverTool(name) {
   return { root: t, kind: 'cover', grip, setOpen: o => grip.set({ width: COVER_GRIP.closed + o * (COVER_GRIP.open - COVER_GRIP.closed) }) };
 }
 
-export function buildRobot(scene, id) {
-  const R = ROBOT[id];
-  const mount = new THREE.Group(); mount.name = `robot-${id}`; mount.position.set(...R.base); mount.rotation.y = rad(R.yaw);
-  Object.assign(mount.userData, { noBom: NO_BOM }); scene.add(mount);
-  const arm = createVS068({ name: `${id}-arm` }); mount.add(arm.root);
-  // 底座台（台面上 0 高，手臂直接鎖台面）：機器人側快換
-  const qc = new THREE.Group(); qc.name = `${id}-qc`; arm.tool.add(qc);
-  cylinder(qc, 36, QC.robot, [0, 0, QC.robot / 2], MAT.steelDark, 'z', 28);
+// 機器人側快換（接在法蘭上）
+export function buildQuickChange(name) { const qc = new THREE.Group(); qc.name = name; cylinder(qc, 36, QC.robot, [0, 0, QC.robot / 2], MAT.steelDark, 'z', 28); return qc; }
+
+// 手臂的控制：items 是 machine.json 建好的零件；id 是 'R1'、'R2'
+export function robotControl(scene, items, id) {
+  const k = id.slice(1), arm = items.get(id).inst.arm, mount = arm.root, qc = items.get(`QC${k}`).root;
+  mount.name = `robot-${id}`; Object.assign(mount.userData, { noBom: NO_BOM });
   const markers = {};
   for (const [k, z] of Object.entries(TCP)) { const m = new THREE.Object3D(); m.name = `tcp-${k}`; m.position.z = z; arm.tool.add(m); markers[k] = m; }
-  const tools = { body: buildBodyTool(`${id}-body-tool`), cover: buildCoverTool(`${id}-cover-tool`) };
+  const tools = { body: items.get(`T${k}B`).inst, cover: items.get(`T${k}C`).inst };
   for (const t of Object.values(tools)) { t.root.matrixAutoUpdate = false; scene.add(t.root); t.setOpen(1); }
 
   // ---------------------------------------------------------------- IK：給 TCP 名稱、世界位置與工具姿態 → 關節角（度）
   const deg = () => Object.fromEntries(J.map(n => [n, arm.q[n] / D2R]));
   const setDeg = p => { for (const n of J) arm.q[n] = THREE.MathUtils.clamp(p[n], ...arm.limits[n]) * D2R; arm.apply(); };
   const log = [];
+  // seeds 以「root 沒有旋轉」為前提、會扣掉 root 的位置；這裡給的已經是 root 本地座標，先把位置當成 0 再算
+  const localSeeds = (origin, quat) => { const at = mount.position.clone(); mount.position.set(0, 0, 0); const list = arm.seeds(origin, quat); mount.position.copy(at); return list; };
   scene.updateMatrixWorld(true);
   // keep：直線送進／退開用，強烈偏好接近 seed 的解（不換分支）
   function solve(tcp, pos, quat, seed, label, keep = false) {
     const marker = markers[tcp], L = TCP[tcp];
     const flange = pos.clone().addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(quat), -L);
     const mqi = mount.getWorldQuaternion(new THREE.Quaternion()).invert();
-    const geo = arm.seeds(mount.worldToLocal(flange.clone()), mqi.clone().multiply(quat)).map(s => Object.fromEntries(J.map(n => [n, s[n] / D2R])));
+    const geo = localSeeds(mount.worldToLocal(flange.clone()), mqi.clone().multiply(quat)).map(s => Object.fromEntries(J.map(n => [n, s[n] / D2R])));
     let best = null;
     for (const s of [seed, ...geo].filter(Boolean)) {
       setDeg(s); arm.ik.solve(marker, pos, quat, 400);

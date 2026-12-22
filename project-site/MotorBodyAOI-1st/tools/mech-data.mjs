@@ -36,7 +36,8 @@ function rigs() {
         lensR: hw.lens.r, lensL: hw.cam.mount + hw.lens.l, lensModel: hw.lens.model, camModel: hw.cam.model, holes: hw.cam.holes, usb: hw.cam.usb, io: hw.cam.io,
         ring: cam.light.kind === 'rig' && cam.light.ring ? LIGHT_HW.ring : null, lensFilter: hw.lens.filter, lensFilterThread: hw.lens.filter?.split('×')[0] ?? null, f: cam.f },
       lightCfg: cam.light, lights: [] };
-    for (const o of p.optics.group.children) {
+    const nodes = []; scene.traverse(o => { if (o.parent?.name === 'body-optics') nodes.push(o); });
+    for (const o of nodes) {
       if (o.name === `coaxial-${id}`) rig.lights.push({ kind: 'coaxial', ...pose(o), size: LIGHT_HW.coax.box, led: LIGHT_HW.coax.led, emit: LIGHT_HW.coax.emit, port: LIGHT_HW.coax.port });
       else if (new RegExp(`^bar-${id}-[0-9]+$`).test(o.name)) {
         const length = o.userData?.length, li = Object.values(LIGHT_HW).find(x => x.l === length && x.emit);
