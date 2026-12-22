@@ -467,5 +467,27 @@
       "note": "台面鑽攻 M8 × 4（沉頭）、定位銷 Ø6 × 2 回復位置；相機正下方開 40 × 40 讓位孔給尾端直角接頭；X 滑板 M6 ×4 與光源立柱角座 M5 攻牙"
     }
   ],
-  "scene": "web/js/fixtures-data.js"
+  "scene": "web/js/fixtures-data.js",
+  "clashes": [
+    {
+      "a": "B4-1-base-plate",
+      "b": "B4-2-base-plate",
+      "volume": 130583,
+      "size": [
+        60,
+        150,
+        15
+      ]
+    },
+    {
+      "a": "B4-1-tilt-plate",
+      "b": "B4-2-main-post",
+      "volume": 9388,
+      "size": [
+        25.3,
+        49.2,
+        33.9
+      ]
+    }
+  ]
 }

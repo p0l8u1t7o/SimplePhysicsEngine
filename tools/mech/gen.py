@@ -18,6 +18,25 @@ def world(a):
     return [round(a[0], 2), round(a[2], 2), round(-a[1], 2)]
 
 
+def assembly_clashes(results, tol=1.0):
+    """不同組的零件之間的實體干涉（體積 > tol mm3）：每組各自檢查周邊設備時看不到鄰組，發包前要一起比"""
+    flat = [[(p.label, p, p.bounding_box()) for p in r['compound'].children] for r in results]
+    hits = []
+    for i in range(len(flat)):
+        for j in range(i + 1, len(flat)):
+            for na, a, ba in flat[i]:
+                for nb, b, bb in flat[j]:
+                    if any(getattr(ba.min, k) >= getattr(bb.max, k) or getattr(bb.min, k) >= getattr(ba.max, k) for k in 'XYZ'):
+                        continue
+                    r = a & b
+                    vol = sum(s.volume for s in (r if isinstance(r, list) else r.solids())) if r else 0
+                    if vol > tol:
+                        q = Compound(children=list(r)) if isinstance(r, list) else r
+                        size = q.bounding_box().size
+                        hits.append({'a': na, 'b': nb, 'volume': round(vol), 'size': [round(size.X, 1), round(size.Y, 1), round(size.Z, 1)]})
+    return hits
+
+
 def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     if len(args) < 2:
@@ -92,7 +111,10 @@ def main(argv):
         body = (',' + NL).join('  ' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in boxes)
         (out / 'scene.js').write_text(head + f"export const {sf.get('export', 'FIXTURES')} = [" + NL + body + NL + '];' + NL, encoding='utf-8', newline=NL)
 
-    write_notes(out, data, results, rows, files)
+    clashes = assembly_clashes(results)
+    for c in clashes:
+        print(f"組與組干涉：{c['a']} ↔ {c['b']}，{c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm", file=sys.stderr)
+    write_notes(out, data, results, rows, files, clashes)
     if not quick:
         try:
             from mechlib.preview import preview
@@ -100,11 +122,11 @@ def main(argv):
                 preview(r['compound'], out / f"{r['label']}.png", f"{r['id']} {data.get('assemblyTitle', '固定機構')}（概念）", r['az'])
         except ImportError:
             print('沒有 matplotlib：略過預覽圖', file=sys.stderr)
-    print(json.dumps({'ok': True, 'files': files, 'made': len(rows), 'choice': choice}, ensure_ascii=False))
+    print(json.dumps({'ok': True, 'files': files, 'made': len(rows), 'choice': choice, 'clashes': clashes}, ensure_ascii=False))
     return 0
 
 
-def write_notes(out, data, results, rows, files):
+def write_notes(out, data, results, rows, files, clashes=()):
     """設計說明（Markdown）：範圍、座標、每組摘要、加工件尺寸表、限制"""
     L = [f"# {data.get('title', '機構概念設計')}", '',
          '**概念設計，不是工程圖**：外形、鎖孔、調整機構與周邊間隙，沒有公差、表面處理細節與強度計算；發包前要由機構設計出正式圖。', '',
@@ -125,6 +147,8 @@ def write_notes(out, data, results, rows, files):
             if c.get('notch'):
                 L.append(f"- 安裝板在 {'、'.join(c['notch']['with'])} 處開缺口，間隙 {c['notch']['gap']} mm")
         L.append('')
+    if clashes:
+        L += ['## 組與組的干涉（要先解決才能發包）', ''] + [f"- {c['a']} ↔ {c['b']}：重疊 {c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm" for c in clashes] + ['']
     L += ['## 加工件尺寸表', '', '| 名稱 | 材質 | 尺寸（mm） | 說明 |', '|---|---|---|---|']
     L += [f"| {r['name']} | {r['material']} | {r['size']} | {r['note']} |" for r in rows]
     L += ['', '## 限制', '',

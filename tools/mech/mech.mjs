@@ -72,12 +72,13 @@ export async function buildMech(site, { out, quick = false, only = null, python 
     const review = { generator: 'tools/mech', title: data.title, templates: [...new Set(data.assemblies.map(a => a.template))], files: res.files,
       assemblies: Object.fromEntries(Object.entries(made.summary).map(([id, s]) => [id, { bbox: s.bbox, parts: s.parts.length, choice: made.choice[id] ?? null }])),
       volumes: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, { parts: v.parts, volume: Math.round(v.volume) }])),
-      made: made.made, scene: scene ? scene.path : null };
+      made: made.made, scene: scene ? scene.path : null, clashes: res.clashes ?? [] };
     mkdirSync(join(dir, 'review'), { recursive: true });
     writeFileSync(join(dir, 'review', 'mech.json'), JSON.stringify(review, null, 2) + '\n');
   }
-  return { status: 'done', out, files: res.files, made: res.made, choice: res.choice, scene,
-    message: `STEP ${res.files.length} 個、加工件 ${res.made} 項 → ${relative(REPO, out)}${scene ? `；場景模組 ${scene.path}${scene.changed ? ' 已更新' : ' 不變'}` : ''}` };
+  const clashes = res.clashes ?? [];
+  return { status: 'done', out, files: res.files, made: res.made, choice: res.choice, scene, clashes,
+    message: `STEP ${res.files.length} 個、加工件 ${res.made} 項 → ${relative(REPO, out)}${scene ? `；場景模組 ${scene.path}${scene.changed ? ' 已更新' : ' 不變'}` : ''}${clashes.length ? `；✗ 組與組干涉 ${clashes.length} 處：${clashes.map(c => `${c.a} ↔ ${c.b}`).join('、')}` : ''}` };
 }
 
 export function compareStep(ref, out, python) {
@@ -99,5 +100,5 @@ if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     console.log(`${{ done: '✓', skipped: '－', failed: '✗' }[r.status]} ${r.message}`);
     if (r.compare) console.log(r.compare.ok ? `✓ 和基準外形一致（${r.compare.files.length} 個 STEP）` : `✗ 和基準不同：${JSON.stringify(r.compare.files?.filter(f => !f.ok) ?? r.compare.message).slice(0, 1500)}`);
   }
-  process.exit(r.status === 'failed' || (r.compare && !r.compare.ok) ? 1 : 0);
+  process.exit(r.status === 'failed' || r.clashes?.length || (r.compare && !r.compare.ok) ? 1 : 0);
 }

@@ -62,6 +62,7 @@ export default function () {   // 也可以是 async
 | `<label>.step`、`<prefix>-all-<allName>.step` | 每組一個、全部一個 |
 | `parts.csv` | 加工件尺寸表（名稱、材質、尺寸、說明；UTF-8 BOM，Excel 直接開） |
 | `design-notes.md` | 設計說明：概念設計聲明、座標、設計條件、各組選擇與間隙、尺寸表、限制 |
+| 組與組干涉 | 所有組的實體兩兩相交；有重疊時指令以 1 結束，寫進 `design-notes.md` 與站的 `review/mech.json`（`clashes`） |
 | `made-parts.json`、`shapes.json`、`obbs.json` | 加工件清單、每個零件的外框與體積（`--compare` 用）、干涉檢查用的 OBB |
 | `scene-boxes.json`、`scene.js` | 場景用的零件方塊（資料有 `sceneFile` 時；`scene.js` 有變才複製到站） |
 | `*.png` | 預覽圖（`--quick` 不出） |
