@@ -9,9 +9,9 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const MECH_CLI = join(REPO, 'tools', 'mech', 'mech.mjs');
 
 // 回傳 { status: 'done'|'skipped'|'failed', out, files, made, message }
-export function buildMech(J, { quick = false, log = () => {}, timeoutMs = 20 * 60 * 1000 } = {}) {
+export function buildMech(J, { quick = false, pack = false, log = () => {}, timeoutMs = 20 * 60 * 1000 } = {}) {
   return new Promise(res => {
-    const args = [MECH_CLI, J.dir, '--json', ...(quick ? ['--quick'] : [])];
+    const args = [MECH_CLI, J.dir, '--json', ...(quick ? ['--quick'] : []), ...(pack ? ['--package'] : [])];
     const p = spawn(process.execPath, args, { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
     let out = '', err = '';
     const timer = setTimeout(() => p.kill(), timeoutMs);
@@ -22,6 +22,7 @@ export function buildMech(J, { quick = false, log = () => {}, timeoutMs = 20 * 6
       let r = null; try { r = JSON.parse(out); } catch { }
       if (!r) r = { status: 'failed', message: `tools/mech 沒有結果（結束碼 ${code}）：${(err || out).trim().split('\n').slice(-3).join(' ')}` };
       log(`  機構設計包：${r.message}`);
+      if (r.package) { log(`  製造包草稿：加工件 ${r.package.parts} 種${r.package.releasable ? '，自動檢查沒有問題；仍要工程師審核才能發包' : `，${r.package.issues.length} 項要先處理（docs/mech/package/bom.xlsx 的「待處理」頁）`}`); }
       res(r);
     });
     p.on('error', e => { clearTimeout(timer); res({ status: 'failed', message: e.message }); });

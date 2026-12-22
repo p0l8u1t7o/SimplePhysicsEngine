@@ -1,8 +1,8 @@
 # 機構概念設計包的產生器（build123d）：讀 fixtures-data.json，依樣板產生每組的 STEP、全部一個 STEP、加工件尺寸表、設計說明與預覽圖。
 # 一般由 node tools/mech/mech.mjs <站> 呼叫（它先從站的場景參數產生 fixtures-data.json）；也可以單獨跑：
-#   python tools/mech/gen.py <fixtures-data.json> <輸出資料夾> [--quick（不出預覽圖）] [--only id,id] [--debug]
-# 只做到概念設計：外形、鎖孔、調整機構與周邊間隙；不做工程圖、公差與強度。
-import csv, json, re, sys, math
+#   python tools/mech/gen.py <fixtures-data.json> <輸出資料夾> [--quick（不出預覽圖）] [--only id,id] [--package 資料夾 --info JSON] [--debug]
+# 只做到概念設計：外形、鎖孔、調整機構與周邊間隙；不做工程圖、公差與強度。--package 另出製造包的草稿（package.py）。
+import csv, hashlib, json, re, sys, math
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,8 +37,20 @@ def assembly_clashes(results, tol=1.0):
     return hits
 
 
+def choice_key(data):
+    """挑方案（窮舉）的輸入：資料＋樣板程式；都沒變時沿用上次的選擇，不用再花一兩分鐘"""
+    h = hashlib.sha256(json.dumps({k: data.get(k) for k in ('table', 'dims', 'obstacles', 'assemblies')}, sort_keys=True).encode())
+    for f in ('camera_rig.py', 'catalog.py', 'geom.py'):
+        h.update((Path(__file__).resolve().parent / 'mechlib' / f).read_bytes())
+    return h.hexdigest()
+
+
+def opt(argv, k):
+    return next((argv[i + 1] for i, a in enumerate(argv) if a == k and i + 1 < len(argv)), None)
+
+
 def main(argv):
-    args = [a for a in argv if not a.startswith('--')]
+    args = [a for i, a in enumerate(argv) if not a.startswith('--') and (i == 0 or argv[i - 1] not in ('--only', '--package', '--info'))]
     if len(args) < 2:
         print('用法：python tools/mech/gen.py <fixtures-data.json> <輸出資料夾> [--quick] [--only id,id] [--debug]', file=sys.stderr)
         return 2
@@ -46,16 +58,21 @@ def main(argv):
     out = Path(args[1])
     out.mkdir(parents=True, exist_ok=True)
     quick, debug = '--quick' in argv, '--debug' in argv
-    only = next((argv[i + 1].split(',') for i, a in enumerate(argv) if a == '--only' and i + 1 < len(argv)), None)
+    only = opt(argv, '--only').split(',') if opt(argv, '--only') else None
     prefix = data.get('prefix', 'MECH')
 
-    ctx = Ctx()
+    ctx, key, cache = Ctx(), choice_key(data), out / 'choices.json'
+    if cache.exists():
+        c = json.loads(cache.read_text(encoding='utf-8'))
+        ctx.choices = c['choices'] if c.get('key') == key else {}
     results, all_obbs, scene = [], [], []
     for name, mod in TEMPLATES.items():
         items = [a for a in data['assemblies'] if a['template'] == name and (not only or a['id'] in only)]
         if not items:
             continue
         res, shared = mod.build(ctx, data, items, log=lambda *a: print(*a, file=sys.stderr), debug=debug)
+        for r in res:
+            r['template'] = name
         results += res
         all_obbs += shared['obbs']
         pat = re.compile(mod.SCENE_PARTS)
@@ -85,6 +102,7 @@ def main(argv):
         rows.append({'name': m[0], 'material': m[1], 'size': m[2], 'note': m[3]})
     summary = {r['id']: r['summary'] for r in results}
     choice = {r['id']: r['choice'] for r in results if r['choice']}
+    cache.write_text(json.dumps({'key': key, 'choices': {**ctx.choices, **choice}}, ensure_ascii=False), encoding='utf-8')
     (out / 'made-parts.json').write_text(json.dumps({'made': rows, 'summary': summary, 'choice': choice}, ensure_ascii=False, indent=1), encoding='utf-8')
     with open(out / 'parts.csv', 'w', encoding='utf-8-sig', newline='') as fh:     # Excel 直接開（BOM）
         w = csv.writer(fh)
@@ -122,6 +140,12 @@ def main(argv):
                 preview(r['compound'], out / f"{r['label']}.png", f"{r['id']} {data.get('assemblyTitle', '固定機構')}（概念）", r['az'])
         except ImportError:
             print('沒有 matplotlib：略過預覽圖', file=sys.stderr)
+    if opt(argv, '--package'):
+        from mechlib.package import build_package
+        pk = build_package(ctx, results, TEMPLATES, rows, opt(argv, '--package'), {'title': data.get('title', '機構設計'), 'version': '未指定', **json.loads(opt(argv, '--info') or '{}')}, prefix, log=lambda *a: print(*a, file=sys.stderr))
+        import importlib.metadata as md
+        pk['tools'] = {'python': sys.version.split()[0], **{k: md.version(k) for k in ('build123d', 'ezdxf', 'matplotlib')}}
+        (out / 'package.json').write_text(json.dumps(pk, ensure_ascii=False, indent=1), encoding='utf-8')
     print(json.dumps({'ok': True, 'files': files, 'made': len(rows), 'choice': choice, 'clashes': clashes}, ensure_ascii=False))
     return 0
 

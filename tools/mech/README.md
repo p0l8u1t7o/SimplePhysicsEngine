@@ -2,13 +2,14 @@
 
 站的場景參數 → `fixtures-data.json` → build123d → STEP＋加工件尺寸表＋設計說明。只產生**非標準件**（治具、轉接板、支架、鋁擠型框架）；市購品（相機、鏡頭、光源、手臂）只畫外形供干涉與組裝參考，不出圖。
 
-**只做到概念設計**：沒有工程圖、公差、表面處理與強度計算，交機構部門細部設計前要再確認。
+**只做到概念設計與草稿**：沒有正式工程圖、公差與強度計算，交機構部門細部設計前要再確認；`--package` 的尺寸草圖每張都有「草稿，未發行」浮水印。
 
 ```powershell
 node tools/mech/mech.mjs <站名或資料夾>                       # 輸出到站的 docs/mech/（只留本機）
 node tools/mech/mech.mjs <站> --quick                         # 不出預覽 PNG
 node tools/mech/mech.mjs <站> --only B3-1,B4-1                # 只做某幾組
 node tools/mech/mech.mjs <站> --out TEMP/x --compare <基準 STEP 資料夾>   # 和基準比外形（每個零件的外框與體積）
+node tools/mech/mech.mjs <站> --package                       # 另出製造包草稿到 docs/mech/package/
 node studio/vs3d.mjs mech <專案>                              # 3D工作室：同一支程式
 ```
 
@@ -20,6 +21,8 @@ Python 端要 build123d（matplotlib 用來畫預覽圖）。程式依序找 `--
 uv venv TEMP/cadenv --python 3.12
 uv pip install --python TEMP/cadenv/Scripts/python.exe build123d==0.14.0 matplotlib
 ```
+
+（`ezdxf` 是 build123d 的相依套件，不用另外裝。）
 
 Windows 主控台要 UTF-8 輸出時設 `PYTHONIOENCODING=utf-8`（`mech.mjs` 會自動帶）。
 
@@ -68,10 +71,30 @@ export default function () {   // 也可以是 async
 | `*.png` | 預覽圖（`--quick` 不出） |
 | 站的 `review/mech.json` | 摘要（樣板、檔案、每組外框與零件數、選擇、體積），進版控 |
 
+## 製造包（`--package`，2026-12-23，開發書 W40）
+
+輸出到 `<輸出>/package/`（只留本機），給機構工程師審圖用：
+
+| 檔案 | 內容 |
+|---|---|
+| `assembly.step` | 全部組合件 |
+| `parts/<件號>_<品名>.step`、`.dxf` | 單件（零件自己的座標）；DXF 是前視 1:1 輪廓，圓與圓弧保留成圓弧 |
+| `drawings/<件號>_<品名>.pdf` | A3 尺寸草圖：第三角法三視圖＋等角圖、外形與階面尺寸、孔位表、說明；文字可以選取 |
+| `bom.xlsx` | 加工件（件號、材質、表面處理、數量、加工方式、用在哪一組）、市購品、待處理 |
+| `manifest.json` | 設計版本（machine.json 的 rev、core、commit、資料雜湊）、工具版本、每個檔案的 SHA-256、審核狀態、不能發包的原因 |
+
+- 外形與材質相同的零件合併成一個件號；左右對稱件不會合併。資料沒變時重跑，每個檔案的雜湊都相同。
+- 自動檢查（任何一項有問題時結束碼 1，檔案照樣輸出，`review.releasable` 是 false）：
+  - 設計：組與組干涉、實體斷開、孔互相切到或破到外緣（壁厚不到 0.5 mm）、材質未指定、尺寸表文字和 STEP 不一致。
+  - 草圖：從**輸出的 STEP 讀回來**重新抽一次特徵，和圖上實際標的比對——漏標、標錯；另外檢查文字重疊、文字壓線、方向錯誤（只能 0° 或 90°）、超出圖框、字太小。
+- 沒有自動處理的：公差、螺紋標示、表面粗糙度、斜面位置、五金清單。斜面與刻度會註明「以 STEP 為準」。
+- 審核狀態固定從 `draft` 開始。有人改過包裡的檔案、或把狀態改成別的，重跑就不覆蓋，先把資料夾改名或搬走。
+- 核對別人交回來的包：`verifyPackage(資料夾)`（`tools/mech/package.mjs`）列出不見或被改過的檔案。
+
 ## 3D工作室
 
 專案組成勾「機構設計包」（`mech`）時，第一段開發提示會要代理寫 `tools/mech-data.mjs`，每輪截圖後執行一次；產出在專案頁的輸出清單（`docs/mech`）。沒有 build123d 時略過，不擋流程。
 
 ## 測試
 
-`node --test tools/mech/test/mech.test.mjs`（沒有 build123d 時 `parts` 樣板那一項略過）；`check.mjs` 的 core `engineering` 也會跑。
+`node --test tools/mech/test/mech.test.mjs`（沒有 build123d 時只跑前兩項；`test/faults.py` 是草圖與設計檢查的反向測試）；`check.mjs` 的 core `engineering` 也會跑。

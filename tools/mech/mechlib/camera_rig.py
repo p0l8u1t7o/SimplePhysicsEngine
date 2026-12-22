@@ -337,7 +337,8 @@ def build(ctx, data, items, log=print, debug=False):
         ring = any(L['kind'] == 'ring4' for L in r['lights'])
         excl = item.get('exclude', 60)
         best = None
-        for dang in range(0, 360, 30):
+        cached = ctx.choices.get(rid)
+        for dang in () if cached else range(0, 360, 30):
             if item.get('robot') and abs((dang - ra + 180) % 360 - 180) < excl:
                 continue
             nbar = sum(1 for L in r['lights'] if L['kind'] == 'bar')
@@ -362,6 +363,8 @@ def build(ctx, data, items, log=print, debug=False):
                     log(rid, dang, bside, round(g, 1), who)
                 if best is None or g > best[0]:
                     best = (g, dang, hang, who, bside)
+        if cached:
+            best = (cached['gap'], cached['dang'], cached['hang'], cached['with'], cached['barPostInward'])
         choice = {'gap': round(best[0], 1), 'dang': best[1], 'hang': best[2], 'with': best[3], 'barPostInward': list(best[4])}
         parts, d, A = R.rig(item, best[1], best[2], best[4])
         choice['postDirWorld'] = [round(d.X, 4), round(d.Z, 4), round(-d.Y, 4)]
@@ -394,6 +397,7 @@ def build(ctx, data, items, log=print, debug=False):
                     tplate = tplate - nb
                     notch.append(b['name'])
             tplate.label = f'{rid}-tilt-plate'
+            ctx.frames[tplate.label] = Plane(origin=Cp - A * (BASE_T / 2), x_dir=u, z_dir=A)
             # 缺口投影到安裝板平面（u、v）取外框，板子扣掉缺口後切成方塊（給場景畫）
             holes = []
             for b in R.obst:
@@ -472,3 +476,8 @@ def build(ctx, data, items, log=print, debug=False):
 
 # 場景要畫的加工件（市購品由場景自己的模型畫）：名稱符合這些關鍵字的 OBB
 SCENE_PARTS = r'bridge|base-plate|x-slide|y-slide|push|main-post|z-stop|z-slider|side-plate|tilt-bracket|tilt-ear|bar-[0-9]+-post|ring4-hanger|ring4-post|coaxial-bracket|support-post'
+
+# 製造包（package.py）：市購品只列進 BOM，不出圖
+MARKET_PARTS = r'-(camera|lens|lens-ring-light|bar-light|coaxial-light|coaxial-half-mirror|ring4-light|protect-(window|filter))-?'
+# 零件名稱 → 加工件表的名稱（表裡合併成一列的）；第三欄：表上的尺寸能不能和這個零件的外形比對
+MADE_ALIAS = [(r'-tilt-ear-[pn]$', '-tilt-bracket', False), (r'-[xy]-push-[pn]$', '-x-push / y-push', True), (r'-bridge-\d+$', '-bridge', True)]

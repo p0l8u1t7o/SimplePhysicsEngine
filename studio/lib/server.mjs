@@ -99,7 +99,7 @@ function fakeRes() {
   return w;
 }
 // 可以下載的成品（MCP 的 list_outputs／download 與專案頁）：評估簡報與成本表、電路圖冊與 I/O 表、匯出的網站與影片；隱藏檔不算
-const OUTPUT_PLACES = [['docs/assessment', 1, /\.(pptx|xlsx|pdf|md)$/i], ['docs', 0, /^circuit-diagrams\.(pdf|md)$/i], ['docs/electrical', 0, /\.xlsx$/i], ['docs/mech', 0, /\.(step|csv|md|png)$/i], ['TEMP/exports', 1, /\.(zip|html|mp4)$/i]];
+const OUTPUT_PLACES = [['docs/assessment', 1, /\.(pptx|xlsx|pdf|md)$/i], ['docs', 0, /^circuit-diagrams\.(pdf|md)$/i], ['docs/electrical', 0, /\.xlsx$/i], ['docs/mech', 0, /\.(step|csv|md|png)$/i], ['docs/mech/package', 0, /\.(step|xlsx|json)$/i], ['TEMP/exports', 1, /\.(zip|html|mp4)$/i]];
 function listOutputs(dir) {
   const out = [];
   const walk = (rel, depth, re) => {

@@ -30,12 +30,16 @@ class Ctx:
     def __init__(self):
         self.obbs = []
         self.made = []
+        self.frames = {}          # 零件名稱 → 局部座標（Plane）：製造包把零件轉回自己的座標出圖
         self.fast = False
+        self.choices = {}         # 上次挑好的方案（資料與程式都沒變才會給）：有就不重新窮舉
 
     def place(self, s, center, xd, zd, name, size=None, obb=True):
         """局部座標（原點在中心，x 沿 xd、z 沿 zd）的實體放到世界；size 給 OBB 半徑"""
-        s = Plane(origin=center, x_dir=xd, z_dir=zd) * s
+        fr = Plane(origin=center, x_dir=xd, z_dir=zd)
+        s = fr * s
         s.label = name
+        self.frames[name] = fr
         if obb and size is not None:
             yd = zd.cross(xd)
             self.obbs.append({'name': name, 'c': list(center), 'ax': [list(unit(xd)), list(unit(yd)), list(unit(zd))], 'h': [size[0] / 2, size[1] / 2, size[2] / 2]})

@@ -74,3 +74,5 @@ def build(ctx, data, items, log=print, debug=False):
 
 
 SCENE_PARTS = r'.'
+MARKET_PARTS = r'(?!)'      # 清單裡都是非標準件
+MADE_ALIAS = []
