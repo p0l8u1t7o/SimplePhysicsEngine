@@ -17,13 +17,16 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createPost } from './post.js';
+import { plantEnvironment } from './plant-environment.js';
 
 // 外觀預設（look）：配色、曝光、環境光與燈光強度；專案明確給的選項優先（sun／hemi／fill 逐欄合併）
 //   cell    深色工作站（多數單站／產線：手臂站、龍門機）
 //   plant   廠房尺度（大範圍建築、按需重繪）
 //   studio  較亮的灰藍背景＋輪廓光（單機台特寫展示）
+//   workshop 深色背景＋廠房長條燈的環境光，配合外觀加工（dress.js）使用；網址 ?dress=0 時退回 cell，方便比對
 export const LOOKS = {
   cell: { exposure: 1.05, background: 0x0d1117, envLight: 230, envBlur: .04, hemi: { sky: 0xbfd4ff, ground: 0x2a2f36, intensity: .6 }, sun: { color: 0xffffff, intensity: 1.5 }, fill: { color: 0x9fb8ff, intensity: .5 } },
+  workshop: { exposure: .92, background: 0x0d1117, environment: 'plant', envIntensity: .8, hemi: { sky: 0xbfd4ff, ground: 0x2a2f36, intensity: .3 }, sun: { color: 0xffffff, intensity: 1.7 }, fill: { color: 0x9fb8ff, intensity: .4 } },
   plant: { exposure: .86, background: 0x0d1117, hemi: { sky: 0xcfe0ff, ground: 0x30363d, intensity: .55 }, sun: { color: 0xffffff, intensity: 1.7 }, fill: { color: 0x9fb8ff, intensity: .45 } },
   studio: { exposure: .94, background: 0x202a34, sun: { color: 0xffffff, intensity: 1.4 }, fill: { color: 0x9fb8ff, intensity: .5 }, rim: { color: 0xffead2, intensity: .65 } },
 };
@@ -38,7 +41,8 @@ function rigFor({ center: c = [0, 0, 0], radius: r }) {
   };
 }
 export function createStage(options = {}) {
-  const look = LOOKS[options.look] || {}, rig = options.extent ? rigFor(options.extent) : {};
+  const plain = options.look === 'workshop' && (options.qp ?? new URLSearchParams(location.search)).get('dress') === '0';
+  const look = LOOKS[plain ? 'cell' : options.look] || {}, rig = options.extent ? rigFor(options.extent) : {};
   const part = (k, extra) => options[k] === null || options[k] === false ? null : (look[k] || rig[k] || options[k] || extra) ? { ...extra, ...rig[k], ...look[k], ...options[k] } : undefined;
   const merged = { ...look, ...(rig.fog && !('fog' in options) ? { fog: rig.fog } : {}), ...options };
   for (const k of ['hemi', 'sun', 'fill']) { const v = part(k); if (v !== undefined) merged[k] = v; }
@@ -54,6 +58,7 @@ function buildStage({
   camera: cam = {}, controls: ctl = {},
   envLight = null, envBlur = .04,                              // envLight：RoomEnvironment 點光強度（SSD／快門站用 220）
   envIntensity = 1,                                             // 環境光（RoomEnvironment）整體強度：室外大場景調低（0.3～0.6）陰影才不會被洗掉；stage.setEnvIntensity(k) 可隨太陽高度改
+  environment = 'room',                                         // 'room'（預設）｜'plant'：環境光的房間；plant 是廠房長條燈（plant-environment.js），envLight 只對 room 有效
   hemi = { sky: 0xbfd4ff, ground: 0x2a2f36, intensity: .6 },
   sun = { color: 0xffffff, intensity: 1.5, position: [-1500, 3200, 1800], target: [0, 0, 0], shadow: { mapSize: 2048 } },
   fill = { color: 0x9fb8ff, intensity: .5, position: [1800, 1500, -1800] },
@@ -75,11 +80,13 @@ function buildStage({
 
   const scene = new THREE.Scene(); scene.background = new THREE.Color(background);
   if (fog) scene.fog = new THREE.Fog(background, fog[0], fog[1]);
-  const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();   // r187 起不收 renderer
+  if (!['room', 'plant'].includes(environment)) throw new Error(`environment 只能是 room 或 plant：${environment}`);
+  const pmrem = new THREE.PMREMGenerator(renderer), plant = environment === 'plant', room = plant ? plantEnvironment() : new RoomEnvironment();   // r187 起不收 renderer
   // r187 的 RoomEnvironment 把房間往下移 3.5（取樣點更靠近天花板的面光源，整體亮 3～10 階）；設回 0，維持 r160 的環境光
   room.position.y = 0; room.updateMatrixWorld(true);
   if (envLight != null) room.traverse(o => { if (o.isPointLight) o.intensity = envLight; });
-  scene.environment = pmrem.fromScene(room, envBlur).texture; room.dispose(); pmrem.dispose();
+  scene.environment = pmrem.fromScene(room, envBlur).texture; pmrem.dispose();
+  if (plant) room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); else room.dispose();
   scene.environmentIntensity = envIntensity;
 
   const camera = new THREE.PerspectiveCamera(cam.fov ?? 40, 1, cam.near ?? 2, cam.far ?? 20000);

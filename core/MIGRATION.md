@@ -215,6 +215,16 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.33.0 外觀加工（倒角、表面細節、廠房環境光）
+
+平台升級 W11。沒有使用的站畫面不變。
+
+- **`dressScene(scene, { bevel })`**（`core/ui/dress.js`）：站的 `main.js` 在場景建好之後呼叫一次。方塊與圓柱換成外框尺寸相同、稜線有倒角的版本（預設 0.8 mm，太薄的零件自動縮小），並依材質加上六種表面細節（鋁、深色陽極鋁、不鏽鋼、烤漆、壓克力、環氧地坪）。`project.js` 不呼叫，所以檢查、干涉與 CAD 用的仍是原本的場景。
+- **`look: 'workshop'`**：深色背景＋廠房長條燈的環境光（`core/ui/plant-environment.js`），曝光與燈光配合調低，白色零件不再過曝。
+- **和開發書不同的地方**：表面細節由程式算出來，沒有外部貼圖，所以沒有授權紀錄與下載量的問題（原訂上限 8 MB）。倒角方塊的頂點數和原本一樣，每格時間量不出差別，所以沒有做「遠看換無倒角版」。
+- **比對**：網址 `?dress=0` 會連同燈光退回原本的樣子，和 1.32.0 逐像素相同。
+- **試點**：只有 MotorBodyAOI-1st 使用，外觀待使用者認可。
+
 ## 2026-12-23：core 1.32.0 接觸陰影與畫質分級
 
 平台升級 W10。沒填 `quality` 的站畫面不變（19 站截圖 0 張超過門檻）。
@@ -586,6 +596,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |
 | 1.30.0 | 2026-12-22 | HSR065 型錄最高速度；`motion` 檢查依製程時間換算（`verify.motion.clock`）；`project.json` 的 `gates` 可讓 `motion` 擋下發布；移除 `useLegacyHSR065()`，四站依 70% 最高速度重排 |

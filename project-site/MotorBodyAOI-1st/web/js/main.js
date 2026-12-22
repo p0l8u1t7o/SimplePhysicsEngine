@@ -2,6 +2,7 @@
 // 場景與每個時間點的狀態全部來自 project.js，與 core 統一檢查用的是同一份。?mode=cover 切到端蓋（既有流程）。
 import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createProject, STATIONS, MODES } from './project.js';
@@ -15,13 +16,14 @@ const mode = qp.get('mode') === 'cover' ? 'cover' : 'body';
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [0, 900, 0], radius: 2400 },
+  canvas, look: 'workshop', extent: { center: [0, 900, 0], radius: 2400 },
   camera: { near: 5, far: 30000 },
   controls: { minDistance: 200, maxDistance: 12000 },
   quality: 'auto',
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, mode });
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查與 CAD 不變；手機（low）只做倒角
 const { timeline, stationStart, parts, optics } = project;
 
 let curT = 0;
