@@ -222,10 +222,11 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
 - **`scene` 檢查**：設計資料裡直接放在場景頂層、會移動的項目互相穿插時，以前會被當成「裝在同一個底座上」而放行，現在會列出來。舊站頂層移動件的同樣情況沒有改（會改變既有結果），記在 `PENDING.md`。
 - **`bom` 檢查**：既有設備與工件（`existing`、`work`）不列成本表；裝在它們上面的新設備仍然會列。
 - **編譯**：交接目標走到時已經轉開（超過 0.5°）會列為做不到；步驟沒寫狀態名稱時，編譯、電控、換手三處用同一個規則（`schema.js` 的 `stateOf`）。
+- **電控**：軸沒寫起點（`state`）時，行程只算到動作的目標值並提醒補上，不當成從 0 開始（`axesOf` 帶 `startUnknown`）。
 - **固定格式**：`formatMachine` 對 `state`、`drives` 也依欄位名稱排序，復原後逐字相同。已有的 `machine.json` 下次存檔時，這兩欄的順序可能改變，內容不變。
 - **修改紀錄**：`rebasePatch` 會換算「加在第幾個」；換算不出來列為衝突。要換算別人刪掉的項目，傳入的紀錄要帶 `inverse`。`diffMachine` 先刪再加，換了型別的項目不再撞代號。新增 `applyOne`。
 - **編輯器**：方向鍵微調還沒存就點同一台設備、按 R 或離開 3D 時會先存；Ctrl+Z 先取消微調。
-- **光學方案比對** `opticsDiff`：編號與檢測條件都相同時，再比焦距、光源尺寸與光源位置。
+- **光學方案比對** `opticsDiff`：編號與檢測條件都相同時，再比光源種類、焦距、光源尺寸與光源位置。
 - `machine-eval.mjs` 的結果多了 `wired`（有沒有做電控）；`check.mjs --only engineering` 包含 `edit/` 的測試；`new-project.mjs --machine` 的設計資料代號用專案名稱。
 
 ## 2026-12-23：core 1.42.0 光學方案寫進設計資料（平台升級 W23）

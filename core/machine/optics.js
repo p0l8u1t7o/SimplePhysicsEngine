@@ -114,11 +114,12 @@ export function opticsDiff(machine, plan) {
 function replayDiff(machine, plan, group) {
   let r; try { r = placeOptics(machine, { ...plan, at: { group } }); } catch (e) { return [`和方案核對不了：${e.message}`]; }
   const out = [], eq = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < .05 : JSON.stringify(a) === JSON.stringify(b);
-  for (const [id, label] of [[r.camera, '相機'], [r.light, '光源']]) {
-    const now = machine.items.find(i => i.id === id), want = r.machine.items.find(i => i.id === id); if (!want) continue;
-    if (now.ref !== want.ref) { out.push(`${label}種類：方案是 ${want.ref}，設計資料是 ${now.ref}`); continue; }
+  const was = machine.optics.find(o => o.id === group), none = '沒有 3D 模型的光源', v3 = (a, b) => [0, 1, 2].every(i => eq(a?.[i] ?? 0, b?.[i] ?? 0));
+  for (const [from, to, label] of [[was.camera, r.camera, '相機'], [was.light, r.light, '光源']]) {
+    const now = machine.items.find(i => i.id === from), want = r.machine.items.find(i => i.id === to); if (!now && !want) continue;      // 點光沒有模型：兩邊都只有編號
+    if (now?.ref !== want?.ref) { out.push(`${label}種類：方案是 ${want?.ref ?? none}，設計資料是 ${now?.ref ?? none}`); continue; }
     const k = Object.keys(want.params || {}).filter(p => !eq(want.params[p], now.params?.[p])); if (k.length) out.push(`${label}的尺寸和方案不同（${k.map(p => `${p}：方案 ${want.params[p]}，設計資料 ${now.params?.[p] ?? '沒有填'}`).join('；')}）`);
-    if (label === '光源' && ['pos', 'attach', 'offset', 'rot'].some(p => Array.isArray(want[p]) ? !want[p].every((v, i) => eq(v, now[p]?.[i] ?? 0)) : !eq(want[p], now[p]))) out.push('光源的位置或方向和方案不同');
+    if (label === '光源' && (!eq(want.attach, now.attach) || ['pos', 'offset', 'rot'].some(p => !v3(want[p], now[p])))) out.push('光源的位置或方向和方案不同');
   }
   return out;
 }

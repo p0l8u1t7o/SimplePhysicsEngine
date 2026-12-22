@@ -10,14 +10,14 @@ import { AXIS_DRIVES, DRIVES, DEVICE_KINDS, LINK_KINDS, stateOf } from './schema
 const list = (m, k) => m[k] || [];
 const nameOf = (m, id) => { const o = list(m, 'devices').find(d => d.id === id) || list(m, 'items').find(i => i.id === id); return o?.name || id; };
 
-/** 每個會動的狀態一筆：{ id, item, state, drive, existing, min, max, speed, accel }；drive 沒寫時是 null（checkElectrical 會列出來） */
+/** 每個會動的狀態一筆：{ id, item, state, drive, existing, min, max, speed, accel }；drive 沒寫時是 null；沒寫起點（state）時 startUnknown，行程只算到動作的目標值（模型的預設位置這裡讀不到，不能當成 0）。兩種 checkElectrical 都會列出來 */
 export function axesOf(m) {
   const out = new Map(), items = new Map(m.items.map(i => [i.id, i]));
   for (const s of list(m, 'steps')) {
     if (s.kind !== 'axis') continue;
     const it = items.get(s.actor); if (!it) continue;
-    const state = stateOf(it, s) ?? 'pos', from = it.state?.[state] ?? 0, id = `${it.id}.${state}`;
-    const a = out.get(id) || { id, item: it.id, state, drive: it.drives?.[state] ?? null, existing: !!it.existing, min: from, max: from, speed: 0, accel: null };
+    const state = stateOf(it, s) ?? 'pos', from = it.state?.[state], id = `${it.id}.${state}`;
+    const a = out.get(id) || { id, item: it.id, state, drive: it.drives?.[state] ?? null, existing: !!it.existing, min: from ?? s.to.value, max: from ?? s.to.value, speed: 0, accel: null, ...(from === undefined ? { startUnknown: true } : {}) };
     a.min = Math.min(a.min, s.to.value); a.max = Math.max(a.max, s.to.value); a.speed = Math.max(a.speed, s.speed || 0); if (s.accel) a.accel = Math.max(a.accel || 0, s.accel);
     out.set(id, a);
   }
@@ -120,7 +120,7 @@ export function checkElectrical(m) {
   for (const o of io) if (!o.device) add(o.id, `訊號「${o.function}」沒有寫屬於哪一台控制器（device）`);
   const term = new Map(); for (const o of io) if (o.terminal) { const k = `${o.device || ''} ${o.terminal}`; if (term.has(k)) add(o.id, `端子 ${o.terminal} 和 ${term.get(k)} 重複`); else term.set(k, o.id); }
   const fn = new Map(); for (const o of io) { const k = `${o.dir} ${o.function}`; if (fn.has(k)) add(o.id, `用途和 ${fn.get(k)} 相同（${o.function}）`); else fn.set(k, o.id); }
-  for (const a of axesOf(m)) if (!a.drive) add(a.item, `${a.state} 沒有寫由什麼推動（drives）`);
+  for (const a of axesOf(m)) { if (!a.drive) add(a.item, `${a.state} 沒有寫由什麼推動（drives）`); if (a.startUnknown) add(a.item, `${a.state} 沒有寫起點（state），行程只算到動作的目標值`); }
   const rows = bomOf(m); for (const id of rows.missing) add(id, '新增的項目沒有元件編號（part），也沒有成本表的品名（bom）');
   return out;
 }
