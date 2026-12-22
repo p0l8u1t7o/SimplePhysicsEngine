@@ -140,7 +140,7 @@ export function sceneFrom(card, scene = {}) {
 }
 const CLAIM = /\d+(?:\.\d+)?\s*(px|像素|%|％|μm\s*\/\s*px|um\s*\/\s*px)/i, TOPIC = /解析度|對比|景深|視野|均勻度|每像素|檢出率|準確率|良率|成功率/g;
 // 這幾種是型號或規格，不是結果：12MP、500 萬像素、0.35×（24×20 是尺寸，照算）、50 mm 鏡頭、F8、P-00012、2 個方案
-const SPEC = /^\s*(mp|百萬|萬\s*像素|[x×倍](?!\s*\d)|mm\s*(的)?\s*(鏡頭|定焦|焦距|遠心)|個|種|組|支|顆|案)/i;
+const SPEC = /^\s*(mp|百萬|萬\s*像素|[x×](?!\s*\d)|倍\s*(的)?\s*(鏡頭|遠心|物鏡|定焦)|mm\s*(的)?\s*(鏡頭|定焦|焦距|遠心)|個|種|組|支|顆|案)/i;
 /** 說明裡的結果數字（規格像 5MP、0.35× 不算） */
 function topicClaim(s) {
   for (const m of s.matchAll(TOPIC)) {

@@ -395,7 +395,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       else if ((!stuck && (c === 1 || a.text)) || (stuck && c === 0)) { state.renderRevise = text || '請依守門檢查的結果修正'; state.renderTries = 0; state.stage = 'render-revise'; }
       else if ((!stuck && c === 2) || (stuck && c === 1)) {
         // 補強開始之後使用者在編輯分頁改過設計資料：留著目前的內容，不跟著代理的改動一起還原（紀錄也才接得起來）
-        const mine = editedSince(J, state.renderBase.at || git(J.dir, ['show', '-s', '--format=%cI', state.renderBase.commit]).trim()), text = mine ? machineText(J) : null;
+        const mine = editedSince(J, state.renderBase.at || new Date(git(J.dir, ['show', '-s', '--format=%cI', state.renderBase.commit]).trim()).toISOString()), text = mine ? machineText(J) : null;
         if (J.repo) {   // 本庫不能 reset：逐檔寫回補強前的內容，再提交一個還原 commit；使用者之後又改過的檔案不動
           const r = repoGit.revertToCommit(J, state.renderBase.commit, 'vs3d: revert render', { keep: mine ? [MACHINE] : [] });
           log(`  ↺ 已寫回補強前的內容（${r.files} 個檔案${r.commit ? `，commit ${r.commit}` : ''}）${r.skipped.length ? `；你之後改過的 ${r.skipped.join('、')} 沒有動` : ''}`);

@@ -156,6 +156,9 @@ test('伺服器：送檔不存在不會讓行程結束、/files/ 的 ..%2F 穿�
     const answer = body => call(port, '/api/projects/Demo/answer', { method: 'POST', body });
     assert.equal((await answer({ qid: 'q1', choices: [] })).status, 400);
     assert.equal((await answer({ qid: 'q1', choices: [5] })).status, 400);
+    //   有設計提案沒處理：回答會自動續跑，所以先擋，答案也不記下來
+    const pf = join(pj, '.studio', 'machine', 'proposal.json'); mkdirSync(join(pf, '..'), { recursive: true }); writeFileSync(pf, JSON.stringify({ id: 'p1', status: 'ops', ops: [] }));
+    assert.equal((await answer({ qid: 'q1', choices: [1] })).status, 409); assert.ok(!readFileSync(join(pj, 'AGENTS.md'), 'utf8').includes('<!-- q1 -->')); rmSync(pf);
     assert.equal((await answer({ qid: 'q1', choices: [1] })).status, 200);
     assert.equal((await answer({ qid: 'q1', choices: [0] })).status, 409);
     assert.equal(readFileSync(join(pj, 'AGENTS.md'), 'utf8').split('<!-- q1 -->').length - 1, 1, '重送不會多記一行');

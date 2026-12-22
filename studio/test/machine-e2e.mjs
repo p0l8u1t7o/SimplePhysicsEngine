@@ -45,6 +45,12 @@ try {
   // 連改 X、Z：第二個不必等第一個存完，兩個都要留下
   o0 = it().offset; r0 = machine().rev; const typeIn = (i, v) => browser.evaluate(`(() => { const e = ${field(i)}; if (e.disabled) return 'disabled'; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, '${v}'); e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`), enter = i => browser.evaluate(`${field(i)}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true`);
   await typeIn(0, o0[0] + 7); await enter(0); await sleep(10); assert.equal(await typeIn(2, o0[2] + 9), true, '存檔時數值欄不能停用'); await enter(2); await calm(r0 + 2); assert.deepEqual(it().offset, [o0[0] + 7, o0[1], o0[2] + 9]); log('連續改兩個欄位');
+  // 第一筆存完、3D 還在載入時送第二筆：重新載入的要求會遺失，要自己補送，不能停在舊版
+  for (const gap of [60, 80, 100, 120]) {
+    r0 = machine().rev; o0 = it().offset; await typeIn(0, o0[0] + 3); await enter(0); for (let i = 0; i < 200 && machine().rev === r0; i++) await sleep(5); await sleep(gap);
+    await typeIn(2, o0[2] + 4); await enter(2); await calm(r0 + 2); await sleep(1500); assert.ok(!/請重新整理網頁/.test(await browser.evaluate(text)), `間隔 ${gap} ms 停在舊版`); assert.deepEqual(it().offset, [o0[0] + 3, o0[1], o0[2] + 4]);
+  }
+  log('3D 載入途中再改');
 
   // 兩人同時改：別人改了另一台 → 自動接上；別人改了同一個欄位 → 擋下，不會覆蓋
   const seen = machine().rev, other = machine().items.find(i => i.id === 'M2').offset;

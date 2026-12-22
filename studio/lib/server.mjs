@@ -788,6 +788,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             if (!q) return json(404, { error: `找不到問題 ${v.qid}` });
             // 重送（按兩下、網路重試）：已經回答過就拒絕，不然站的 AGENTS.md「已拍板事項」會多記一行
             if (q.answered) return json(409, { error: `問題 ${v.qid} 已經回答過` });
+            if (E.hasPending(J)) return json(409, { error: '「編輯」分頁還有一筆提案沒有處理，先套用或放棄，再回答問題' });      // 回答完會自動續跑，那時才擋就停在半路
             let parsed;
             try { parsed = String(v.text || '').trim() ? { choices: [], text: String(v.text).trim() } : parseChoice(q, (Array.isArray(v.choices) ? v.choices : []).map(i => Number(i) + 1).join(',')); }
             catch (e) { return json(400, { error: e.message }); }

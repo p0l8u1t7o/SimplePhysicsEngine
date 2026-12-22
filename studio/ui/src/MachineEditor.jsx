@@ -51,8 +51,10 @@ export function MachineEditor({ id, title, previewUrl, canEdit: allowed, busy, r
   // 3D 顯示的版本和伺服器不同（代理或別人改過）：重新載入 3D，同一版只要求一次
   useEffect(() => {
     if (!d || !ready || saving || ready.rev === d.rev) return;
-    if (asked.current?.rev === d.rev) { if (asked.current.ready !== ready) setError(`3D 載入的是第 ${ready.rev} 版，伺服器是第 ${d.rev} 版，請重新整理網頁`); return; }
-    asked.current = { rev: d.rev, ready }; tell('load', { reload: true, readOnly: !canEdit || busy, theme }, d.rev);
+    const same = asked.current?.rev === d.rev;                                // 3D 還在載入時送的要求會遺失：回報舊版就再要一次，還是舊版才請人處理
+    if (same && asked.current.ready === ready) return;
+    if (same && asked.current.retried) { setError(`3D 載入的是第 ${ready.rev} 版，伺服器是第 ${d.rev} 版，請重新整理網頁`); return; }
+    asked.current = { rev: d.rev, ready, retried: same }; tell('load', { reload: true, readOnly: !canEdit || busy, theme }, d.rev);
   }, [d, ready, saving]);   // eslint-disable-line
 
   // 所有修改走這裡：一次一筆，存檔中又送來的排在後面。全部存完才要 3D 重新載入新版；失敗（衝突等）把畫面退回伺服器上的版本，後面排隊的不再送

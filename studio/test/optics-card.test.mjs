@@ -78,8 +78,8 @@ test('方案檢查：需求不能被代理改掉、元件規格以元件庫為�
   const claim = run([{ name: '甲', rationale: '對比可達 85%，解析度約 10 µm/px', setup: setup() }, { name: '乙', rationale: '', setup: setup() }], '甲的視野有 24 mm');
   assert.ok(claim.errors.length >= 3, claim.errors.join('\n'));
   assert.deepEqual(claimErrors('5MP 相機配 0.35× 遠心鏡頭，2/3 吋，F8，藍光 465 nm'), []);
-  for (const t of ['高解析度 12MP 相機', '加大視野：改用 0.35× 遠心', '對比甲案 5MP', '景深不夠時改 F8', '視野用 50 mm 鏡頭', '對比 2 個方案', '解析度改用 500 萬像素']) assert.deepEqual(claimErrors(t), [], t);
-  for (const t of ['視野 24×20 mm', '解析度用 12MP 可到 10 μm', '對比 0.8', '景深約 5 mm', '檢出率 99.5%', '每像素 10 µm']) assert.ok(claimErrors(t).length, t);
+  for (const t of ['高解析度 12MP 相機', '加大視野：改用 0.35× 遠心', '對比甲案 5MP', '景深不夠時改 F8', '視野用 50 mm 鏡頭', '對比 2 個方案', '解析度改用 500 萬像素', '視野改用 0.35 倍的鏡頭']) assert.deepEqual(claimErrors(t), [], t);
+  for (const t of ['視野 24×20 mm', '解析度用 12MP 可到 10 μm', '對比 0.8', '景深約 5 mm', '檢出率 99.5%', '每像素 10 µm', '對比提高 3 倍', '解析度提高 2 倍', '對比是原方案的 2.5 倍']) assert.ok(claimErrors(t).length, t);
   assert.equal(sceneFrom({ ...card, wd: { value: 200, source: '假設' } }, { wd: 110 }).wd, 110, '工作距離是假設時可以依鏡頭調整');
 });
 
