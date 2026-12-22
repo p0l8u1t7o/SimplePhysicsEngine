@@ -14,6 +14,8 @@ const W2C = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0
 const C = v => [v.x, -v.z, v.y];
 // 主立柱方向不能朝手臂 ± exclude°（預設 60）；B3-1 後方機架與換爪區爪具夾住，放寬到 30°（動態檢查確認過）
 const EXCLUDE = { 'B3-1': 30 };
+// 共用底板（2026-12-23 使用者選定）：站 4 兩組的底板原本重疊 60 × 150 mm，改成一片；沒列的各自一片
+const BASE = { 'B4-1': 'B4', 'B4-2': 'B4' };
 const partOf = model => NEW_LIGHTS.find(l => l.name.includes(model))?.part;
 const slug = s => s.replace(/\s+/g, '-').replace(/-USB$/, '');
 
@@ -42,10 +44,10 @@ function rigs() {
       else if (new RegExp(`^bar-${id}-[0-9]+$`).test(o.name)) {
         const length = o.userData?.length, li = Object.values(LIGHT_HW).find(x => x.l === length && x.emit);
         rig.lights.push({ kind: 'bar', name: o.name, ...pose(o), length, part: o.userData?.partRef ?? null, emit: li?.emit ?? null });
-      } else if (o.name === `ps-ring-${id}`) rig.lights.push({ kind: 'ring4', ...pose(o), r: (cam.light.aux ?? cam.light).r, segments: (cam.light.aux ?? cam.light).segments });
+      }
     }
-    return { template: 'camera-rig', id, rig, robot: C(robot).map((v, i) => i === 2 ? 0 : Math.round(v)), exclude: EXCLUDE[id] ?? 60,
-      labels: { camera: `${CAMERA_PART[cam.sensor]}-${slug(hw.cam.model)}`, lens: `${hw.lens.part}-${hw.lens.model}`, lensRing: partOf(LIGHT_HW.ring.model), coaxial: partOf(LIGHT_HW.coax.model), ring4: 'P-00273' } };
+    return { template: 'camera-rig', id, base: BASE[id], rig, robot: C(robot).map((v, i) => i === 2 ? 0 : Math.round(v)), exclude: EXCLUDE[id] ?? 60,
+      labels: { camera: `${CAMERA_PART[cam.sensor]}-${slug(hw.cam.model)}`, lens: `${hw.lens.part}-${hw.lens.model}`, lensRing: partOf(LIGHT_HW.ring.model), coaxial: partOf(LIGHT_HW.coax.model) } };
   });
 }
 
@@ -79,9 +81,11 @@ export default function mechData() {
     title: '馬達本體 AOI（舊機擴充）相機與光源固定機構 概念設計', prefix: 'MB1', allName: 'camera-fixtures', assemblyTitle: '相機與光源固定機構',
     table: TABLE, assemblies: rigs(), obstacles: obstacles(),
     notes: [
-      '每組：相機轉接板 → Z 滑塊（±25 mm）→ 40×40 主立柱 → XY 可調平台（±10 mm）→ 底板（台面 M8 沉頭＋定位銷）；光源立柱 20×20。',
-      '主立柱方向在垂直光軸平面每 30° 窮舉，取和周邊固定設備靜態間隙最大、且不朝手臂 ±60°（B3-1 ±30°）的方向；結果的世界方向要和 web/js/body-optics.js 的 RIGS.postDir 一致。',
-      'B4-1 整組往 Robot-2 傾 20°：鉛直支撐立柱＋角度轉接塊＋垂直光軸的安裝板，周邊機架處開缺口。',
+      '每組：相機轉接板 → ㄇ形 Z 滑塊（±25 mm，兩側長孔鎖立柱側面 T 槽，下方頂升塊用 M5 螺絲往上頂）→ 40×40 主立柱（底端 M8＋兩側角座）→ Y 滑板 → X 滑板（各 ±10 mm，M5 推頂螺絲）→ 底板（台面 M8 沉頭＋定位銷 Ø6）。',
+      '2026-12-23 改版：B4-1、B4-2 改成一片共用底板並移開立柱（原本兩片底板重疊、傾斜板切進立柱）；相機與光源的位置、角度都沒有改。',
+      '光源：B3-1 同軸光與 B4-1 三支條形光鎖在主立柱的光源板上；立柱正後方的條形光用懸臂；其餘用 20×20 獨立立柱＋托架（上下 ±15 mm）。',
+      '主立柱方向在垂直光軸平面每 30° 窮舉，取和周邊固定設備、前面已排好的組靜態間隙夠大（15 mm 以上同分）且離手臂方向最遠的方向，不朝手臂 ±60°（B3-1 ±30°）；結果的世界方向要和 web/js/body-optics.js 的 RIGS.postDir 一致。',
+      'B4-1 整組往 Robot-2 傾 20°：兩片斜頂側板＋肋板＋垂直光軸的安裝板；側板從底板下面鎖，要先鎖好再把底板放上台面。',
       '相機背面留 45 mm 給 USB3 鎖附線與 I/O 線。',
     ],
     sceneFile: { path: 'web/js/fixtures-data.js', export: 'FIXTURES',

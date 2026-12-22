@@ -37,7 +37,7 @@ export function rigLean(R) {
 export const segPose = shotPose;
 
 // 支架零件（CAD 產生的方塊）：鋁擠型灰、XYZ 調整件深色、加工板鋁色
-const fixMat = n => /post/.test(n) ? MAT.frame : /slide|push|slider|cap/.test(n) ? MAT.steelDark : MAT.alu;
+const fixMat = n => /post/.test(n) ? MAT.frame : /slide|push|slider|jack/.test(n) ? MAT.steelDark : MAT.alu;
 function buildFixtures(parent, rig) {
   for (const f of FIXTURES) {
     if (!f.name.startsWith(`${rig}-`)) continue;
