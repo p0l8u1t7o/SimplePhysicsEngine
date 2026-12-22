@@ -5,6 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { dressScene } from '@core/ui/dress.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
 import { createProject, STATIONS, MODES } from './project.js';
 import { NEW_CAMERAS, NEW_LIGHTS, SEGMENTS, RIGS } from './body-optics.js';
 import { INPUT, INDEX, FLIP, OUT, COVER_MODULE, DOCK, TABLE, H_PRESENT } from './layout.js';
@@ -40,6 +41,7 @@ const workspace = createViewerWorkspace({
   focusOffset: [-600, 450, 900],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角：[相機位置, 注視點]
 const VIEWS = {

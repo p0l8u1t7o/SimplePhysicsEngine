@@ -9,25 +9,34 @@ import { pack, unpack, hostOrigin } from './protocol.js';
 import { GRID, snapTo, movable, valueOf, toParent, place, moveOps, meshesOf, boxesOf, boundOf, nearest, portsOf, snapDelta, seat, newId } from './placement.js';
 import { createRegistry } from '../machine/registry.js';
 import { LISTS } from '../machine/schema.js';
+import { applySceneTheme } from '../ui/scene-theme.js';
 
 const KEEP = `vs3d-edit:${location.pathname}`, ACCENT = 0x2f9bff, WARN = 0xffa726;
 const store = { get() { try { return JSON.parse(sessionStorage.getItem(KEEP)) || {}; } catch { return {}; } }, set(v) { try { sessionStorage.setItem(KEEP, JSON.stringify(v)); } catch { /* 隱私模式 */ } } };
 
 export function createEditor({ qp = new URLSearchParams(location.search) } = {}) {
   const origin = window.parent === window ? null : hostOrigin(qp.get('host') || '', location.hostname);
-  let rev = 0, readOnly = !origin, ctx = null, sel = null, drag = null, keyTimer = 0, waiting = false, adding = null, nextSel = null;
+  let rev = 0, readOnly = !origin, ctx = null, sel = null, drag = null, keyTimer = 0, waiting = false, adding = null, nextSel = null, theme = store.get().theme ?? qp.get('theme'), told = '';
+  // 載入中的底色跟著主題，重新載入時才不會閃一下
+  const embedCss = document.createElement('style'); document.head.append(embedCss);
+  const waitCss = theme === 'light' ? 'html body,html body #loading{background:#dfe5e2;color:#3b4a42}' : ''; embedCss.textContent = origin ? waitCss : '';
   const post = (kind, body) => { if (origin) window.parent.postMessage(pack(kind, rev, body), origin); };
   const fail = e => post('report', { state: 'error', message: String(e?.message || e), problems: (e?.problems || e?.details || []).slice(0, 20) });
   addEventListener('error', e => { if (!ctx) fail(e.error || e.message); });
   addEventListener('unhandledrejection', e => { if (!ctx) fail(e.reason); });
 
-  const reload = () => { if (ctx) { const { camera, controls } = ctx.stage; store.set({ t: ctx.player.T, cam: [...camera.position.toArray(), ...controls.target.toArray()], sel: nextSel ?? sel?.it.id ?? null }); } location.reload(); };
+  const paint = () => { if (document.documentElement.dataset.theme) document.documentElement.dataset.theme = theme; applySceneTheme(ctx.stage, theme); };
+  // 目前時間：播放中每 0.1 s 回報一次，停著時有變才報（時間軸在 3D工作室那邊）
+  function tellTime() { const { player } = ctx, k = `${player.T.toFixed(3)}/${player.playing}`; if (k === told) return; told = k; post('time', { t: +player.T.toFixed(3), playing: player.playing }); }
+  const reload = () => { if (ctx) { const { camera, controls } = ctx.stage; store.set({ theme, t: ctx.player.T, cam: [...camera.position.toArray(), ...controls.target.toArray()], sel: nextSel ?? sel?.it.id ?? null }); } location.reload(); };
   addEventListener('message', e => {
     if (!origin || e.source !== window.parent || e.origin !== origin) return;
     const m = unpack(e.data); if (!m) return;
-    if (m.kind === 'load') { readOnly = !!m.readOnly; waiting = false; if (m.reload) reload(); else { if (ctx && m.rev === rev) cancel(); hud(); } return; }
+    if (m.kind === 'load') { if (m.theme) { theme = m.theme; if (ctx) paint(); } readOnly = !!m.readOnly; waiting = false; if (m.reload) reload(); else { if (ctx && m.rev === rev) cancel(); hud(); } return; }
     if (!ctx || m.rev !== rev) return;
     if (m.kind === 'select') { stopAdd(false); select(m.id, false); }
+    if (m.kind === 'time') { const { player } = ctx; if ('t' in m) { player.pause(); player.seekTo(m.t); } if ('play' in m) { if (m.play) { if (sel) cancel(); player.play(); } else player.pause(); } tellTime(); return; }
+    if (m.kind === 'view') { document.querySelector(`.views [data-view="${CSS.escape(m.view)}"]`)?.click(); return; }
     if (m.kind === 'preview' && 'add' in m) { if (m.add && !readOnly && !waiting) startAdd(m.add, !!m.now); else stopAdd(false); return; }
     if (m.kind === 'preview' && 'params' in m) { stopAdd(false); select(m.id, false); if (sel && !readOnly) reshape(m.params); return; }
     if (m.kind === 'preview') { stopAdd(false); select(m.id, false); if (sel?.can.ok && sel.can.field === m.field && !readOnly) { sel.value = [...m.value]; show(false); } }
@@ -42,7 +51,7 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     lines.geometry.dispose(); lines.geometry = new THREE.BufferGeometry().setFromPoints(list.flatMap(l => l.axis === 'x' ? [new THREE.Vector3(l.at, y, -R), new THREE.Vector3(l.at, y, R)] : [new THREE.Vector3(-R, y, l.at), new THREE.Vector3(R, y, l.at)]));
   }
   const tip = document.createElement('div');
-  tip.style.cssText = 'position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:60;padding:6px 12px;border-radius:6px;background:rgba(12,16,22,.9);color:#e8edf2;font:13px/1.5 system-ui,"Microsoft JhengHei",sans-serif;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis';
+  tip.style.cssText = `position:absolute;left:50%;${origin ? 'top:58px' : 'bottom:92px'};transform:translateX(-50%);z-index:60;padding:6px 12px;border-radius:6px;background:rgba(12,16,22,.9);color:#e8edf2;font:13px/1.5 system-ui,"Microsoft JhengHei",sans-serif;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis`;
   tip.id = 'edit-tip'; tip.setAttribute('role', 'status'); tip.hidden = true;
   const fmt = v => v.map(x => +x.toFixed(1)).join('、');
   let snapNote = '';
@@ -145,8 +154,17 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     nextSel = def.id; const { made } = adding; adding = null; made.root.userData.fx = true; lines.visible = false; snapNote = ''; send(`加入 ${def.name}`, [{ op: 'add', in: 'items', value }]); post('preview', { add: null });
   }
 
+  // 放在 3D工作室裡時，站自己的面板、播放列與相機小窗都收起來：那些功能由工作室的外殼提供，畫布占滿
+  function embed() {
+    const all = 'left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important';
+    embedCss.textContent += `body.vs3d-embed :is(#topbar,#side,#left,#bottombar,.viewer-tools,#pipFrame,#electrical-inspector,#routing-legend){display:none!important} body.viewer-workspace.vs3d-embed #app #c{${all}}`;
+    document.body.classList.add('vs3d-embed');
+    const pip = document.getElementById('showPip'); if (pip?.checked) { pip.checked = false; pip.dispatchEvent(new Event('change')); }
+    ctx.stage.resize(); dispatchEvent(new Event('resize'));
+  }
+
   function attach({ stage, project, player, canvas }) {
-    ctx = { stage, project, player }; rev = project.machine.rev; stage.scene.add(box, lines); canvas.parentElement.appendChild(tip);
+    ctx = { stage, project, player }; rev = project.machine.rev; if (origin) embed(); if (theme) paint(); stage.scene.add(box, lines); canvas.parentElement.appendChild(tip);
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(), hit = new THREE.Vector3(), editable = () => sel?.can.ok && !readOnly && !waiting;
     const aim = e => { const r = canvas.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, stage.camera); };
     const shown = o => { for (let p = o; p; p = p.parent) if (!p.visible || p.userData.fx) return false; return true; };
@@ -227,9 +245,11 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     if (Number.isFinite(keep.t)) { player.pause(); player.seekTo(Math.min(keep.t, project.total)); }
     if (keep.cam?.length === 6 && keep.cam.every(Number.isFinite)) stage.goTo(keep.cam.slice(0, 3), keep.cam.slice(3), true, 0, { fit: false });
     hud(); if (keep.sel) select(keep.sel);
-    post('report', { state: 'ready', total: project.total, ct: Number.isFinite(project.ct) ? project.ct : null, steps: project.steps?.length ?? 0, problems: (project.problems || []).slice(0, 20),
+    post('report', { state: 'ready', total: project.total, ct: Number.isFinite(project.ct) ? project.ct : null, steps: project.steps?.length ?? 0, problems: (project.problems || []).slice(0, 20), views: [...document.querySelectorAll('.views [data-view]')].slice(0, 12).map(b => ({ id: b.dataset.view, name: b.textContent.trim().slice(0, 20) })),
+      timeline: (project.steps || []).slice(0, 500).map(s => ({ id: s.id, actor: s.actor, name: project.items.get(s.actor)?.name || s.actor, kind: s.kind, label: s.label, start: +s.start.toFixed(3), dur: +s.dur.toFixed(3), basis: s.basis || '' })),
       items: [...project.items.values()].map(it => { const c = movable(it, project); return { id: it.id, name: it.name, field: c.ok ? c.field : null, why: c.why || '', params: it.meta?.params || null }; }) });
     if (sel) setTimeout(clash, 60);
+    if (origin) { tellTime(); setInterval(tellTime, 100); }
   }
 
   // 精確干涉：目前這個時刻、選到的設備和附近設備，用和 check.mjs 相同的程式比（穿插 2 mm、允許的接觸也相同）。整段動作的檢查由「檢查」執行

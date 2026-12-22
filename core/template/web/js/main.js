@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
 
 const qp = new URLSearchParams(location.search);
@@ -33,6 +34,7 @@ const workspace = createViewerWorkspace({
   focusOffset: [-600, 550, 800],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角：[相機位置, 注視點]（照桌面寫；手機直向等窄畫布由 stage 自動拉遠）
 const VIEWS = {

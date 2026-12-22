@@ -7,11 +7,13 @@ import { pack, unpack, hostOrigin } from '@core/edit/protocol.js';
 import { snapTo, movable, toParent, place, moveOps, boxesOf, meshesOf, boundOf, nearest, snapDelta, seat, newId } from '@core/edit/placement.js';
 import { stripDevOnly } from '@core/tools/dev-only.mjs';
 
-test('訊息：只收這套格式、五種訊息、有版本號', () => {
+test('訊息：只收這套格式、七種訊息、有版本號', () => {
   assert.equal(unpack(pack('select', 3, { id: 'R1' })).id, 'R1');
   for (const bad of [null, 'x', {}, { ...pack('select', 3, { id: 'R1' }), tag: 'other' }, pack('delete', 3), pack('select', -1, { id: 'R1' }), pack('select', 1.5, { id: 'R1' }), pack('select', 1, { id: 3 }),
     pack('preview', 1, { id: 'R1', field: 'pos', value: [1, 2, NaN] }), pack('preview', 1, { id: 'R1', field: 'params', value: [1, 2, 3] }), pack('commit', 1, { ops: [] }), pack('commit', 1, { step: 'save' }), pack('report', 1, { state: 'x' })]) assert.equal(unpack(bad), null);
   assert.equal(unpack(pack('commit', 1, { step: 'undo' })).step, 'undo');
+  for (const ok of [pack('time', 1, { t: 0 }), pack('time', 1, { play: true }), pack('time', 1, { t: 3.2, playing: false }), pack('view', 1, { view: 'iso' }), pack('load', 1, { theme: 'dark' })]) assert.ok(unpack(ok));
+  for (const bad of [pack('time', 1), pack('time', 1, { t: -1 }), pack('time', 1, { t: NaN }), pack('time', 1, { play: 1 }), pack('view', 1, { view: 5 }), pack('load', 1, { theme: 'red' })]) assert.equal(unpack(bad), null);
 });
 test('來源：只接受同一個主機名稱', () => {
   assert.equal(hostOrigin('http://127.0.0.1:8780', '127.0.0.1'), 'http://127.0.0.1:8780');

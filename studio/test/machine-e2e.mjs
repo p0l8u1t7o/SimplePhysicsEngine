@@ -23,10 +23,10 @@ try {
     if (s === target) { at = { x, y }; break scan; }
   }
   assert.ok(at, `在 3D 裡點不到 ${target}：${JSON.stringify(names)}`); log(`3D 點選 ${target}`);
-  const t1 = Date.now(); await mouse('mousePressed', at.x, at.y); for (let k = 1; k <= 12; k++) { await mouse('mouseMoved', at.x + k * 5, at.y + k * 2, { buttons: 1 }); }
+  const t1 = Date.now(); await mouse('mousePressed', at.x, at.y); for (let k = 1; k <= 12; k++) { await mouse('mouseMoved', at.x + k * 8, at.y + k * 3, { buttons: 1 }); }
   await sleep(120); const dragged = await browser.evaluate(`[0, 1, 2].map(i => +${'document.querySelectorAll(".medit-props fieldset")[0].querySelectorAll("input")[i]'}.value)`); log(`拖曳 12 次移動 ${Date.now() - t1 - 120} ms，預覽 ${dragged}`); await shot('dragging');
   assert.equal(machine().rev, rev0, '拖曳中不能寫檔'); assert.notDeepEqual(dragged, first.offset); assert.ok(dragged.every((v, i) => v === first.offset[i] || v % 10 === 0), '要在 10 mm 格線上'); assert.equal(dragged[1], first.offset[1]);
-  await mouse('mouseReleased', at.x + 60, at.y + 24);
+  await mouse('mouseReleased', at.x + 96, at.y + 36);
   const ms = await until(`/移動 /.test(document.querySelector('.medit [role=status]')?.innerText || '') && /(沒有和別的設備撞到|和別的設備撞到)/.test(${text})`, '存檔與重新載入'); log(`放開到 3D 更新並比對干涉 ${ms} ms`); await shot('moved');
   assert.equal(machine().rev, rev0 + 1, '一次拖曳一筆'); assert.deepEqual(machine().items.find(i => i.id === target).offset, dragged);
 

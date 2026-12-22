@@ -24,7 +24,7 @@ const report = {};
 for (const p of projects) {
   const dir = join(OUT, p.id); mkdirSync(dir, { recursive: true });
   const skip = p.shots?.skip || ['follow'];
-  const ok = await browser.goto(`http://127.0.0.1:${PORT}/${encodeURIComponent(p.id)}/?pause`);
+  const ok = await browser.goto(`http://127.0.0.1:${PORT}/${encodeURIComponent(p.id)}/?pause&theme=light`);
   // 視角清單：project.json 的 shots.views → 頁面上的 window.sim.views（陣列或物件的鍵）→ 解析 main.js 的 const views（最後手段）。
   // 2026-11-08 以前只解析原始碼：視角物件不是字面值（例如 const VIEWS = plan.views）時只拍得到 iso
   let live = null;

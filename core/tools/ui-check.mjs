@@ -67,7 +67,7 @@ async function checkDevice(b, p, name, dev, cfg) {
   const ev = expr => b.evaluate(expr);
   await b.send('Emulation.setDeviceMetricsOverride', { width: dev.width, height: dev.height, deviceScaleFactor: dev.scale, mobile: dev.touch });
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: dev.touch, maxTouchPoints: dev.touch ? 5 : 0 });
-  const url = `http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause${cfg.params || ''}`;
+  const url = `http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause&theme=light${cfg.params || ''}`;
   const loaded = await b.goto(url); await sleep(700); await b.frames();
   if (!loaded) { put('load', false, b.errors.slice(0, 5)); return out; }
   await ev(PAGE);

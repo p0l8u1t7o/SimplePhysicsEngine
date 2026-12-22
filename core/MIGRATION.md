@@ -215,6 +215,14 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.40.0 主題、編輯外殼與新版展示外殼（平台升級 W30、W37）
+
+- 新增 `core/ui/scene-theme.js`：`applySceneTheme(stage, 'light'｜'dark')` 換背景、霧與地坪（`floor()` 建的），設備與燈光不變；`dark` 是各站原本的樣子。沒有呼叫的站不受影響，目前只有編輯畫面與新版展示外殼使用。
+- 編輯器放在 3D工作室裡時，站自己的面板、播放列、相機小窗都收起來，畫布占滿；時間、視角改由 3D工作室操作。訊息多了 `time`、`view`，`load` 多了 `theme`，`ready` 回報多了 `views` 與 `timeline`（`core/edit/protocol.js`）。
+- 新增 `core/ui/shell/`（`boot.js`、`shell.css`、`shell.js`）：新版展示外殼，淺色／深色兩個主題（預設跟隨系統，工具列可切換），版面骨架與精簡版面沿用原本的。兩種新站範本與 MotorBodyAOI-1st 改用；其他舊站保留原本的介面，要換時照 `core/README.md`「新版展示外殼」。
+- 自動截圖（`shots.mjs`、`snap.mjs`、`ui-check.mjs`）的網址加 `theme=light`，截圖固定用淺色；錄影與離線主圖維持原本的深色背景。
+- 沒有改用新外殼的站，畫面、場景、動作都不變。
+
 ## 2026-12-23：core 1.39.0 參數即時預覽、試算與差異（平台升級 W35）
 
 - 編輯器：改共用模型的尺寸參數時只重建那一台（`preview` 訊息的 `params`）；站內自有零件要標 `live: true` 才即時預覽，沒標的存檔後重新載入才更新。
@@ -642,6 +650,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.35.0 | 2026-12-23 | 網頁編輯器 `core/edit`（不隨網站發布） |
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
+| 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
 | 1.39.0 | 2026-12-23 | 編輯分頁的尺寸即時預覽；`machine-eval.mjs` 試算；`diffMachine`、`describeOps` |
 | 1.38.0 | 2026-12-23 | `core/tools/autosequence.mjs`：給 AutoSequence 的設備、點位、建議值與動作順序 |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |

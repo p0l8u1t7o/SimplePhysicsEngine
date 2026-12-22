@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>3D工作室</title>
+    <!-- 畫面出來之前先套主題，避免深色主題先閃一下白色；之後的切換在 src/theme.js（兩邊的鍵值與判斷要一致） -->
+    <script>
+      (() => { let v = null; try { v = localStorage.getItem('vs3d-theme'); } catch {}
+        document.documentElement.dataset.theme = v === 'light' || v === 'dark' ? v : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

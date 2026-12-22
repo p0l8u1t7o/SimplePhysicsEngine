@@ -45,7 +45,7 @@ async function main() {
     // Vulkan 編譯光線追蹤的著色器只要一兩秒，Direct3D 要二十幾秒；這台電腦沒有可用的 Vulkan 時才退回 Direct3D
     for (const angle of ['vulkan', 'd3d11']) {
       browser = await openBrowser({ width: 1280, height: 720, angle });
-      const ready = await browser.goto(`http://127.0.0.1:${server.address().port}/${encodeURIComponent(p.id)}/?pause&quality=low${set.query ? '&' + set.query : ''}`);
+      const ready = await browser.goto(`http://127.0.0.1:${server.address().port}/${encodeURIComponent(p.id)}/?pause&theme=dark&quality=low${set.query ? '&' + set.query : ''}`);
       const gpu = ready && await browser.evaluate(`(() => { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })()`);
       if (ready && !/swiftshader|software|basic render/i.test(gpu)) { set.gpu = gpu; break; }
       if (angle === 'd3d11') { if (!ready) throw new Error('頁面載入逾時：window.sim 沒有就緒'); set.gpu = gpu; console.log('沒有可用的顯示卡，改用軟體計算，會非常慢'); break; }

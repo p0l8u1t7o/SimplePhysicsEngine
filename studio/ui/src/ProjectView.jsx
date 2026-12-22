@@ -59,7 +59,7 @@ function Proposal({ id, p, pending, onQuestions }) {
   </>;
 }
 
-export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted }) {
+export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted, onFocus }) {
   const [p, setP] = useState(null);
   const [tab, setTab] = useState('progress');
   const [error, setError] = useState('');
@@ -77,6 +77,8 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
   const pending = p?.questions.filter(q => !q.answered) || [];
   useEffect(() => { if (pending.length && tab === 'progress') setTab('questions'); }, [pending.length]);    // eslint-disable-line
 
+  // 編輯分頁占滿整個視窗：側欄與搜尋列收起來（App.jsx 的 focus）
+  const editing = tab === 'machine' && !!p?.machine; useEffect(() => { onFocus?.(editing); return () => onFocus?.(false); }, [editing]);   // eslint-disable-line
   if (!p) return <div className="page mute">{error ? `專案建立中…（${error}）` : '載入中…'}</div>;
   // 代理佇列：別的專案在執行時，這裡按下的指令會排隊；這個專案自己在執行或排隊中才停用按鈕
   const runs = Array.isArray(running) ? running : running ? [running] : [], me = runs.find(r => r.id === id), others = runs.filter(r => r.id !== id);
@@ -91,6 +93,8 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
   const dirty = p.repo ? p.dirty || [] : [], flowBlocked = blocked || dirty.length > 0;
   const has3d = p.repo || (p.components || ['3d']).includes('3d');      // 只做評估的專案不顯示 3D 的動作（評估平台 Q6）
   const exportBtn = (fmt, label, title) => <button disabled={busy} title={title} onClick={() => act(() => api.run(id, { cmd: 'export', formats: [fmt] }))}>{label}</button>;
+
+  if (editing) return <MachineEditor id={id} title={p.title} previewUrl={p.previewUrl} canEdit={canEdit} busy={busy} running={me || null} onExit={() => setTab('progress')} />;
 
   return (
     <div className="page">
@@ -227,8 +231,6 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
       </> : <p className="mute">第一段完成後才會審查。</p>)}
 
       {tab === 'preview' && <iframe className="frame" title="3D 預覽" src={sameHost(p.previewUrl)} />}
-
-      {tab === 'machine' && p.machine && <MachineEditor id={id} previewUrl={p.previewUrl} canEdit={canEdit} busy={busy} />}
 
       {tab === 'shots' && (p.shots.length ? <div className="grid">{p.shots.map(f => <figure key={f}><img src={fileUrl(id, f)} loading="lazy" onClick={() => setZoom(fileUrl(id, f))} /><figcaption>{f.split('/').pop()}</figcaption></figure>)}</div> : <p className="mute">檢查通過後才會截圖。</p>)}
 

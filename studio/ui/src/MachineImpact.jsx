@@ -53,7 +53,7 @@ const ROWS = r0 => [
 
 /** onApply(fn, 說明)：由編輯器執行並重新載入 3D */
 export function Scenarios({ id, version, locked, onApply }) {
-  const [open, setOpen] = useState(false), [d, setD] = useState(null), [name, setName] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ask, setAsk] = useState(null), seq = useRef(0);
+  const [open, setOpen] = useState(true), [d, setD] = useState(null), [name, setName] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ask, setAsk] = useState(null), seq = useRef(0);
   const load = useCallback(() => { const n = ++seq.current; setBusy(true); return api.scenarios(id).then(x => { if (n === seq.current) { setD(x); setErr(''); } }).catch(e => { if (n === seq.current) setErr(e.message); }).finally(() => { if (n === seq.current) setBusy(false); }); }, [id]);
   useEffect(() => { setAsk(null); if (open) load(); }, [open, version, load]);
   const run = p => p.then(load).catch(e => setErr(e.message)), cols = d?.columns || [], first = cols[0]?.result;

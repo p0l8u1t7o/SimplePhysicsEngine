@@ -1,31 +1,20 @@
-// 「編輯」分頁（平台升級 W32）：左邊設備清單、中間 3D（站的網頁加 ?edit=1）、右邊數值。
+// 編輯外殼（平台升級 W32、W30）：上方模式（配置｜動作｜方案）、左邊設備清單與元件庫、中間 3D（站的網頁加 ?edit=1）、右邊數值與影響、下方時間軸。
+// 視窗 1440 px 以上三欄同時顯示、1024～1439 右欄可以收合、1024 以下只能檢視。
 // 3D 裡放開滑鼠或在右邊改數值，都送成一筆修改紀錄（POST …/machine/patches），存檔後 3D 重新載入；衝突、代理執行中由伺服器擋下。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, sameHost } from './api.js';
 import { Prompt } from './MachinePrompt.jsx';
 import { Impact, Scenarios } from './MachineImpact.jsx';
+import { Timeline } from './MachineTimeline.jsx';
+import { StepPanel } from './MachineStep.jsx';
+import { ThemeMenu } from './ThemeMenu.jsx';
+import { useTheme } from './theme.js';
+import { Num, num } from './Num.jsx';
 import { pack, unpack } from '../../../core/edit/protocol.js';
 
-const AXES = ['X', 'Y', 'Z'], num = v => +(+v).toFixed(3), s1 = v => `${v.toFixed(2)} s`;
+const AXES = ['X', 'Y', 'Z'], s1 = v => `${v.toFixed(2)} s`;
 const paceOf = r => r.ct ?? r.total;
 const TYPE = { model: '市購元件', module: '機構模組', make: '加工件', work: '工件' };
-
-// 數字欄：打字時先預覽，Enter 或離開欄位才存；Esc 放棄。上下鍵 1、Shift＋上下鍵 10
-// value 是已存檔的值，live 是 3D 拖曳中的預覽值（只顯示，不會清掉正在打的字）
-function Num({ label, value, live = value, unit, min, max, disabled, onPreview, onCommit }) {
-  const [text, setText] = useState(null), shown = text ?? String(num(live)), ref = useRef(null);
-  useEffect(() => { setText(null); }, [value]);
-  const parse = t => { const v = Number(t); return t.trim() !== '' && Number.isFinite(v) && !(v < min) && !(v > max) ? v : null; };
-  const put = t => { setText(t); const v = parse(t); if (v !== null) onPreview?.(v); };
-  const done = () => { if (text === null) return; const v = parse(text); setText(null); if (v === null || v === num(value)) onPreview?.(value); else onCommit(v); };
-  return <label className="num"><span>{label}</span>
-    <input ref={ref} inputMode="decimal" value={shown} disabled={disabled} title={min !== undefined ? `${min}～${max} ${unit}` : undefined} aria-invalid={text !== null && parse(text) === null} onChange={e => put(e.target.value)} onBlur={done}
-      onKeyDown={e => {
-        if (e.key === 'Enter') { e.preventDefault(); done(); }
-        if (e.key === 'Escape') { setText(null); onPreview?.(value); }
-        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); put(String(num((parse(shown) ?? live) + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)))); }
-      }} /><i>{unit}</i></label>;
-}
 
 // 元件庫：core 的共用模型。拖進 3D 放開，或點一下再到 3D 點位置；「放到中央」給鍵盤用
 function Library({ disabled, active, onAdd, onCancel }) {
@@ -44,11 +33,16 @@ function Library({ disabled, active, onAdd, onCancel }) {
   </>;
 }
 
-export function MachineEditor({ id, previewUrl, canEdit, busy }) {
+const MODES = [['layout', '配置'], ['motion', '動作'], ['plans', '方案']];
+function useMedia(q) { const [v, set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), on = () => set(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, [q]); return v; }
+
+export function MachineEditor({ id, title, previewUrl, canEdit: allowed, busy, running, onExit }) {
+  const narrow = useMedia('(max-width: 1023px)'), wide = useMedia('(min-width: 1440px)'), canEdit = allowed && !narrow, { theme } = useTheme();
+  const [mode, setMode] = useState('layout'), [panel, setPanel] = useState(true), [step, setStep] = useState(null), [time, setTime] = useState({ t: 0, playing: false });
   const [d, setD] = useState(null), [sel, setSel] = useState(null), [live, setLive] = useState(null), [ready, setReady] = useState(null), [clash, setClash] = useState(null);
   const [error, setError] = useState(''), [msg, setMsg] = useState(''), [note, setNote] = useState(''), [saving, setSaving] = useState(false), [recipe, setRecipe] = useState(''), [before, setBefore] = useState(null), [side, setSide] = useState(null), [adding, setAdding] = useState(null);
-  const frame = useRef(null), url = useMemo(() => new URL(sameHost(previewUrl)), [previewUrl]), now = useRef({}); now.current = { d, ready, sel, saving, busy, canEdit };
-  const src = useMemo(() => { const u = new URL(url); u.searchParams.set('edit', '1'); u.searchParams.set('host', location.origin); u.searchParams.set('pause', '1'); if (recipe) u.searchParams.set('recipe', recipe); return u.href; }, [url, recipe]);
+  const frame = useRef(null), url = useMemo(() => new URL(sameHost(previewUrl)), [previewUrl]), now = useRef({}); now.current = { d, ready, sel, saving, busy, canEdit, theme };
+  const src = useMemo(() => { const u = new URL(url); u.searchParams.set('edit', '1'); u.searchParams.set('host', location.origin); u.searchParams.set('pause', '1'); u.searchParams.set('theme', now.current.theme || theme); if (recipe) u.searchParams.set('recipe', recipe); return u.href; }, [url, recipe]);
   const locked = !canEdit || busy || saving;
   const tell = useCallback((kind, body, rev = now.current.d?.rev) => { if (Number.isInteger(rev)) frame.current?.contentWindow?.postMessage(pack(kind, rev, body), url.origin); }, [url]);
   const load = useCallback(() => api.machine(id).then(x => { setD(x); return x; }).catch(e => setError(e.message)), [id]);
@@ -63,7 +57,7 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
     finally { setSaving(false); }
   }, [load, tell]);
   const patch = useCallback((ops, text) => change(base => api.machinePatch(id, { base, note: text, ops }), text), [change, id]);
-  const step = useCallback(dir => change(base => api.machineStep(id, dir, base), dir === 'undo' ? '已復原' : '已重做'), [change, id]);
+  const walk = useCallback(dir => change(base => api.machineStep(id, dir, base), dir === 'undo' ? '已復原' : '已重做'), [change, id]);
 
   useEffect(() => {
     const on = e => {
@@ -71,22 +65,23 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
       const m = unpack(e.data), c = now.current; if (!m) return;
       if (m.kind === 'report' && m.state === 'error') { setReady(null); setError(`3D 沒有載入：${m.message}`); return; }
       if (m.kind === 'report' && m.state === 'ready') {
-        setReady(m); if (c.d && m.rev !== c.d.rev) load().then(x => x && tell('load', { reload: x.rev !== m.rev, readOnly: !c.canEdit || c.busy }, x.rev)); else tell('load', { readOnly: !c.canEdit || c.busy }, m.rev);
+        setReady(m); if (c.d && m.rev !== c.d.rev) load().then(x => x && tell('load', { reload: x.rev !== m.rev, readOnly: !c.canEdit || c.busy, theme: c.theme }, x.rev)); else tell('load', { readOnly: !c.canEdit || c.busy, theme: c.theme }, m.rev);
         return;
       }
       if (!c.d || m.rev !== c.d.rev) return;                                  // 舊版畫面送來的，不理
+      if (m.kind === 'time') { setTime({ t: m.t, playing: !!m.playing }); return; }
       if (m.kind === 'report') setClash(m);
-      if (m.kind === 'select') { setSel(m.id); setLive(null); setClash(null); }
+      if (m.kind === 'select') { setSel(m.id); setLive(null); setClash(null); if (m.id) setMode(x => x === 'motion' ? 'layout' : x); }
       if (m.kind === 'preview' && 'add' in m) { if (!m.add) setAdding(null); return; }
       if (m.kind === 'preview' && 'params' in m) return;                       // 尺寸預覽的回報（重建花了多久）
       if (m.kind === 'preview') setLive({ id: m.id, field: m.field, value: m.value, gap: m.gap });
-      if (m.kind === 'commit') { if (m.step) step(m.step); else patch(m.ops, String(m.note || '移動設備').slice(0, 100)); }
+      if (m.kind === 'commit') { if (m.step) walk(m.step); else patch(m.ops, String(m.note || '移動設備').slice(0, 100)); }
     };
     addEventListener('message', on); return () => removeEventListener('message', on);
-  }, [url, load, tell, patch, step]);
-  useEffect(() => { if (ready) tell('load', { readOnly: !canEdit || busy }); }, [canEdit, busy]);   // eslint-disable-line
+  }, [url, load, tell, patch, walk]);
+  useEffect(() => { if (ready) tell('load', { readOnly: !canEdit || busy, theme }); }, [canEdit, busy, theme]);   // eslint-disable-line
 
-  if (!d) return <p className="mute">{error || '載入設計資料中…'}</p>;
+  if (!d) return <div className="medit wait"><p className="mute">{error || '載入設計資料中…'}</p><button onClick={onExit}>‹ 返回專案</button></div>;
   const items = d.machine.items, it = items.find(x => x.id === sel), info = ready?.items.find(x => x.id === sel), field = info?.field || null;
   const add = (m, now) => { setError(''); setAdding(m.id); tell('preview', { add: { ref: m.id, type: 'model', name: m.name.slice(0, 80) }, now }); }, tab = side || (items.length ? 'items' : 'library');
   const params = it ? { ...Object.fromEntries(Object.entries(info?.params || {}).map(([k, p]) => [k, p.value])), ...(it.params || {}) } : {};
@@ -95,31 +90,46 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
   const value = it && field ? (live?.id === sel ? live.value : it[field] || [0, 0, 0]) : null, stored = it && field ? it[field] || [0, 0, 0] : null;
   const setVec = (key, base, i, v, text) => patch([{ op: 'set', id: sel, path: key, value: base.map((x, k) => k === i ? v : x), ...(it[key] ? { was: it[key] } : {}) }], text);
   const partOf = s => { const [i, ...rest] = s.split('/'), n = items.find(x => x.id === i)?.name || i, p = rest.join('/').split('@')[0].split(':'); return p.length > 1 ? `${n}（${p[0]}）` : n; };
-  const c = d.checked, recipes = d.machine.recipes || [];
+  const c = d.checked, recipes = d.machine.recipes || [], showRight = !narrow && (wide || panel), timeline = ready?.timeline || [], stepDef = (d.machine.steps || []).find(x => x.id === step) || null, stepInfo = timeline.find(x => x.id === step) || null;
+  const seek = t => { setTime({ t, playing: false }); tell('time', { t }); }, pickStep = x => { if (!x) return; setStep(x.id); setMode(m => m === 'plans' ? m : 'motion'); if (!wide) setPanel(true); seek(x.start + Math.min(.001, x.dur)); };
+  const arrows = e => { const i = MODES.findIndex(m => m[0] === mode), k = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!k) return; e.preventDefault(); const n = MODES[(i + k + MODES.length) % MODES.length][0]; setMode(n); e.currentTarget.querySelector(`[data-mode="${n}"]`)?.focus(); };
 
-  return <div className="medit">
-    <div className="bar">
-      <button disabled={locked || !d.undo} title={d.undo ? `復原：${d.undo.note || '上一筆修改'}` : '沒有可以復原的修改'} onClick={() => step('undo')}>↶ 復原</button>
-      <button disabled={locked || !d.redo} title={d.redo ? `重做：${d.redo.note || '剛復原的修改'}` : '沒有可以重做的修改'} onClick={() => step('redo')}>↷ 重做</button>
+  return <div className={`medit${showRight ? '' : ' no-right'}${narrow ? ' narrow' : ''}`}>
+    <header className="bar medit-top">
+      <button className="ghost" onClick={onExit} title="回到這個專案的其他分頁">‹ 專案</button><h2 title={title}>{title}</h2>
+      <div className="seg" role="tablist" aria-label="模式" onKeyDown={arrows}>{MODES.map(([k, label]) => <button key={k} data-mode={k} role="tab" aria-selected={mode === k} tabIndex={mode === k ? 0 : -1} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}>{label}</button>)}</div>
+      <button disabled={locked || !d.undo} title={d.undo ? `復原：${d.undo.note || '上一筆修改'}` : '沒有可以復原的修改'} onClick={() => walk('undo')}>↶ 復原</button>
+      <button disabled={locked || !d.redo} title={d.redo ? `重做：${d.redo.note || '剛復原的修改'}` : '沒有可以重做的修改'} onClick={() => walk('redo')}>↷ 重做</button>
       {recipes.length > 1 && <select value={recipe} onChange={e => { setRecipe(e.target.value); setReady(null); setBefore(null); }} aria-label="配方">{recipes.map((r, i) => <option key={r.id} value={i ? r.id : ''}>{r.name}</option>)}</select>}
       {ready && <span className="chip" title={ready.ct ? '穩態節拍' : '從頭播到尾的時間；這一站沒有另外算穩態節拍'}>{!ready.steps ? '還沒有排動作' : <>{ready.ct ? '節拍' : '整段動作'} {before !== null && Math.abs(before - paceOf(ready)) > .005 ? `${s1(before)} → ` : ''}{s1(paceOf(ready))}</>}</span>}
       <span className={`chip ${c?.current ? (c.ok ? 'ok' : 'bad') : 'warn'}`}>{c?.current ? (c.ok ? '這一版檢查通過' : `這一版檢查有 ${c.failures.length} 項沒過`) : '這一版還沒檢查'}</span>
       <button disabled={locked} onClick={() => api.machineCheck(id, false).then(() => setMsg('檢查開始，結果會顯示在上面與「進度」分頁')).catch(e => setError(e.message))}>檢查</button>
-      <span className="grow ok small" role="status">{!error && msg}</span>
-      <input value={note} onChange={e => setNote(e.target.value)} placeholder="這一版改了什麼（可不填）" aria-label="版本說明" disabled={locked || !d.unsaved} />
+      {running && <span className="chip run">● {running.cmd} 執行中</span>}
+      <span className="grow" />
+      {!narrow && <input value={note} onChange={e => setNote(e.target.value)} placeholder="這一版改了什麼（可不填）" aria-label="版本說明" disabled={locked || !d.unsaved} />}
       <button className="primary" disabled={locked || !d.unsaved} title={d.unsaved ? '提交 machine.json 這一個檔（本機）' : '沒有還沒儲存的修改'} onClick={() => api.machineSave(id, note).then(r => { setNote(''); setMsg(r.commit ? `已儲存版本 ${r.commit}（分支 ${r.branch}）` : '沒有改動'); load(); }).catch(e => setError(e.message))}>儲存版本</button>
-    </div>
-    <Prompt id={id} version={d.hash} locked={locked} busy={busy} sel={sel} selName={it?.name || sel} recipe={recipe || null} onApply={change} />
+      {!wide && !narrow && <button aria-pressed={panel} aria-expanded={panel} title={panel ? '收合右邊的數值欄' : '展開右邊的數值欄'} onClick={() => setPanel(x => !x)}>{panel ? '收合右欄 ›' : '‹ 展開右欄'}</button>}
+      <ThemeMenu />
+    </header>
+    <div className="medit-notes">
+    {narrow && <div className="notice warn">視窗寬度不到 1024 px：只能檢視。要修改請把視窗放寬，或換到電腦上。</div>}
     {busy && <div className="notice warn">代理或檢查正在執行，設計資料暫時只能看。</div>}
     {error && <div className="notice bad" role="alert">{error}</div>}
     {ready?.problems.length > 0 && <div className="notice warn"><b>這樣擺有 {ready.problems.length} 個動作做不到</b><ul className="files-list">{ready.problems.map((p, i) => <li key={i}>{p.where}：{p.message}</li>)}</ul></div>}
+    </div>
     <div className="medit-cols">
-      <div className="medit-side"><div className="seg" role="tablist"><button role="tab" aria-selected={tab === 'items'} className={tab === 'items' ? 'on' : ''} onClick={() => setSide('items')}>這一站（{items.length}）</button><button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'on' : ''} onClick={() => setSide('library')}>元件庫</button></div>
+      {!narrow && <div className="medit-side"><div className="seg" role="tablist"><button role="tab" aria-selected={tab === 'items'} className={tab === 'items' ? 'on' : ''} onClick={() => setSide('items')}>這一站（{items.length}）</button><button role="tab" aria-selected={tab === 'library'} className={tab === 'library' ? 'on' : ''} onClick={() => setSide('library')}>元件庫</button></div>
       {tab === 'library' ? <div className="medit-list"><Library disabled={locked || !ready} active={adding} onAdd={add} onCancel={() => { setAdding(null); tell('preview', { add: null }); }} /></div> :
-      <div className="medit-list" role="listbox" aria-label="設備">{items.map(x => <button key={x.id} role="option" aria-selected={x.id === sel} className={x.id === sel ? 'on' : ''} onClick={() => pick(x.id)}><b>{x.name || x.id}</b><small className="mute">{TYPE[x.type]} · {x.id}</small></button>)}{!items.length && <p className="mute">還沒有設備，從「元件庫」拖進來。</p>}</div>}</div>
-      <iframe ref={frame} className="frame" title="3D 編輯" src={src} />
+      <div className="medit-list" role="listbox" aria-label="設備">{items.map(x => <button key={x.id} role="option" aria-selected={x.id === sel} className={x.id === sel ? 'on' : ''} onClick={() => pick(x.id)}><b>{x.name || x.id}</b><small className="mute">{TYPE[x.type]} · {x.id}</small></button>)}{!items.length && <p className="mute">還沒有設備，從「元件庫」拖進來。</p>}</div>}</div>}
+      <main className="medit-view">
+        <iframe ref={frame} className="frame" title="3D 編輯" src={src} />
+        {ready?.views?.length > 0 && <div className="views" role="group" aria-label="視角">{ready.views.map(v => <button key={v.id} onClick={() => tell('view', { view: v.id })}>{v.name}</button>)}</div>}
+        <p className="toast ok small" role="status" key={msg}>{!error && msg}</p>
+        {!narrow && <Prompt id={id} version={d.hash} locked={locked} busy={busy} sel={sel} selName={it?.name || sel} recipe={recipe || null} onApply={change} />}
+      </main>
+      <aside className="medit-right" hidden={!showRight} aria-label="數值與影響">
       <div className="medit-props card">
-        {!it ? <p className="mute">在 3D 裡點選設備，或從左邊的清單選。選好後拖曳就能移動；方向鍵 1 mm、Shift 10 mm；R 轉 90°、Delete 刪除。</p> : <>
+        {mode === 'motion' ? <StepPanel step={stepDef} info={stepInfo} item={items.find(x => x.id === stepDef?.actor)} bad={(ready?.problems || []).filter(p => p.where === step)} locked={locked} steps={timeline} onPick={pickStep} onPatch={patch} /> : !it ? <p className="mute">在 3D 裡點選設備，或從左邊的清單選。選好後拖曳就能移動；方向鍵 1 mm、Shift 10 mm；R 轉 90°、Delete 刪除。</p> : <>
           <h3>{it.name || it.id}</h3>
           <p className="mute small">{TYPE[it.type]}　{it.ref}{it.part ? `　${it.part}` : ''}{it.attach ? `　裝在 ${items.find(x => x.id === it.attach.to.split('.')[0])?.name || it.attach.to}` : ''}</p>
           {value ? <fieldset disabled={locked}><legend>{field === 'pos' ? '位置（場景座標）' : '位置（相對安裝面）'}</legend>
@@ -133,8 +143,9 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
         </>}
         {d.history.length > 0 && <details><summary>修改紀錄（{d.history.length}）</summary><ul className="small">{d.history.map((h, i) => <li key={i}>第 {h.rev} 版　{h.kind === 'undo' ? '復原：' : h.kind === 'redo' ? '重做：' : ''}{h.note || '（沒有說明）'}{h.by ? `（${h.by}）` : ''}</li>)}</ul></details>}
       </div>
+      <Impact id={id} version={`${d.hash}`} checked={c?.current ? { ok: c.ok, quick: c.quick, failures: c.failures.length } : null} />
+      </aside>
     </div>
-    <Impact id={id} version={`${d.hash}`} checked={c?.current ? { ok: c.ok, quick: c.quick, failures: c.failures.length } : null} />
-    <Scenarios id={id} version={`${d.hash}${c?.at || ''}`} locked={locked} onApply={change} />
+    {mode === 'plans' ? <footer className="mtl plans"><Scenarios id={id} version={`${d.hash}${c?.at || ''}`} locked={locked} onApply={change} /></footer> : <Timeline ready={ready} time={time} step={step} onStep={pickStep} onSeek={seek} onPlay={v => { setTime(x => ({ ...x, playing: v })); tell('time', { play: v }); }} />}
   </div>;
 }

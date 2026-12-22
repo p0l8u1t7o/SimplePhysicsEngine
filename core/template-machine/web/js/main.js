@@ -5,6 +5,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { dressScene } from '@core/ui/dress.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
 import { createProject, RECIPES, STATIONS } from './project.js';
 
 const qp = new URLSearchParams(location.search), $ = id => document.getElementById(id), canvas = $('c');
@@ -15,6 +16,7 @@ const editor = qp.has('edit') ? (await import('@core/edit/editor.js'))?.createEd
 const project = createProject({ scene, recipe, strict: !editor }), { timeline } = project;
 dressScene(scene, { surfaces: stage.quality !== 'low' });
 const workspace = createViewerWorkspace({ camera, controls, canvas, resize: stage.resize, onFocus: () => stage.cancelTween() });
+installShell({ stage });
 
 // ---------------------------------------------------------------- 視角：依設備的範圍自動取景；要固定視角時改成 [相機位置, 注視點]
 const box = [...project.items.values()].reduce((b, it) => b.expandByObject(it.root), new THREE.Box3());

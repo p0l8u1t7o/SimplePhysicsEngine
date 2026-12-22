@@ -226,6 +226,16 @@ exposeSim({ seekTo, setView, views, total, play, pause, get T() { return T; } })
 - MP4 匯出：`node core/tools/export-mp4.mjs <專案> [輸出資料夾]`（全自動：建單站網站副本、本機接收端、無頭 Chrome＋GPU、ffmpeg NVENC／libx264，結束時核對影格數；預設輸出 `TEMP/videos/<專案>-<日期>/`）；`--query "plan=…&scope=qc"` 把參數附加到錄影網址（例如只錄某一站、某個方案）。程式內用 `import { exportMp4 } from './export-mp4.mjs'`。
 - 單一 HTML 匯出：`node core/tools/export-html.mjs <專案> [輸出檔] [--verify]`（預設 `TEMP/exports/<專案>.html`），模組、css、圖示與 `new URL('…', import.meta.url)` 資源全部內嵌，離線雙擊（file://）可開；`--verify` 用 Chrome／Edge 以 file:// 開啟，確認無錯誤、`window.sim` 可跳播、畫布有畫面。程式內用 `exportHtml(專案, 輸出檔)`、`verifyHtml(檔案)`。
 
+## 新版展示外殼（`core/ui/shell/`，1.40.0 起）
+
+新站範本與 MotorBodyAOI-1st 使用；其他舊站保留原本的介面。版面骨架（`#topbar`、`#side`、`#bottombar`）、播放列、精簡版面都和原本相同，只換樣式並加上主題。
+
+- `<head>` 依序放 `<script src="../core/ui/shell/boot.js">`、`shell/shell.css`、站自己的 `css/style.css`；`main.js` 在 `createViewerWorkspace` 之後呼叫 `installShell({ stage })`。
+- 主題預設跟隨系統，工具列的按鈕可切換並記住。網址 `?theme=light|dark` 指定（自動截圖固定 `light`）；錄影（`?movie`）固定深色。
+- 站自己的樣式只用外殼的變數：`--bg`、`--panel`、`--panel2`、`--fg`、`--muted`、`--line`、`--accent`（與 `-fg`、`-soft`）、`--ink`、`--ok`／`--warn`／`--bad`（與 `-soft`）。寫死顏色在另一個主題會看不清楚。
+- 3D 的淺色主題由 `core/ui/scene-theme.js` 換背景、霧與 `floor()` 的地坪；站自己畫的地面不會換。
+- 舊站要換時：刪掉 `style.css` 裡和外殼重複的部分，剩下的顏色改成變數，跑 `ui-check.mjs` 並看過兩個主題的截圖。
+
 ## 統一寫法（新專案與既有專案都照這個）
 
 | 項目 | 用法 |

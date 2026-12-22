@@ -13,6 +13,7 @@ import { Dashboard } from './Dashboard.jsx';
 import { Stations } from './Stations.jsx';
 import { Login, Accounts, ChangePassword, ApiTokens } from './Accounts.jsx';
 import { Icon, Logo } from './icons.jsx';
+import { ThemeMenu } from './ThemeMenu.jsx';
 
 const readHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h.startsWith('p/') ? { view: 'project', id: h.slice(2) } : { view: h || 'home' }; };
 
@@ -29,6 +30,7 @@ export function App() {
 const runList = x => Array.isArray(x) ? x : x ? [x] : [];
 
 function Shell({ me, onAuthChange }) {
+  const [focus, setFocus] = useState(false);        // 編輯設計資料時收起側欄與搜尋列
   const user = me.user, [menu, setMenu] = useState(false);
   const readOnly = user?.role === 'viewer';      // 唯讀帳號：會改東西的按鈕先停用（伺服器也會拒絕）
   const [route, setRoute] = useState(readHash());
@@ -65,7 +67,7 @@ function Shell({ me, onAuthChange }) {
     ...(!user || user.role === 'admin' ? [['accounts', '帳號', 'user', route.view === 'accounts']] : [])];
 
   return (
-    <div className="app">
+    <div className={`app${focus ? ' focus' : ''}`}>
       <aside className="side">
         <header className="brand"><Logo /><div><h1>3D工作室</h1><div className="ws">vs3d studio</div></div></header>
         <nav className="nav">
@@ -108,6 +110,7 @@ function Shell({ me, onAuthChange }) {
               onClick={() => go({ view: 'project', id: queue[0].id })}>排隊 {queue.length}</button>}
             <button className="round" disabled={!questions} title={questions ? `${questions} 個問題等你回答：${waiting.map(p => p.title).join('、')}` : '沒有等待回答的問題'}
               onClick={() => waiting[0] && go({ view: 'project', id: waiting[0].id })}><Icon name="bell" />{questions > 0 && <span className="badge">{questions}</span>}</button>
+            <ThemeMenu />
             {user && <div className="user">
               <button className="round avatar" title={`${user.display}（${me.roles[user.role]}）`} aria-expanded={menu} onClick={() => setMenu(m => !m)}>{user.display.slice(0, 1).toUpperCase()}</button>
               {menu && <div className="user-menu" onMouseLeave={() => setMenu(false)}>
@@ -126,7 +129,7 @@ function Shell({ me, onAuthChange }) {
         {route.view === 'accounts' && (!user || user.role === 'admin' ? <Accounts me={user} onAuthChange={onAuthChange} /> : <div className="page narrow"><h2>我的帳號</h2><p className="sub">{user.display}（{user.name}）· {me.roles[user.role]}</p><ChangePassword /><ApiTokens /></div>)}
         {route.view === 'optics' && <OpticsPage projects={projects} />}
         {route.view === 'parts' && <Parts projectNames={stations.map(p => p.name)} readOnly={readOnly} isAdmin={!user || user.role === 'admin'} />}
-        {route.view === 'project' && <ProjectView key={route.id} id={route.id} tick={tick} running={running} queue={queue} onChange={refresh} onDeleted={() => { refresh(); go({ view: 'home' }); }} />}
+        {route.view === 'project' && <ProjectView key={route.id} id={route.id} tick={tick} running={running} queue={queue} onFocus={setFocus} onChange={refresh} onDeleted={() => { refresh(); go({ view: 'home' }); }} />}
       </main>
     </div>
   );

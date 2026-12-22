@@ -24,7 +24,7 @@ const [width, height] = SIZES[size];
 const browser = await openBrowser({ width, height });
 let code = 0;
 try {
-  if (!await browser.goto(`http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause`)) throw new Error('頁面載入逾時：window.sim 沒有就緒（先跑快速檢查看 imports 與主控台錯誤）');
+  if (!await browser.goto(`http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause&theme=light`)) throw new Error('頁面載入逾時：window.sim 沒有就緒（先跑快速檢查看 imports 與主控台錯誤）');
   await sleep(1200);
   const info = await browser.evaluate(`(() => { const s = window.sim, v = s.views; return { total: +(s.total || 0), views: Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v) : [] }; })()`);
   if (list) { console.log(`視角：${info.views.join('、') || '（沒有 window.sim.views）'}\n總長：${info.total} s`); }

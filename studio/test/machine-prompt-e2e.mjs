@@ -16,7 +16,7 @@ try {
   // 提案還沒處理：不能再提、不能開始別的代理
   assert.equal(await ev(`${input}.disabled`), true); assert.equal((await post('/proposal', { text: 'x' })).status, 409); const run = await fetch(`${origin}/api/projects/${encodeURIComponent('@MotorBodyAOI-1st')}/run`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cmd: 'change', text: 'x' }) }); assert.equal(run.status, 409); assert.match((await run.json()).error, /提案/);
   await click('套用'); await until(`/已套用/.test(document.querySelector('.medit').innerText)`, '套用'); assert.equal(machine().rev, rev + 1); assert.equal(machine().items.find(i => i.id === 'NG').params.length, 1230); log('套用一次寫一筆');
-  await until(`!document.querySelector('.medit .bar button').disabled`, '可以復原'); await ev(`document.querySelector('.medit .bar button').click(); true`); await until(`/已復原/.test(document.querySelector('.medit').innerText)`, '復原'); assert.equal(items(), was);
+  await until(`![...document.querySelectorAll('.medit-top button')].find(b => b.textContent.includes('復原')).disabled`, '可以復原'); await ev(`[...document.querySelectorAll('.medit-top button')].find(b => b.textContent.includes('復原')).click(); true`); await until(`/已復原/.test(document.querySelector('.medit').innerText)`, '復原'); assert.equal(items(), was);
   // 放棄、要先確認、做不到、代理亂改檔案
   t = await say('Robot-1 往左後方各移 300'); assert.match(t, /個動作做不到/); await shot('problems'); await click('放棄'); await until(`!${box}.querySelector('[role=region]')`, '放棄'); assert.equal(items(), was);
   t = await say('翻轉站行程改成 500'); assert.match(t, /要先確認/); await shot('ask'); await click('不用了');
