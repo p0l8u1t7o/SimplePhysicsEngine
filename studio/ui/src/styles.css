@@ -429,3 +429,22 @@ textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px;
 .chat .msg.user { align-self: flex-end; background: #eef7f1; }
 .chat .msg.app { align-self: center; font-size: 12.5px; padding: 4px 10px; }
 .chat .msg .grid { margin-top: 8px; }
+
+/* 「編輯」分頁：設備清單｜3D｜數值 */
+.medit-cols { display: grid; grid-template-columns: 210px minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+.medit .bar input { min-width: 200px; }
+.medit-list { display: grid; gap: 2px; max-height: 72vh; overflow: auto; scrollbar-width: thin; }
+.medit-list button { display: grid; gap: 0; text-align: left; border: 1px solid transparent; border-radius: 10px; padding: 6px 10px; white-space: normal; min-height: 0; justify-content: stretch; }
+.medit-list button b { font-weight: 500; font-size: 13.5px; }
+.medit-list button.on { background: var(--accent-soft); border-color: var(--accent); }
+.medit-props { margin: 0; padding: 14px 16px; max-height: 72vh; overflow: auto; scrollbar-width: thin; }
+.medit-props p { margin: 0 0 10px; }
+.medit-props fieldset { border: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+.medit-props legend { font-size: 12.5px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 6px; }
+.medit-props ul { padding-left: 18px; margin: 6px 0; overflow-wrap: anywhere; }
+.num { display: grid; grid-template-columns: minmax(52px, 92px) minmax(0, 1fr) 26px; align-items: center; gap: 8px; font-size: 13px; }
+.num span { overflow-wrap: anywhere; }
+.num input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+.num input[aria-invalid=true] { border-color: var(--bad); }
+.num i { font-style: normal; color: var(--mute); }
+@media (max-width: 1180px) { .medit-cols { grid-template-columns: minmax(0, 1fr); } .medit-list { max-height: 180px; } .medit-props { max-height: none; } }

@@ -5,18 +5,19 @@ import { cpSync, mkdirSync, writeFileSync, existsSync, rmSync, readdirSync, stat
 import { join, resolve, relative, sep } from 'node:path';
 import { CORE, listProjects, pickProjects } from './projects.mjs';
 import { galleryHtml } from './site.mjs';
+import { DEV_ONLY, stripFolder } from './dev-only.mjs';
 
 const OUT = resolve(process.argv[2] || '_site');
 if (existsSync(OUT) && readdirSync(OUT).length) throw new Error(`輸出資料夾不是空的：${OUT}`);
 mkdirSync(OUT, { recursive: true });
 
-const SKIP_CORE = new Set(['tools', 'template', 'verify', 'review']);   // 只在 Node 端用的檢查與報告不發布
+const SKIP_CORE = new Set(['tools', 'template', 'verify', 'review', ...DEV_ONLY]);   // 只在 Node 端用的檢查與報告、網頁編輯器不發布
 cpSync(CORE, join(OUT, 'core'), {
   recursive: true,
   filter: src => { const rel = relative(CORE, src).split(sep); return !(SKIP_CORE.has(rel[0]) || rel.includes('test') || /\.md$/i.test(src)); },   // 各模組的 test/（測試與測試資料）也不發布
 });
 const names = process.argv.slice(3), projects = names.length ? pickProjects(names) : listProjects();
-for (const p of projects) cpSync(p.web, join(OUT, p.id), { recursive: true });
+for (const p of projects) { cpSync(p.web, join(OUT, p.id), { recursive: true }); stripFolder(join(OUT, p.id)); }
 const hasCatalog = existsSync(join(CORE, 'catalog', 'index.html'));
 writeFileSync(join(OUT, 'index.html'), galleryHtml(projects, { catalog: hasCatalog }));
 writeFileSync(join(OUT, '.nojekyll'), '');

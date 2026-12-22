@@ -12,6 +12,7 @@ import { join, dirname, resolve, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pickProjects, CORE, REPO, WORKSPACE } from './projects.mjs';
 import { scan, clientNames } from './check-names.mjs';
+import { stripDevOnly } from './dev-only.mjs';
 
 const IMPORT_RE = /(?:^|[;\n}\s])(?:import|export)\s+(?:[^'"`;]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -109,7 +110,7 @@ export async function exportHtml(projectId, outFile, { log = console.log } = {})
     const url = queue.shift(); if (mods.has(url)) continue;
     const disk = inline.has(url) ? null : toDisk(url);
     if (!inline.has(url) && (!disk || !existsSync(disk))) { warn(`找不到模組 ${short(url)}`); mods.set(url, null); continue; }
-    let src = inline.has(url) ? inline.get(url) : readFileSync(disk, 'utf8');
+    let src = stripDevOnly(inline.has(url) ? inline.get(url) : readFileSync(disk, 'utf8'), short(url));
     const ext = disk ? extname(disk).toLowerCase() : '.js', from = short(url);
     if (ext === '.json') { texts.set(disk, src); mods.set(url, { key: keyOf(url), src, type: 'application/json' }); continue; }
     const deps = new Map();

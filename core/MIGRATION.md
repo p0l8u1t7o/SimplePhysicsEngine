@@ -215,6 +215,12 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.35.0 網頁編輯器（平台升級 W32）
+
+- 新增 `core/edit/`：`editor.js`（網頁裡點選、拖曳、方向鍵移動設備）、`placement.js`（位置計算與吸附）、`protocol.js`（和 3D工作室之間的訊息）。說明在 `core/machine/README.md`「在網頁上編輯」。
+- `core/edit/` 只在開發時用，不隨網站發布：`core/tools/dev-only.mjs` 在 `build-site.mjs`、`export-html.mjs` 把 `import('@core/edit/…')` 換成 `Promise.resolve(null)`；用靜態 import 會讓建置失敗。
+- 各站的畫面、動作與檢查結果都不變；只有加上 `?edit=1` 的站會載入。目前是 MotorBodyAOI-1st。
+
 ## 2026-12-23：core 1.34.0 離線主圖
 
 平台升級 W13。只新增工具，網站與各站畫面不變。
@@ -607,6 +613,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 版本 | 日期 | 內容 |
 |---|---|---|
 | 1.34.0 | 2026-12-23 | 離線主圖 `core/tools/hero.mjs`（光線追蹤） |
+| 1.35.0 | 2026-12-23 | 網頁編輯器 `core/edit`（不隨網站發布） |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |

@@ -102,3 +102,19 @@ const undone = applyPatch(machine, inverse).machine;      // 內容和 current �
 - 版本不符時丟 `conflict`。中間的修改沒碰到同一個欄位，可以用 `rebasePatch` 移到新版本再套用。
 
 測試：`core/machine/test/*.test.mjs`（core 的 `engineering` 檢查會跑）；範例的干涉、倒序、手臂速度與「Node 和瀏覽器結果相同」由 core 的 `machine` 檢查負責。
+
+## 在網頁上編輯
+
+站的 `main.js` 加兩行，3D工作室的「編輯」分頁就能用（`core/edit/`，1.35.0 起；發布與匯出時會自動拿掉）：
+
+```js
+const editor = qp.has('edit') ? (await import('@core/edit/editor.js'))?.createEditor({ qp }) : null;   // 在 createProject 之前
+const project = createProject({ scene, recipe, strict: !editor });                                     // strict 傳給 compileMachine
+editor?.attach({ stage, project, player, canvas });                                                    // 在 exposeSim 之後
+```
+
+- 點選設備後拖曳：沿水平面移動，吸附 10 mm 格線（Alt 暫停）；方向鍵 1 mm、Shift 10 mm；PageUp／PageDown 上下；Esc 取消；Ctrl+Z／Ctrl+Y 復原與重做。
+- 改的是 `pos`；有 `attach` 的項目改 `offset`。會換手的項目、裝在會動零件上的項目只能看。
+- 拖曳中顯示的是外框間隙。放開後寫成一筆修改紀錄，重新載入並用 `verifyScene` 比對目前這個時刻的干涉；整段動作要跑 `check.mjs`。
+- 這樣擺做不到的動作（`strict: false` 的 `project.problems`）會列出來，不擋存檔。
+- 編輯器自己不寫檔，只把修改送給父視窗；父視窗要和站在同一個主機名稱（`?host=`）。

@@ -8,8 +8,8 @@ import { localParts } from './parts.js';
 import { extend } from './extend.js';
 export { STATIONS, MODES, N_PARTS, NG_PART } from './flow.js';
 
-export function createProject({ scene, mode = 'body' }) {
+export function createProject({ scene, mode = 'body', strict = true }) {
   const kind = mode === 'cover' ? 'cover' : 'body';
   floor(scene, { size: [5200, 4000], cell: 200 });
-  return compileMachine(machine, { scene, recipe: kind, local: localParts(kind), extend: p => extend(p, kind) });
+  return compileMachine(machine, { scene, recipe: kind, local: localParts(kind), strict, extend: p => extend(p, kind) });
 }

@@ -11,7 +11,7 @@ import { INPUT, INDEX, FLIP, OUT, COVER_MODULE, DOCK, TABLE, H_PRESENT } from '.
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
-const mode = qp.get('mode') === 'cover' ? 'cover' : 'body';
+const mode = (qp.get('recipe') ?? qp.get('mode')) === 'cover' ? 'cover' : 'body';
 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
@@ -22,7 +22,9 @@ const stage = createStage({
   quality: 'auto',
 });
 const { renderer, scene, camera, controls } = stage;
-const project = createProject({ scene, mode });
+// ?edit=1：3D工作室的「編輯」分頁用；發布時這一行會變成 null（core/tools/dev-only.mjs）。做不到的動作列給編輯器看，不擋載入
+const editor = qp.has('edit') ? (await import('@core/edit/editor.js'))?.createEditor({ qp }) : null;
+const project = createProject({ scene, mode, strict: !editor });
 dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查與 CAD 不變；手機（low）只做倒角
 const { timeline, stationStart, parts, optics } = project;
 
@@ -164,6 +166,7 @@ $('loading').classList.add('hide');
 stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
 
 exposeSim({ seekTo: player.seekTo, setView, views: VIEWS, total: project.total, play: player.play, pause: player.pause, get T() { return player.T; }, stationStart, project });
+editor?.attach({ stage, project, player, canvas });
 
 // ---------------------------------------------------------------- 錄影（?movie）
 if (qp.has('movie')) {

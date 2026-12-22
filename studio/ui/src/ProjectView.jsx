@@ -5,11 +5,12 @@ import { QuestionCard } from './QuestionCard.jsx';
 import { Select, ConfirmButton, RENDER_FOCUS } from './fields.jsx';
 import { CostSheet } from './CostSheet.jsx';
 import { Assessment, Components } from './Assessment.jsx';
+import { MachineEditor } from './MachineEditor.jsx';
 import { mdToHtml } from '../../lib/md.mjs';
 
-const TABS = [['progress', '進度'], ['chat', '對話'], ['questions', '問題'], ['proposal', '提案'], ['assess', '可行性'], ['review', '審查'], ['preview', '預覽'], ['shots', '截圖'], ['compare', '補強對照'], ['cost', '成本表'], ['rules', '規則'], ['members', '成員']];
+const TABS = [['progress', '進度'], ['chat', '對話'], ['questions', '問題'], ['proposal', '提案'], ['assess', '可行性'], ['review', '審查'], ['preview', '預覽'], ['machine', '編輯'], ['shots', '截圖'], ['compare', '補強對照'], ['cost', '成本表'], ['rules', '規則'], ['members', '成員']];
 // 依專案組成顯示的分頁（評估平台 Q6）：可行性只在有「評估＋成本」時、3D 的分頁只在有「3D 動畫」時
-const TAB_NEEDS = { chat: '3d', assess: 'assess', review: '3d', preview: '3d', shots: '3d', compare: '3d' };
+const TAB_NEEDS = { chat: '3d', assess: 'assess', review: '3d', preview: '3d', machine: '3d', shots: '3d', compare: '3d' };
 const min = s => `${(s / 60).toFixed(1)} 分`;
 const RENDER_RESULT = { accepted: '已接受', reverted: '已整批還原', 'accepted-with-failures': '已接受（守門未全過）', skipped: '使用者選擇不補強' };
 
@@ -189,7 +190,7 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
       </section>}
       </fieldset>
       {error && <div className="notice bad">{error}</div>}
-      <div className="tabs">{TABS.filter(([k]) => !TAB_NEEDS[k] || p.repo || (p.components || ['3d']).includes(TAB_NEEDS[k])).map(([k, label]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}{k === 'questions' && pending.length ? `（${pending.length}）` : ''}</button>)}</div>
+      <div className="tabs">{TABS.filter(([k]) => k !== 'machine' || p.machine).filter(([k]) => !TAB_NEEDS[k] || p.repo || (p.components || ['3d']).includes(TAB_NEEDS[k])).map(([k, label]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{label}{k === 'questions' && pending.length ? `（${pending.length}）` : ''}</button>)}</div>
 
       {tab === 'progress' && <>
         {!p.repo && <Components id={id} value={p.components || ['3d']} canEdit={canEdit && !busy} onSaved={load} />}
@@ -226,6 +227,8 @@ export function ProjectView({ id, tick, running, queue = [], onChange, onDeleted
       </> : <p className="mute">第一段完成後才會審查。</p>)}
 
       {tab === 'preview' && <iframe className="frame" title="3D 預覽" src={sameHost(p.previewUrl)} />}
+
+      {tab === 'machine' && p.machine && <MachineEditor id={id} previewUrl={p.previewUrl} canEdit={canEdit} busy={busy} />}
 
       {tab === 'shots' && (p.shots.length ? <div className="grid">{p.shots.map(f => <figure key={f}><img src={fileUrl(id, f)} loading="lazy" onClick={() => setZoom(fileUrl(id, f))} /><figcaption>{f.split('/').pop()}</figcaption></figure>)}</div> : <p className="mute">檢查通過後才會截圖。</p>)}
 

@@ -26,6 +26,12 @@ export const api = {
   create: v => call('POST', '/api/projects', v),
   answer: (id, v) => call('POST', `/api/projects/${encodeURIComponent(id)}/answer`, v),
   run: (id, v) => call('POST', `/api/projects/${encodeURIComponent(id)}/run`, v),
+  // 設計資料 machine.json（「編輯」分頁）：dir 是 undo／redo，base 是畫面上的版本
+  machine: id => call('GET', `/api/projects/${encodeURIComponent(id)}/machine`),
+  machinePatch: (id, v) => call('POST', `/api/projects/${encodeURIComponent(id)}/machine/patches`, v),
+  machineStep: (id, dir, base) => call('POST', `/api/projects/${encodeURIComponent(id)}/machine/${dir}`, { base }),
+  machineSave: (id, note) => call('POST', `/api/projects/${encodeURIComponent(id)}/machine/save`, { note }),
+  machineCheck: (id, full) => call('POST', `/api/projects/${encodeURIComponent(id)}/machine/checks`, { full }),
   chat: id => call('GET', `/api/projects/${encodeURIComponent(id)}/chat`),
   stop: id => call('POST', '/api/stop', { id }),      // 同時可能有好幾筆在跑：停這個專案那一筆
   cancelQueued: qid => call('DELETE', `/api/queue/${encodeURIComponent(qid)}`),     // 取消代理佇列裡排隊中的一筆
