@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "motor-body-aoi-1st",
-  "rev": 4,
+  "rev": 5,
   "title": "馬達本體 AOI（舊機擴充）",
   "items": [
     {"id":"FRAME","type":"make","ref":"local:frame","name":"機架、台面與電控櫃","pos":[0,0,0],"params":{"cabinetZ0":-900,"height":1850,"plate":20,"table":820,"x0":-1200,"x1":1200,"z0":-640,"z1":900},"existing":true},
@@ -9,7 +9,7 @@
     {"id":"X1","type":"make","ref":"local:input-lane-1","name":"入料線 X1","attach":{"to":"FRAME.table","port":"mount"},"offset":[0,0,220],"state":{"x":-1440},"existing":true,"drives":{"x":"servo"}},
     {"id":"X2","type":"make","ref":"local:input-lane-2","name":"入料線 X2","attach":{"to":"FRAME.table","port":"mount"},"offset":[0,0,420],"state":{"x":-1440},"existing":true,"drives":{"x":"servo"}},
     {"id":"GAN","type":"make","ref":"local:ccd-gantry","name":"CCD 龍門","attach":{"to":"FRAME.table","port":"mount"},"offset":[-1000,0,0],"params":{"top":760,"z0":90,"z1":550},"state":{"y1":130,"z1":0,"y2":510,"z2":0},"existing":true,"drives":{"y1":"servo","z1":"servo","y2":"servo","z2":"servo"}},
-    {"id":"IDX","type":"make","ref":"local:index-table","name":"分度台","attach":{"to":"FRAME.table","port":"mount"},"offset":[-15,0,280],"params":{"nestTop":148,"pitch":70,"plateR":270,"r":180,"top":130},"state":{"th":0},"existing":true,"drives":{"th":"servo"}},
+    {"id":"IDX","type":"make","ref":"local:index-table","name":"分度台","attach":{"to":"FRAME.table","port":"mount"},"offset":[-15,0,280],"params":{"nestTop":148,"pitch":70,"plateR":270,"r":180,"top":130},"state":{"th":0},"existing":true,"drives":{"th":"rotary-servo"}},
     {"id":"FLIP","type":"make","ref":"local:flip-station","name":"翻轉站","attach":{"to":"FRAME.table","port":"mount"},"offset":[-15,0,-250],"params":{"beamY":800,"colX":45,"park":340,"stroke":90,"turn":320},"state":{"x":90,"py":1160,"rot":0,"open":1,"grip":50},"existing":true,"parts":[{"bom":"翻轉站本體夾指"}],"drives":{"x":"servo","py":"servo","rot":"cylinder","open":"cylinder"}},
     {"id":"DOCK1","type":"make","ref":"local:tool-dock","name":"Robot-1 換爪區","attach":{"to":"FRAME.table","port":"mount"},"offset":[-860,280,-540],"params":{"pitch":150},"existing":true,"parts":[{"bom":"換爪區本體爪格位"}]},
     {"id":"DOCK2","type":"make","ref":"local:tool-dock","name":"Robot-2 換爪區","attach":{"to":"FRAME.table","port":"mount"},"offset":[830,280,-540],"params":{"pitch":150},"existing":true,"parts":[{"bom":"換爪區本體爪格位"}]},
@@ -98,8 +98,8 @@
     {"id":"W-NET6","from":"PLC1","to":"SW1","kind":"network","signals":"流程、判定結果","existing":true}
   ],
   "io": [
-    {"id":"DI00","dir":"DI","function":"Robot-1 本體爪在席（換爪區格位）","item":"DOCK1","device":"PLC1","circuit":"24 V 三線式近接感測器（選型假設）"},
-    {"id":"DI01","dir":"DI","function":"Robot-2 本體爪在席（換爪區格位）","item":"DOCK2","device":"PLC1","circuit":"24 V 三線式近接感測器（選型假設）"},
+    {"id":"DI00","dir":"DI","function":"Robot-1 本體爪在席（換爪區格位）","item":"DOCK1","device":"PLC1","circuit":"24 V 三線式近接感測器（選型假設）","sensor":{"type":"proximity"}},
+    {"id":"DI01","dir":"DI","function":"Robot-2 本體爪在席（換爪區格位）","item":"DOCK2","device":"PLC1","circuit":"24 V 三線式近接感測器（選型假設）","sensor":{"type":"proximity"}},
     {"id":"DO00","dir":"DO","function":"B3-1 相機觸發（到對焦位、J6 等速段）","item":"B3-1","device":"RC1","to":"CAM31","circuit":"24 V 光耦輸入，屏蔽雙絞線直接接相機，不經 PLC"},
     {"id":"DO01","dir":"DO","function":"B3-2 相機觸發（到對焦位、J6 等速段）","item":"B3-2","device":"RC1","to":"CAM32","circuit":"24 V 光耦輸入，屏蔽雙絞線直接接相機，不經 PLC"},
     {"id":"DO02","dir":"DO","function":"B4-1 相機觸發（到對焦位、J6 等速段）","item":"B4-1","device":"RC2","to":"CAM41","circuit":"24 V 光耦輸入，屏蔽雙絞線直接接相機，不經 PLC"},

@@ -23,6 +23,10 @@ export function axesOf(m) {
   }
   return [...out.values()];
 }
+/** I/O 點加上端子與線號：設計資料有寫就照寫，沒寫的依種類依序編（XDI:01、W-DI00）；電路圖、I/O 表與 AutoSequence 骨架都用這一份 */
+export function ioPoints(m) {
+  const n = {}; return list(m, 'io').map(o => { const k = o.id.slice(0, 2); n[k] = (n[k] || 0) + 1; return { ...o, terminal: o.terminal || `X${k}:${String(n[k]).padStart(2, '0')}`, wire: o.wire || `W-${o.id}` }; });
+}
 const isAxis = a => a.drive === null || AXIS_DRIVES.includes(a.drive);
 
 const SIZE = { isolator: [70, 90, 70], breaker: [54, 90, 70], contactor: [45, 85, 90], safety: [45, 100, 115], plc: [130, 100, 100], 'io-module': [60, 100, 80], 'robot-controller': [320, 180, 300], drive: [50, 170, 170], psu: [60, 125, 115], ups: [220, 90, 300],
@@ -47,7 +51,7 @@ export function electricalPlan(m) {
       safety: { guards: dev.filter(d => d.kind === 'safety').map(d => `${d.name}（${mark(d)}）`).join('、') || '沿用既有設備的急停與防護門：待對照圖面' },
       aux: dev.filter(d => ['ipc', 'ups', 'light-controller', 'camera'].includes(d.kind)).map(d => d.id).join('、') || '—',
       axes: axes.map(a => ({ id: aid(a), title: title(a), model: '示意', role: `行程 ${+(a.max - a.min).toFixed(1)}、最高速度 ${a.speed}（取自動作步驟）` })),
-      io: list(m, 'io').map(o => ({ signal: o.id, function: o.function, device: o.device || '', to: o.to || '', circuit: [o.device && `${o.device}${o.to ? ` ↔ ${o.to}` : ''}`, o.circuit || '24 V 現場訊號（選型假設）', o.existing && '既有'].filter(Boolean).join('；'), ...(o.terminal ? { terminal: o.terminal } : {}), ...(o.wire ? { wire: o.wire } : {}) })),
+      io: ioPoints(m).map(o => ({ signal: o.id, function: o.function, device: o.device || '', to: o.to || '', circuit: [o.device && `${o.device}${o.to ? ` ↔ ${o.to}` : ''}`, o.circuit || '24 V 現場訊號（選型假設）', o.existing && '既有'].filter(Boolean).join('；'), terminal: o.terminal, wire: o.wire })),
       design: {                 // 逐條的原始資料：圖面只照這裡畫，不補設計沒有的元件
         devices: dev.map(d => ({ id: d.id, name: d.name, kind: d.kind, existing: !!d.existing, model: [d.model, d.part].filter(Boolean).join('／') || (d.existing ? '既有' : '待選') })),
         links: list(m, 'links').map(l => ({ id: l.id, from: l.from, to: l.to, kind: l.kind, signals: l.signals || '', existing: !!l.existing, cable: l.cable ? [l.cable.name || l.cable.bom, l.cable.part, l.cable.length && `${l.cable.length} m`].filter(Boolean).join(' ') : '' })),

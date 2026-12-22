@@ -15,6 +15,7 @@
 | `motion.js` | 每種步驟的時間怎麼算 |
 | `patch.js` | `applyPatch(machine, patch)` 回傳 `{ machine, inverse, changed }`；`rebasePatch(patch, since)`；`PatchError`（`code`：`conflict`、`invalid`） |
 | `electrical.js` | `electricalPlan(m)` 電路圖資料、`bomOf(m)` 這次要買或做的東西、`compareBom(rows, lines)` 和成本表比、`checkElectrical(m)` 漏接檢查、`axesOf(m)` 軸與致動器 |
+| `handover.js` | `autosequenceSkeleton(m, …)`：給 AutoSequence 的設備、點位、軸與動作順序；`ownerViolations` 檢查有沒有多寫對方的欄位 |
 | `test/example.json` | 格式檢查與修改紀錄的測試資料 |
 
 ## 內容
@@ -99,6 +100,21 @@ export const createProject = ({ scene, recipe }) => compileMachine(machine, { sc
 - `io` 的 `device` 是哪一台控制器、`to` 是接到哪個裝置。
 - 沒寫的東西不會自動補：圖面只畫設計資料裡的裝置與接線，漏接由 `checkElectrical` 列出來。
 - 單價、供應商、等級都留在平台，不寫進 `machine.json`。
+
+## 給 AutoSequence 的骨架
+
+`node core/tools/autosequence.mjs <站>` 輸出三個檔案到 `<站>/docs/autosequence/`（不進版控；平台升級 W44）：
+
+| 檔案 | 內容 |
+|---|---|
+| `md-fragment.json` | 機台描述檔裡由本平台擁有的欄位：設備、I/O、軸、致動器、感測器、手臂、單元。點位的端子與線號和電路圖、I/O 表相同 |
+| `design-values.json` | 軸的行程、速度、加速度、手臂關節上限、致動器時間的建議值。第一次匯入時採用，之後以 AutoSequence 為準 |
+| `sequence.json` | 每個配方的步驟、先後、確認訊號、模擬時間與逾時建議 |
+
+- 位址、連線、場景綁定、任務等 AutoSequence 擁有的欄位不輸出；旁邊有 AutoSequence 時，用它的 schema（`x-owner`）逐欄確認，並把前兩個檔案合起來交給它的驗證程式。不改它的任何檔案。
+- 沒有把握的內容寫在 `provenance.assumptions`（例如設計資料沒有列軸控制器時，軸先掛在 PLC）。
+- `io` 的 `sensor` 寫感測器型式（`{ type: 'reed', of: 'GR.open', at: 'opened' }`），輸出的 `drives` 寫它推動哪個致動器（`{ of: 'GR.open', action: 'close' }`）。旋轉的伺服軸寫 `rotary-servo`。
+- `sequence.json` 標 `unconfirmed` 的步驟是沒有到位訊號的氣動動作，程式只能等時間。
 
 ## 修改
 

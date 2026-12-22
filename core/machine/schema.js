@@ -13,8 +13,8 @@ export const STEP_KINDS = {
 /** 可以用 id 指認的清單；id 在整份資料裡不重複 */
 export const LISTS = ['items', 'optics', 'devices', 'links', 'io', 'stations', 'recipes', 'steps'];
 // 可動狀態由什麼推動：伺服、步進、一般馬達列成軸；其餘是致動器（電磁閥）
-export const DRIVES = { servo: '伺服', stepper: '步進', motor: '一般馬達', cylinder: '氣缸', gripper: '氣動夾爪', vacuum: '真空' };
-export const AXIS_DRIVES = ['servo', 'stepper', 'motor'];
+export const DRIVES = { servo: '伺服', 'rotary-servo': '旋轉伺服／直驅', stepper: '步進', motor: '一般馬達', cylinder: '氣缸', gripper: '氣動夾爪', vacuum: '真空' };
+export const AXIS_DRIVES = ['servo', 'rotary-servo', 'stepper', 'motor'];
 // 電控裝置的種類：代號字首照本庫電路圖的慣例（PLC1、RC1、IPC1…）
 export const DEVICE_KINDS = {
   isolator: '電源隔離開關', breaker: '斷路器', contactor: '接觸器', safety: '安全控制器或安全繼電器', plc: 'PLC', 'io-module': 'I/O 模組', 'robot-controller': '手臂控制器', drive: '伺服驅動器', psu: '電源供應器', ups: 'UPS',
@@ -49,6 +49,7 @@ const T = {
   obj: fields => ['要是物件', isObj, fields],
 };
 // 欄位表：{ 名稱: 型別 }，名稱後面加 ! 是必填。順序就是存檔的欄位順序（formatMachine）
+const SENSOR_TYPES = ['reed', 'photoEye', 'proximity', 'vacuumSwitch', 'pressureSwitch', 'limitSwitch', 'inPosition', 'levelSwitch', 'other'];        // 和 AutoSequence 的 MD 相同
 const ITEM = {
   'id!': T.match(ID, '要用英文字母開頭，只能有英數、_、-'), 'type!': T.one(Object.keys(ITEM_TYPES)), 'ref!': T.match(/^(local:)?[a-z0-9]+(-[a-z0-9]+)*$/, '要是模型或模組的 id，站內自有的用 local: 開頭'),
   name: T.text, part: T.match(PART_CODE, '要是元件編號（P-00000）'),
@@ -64,7 +65,8 @@ const LINK = { 'id!': ITEM['id!'], 'from!': T.text, 'to!': T.text, 'kind!': T.on
 const OPTICS = {
   'id!': ITEM['id!'], name: T.text, 'camera!': T.text, lens: T.text, 'light!': T.text, 'wd!': T.pos, 'target!': T.obj({ 'w!': T.pos, 'h!': T.pos, heightRange: T.nonneg }), 'defect!': T.pos, material: T.text, note: T.text,
 };
-const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, device: T.text, to: T.text, circuit: T.text, terminal: T.text, wire: T.text, existing: T.bool, note: T.text };
+const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, device: T.text, to: T.text, circuit: T.text, terminal: T.text, wire: T.text,
+  sensor: T.obj({ 'type!': T.one(SENSOR_TYPES), of: T.match(/^[^.]+\.[^.]+$/, '要是「項目.狀態」'), at: T.text }), drives: T.obj({ 'of!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.狀態」'), 'action!': T.text }), existing: T.bool, note: T.text };
 const NAMED = { 'id!': ITEM['id!'], 'name!': T.text, note: T.text };
 // 配方開始時和平常不同的項目（例如換線前手上裝的是另一支夾爪）：attach 整個換掉（連同 offset、rot），state 只蓋掉有寫的
 const START = { 'item!': T.text, attach: ITEM.attach, offset: T.vec3, rot: T.vec3, state: T.numbers };
@@ -205,6 +207,8 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
   // 電控：裝置對應的項目、接線兩端、內含的零件
   const parts = (o, where) => { if (Array.isArray(o.parts)) o.parts.forEach((p, i) => { if (checkFields(p, PART, `${where}.parts[${i}]`, err) && p.part === undefined && p.bom === undefined) err(`${where}.parts[${i}]`, '要填 part（元件編號）或 bom（成本表的品名）'); }); };
   for (const it of by.items.values()) parts(it, it.id);
+  const moves = (o, k) => { const v = o[k]?.of; if (typeof v !== 'string') return; const [a, s] = v.split('.'), it = by.items.get(a); if (!it) err(o.id, `${k}.of 的項目不存在（${a}）`); else if (!(s in (it.drives || {}))) err(o.id, `${k}.of 的 ${a} 沒有寫 ${s} 由什麼推動（drives）`); };
+  for (const o of m.io || []) { moves(o, 'sensor'); moves(o, 'drives'); if (o.sensor && !/^.I$/.test(o.dir)) err(o.id, 'sensor 只能寫在輸入'); if (o.drives && !/^.O$/.test(o.dir)) err(o.id, 'drives 只能寫在輸出'); }
   for (const d of by.devices.values()) { parts(d, d.id); if (d.item !== undefined && !item(d.item)) err(d.id, `item 的項目不存在（${d.item}）`); if (d.within !== undefined && (d.within === d.id || !by.devices.has(d.within))) err(d.id, `within 的裝置不存在（${d.within}）`); }
   for (const l of by.links.values()) {
     for (const k of ['from', 'to']) if (typeof l[k] === 'string' && !by.devices.has(l[k]) && !item(l[k])) err(l.id, `${k} 的裝置或項目不存在（${l[k]}）`);

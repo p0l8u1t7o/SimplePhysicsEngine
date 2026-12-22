@@ -215,6 +215,12 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.38.0 給 AutoSequence 的骨架（平台升級 W44）
+
+- 新增 `core/machine/handover.js` 與 `core/tools/autosequence.mjs`：由 `machine.json` 輸出設備與點位、設計建議值、動作順序三個檔案。說明在 `core/machine/README.md`「給 AutoSequence 的骨架」。
+- `core/machine/schema.js`：`io` 可以寫 `sensor`、`drives`；`drives` 多了 `rotary-servo`（旋轉伺服）。原有的資料不用改。
+- 各站的場景、動作都不變。
+
 ## 2026-12-23：core 1.37.0 設計資料產生電控與成本表（平台升級 W42）
 
 - `core/machine/schema.js`：新增清單 `devices`（電控裝置）、`links`（接線）；`items` 可以寫 `existing`、`bom`、`parts`、`drives`；`io` 可以寫 `device`、`to`、`circuit`、`terminal`、`wire`、`existing`。原有的資料不用改。
@@ -629,6 +635,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.35.0 | 2026-12-23 | 網頁編輯器 `core/edit`（不隨網站發布） |
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
+| 1.38.0 | 2026-12-23 | `core/tools/autosequence.mjs`：給 AutoSequence 的設備、點位、建議值與動作順序 |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |
