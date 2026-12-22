@@ -111,3 +111,17 @@ test('時間函式：梯形與 S 曲線、同步軸超速、直線不超過每�
   const path = chainPath([{ a: 0 }, { a: 1 }, { a: 100 }], { a: 100 }, { pace: .5 }); near(path.T, S_PEAK_V * (.5 + .99), 1e-9); near(path.at(1).a, 100, 1e-9);
   near(lineMove(arm, [q, { ...q, d3: q.d3 + 10 }], 10, { speed: 50 }).T, S_PEAK_V * 10 / 50, .001);
 });
+test('快換對接要對齊：歪著掛上去會報錯', () => {
+  const plate = { create: () => ({ root: new THREE.Group(), ports: [{ id: 'qc', kind: 'tool', pos: [0, 0, 0], dir: [0, 0, -1] }] }) }, local = { ...LOCAL, plate };
+  const edit = o => m => { m.items.push({ id: 'TL', type: 'make', ref: 'local:plate', attach: { to: 'R1.flange', port: 'qc' }, ...o }); step(m, 'r10').carry = { item: 'TL', by: 'R1.flange' }; };
+  build(edit({}), { local });
+  throws(edit({ rot: [0, 0, 90] }), /r10 TL 和 R1\.flange 沒有對齊：差 0\.0 mm、90\.0°/, { local }); throws(edit({ offset: [3, 0, 0] }), /差 3\.0 mm/, { local });
+});
+test('配方的 start：開始時換掉安裝位置與狀態，只影響那個配方', () => {
+  const work = load().items.find(i => i.type === 'work'), edit = start => m => { m.recipes.find(r => r.id === 'ng').start = start; };
+  const moved = [{ item: work.id, attach: work.attach, offset: [(work.offset?.[0] ?? 0) + 12, work.offset?.[1] ?? 0, work.offset?.[2] ?? 0], ...(work.rot ? { rot: work.rot } : {}) }];
+  const at = (m, recipe) => worldOf(build(m, { recipe, strict: false }), work.id, 0);
+  near(at(edit(moved), 'ng').distanceTo(at(undefined, 'ng')), 12, 1e-6); near(at(edit(moved), 'ok').distanceTo(at(undefined, 'ok')), 0, 1e-9);
+  throws(edit([{ item: 'NOPE', state: { s: 1 } }]), /NOPE/); throws(edit([{ item: work.id }]), /attach 或 state/); throws(edit([...moved, ...moved]), /重複/);
+  throws(edit([{ item: work.id, attach: { to: `${work.id}.mount`, port: 'mount' } }]), /循環/);
+});

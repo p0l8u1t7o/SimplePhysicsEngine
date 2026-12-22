@@ -26,7 +26,7 @@
 | `optics` | 一組取像 | `camera`、`lens`、`light` 都是 `items` 的 id |
 | `io` | 一個訊號 | `id` 用 `DI00`、`DO01` 這種格式，方向要和編號一致 |
 | `stations` | 站別 | 給畫面的站別按鈕；步驟用 `station` 指到這裡 |
-| `recipes` | 配方 | 步驟填了 `recipe` 就只在那個配方執行，沒填的每個配方都跑 |
+| `recipes` | 配方 | 步驟填了 `recipe` 就只在那個配方執行，沒填的每個配方都跑；`start` 寫開始時和平常不同的項目（`item` 加 `attach` 或 `state`，例如換線前手上裝的是另一支夾爪） |
 | `steps` | 一個動作 | 同一個 `actor` 依清單順序執行；要等別人時寫 `after`（步驟）或 `confirm`（輸入訊號） |
 
 - **時間不手填**：`ptp`、`lin`、`axis`、`action` 的時間由行程與速度算，只有 `process` 能填 `dur`，而且要寫 `basis`（依據）。算法見下方「時間」。
@@ -65,7 +65,9 @@ export const createProject = ({ scene, recipe }) => compileMachine(machine, { sc
 
 同一個 `actor` 依清單順序執行，不同 `actor` 可以同時動。`after` 等指定的步驟；`confirm` 等訊號所屬項目（`io.item`）在清單裡排在前面的最後一步。訊號沒寫 `item` 就是外部訊號，模擬時當成立即成立，並列在檢核裡。
 
-`carry: { item, by }`：這一步**結束時**，`item` 改由 `by` 帶著走（夾取、放下、換爪都用它）。`by` 是項目或介面埠。
+`carry: { item, by }`：這一步**結束時**，`item` 改由 `by` 帶著走（夾取、放下、換爪都用它）。`by` 是項目或介面埠。兩側都有 `tool` 介面埠時（快換盤、換爪架），對接當下要面對面貼合、角度對齊（0.5 mm、0.5° 以內），歪著掛上去會報錯。
+
+`label` 是播放器「目前動作」與步驟清單顯示的文字；沒寫的步驟照樣執行，只是不列出來（適合次要的伺服軸移動）。
 
 ### 時間
 

@@ -10,13 +10,14 @@ import { createTimeline } from '../anim/track.js';
 import { MODELS } from '../models/index.js';
 import { createRegistry } from './registry.js';
 import { ptpMove, lineMove, axisMove } from './motion.js';
-import { stepDeps, stepsOf, STEP_KINDS, validateMachine } from './schema.js';
+import { itemsOf, stepDeps, stepsOf, STEP_KINDS, validateMachine } from './schema.js';
 import { POS_TOL } from './arms.js';
 
 const D2R = Math.PI / 180, DOWN = new THREE.Vector3(0, -1, 0), Z = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1);
 const LINE_STEP = 20, LINE_MIN = 6, LINE_MAX = 40;        // 直線的逆解子點：每 20 mm 一個，6～40 個
 const LINE_JUMP = 45;                                     // 相鄰子點的關節差超過這個角度（度）就是中途翻了姿態
 const GRAB_GAP = 5;                                       // 夾取時工作點離工件外框的容許距離 mm
+const DOCK_TOL = .5, DOCK_DEG = .5;                          // 快換對接容許的偏差 mm、度
 const split = s => { const i = s.indexOf('.'); return i < 0 ? [s, null] : [s.slice(0, i), s.slice(i + 1)]; };
 const V = a => new THREE.Vector3(...a), euler = a => new THREE.Quaternion().setFromEuler(new THREE.Euler(...(a || [0, 0, 0]).map(v => v * D2R)));
 
@@ -33,7 +34,8 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
   const registry = createRegistry(local), { ok, errors } = validateMachine(machine, { metaOf: registry.metaOf });
   if (!ok) throw new MachineError('設計資料不合格式', errors);
   // ---------------------------------------------------------------- 零件：母體先建
-  const items = new Map(), defs = new Map(machine.items.map(i => [i.id, i])), order = [];
+  const run = recipe ?? machine.recipes?.[0]?.id ?? null;
+  const items = new Map(), defs = new Map(itemsOf(machine, run).map(i => [i.id, i])), order = [];
   const visit = id => { if (order.includes(id)) return; const to = defs.get(id).attach?.to; if (to) visit(split(to)[0]); order.push(id); };
   machine.items.forEach(i => visit(i.id));
   const portOf = (ref, where) => {
@@ -41,7 +43,7 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
     if (!p) throw new MachineError('設計資料', [{ where, message: `${id} 沒有介面埠 ${name}（可用：${[...it.ports.keys()].join('、')}）` }]);
     return p;
   };
-  const carried = new Set(stepsOf(machine, recipe ?? machine.recipes?.[0]?.id ?? null).filter(s => s.carry).map(s => s.carry.item));       // 會換手的項目：掛在場景根部，位置由「帶著它的物件」算
+  const carried = new Set(stepsOf(machine, run).filter(s => s.carry).map(s => s.carry.item));       // 會換手的項目：掛在場景根部，位置由「帶著它的物件」算
   for (const id of order) {
     const def = defs.get(id), it = registry.create(def), { root } = it;
     Object.assign(it, { id, def, name: def.name || id }); items.set(id, it);
@@ -159,7 +161,7 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
       if (move.error) fail(move.error);
     }
     const label = s.label || `${it.name}：${STEP_KINDS[s.kind].split('（')[0]}`;
-    const row = T.add(move.T, to, { at: t, action: label, sub: s.sub, ease: move.ease, motion: move.at ? (e, u = 1) => move.at(u) : undefined, station: stations.length && s.station ? stations.indexOf(s.station) : undefined });
+    const row = T.add(move.T, to, { at: t, action: s.label, sub: s.sub, ease: move.ease, motion: move.at ? (e, u = 1) => move.at(u) : undefined, station: stations.length && s.station ? stations.indexOf(s.station) : undefined });
     row.id = s.id; const end = row.start + row.dur; ends.set(s.id, end);
     report.push({ id: s.id, actor: s.actor, kind: s.kind, label, station: s.station ?? null, start: row.start, dur: row.dur, basis: move.basis, external: deps.get(s.id).external });
     return end;
@@ -170,6 +172,14 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
     if (port && (port.kind === 'tcp' || port.kind === 'belt' || port.kind === 'place')) {
       const p = port.kind === 'belt' ? null : V(port.pos).applyMatrix4(on.matrixWorld), box = new THREE.Box3().setFromObject(it.root), far = p ? box.distanceToPoint(p) : 0;
       if (far > GRAB_GAP) problem(s.id, `${it.name} 離 ${s.carry.by} 還有 ${far.toFixed(0)} mm，夾不到`);
+    }
+    // 快換對接：兩側的盤要面對面貼合、角度對齊（和 attach 不寫 offset、rot 的姿態相同），否則工具會歪著掛上去
+    const key = port?.kind === 'tool' && [...it.ports.values()].find(p => p.kind === 'tool' && p.on === it.root && p.id !== 'flange');
+    if (key) {
+      const quat = new THREE.Quaternion().setFromUnitVectors(V(key.dir).normalize(), V(port.dir).normalize().negate()), pos = V(port.pos).sub(V(key.pos).applyQuaternion(quat));
+      const p = new THREE.Vector3(), q = new THREE.Quaternion(); new THREE.Matrix4().copy(on.matrixWorld).invert().multiply(it.root.matrixWorld).decompose(p, q, new THREE.Vector3());
+      const off = p.distanceTo(pos), turn = q.angleTo(quat) * 180 / Math.PI;
+      if (off > DOCK_TOL || turn > DOCK_DEG) problem(s.id, `${it.name} 和 ${s.carry.by} 沒有對齊：差 ${off.toFixed(1)} mm、${turn.toFixed(1)}°`);
     }
     it.holds.push({ on, by, matrix: new THREE.Matrix4().copy(on.matrixWorld).invert().multiply(it.root.matrixWorld) });
     it.holder.add(0, { ref: `h${it.holds.length - 1}` }, { at: t });

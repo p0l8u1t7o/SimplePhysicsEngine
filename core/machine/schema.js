@@ -46,6 +46,9 @@ const OPTICS = {
 };
 const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, note: T.text };
 const NAMED = { 'id!': ITEM['id!'], 'name!': T.text, note: T.text };
+// 配方開始時和平常不同的項目（例如換線前手上裝的是另一支夾爪）：attach 整個換掉（連同 offset、rot），state 只蓋掉有寫的
+const START = { 'item!': T.text, attach: ITEM.attach, offset: T.vec3, rot: T.vec3, state: T.numbers };
+const RECIPE = { ...NAMED, start: ['要是陣列', Array.isArray] };
 const HOLDER = T.match(/^[^.]+(\.[^.]+)?$/, '要是「項目」或「項目.介面埠」');
 const STEP = {
   'id!': ITEM['id!'], recipe: T.text, station: T.text, 'actor!': T.text, 'kind!': T.one(Object.keys(STEP_KINDS)), name: T.text,
@@ -57,7 +60,7 @@ const TOP = {
   'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], stations: ['要是陣列', Array.isArray], recipes: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
   ext: T.match(/^\.\/js\/(?!.*\.\.)[\w./-]+\.js$/, '要是 ./js/ 底下的 .js 檔'),
 };
-const FIELDS = { items: ITEM, optics: OPTICS, io: IO, stations: NAMED, recipes: NAMED, steps: STEP };
+const FIELDS = { items: ITEM, optics: OPTICS, io: IO, stations: NAMED, recipes: RECIPE, steps: STEP };
 
 function checkFields(o, fields, where, err) {
   if (!isObj(o)) { err(where, '要是物件'); return false; }
@@ -88,6 +91,15 @@ export function findCycle(ids, next) {
   return null;
 }
 
+/** 某個配方開始時的項目：套用配方的 start（安裝位置整組換掉、狀態只蓋掉有寫的） */
+export const itemsOf = (m, recipe = null) => {
+  const list = (m.recipes || []).find(r => r?.id === recipe)?.start, over = new Map((Array.isArray(list) ? list : []).filter(isObj).map(o => [o.item, o]));
+  return m.items.map(i => {
+    const o = over.get(i?.id); if (!o) return i;
+    const { pos, attach, offset, rot, ...rest } = i, place = o.attach ? { attach: o.attach, ...(o.offset ? { offset: o.offset } : {}), ...(o.rot ? { rot: o.rot } : {}) } : Object.fromEntries(Object.entries({ pos, attach, offset, rot }).filter(([, v]) => v !== undefined));
+    return { ...rest, ...place, ...(o.state || i.state ? { state: { ...i.state, ...o.state } } : {}) };
+  });
+};
 /** 某個配方要跑的步驟（沒填 recipe 的步驟每個配方都跑）；沒有配方時就是全部 */
 export const stepsOf = (m, recipe = null) => (m.steps || []).filter(s => s.recipe === undefined || s.recipe === recipe);
 
@@ -148,8 +160,20 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
     }
     if (meta && isObj(it.state)) for (const k of Object.keys(it.state)) if (!meta.states?.[k]) err(it.id, `${it.ref} 沒有狀態 ${k}（可用：${Object.keys(meta.states || {}).join('、') || '無'}）`);
   }
-  const hung = findCycle(by.items.keys(), id => { const to = ofPort(by.items.get(id).attach?.to); return item(to) ? [to] : []; });
-  if (hung) err(hung[0], `互相依附成循環：${hung.join(' → ')}`);
+  for (const r of by.recipes.values()) for (const [i, o] of (Array.isArray(r.start) ? r.start : []).entries()) {
+    const where = `${r.id}.start[${i}]`; if (!checkFields(o, START, where, err)) continue;
+    if (!item(o.item)) err(where, `item 的項目不存在（${o.item}）`);
+    if (o.attach === undefined && o.state === undefined) err(where, '要填 attach 或 state');
+    if (o.attach && !item(ofPort(o.attach.to))) err(where, `attach.to 的項目不存在（${o.attach.to}）`);
+    if ((o.offset !== undefined || o.rot !== undefined) && o.attach === undefined) err(where, 'offset 與 rot 要和 attach 一起填');
+    if (r.start.findIndex(x => x?.item === o.item) !== i) err(where, `${o.item} 重複`);
+    const meta = by.items.has(o.item) ? metaOf(by.items.get(o.item)) : null;
+    if (meta && isObj(o.state)) for (const k of Object.keys(o.state)) if (!meta.states?.[k]) err(where, `${o.item} 沒有狀態 ${k}`);
+  }
+  for (const r of by.recipes.size ? by.recipes.keys() : [null]) {
+    const at = new Map(itemsOf({ items: lists.items, recipes: lists.recipes }, r).filter(isObj).map(i => [i.id, i])), hung = findCycle(by.items.keys(), id => { const to = ofPort(at.get(id)?.attach?.to); return item(to) ? [to] : []; });
+    if (hung) { err(hung[0], `互相依附成循環：${hung.join(' → ')}`); break; }
+  }
 
   for (const o of by.optics.values()) for (const k of ['camera', 'lens', 'light']) if (o[k] !== undefined && !item(o[k])) err(o.id, `${k} 的項目不存在（${o[k]}）`);
   for (const o of by.io.values()) {

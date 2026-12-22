@@ -220,7 +220,9 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
 平台升級 W08。既有各站的畫面與節拍不變。
 
 - **`core/machine/compile.js`**：`compileMachine(machine, { scene, recipe, local, extend, strict })` 回傳專案介面。說明與限制在 `core/machine/README.md`，範例在 `core/examples/machine/`。
-- **格式新增**（`format` 仍是 1；還沒有站使用，不需要轉換）：項目類型 `work`、項目的 `state`；`stations`、`recipes`；步驟的 `recipe`、`station`、`speed`、`accel`、`carry`、`to.state`、`posture.shoulder`。`lin` 與 `axis` 現在必填 `speed`。
+- **格式新增**（`format` 仍是 1；還沒有站使用，不需要轉換）：項目類型 `work`、項目的 `state`；`stations`、`recipes`（`start`：配方開始時不同的安裝位置與狀態）；步驟的 `recipe`、`station`、`speed`、`accel`、`carry`、`to.state`、`posture.shoulder`。`lin` 與 `axis` 現在必填 `speed`。
+- **編譯時擋下**：到不了、超速、夾不到、走到時目標已移開、快換對接沒對齊（0.5 mm、0.5°）。沒寫 `label` 的步驟照樣執行，但不列在播放器。
+- **試點**：MotorBodyAOI-1st 的設備與動作都改由 `machine.json` 描述；原本每次載入要規劃 9～16 s，現在編譯不到 0.4 s。
 - **`core/modules/contract.js`**：介面埠種類新增 `tool`、`tcp`、`belt`；埠可以帶 `on`，動作可以帶 `set`。
 - **`core/robot/motion.js`**：新增 `chainPath`（沿一串關節點連續走過去，不在子點停頓）。
 - `denso-hsr065` 的 `create()` 多回傳 `arm`，和其他手臂一致。
