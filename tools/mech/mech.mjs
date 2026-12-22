@@ -12,6 +12,7 @@ import '../../core/tools/register.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
 import { join, resolve, basename, relative, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { designVersion, versionText, clearPackage, writePackage, KIND } from './package.mjs';
 
@@ -42,6 +43,7 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
   const dir = siteDirOf(site), pj = JSON.parse(readFileSync(join(dir, 'project.json'), 'utf8'));
   const dataRel = pj.mech?.data || 'tools/mech-data.mjs', dataFile = join(dir, dataRel);
   if (!existsSync(dataFile)) return { status: 'skipped', message: `站沒有機構資料模組（${dataRel}；project.json 的 mech.data 可以改路徑）` };
+  if (pack && only) return { status: 'failed', message: '--package 要出全部，不能和 --only 一起用：只看一組時沒有比對其他組，會誤以為可以發包' };
   out = resolve(out || join(dir, 'docs', 'mech'));
   mkdirSync(out, { recursive: true });
   const mod = await import(pathToFileURL(dataFile).href);
@@ -57,11 +59,21 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
   const locked = pack && clearPackage(folder);
   if (locked) return { status: 'failed', out, message: locked };
   if (pack) args.push('--package', folder, '--info', JSON.stringify({ version: versionText(version) }));
+  // 設計說明與尺寸表每次重寫：有人改過（和上次產生的不同）就先另存一份
+  const genFile = join(out, 'generated.json'), before = existsSync(genFile) ? JSON.parse(readFileSync(genFile, 'utf8')) : {}, sha = b => createHash('sha256').update(b).digest('hex'), DOCS = ['design-notes.md', 'parts.csv'];
+  const old = DOCS.filter(f => existsSync(join(out, f))).map(f => [f, readFileSync(join(out, f))]);
   const r = spawnSync(py, args, { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONHASHSEED: '0' }, maxBuffer: 64 << 20 });
+  const kept = [];
+  for (const [f, b] of old) {
+    const now = existsSync(join(out, f)) ? readFileSync(join(out, f)) : null; if (now && (now.equals(b) || before[f] === sha(b))) continue;
+    let n = 1; const name = () => f.replace(/(\.\w+)$/, `.edited-${n}$1`); while (existsSync(join(out, name()))) n++;
+    writeFileSync(join(out, name()), b); kept.push(name());
+  }
+  writeFileSync(genFile, JSON.stringify(Object.fromEntries(DOCS.filter(f => existsSync(join(out, f))).map(f => [f, sha(readFileSync(join(out, f)))])), null, 1));
   if (r.stderr?.trim()) for (const ln of r.stderr.trim().split('\n').slice(-20)) log(`  ${ln}`);
   const last = (r.stdout || '').trim().split('\n').pop();
   let res = null; try { res = JSON.parse(last); } catch { }
-  if (r.status !== 0 || !res?.ok) return { status: 'failed', out, message: `gen.py 失敗（結束碼 ${r.status}）` };
+  if (r.status !== 0 || !res?.ok) return { status: 'failed', out, message: `gen.py 失敗（結束碼 ${r.status}）${r.stderr?.trim() ? `：${r.stderr.trim().split('\n').pop().slice(0, 300)}` : ''}` };
 
   // 場景模組：CAD 算出的零件方塊（有變才寫）
   let scene = null;
@@ -78,7 +90,7 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
     const review = { generator: 'tools/mech', title: data.title, templates: [...new Set(data.assemblies.map(a => a.template))], files: res.files,
       assemblies: Object.fromEntries(Object.entries(made.summary).map(([id, s]) => [id, { bbox: s.bbox, parts: s.parts.length, choice: made.choice[id] ?? null }])),
       volumes: Object.fromEntries(Object.entries(per).map(([k, v]) => [k, { parts: v.parts, volume: Math.round(v.volume) }])),
-      made: made.made, scene: scene ? scene.path : null, clashes: res.clashes ?? [] };
+      made: made.made, scene: scene ? scene.path : null, clashes: res.clashes ?? [], ...(res.problems?.length ? { problems: res.problems } : {}) };
     mkdirSync(join(dir, 'review'), { recursive: true });
     writeFileSync(join(dir, 'review', 'mech.json'), JSON.stringify(review, null, 2) + '\n');
   }
@@ -90,7 +102,7 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
     pkg = { folder, parts: m.parts.length, files: m.files.length, releasable: m.review.releasable, issues: m.issues };
   }
   return { status: 'done', out, package: pkg, files: res.files, made: res.made, choice: res.choice, scene, clashes,
-    message: `STEP ${res.files.length} 個、加工件 ${res.made} 項 → ${relative(REPO, out)}${scene ? `；場景模組 ${scene.path}${scene.changed ? ' 已更新' : ' 不變'}` : ''}${clashes.length ? `；✗ 組與組干涉 ${clashes.length} 處：${clashes.map(c => `${c.a} ↔ ${c.b}`).join('、')}` : ''}` };
+    message: `STEP ${res.files.length} 個、加工件 ${res.made} 項 → ${relative(REPO, out)}${scene ? `；場景模組 ${scene.path}${scene.changed ? ' 已更新' : ' 不變'}` : ''}${clashes.length ? `；✗ 零件互相干涉 ${clashes.length} 處：${clashes.map(c => `${c.a} ↔ ${c.b}`).join('、')}` : ''}${res.problems?.length ? `；✗ ${res.problems.map(p => `${p.part}：${p.message}`).join('；')}` : ''}${kept.length ? `；你改過的說明或尺寸表另存成 ${kept.join('、')}` : ''}` };
 }
 
 export function compareStep(ref, out, python) {

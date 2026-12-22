@@ -19,11 +19,14 @@ def _local(ctx, p):
     return s
 
 
-def _signature(s, material):
-    """外形相同的判定：局部外框、體積、質心、面數；左右對稱件的質心不同，不會混在一起"""
+def _signature(s, material, finish, section):
+    """同一個零件的判定：材質、表面處理、局部外框、體積、質心、面數，加上每個孔、長孔、方孔、階面、斜面的位置與大小；左右對稱件的質心不同，不會混在一起"""
+    f = extract(s, section)
+    n = lambda v: tuple(n(x) for x in v) if isinstance(v, (list, tuple)) else round(v, 1) + 0.0 if isinstance(v, float) else v
+    made = tuple((k, tuple(sorted((tuple((a, n(b)) for a, b in sorted(x.items())) for x in f[k]), key=repr))) for k in ('holes', 'slots', 'cutouts', 'steps', 'slants', 'partial') if f.get(k))
     b, c = s.bounding_box(), s.center()
     r = lambda v: round(v, 1) + 0.0
-    return (material, r(b.min.X), r(b.min.Y), r(b.min.Z), r(b.max.X), r(b.max.Y), r(b.max.Z), round(s.volume, 0), r(c.X - b.min.X), r(c.Y - b.min.Y), r(c.Z - b.min.Z), len(s.faces()))
+    return (material, finish, made, r(b.min.X), r(b.min.Y), r(b.min.Z), r(b.max.X), r(b.max.Y), r(b.max.Z), round(s.volume, 0), r(c.X - b.min.X), r(c.Y - b.min.Y), r(c.Z - b.min.Z), len(s.faces()))
 
 
 def _material(text):
@@ -46,7 +49,8 @@ def _numbers(size):
 def size_issue(size, bbox, section, tol=1.0):
     """尺寸表的文字和實體外形不一致時回傳說明"""
     d = sorted(bbox)
-    tri, ln = _numbers(size)
+    L = re.match(r'L ([\d.]+) × ([\d.]+) × ([\d.]+)，長 ([\d.]+)', size)      # 角鐵：寬、高、板厚、長；和外框比的是寬、高、長
+    tri, ln = ([tuple(float(L.group(i)) for i in (1, 2, 4))], None) if L else _numbers(size)
     real = ' × '.join(sh.fmt(v) for v in d)
     if section or (ln and not tri):
         return f'尺寸表寫長 {sh.fmt(ln)}，STEP 是 {sh.fmt(d[2])} mm' if ln and all(abs(ln - v) > tol for v in d) else None
@@ -77,7 +81,7 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
                     row, comparable = made.get(re.sub(pat, to, lab)), cmp
             mat, finish, section = _material(row and row['material'])
             s = _local(ctx, p)
-            key = _signature(s, mat)
+            key = _signature(s, mat, finish, section)
             g = groups.get(key)
             if g is None:
                 g = groups[key] = {'shape': s, 'label': lab, 'name': suffix, 'material': mat, 'finish': finish, 'section': section, 'note': row['note'] if row else '', 'use': {}, 'labels': []}
@@ -90,8 +94,11 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
                         add('size-mismatch', lab, msg)
                 if len(s.solids()) > 1:
                     add('split-solid', lab, f'實體分成 {len(s.solids())} 塊，不是一個零件')
+            if row and row['note'] and row['note'] not in g['note'].split('；'):
+                g['note'] = '；'.join(x for x in (g['note'], row['note']) if x)
             g['use'][rid] = g['use'].get(rid, 0) + 1
             g['labels'].append(lab)
+    issues.extend(ctx.problems)
     asm = Compound(children=[r['compound'] for r in results], label=f'{prefix}-assembly')
     export_step(asm, str(folder / 'assembly.step'), timestamp=STAMP)
     out = []

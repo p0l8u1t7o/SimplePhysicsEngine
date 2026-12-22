@@ -62,8 +62,29 @@ test('草圖與設計檢查：故意放錯都抓得到，正常的不誤報', { 
   for (const [k, got] of Object.entries(o.faults)) assert.ok(got.includes({ 'missing-number': 'missing-dim', 'missing-row': 'missing-dim', 'missing-tag': 'missing-dim' }[k] ?? k), `${k}：只抓到 ${got}`);
   assert.equal(o.broken.length, 2, '孔破邊、孔切到長孔');
   assert.deepEqual(o.brokenClean, []);
-  assert.deepEqual(o.size.map(x => !!x), [true, false, true, false]);
+  assert.deepEqual(o.brokenEdge, [['Ø9', '零件外緣']]);
+  assert.deepEqual(o.size.map(x => !!x), [true, false, true, false, false, true]);
   assert.equal(o.through, true, 'L 形件一片上的孔是貫穿');
+});
+
+test('製造包：不同的零件不併、人放的檔案不刪、同一組也查干涉、做不出來的孔要講', { skip: !PY && '沒有裝 build123d 的 Python', timeout: 300000 }, async () => {
+  const plate = (name, x, y, o = {}) => ({ name, type: 'plate', size: [120, 80, 10], pos: [x, 500, 0], holes: [-1, 1].flatMap(i => [-1, 1].map(j => ({ x: i * y, y: j * 25, d: 6.6 }))), material: 'A6061-T6 黑色陽極', ...o });
+  const src = parts => `export default () => (${JSON.stringify({ title: '測試', prefix: 'T', assemblies: [{ template: 'parts', id: 'S1', parts }] })});`;
+  const good = site(src([plate('left', 0, 30), plate('right', 200, 45), plate('left', 400, 30, { note: '第二片' }), plate('hard', 600, 30, { material: 'A6061-T6 硬陽極' }), { name: 'post', type: 'extrusion', from: [800, 0, 0], to: [800, 300.5, 0], s: 40 }, { name: 'L', type: 'angle', size: [40, 40, 120, 5], pos: [1000, 100, 0] }]));
+  const bad = site(src([plate('a', 0, 30), plate('b', 60, 30), plate('far', 400, 30, { holes: [{ x: 200, y: 0, d: 9 }] }), { name: 'L', type: 'angle', size: [40, 40, 120, 5], pos: [1000, 100, 0], holes: [{ x: 20, y: 0, d: 6.6 }] }]));
+  try {
+    const run = (d, o) => buildMech(d, { quick: true, pack: true, log: () => {}, ...o }), pk = join(good, 'docs', 'mech', 'package'), read = () => JSON.parse(readFileSync(join(pk, 'manifest.json'), 'utf8'));
+    const r = await run(good); assert.equal(r.status, 'done', r.message); assert.deepEqual(r.package.issues, []);
+    assert.deepEqual(read().parts.map(p => [p.name, p.qty, p.finish]), [['left', 2, '黑色陽極'], ['right', 1, '黑色陽極'], ['hard', 1, '硬陽極'], ['post', 1, '型材原色陽極（市購）'], ['L', 1, '']]);
+    assert.match(read().parts[3].process, /型材/); const csv = readFileSync(join(good, 'docs', 'mech', 'parts.csv'), 'utf8'); assert.match(csv, /長 300\.5/); assert.match(csv, /S1-left-2,/);
+    const shape = JSON.parse(readFileSync(join(good, 'docs', 'mech', 'shapes.json'), 'utf8')).find(s => s.label === 'S1-L'); assert.deepEqual(shape.bbox, [[940, -20, 80], [1060, 20, 120]], '角鐵的外框以 pos 為中心');
+    // 人放的檔案與改過的說明：重出兩次都還在
+    writeFileSync(join(pk, '審圖意見.txt'), '孔距再確認'); writeFileSync(join(good, 'docs', 'mech', 'design-notes.md'), '工程師的補充');
+    await run(good); const again = await run(good); assert.equal(again.status, 'done'); assert.equal(readFileSync(join(pk, '審圖意見.txt'), 'utf8'), '孔距再確認'); assert.deepEqual(verifyPackage(pk).extra, ['審圖意見.txt']); assert.ok(!read().files.some(f => f.path.includes('審圖')));
+    assert.equal(readFileSync(join(good, 'docs', 'mech', 'design-notes.edited-1.md'), 'utf8'), '工程師的補充'); assert.ok(!existsSync(join(good, 'docs', 'mech', 'design-notes.edited-2.md')));
+    assert.match((await run(good, { only: ['S1'] })).message, /不能和 --only/);
+    const b = await run(bad); assert.equal(b.package.releasable, false); assert.deepEqual(b.package.issues.map(i => [i.kind, i.part]), [['clash', 'S1-a ↔ S1-b'], ['missing-hole', 'S1-far'], ['missing-hole', 'S1-L']]);
+  } finally { for (const d of [good, bad]) rmSync(d, { recursive: true, force: true }); }
 });
 
 test('製造包：檔案齊全、重跑雜湊不變、改過就不覆蓋；重疊的零件擋下發包', { skip: !PY && '沒有裝 build123d 的 Python', timeout: 300000 }, async () => {

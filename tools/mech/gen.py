@@ -19,13 +19,16 @@ def world(a):
 
 
 def assembly_clashes(results, tol=1.0):
-    """不同組的零件之間的實體干涉（體積 > tol mm3）：每組各自檢查周邊設備時看不到鄰組，發包前要一起比"""
+    """零件之間的實體干涉（體積 > tol mm3）：組與組都比（每組各自檢查周邊設備時看不到鄰組）；同一組只比加工件與型材，市購品是外形示意，互相套疊不算"""
+    made = [None if not hasattr(TEMPLATES.get(r.get('template')), 'MARKET_PARTS') else re.compile(TEMPLATES[r['template']].MARKET_PARTS) for r in results]
     flat = [[(p.label, p, p.bounding_box()) for p in r['compound'].children] for r in results]
     hits = []
     for i in range(len(flat)):
-        for j in range(i + 1, len(flat)):
-            for na, a, ba in flat[i]:
-                for nb, b, bb in flat[j]:
+        for j in range(i, len(flat)):
+            for ia, (na, a, ba) in enumerate(flat[i]):
+                for ib, (nb, b, bb) in enumerate(flat[j]):
+                    if i == j and (ib <= ia or (made[i] and (made[i].search(na) or made[i].search(nb)))):
+                        continue
                     if any(getattr(ba.min, k) >= getattr(bb.max, k) or getattr(bb.min, k) >= getattr(ba.max, k) for k in 'XYZ'):
                         continue
                     r = a & b
@@ -33,7 +36,7 @@ def assembly_clashes(results, tol=1.0):
                     if vol > tol:
                         q = Compound(children=list(r)) if isinstance(r, list) else r
                         size = q.bounding_box().size
-                        hits.append({'a': na, 'b': nb, 'volume': round(vol), 'size': [round(size.X, 1), round(size.Y, 1), round(size.Z, 1)]})
+                        hits.append({'a': na, 'b': nb, 'volume': round(vol), 'size': [round(size.X, 1), round(size.Y, 1), round(size.Z, 1)], **({'same': True} if i == j else {})})
     return hits
 
 
@@ -131,7 +134,9 @@ def main(argv):
 
     clashes = assembly_clashes(results)
     for c in clashes:
-        print(f"組與組干涉：{c['a']} ↔ {c['b']}，{c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm", file=sys.stderr)
+        print(f"{'同一組的零件' if c.get('same') else '組與組'}干涉：{c['a']} ↔ {c['b']}，{c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm", file=sys.stderr)
+    for p in ctx.problems:
+        print(f"{p['part']}：{p['message']}", file=sys.stderr)
     write_notes(out, data, results, rows, files, clashes)
     if not quick:
         try:
@@ -146,7 +151,7 @@ def main(argv):
         import importlib.metadata as md
         pk['tools'] = {'python': sys.version.split()[0], **{k: md.version(k) for k in ('build123d', 'ezdxf', 'matplotlib')}}
         (out / 'package.json').write_text(json.dumps(pk, ensure_ascii=False, indent=1), encoding='utf-8')
-    print(json.dumps({'ok': True, 'files': files, 'made': len(rows), 'choice': choice, 'clashes': clashes}, ensure_ascii=False))
+    print(json.dumps({'ok': True, 'files': files, 'made': len(rows), 'choice': choice, 'clashes': clashes, 'problems': ctx.problems}, ensure_ascii=False))
     return 0
 
 
@@ -172,7 +177,7 @@ def write_notes(out, data, results, rows, files, clashes=()):
                 L.append(f"- 安裝板在 {'、'.join(c['notch']['with'])} 處開缺口，間隙 {c['notch']['gap']} mm")
         L.append('')
     if clashes:
-        L += ['## 組與組的干涉（要先解決才能發包）', ''] + [f"- {c['a']} ↔ {c['b']}：重疊 {c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm" for c in clashes] + ['']
+        L += ['## 零件互相干涉（要先解決才能發包）', ''] + [f"- {c['a']} ↔ {c['b']}：重疊 {c['size'][0]} × {c['size'][1]} × {c['size'][2]} mm" for c in clashes] + ['']
     L += ['## 加工件尺寸表', '', '| 名稱 | 材質 | 尺寸（mm） | 說明 |', '|---|---|---|---|']
     L += [f"| {r['name']} | {r['material']} | {r['size']} | {r['note']} |" for r in rows]
     L += ['', '## 限制', '',

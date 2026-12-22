@@ -65,7 +65,7 @@ export default function () {   // 也可以是 async
 | `<label>.step`、`<prefix>-all-<allName>.step` | 每組一個、全部一個 |
 | `parts.csv` | 加工件尺寸表（名稱、材質、尺寸、說明；UTF-8 BOM，Excel 直接開） |
 | `design-notes.md` | 設計說明：概念設計聲明、座標、設計條件、各組選擇與間隙、尺寸表、限制 |
-| 組與組干涉 | 所有組的實體兩兩相交；有重疊時指令以 1 結束，寫進 `design-notes.md` 與站的 `review/mech.json`（`clashes`） |
+| 零件互相干涉 | 組與組、同一組的加工件與型材兩兩相交（同一組的市購品是外形示意，不比）；有重疊時指令以 1 結束，寫進 `design-notes.md` 與站的 `review/mech.json`（`clashes`） |
 | `made-parts.json`、`shapes.json`、`obbs.json` | 加工件清單、每個零件的外框與體積（`--compare` 用）、干涉檢查用的 OBB |
 | `scene-boxes.json`、`scene.js` | 場景用的零件方塊（資料有 `sceneFile` 時；`scene.js` 有變才複製到站） |
 | `*.png` | 預覽圖（`--quick` 不出） |
@@ -85,7 +85,9 @@ export default function () {   // 也可以是 async
 
 - 外形與材質相同的零件合併成一個件號；左右對稱件不會合併。資料沒變時重跑，每個檔案的雜湊都相同。
 - 自動檢查（任何一項有問題時結束碼 1，檔案照樣輸出，`review.releasable` 是 false）：
-  - 設計：組與組干涉、實體斷開、孔互相切到或破到外緣（壁厚不到 0.5 mm）、材質未指定、尺寸表文字和 STEP 不一致。
+  - 設計：零件互相干涉、實體斷開、孔互相切到或破到外緣（壁厚不到 0.5 mm）、資料寫了但實體上沒有的孔、材質未指定、尺寸表文字和 STEP 不一致。
+  - 材質、表面處理、外形與每個孔的位置都相同才併成同一個件號。`--package` 一定出全部，不能加 `--only`。
+  - 放進 `package/` 的其他檔案（審圖意見、標註過的 PDF）不會列進 manifest，重出時也不會刪；改過 `design-notes.md`、`parts.csv` 再重跑時，改過的版本另存成 `*.edited-1.*`。
   - 草圖：從**輸出的 STEP 讀回來**重新抽一次特徵，和圖上實際標的比對——漏標、標錯；另外檢查文字重疊、文字壓線、方向錯誤（只能 0° 或 90°）、超出圖框、字太小。
 - 沒有自動處理的：公差、螺紋標示、表面粗糙度、斜面位置、五金清單。斜面與刻度會註明「以 STEP 為準」。
 - 審核狀態固定從 `draft` 開始。有人改過包裡的檔案、或把狀態改成別的，重跑就不覆蓋，先把資料夾改名或搬走。

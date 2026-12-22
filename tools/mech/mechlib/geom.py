@@ -30,6 +30,7 @@ class Ctx:
     def __init__(self):
         self.obbs = []
         self.made = []
+        self.problems = []        # 資料寫了、實體卻做不出來的地方（孔在零件外面…）：{ kind, part, message }，製造包列為待處理
         self.frames = {}          # 零件名稱 → 局部座標（Plane）：製造包把零件轉回自己的座標出圖
         self.fast = False
         self.choices = {}         # 上次挑好的方案（資料與程式都沒變才會給）：有就不重新窮舉

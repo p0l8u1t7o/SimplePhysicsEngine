@@ -80,6 +80,7 @@ function runPython(python, args, { timeoutMs, signal }) {
     try { child = spawn(python, args, { windowsHide: true, env: { ...process.env, ...asciiTemp(), PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1' } }); } catch (e) { return done({ code: -1, error: e.message }); }
     const kill = r => { why ||= r; child.kill('SIGKILL'); }, onAbort = () => kill('cancelled'), timer = setTimeout(() => kill('timeout'), timeoutMs);
     if (signal?.aborted) onAbort(); else signal?.addEventListener('abort', onAbort, { once: true });
+    for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8');
     child.stdout.on('data', d => { out += d; }); child.stderr.on('data', d => { err += d; });
     child.on('error', e => { clearTimeout(timer); done({ code: -1, error: e.message }); });
     child.on('close', code => {

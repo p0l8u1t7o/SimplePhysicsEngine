@@ -57,6 +57,11 @@ def broken_holes(feat, wall=.5):
         d = (e, 0) if a > b else (0, e)
         F.append((w['axis'], ((w['c'][0] - d[0], w['c'][1] - d[1]), (w['c'][0] + d[0], w['c'][1] + d[1])), r, f'方孔 {a:g} × {b:g}'))
     out = []
+    for h in feat.get('partial', []):
+        j, k = [x for x in range(3) if x != h['axis']]
+        edge = min(h['c'][0] - lo[j], hi[j] - h['c'][0], h['c'][1] - lo[k], hi[k] - h['c'][1]) - h['d'] / 2
+        if edge < 0:
+            out.append((f"Ø{h['d']:g}", '零件外緣', edge))
     for i, (ax, s, r, n) in enumerate(F):
         j, k = [x for x in range(3) if x != ax]
         edge = min(min(p[0] - lo[j], hi[j] - p[0], p[1] - lo[k], hi[k] - p[1]) for p in s) - r
@@ -72,7 +77,7 @@ def broken_holes(feat, wall=.5):
 def extract(shape, section=False):
     """section=True：型材（鋁擠型），只要外形尺寸，T 槽與中心孔屬於市購斷面"""
     lo, hi = _bb(shape)
-    out = {'bbox': [[round(v, 3) for v in lo], [round(v, 3) for v in hi]], 'steps': [], 'holes': [], 'slots': [], 'cutouts': [], 'slants': [], 'marks': 0, 'other': 0}
+    out = {'bbox': [[round(v, 3) for v in lo], [round(v, 3) for v in hi]], 'steps': [], 'holes': [], 'slots': [], 'cutouts': [], 'slants': [], 'partial': [], 'marks': 0, 'other': 0}
     if section:
         return out
     faces, solids = list(shape.faces()), list(shape.solids())
@@ -151,6 +156,8 @@ def extract(shape, section=False):
                 best = (b, L, d)
         if best is None:
             out['other'] += 1
+            if ea['cov'] > math.pi / 2:      # 不是長孔的一端、又缺了一塊的圓孔：多半是孔破到零件外緣
+                out['partial'].append({'axis': ea['axis'], 'c': list(ea['c']), 'd': round(2 * ea['r'], 2)})
             continue
         b, L, d = best
         used |= {a, b}

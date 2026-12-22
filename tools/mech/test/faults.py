@@ -64,7 +64,9 @@ out['faults'] = {'text-overlap': run(two_texts), 'text-on-line': run(on_outline)
                  'missing-row': run(lambda s: s.rows.pop()), 'missing-tag': run(lambda s: s.texts.remove(tag(s, 'tag'))), 'wrong-dim': run(wrong), 'out-of-frame': run(lambda s: s.text(5, 100, '框外', 3)), 'text-small': run(lambda s: s.text(20, 20, '小字', 1.8))}
 bad = Box(60, 60, 10) - slot_z(-10, 0, 6.6, 20, 'y', 12) - hole_z(-3, 0, 4, 12, 6) - hole_z(28, 20, 3, 12, 6)
 out['broken'] = [[a, b, round(g, 2)] for a, b, g in broken_holes(extract(bad))]
+edge = Box(120, 80, 10) - hole_z(59.5, 0, 4.5, 12, 6)           # 孔心幾乎在板邊：剩下不到大半圈
+out['brokenEdge'] = [[a, b] for a, b, _ in broken_holes(extract(edge))]
 out['brokenClean'] = broken_holes(feat)
-out['size'] = [size_issue('10 × 100 × 140', (100, 130, 10), False), size_issue('10 × 100 × 130', (100, 130, 10), False), size_issue('長 283', (20, 20, 277.1), True), size_issue('16 × 40 × 22／40 × 16 × 12', (12, 16, 40), False)]
+out['size'] = [size_issue('10 × 100 × 140', (100, 130, 10), False), size_issue('10 × 100 × 130', (100, 130, 10), False), size_issue('長 283', (20, 20, 277.1), True), size_issue('16 × 40 × 22／40 × 16 × 12', (12, 16, 40), False), size_issue('L 40 × 40 × 5，長 120', (120, 40, 40), False), size_issue('L 40 × 40 × 5，長 120', (120, 40, 42.5), False)]
 out['through'] = extract(Box(40, 4, 40) + Pos(0, -18, -18) * Box(40, 40, 4) - hole_z(0, -20, 2.75, 10, -14))['holes'][0].get('through')
 print(json.dumps(out, ensure_ascii=False))
