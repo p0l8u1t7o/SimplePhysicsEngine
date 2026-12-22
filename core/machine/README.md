@@ -14,6 +14,7 @@
 | `arms.js` | 四種 DENSO 手臂的逆解、可動範圍與速度，包成同一種介面 |
 | `motion.js` | 每種步驟的時間怎麼算 |
 | `patch.js` | `applyPatch(machine, patch)` 回傳 `{ machine, inverse, changed }`；`rebasePatch(patch, since)`；`PatchError`（`code`：`conflict`、`invalid`） |
+| `electrical.js` | `electricalPlan(m)` 電路圖資料、`bomOf(m)` 這次要買或做的東西、`compareBom(rows, lines)` 和成本表比、`checkElectrical(m)` 漏接檢查、`axesOf(m)` 軸與致動器 |
 | `test/example.json` | 格式檢查與修改紀錄的測試資料 |
 
 ## 內容
@@ -25,6 +26,8 @@
 | `items` | 設備、模組、加工件、工件 | `type`：`model`、`module`、`make`、`work`；`ref` 是模型或模組的 id，站內自有的用 `local:` 開頭；`pos` 與 `attach` 剛好填一個；`state` 是一開始的狀態（例如夾爪開口） |
 | `optics` | 一組取像 | `camera`、`lens`、`light` 都是 `items` 的 id |
 | `io` | 一個訊號 | `id` 用 `DI00`、`DO01` 這種格式，方向要和編號一致 |
+| `devices` | 一個電控裝置（PLC、控制器、電源、相機、光源） | `kind` 見 `schema.js` 的 `DEVICE_KINDS`；`item` 指到場景裡的設備；`existing: true` 是沿用原設備，不列進採購 |
+| `links` | 一條接線 | `from`、`to` 是 `devices` 的 id；`kind` 見 `LINK_KINDS`；要買的線材寫 `cable` |
 | `stations` | 站別 | 給畫面的站別按鈕；步驟用 `station` 指到這裡 |
 | `recipes` | 配方 | 步驟填了 `recipe` 就只在那個配方執行，沒填的每個配方都跑；`start` 寫開始時和平常不同的項目（`item` 加 `attach` 或 `state`，例如換線前手上裝的是另一支夾爪） |
 | `steps` | 一個動作 | 同一個 `actor` 依清單順序執行；要等別人時寫 `after`（步驟）或 `confirm`（輸入訊號） |
@@ -85,6 +88,17 @@ export const createProject = ({ scene, recipe }) => compileMachine(machine, { sc
 - 逆解只有 VS-068、VM-60B1、COBOTTA PRO 900、HSR065；其他手臂的目標只能用 `joints`。
 - `axis` 不檢查行程上下限（模型目錄的範圍只是展示用）。
 - 沒有條件分支與迴圈：不同流程用 `recipes`，重複的動作逐筆列出。
+
+## 電控與成本表
+
+電路圖、I/O 表、成本表的設備行都從設計資料產生（core 1.37.0，平台升級 W42）；在 3D工作室執行 `vs3d circuit`、`vs3d design-bom`、`vs3d solution`。
+
+- **數量怎麼算**：`items`、`parts`（內含的零件）、`devices`、`links` 的 `cable` 依 `part`（元件編號）合併；沒有編號的寫 `bom`（成本表的品名）。工件、`existing` 不列；既有設備裡新增的零件（`parts`）要列。
+- 裝置用 `item` 指到場景設備、而且是同一個元件編號時只算一次。已經含在另一行品名裡的裝置寫 `within`。
+- **軸**由 `axis` 步驟列出，行程與最高速度取自步驟；`items` 的 `drives` 寫由什麼推動（`{ x: 'servo' }`）。
+- `io` 的 `device` 是哪一台控制器、`to` 是接到哪個裝置。
+- 沒寫的東西不會自動補：圖面只畫設計資料裡的裝置與接線，漏接由 `checkElectrical` 列出來。
+- 單價、供應商、等級都留在平台，不寫進 `machine.json`。
 
 ## 修改
 

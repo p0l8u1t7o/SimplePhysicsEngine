@@ -15,6 +15,7 @@ from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from cad_sheets import panel_layout, point_wiring, drive_wiring, workstation_layout, cad_power, ident
+import design_sheets
 
 ROOT = Path(__file__).resolve().parents[2]
 W, H = 1190.55, 841.89  # A3 landscape, points
@@ -346,6 +347,7 @@ def main():
             spec=importlib.util.spec_from_file_location('wpm_circuit',ROOT/'project-site/WorkpieceMeasurement/tools/circuit_sheets.py')
             module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.build(g)
         elif d['code']=='DEP':workstation_layout(g);workstation(g)
+        elif d.get('design'):design_sheets.build(g,panel_layout,drive_wiring)      # 設計資料產生的圖：只畫設計裡有的東西
         else:panel_layout(g);cad_power(g);interfaces(g);safety(g);typical_io(g);point_wiring(g);drive_wiring(g);schedules(g);register(g)
         g.save();print(d['project'],len(g.pages),'pages;',len(g.errors),'layout issues')
     qa=ROOT/'TEMP/circuit-review';qa.mkdir(parents=True,exist_ok=True)

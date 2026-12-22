@@ -33,7 +33,8 @@
 //   node studio/vs3d.mjs solution <名稱> [--json] [--no-scene] [--out 報告.md]   方案資料一致性：成本表、場景、電路圖、節拍收成 .studio/solution.json 並交叉檢查（studio.json 的 solutionIgnore 略過已確認項）
 //   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
 //                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
-//   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）
+//   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）；站的 machine.json 有電控裝置時由它產生
+//   node studio/vs3d.mjs design-bom <名稱> [--apply]                比對設計資料和平台成本表；--apply 補缺的行、改數量（先存快照；單價與供應商不動，不刪行）
 //   node studio/vs3d.mjs mech <名稱> [--quick] [--package]         重產機構設計包（非標準件的概念 STEP、尺寸表、設計說明到 docs/mech/；專案組成有「機構設計包」時第一段完成會自動產生；需要 build123d；--package 另出製造包草稿到 docs/mech/package/）
 //   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
 //   node studio/vs3d.mjs trash [--purge <項目>｜--older-than <天>]   回收桶：列出刪除的專案；永久刪除一個或超過幾天的
@@ -352,6 +353,21 @@ switch (cmd) {
     for (const e of r.errors || []) console.log(`✗ ${e}`);
     if (r.pdf) console.log(`圖冊：${r.pdf}\nI/O 表：${r.xlsx}`); else if (r.xlsx) console.log(`I/O 表：${r.xlsx}`);
     process.exitCode = r.ok ? 0 : 1;
+    break;
+  }
+  // 設計資料 ↔ 成本表（平台升級 W42）：預設只列差異；--apply 才寫進平台
+  case 'design-bom': {
+    const J = needProject(), D = await import('./lib/design.mjs'), { openPartsDb, defaultPartsDb } = await import('./lib/partsdb.mjs'), m = D.designOf(J);
+    if (!m) fail('這個專案的設計資料（web/machine.json）沒有電控裝置（devices），沒有東西可以比');
+    const db = openPartsDb(resolve(o.db || defaultPartsDb()));
+    try {
+      const r = D.applyBom(db, J.repo ? '@' + J.id : J.id, m, { apply: !!o.apply });
+      for (const a of r.actions) console.log(`${o.apply ? '✓ 已' : '- 會'}${a.message}`);
+      for (const t of r.manual) console.log(`! 要自己決定：${t}`);
+      if (!r.actions.length && !r.manual.length) console.log('✓ 設計資料和成本表一致');
+      else if (r.actions.length) console.log(o.apply ? `（套用前的成本表已存成快照${r.snapshot ? `「${r.snapshot.name}」` : ''}；新加的行請填單價與供應商）` : '（只列出來，沒有寫入；加 --apply 才會改成本表）');
+      process.exitCode = r.manual.length || (r.actions.length && !o.apply) ? 1 : 0;
+    } finally { db.close(); }
     break;
   }
   case 'mech': {

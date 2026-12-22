@@ -215,6 +215,13 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.37.0 設計資料產生電控與成本表（平台升級 W42）
+
+- `core/machine/schema.js`：新增清單 `devices`（電控裝置）、`links`（接線）；`items` 可以寫 `existing`、`bom`、`parts`、`drives`；`io` 可以寫 `device`、`to`、`circuit`、`terminal`、`wire`、`existing`。原有的資料不用改。
+- 新增 `core/machine/electrical.js`：電路圖資料、成本表的品項與數量、漏接檢查。說明在 `core/machine/README.md`「電控與成本表」。
+- 有 `devices` 的站，3D工作室的電路圖與 I/O 表改由設計資料產生，圖面只畫設計裡有的元件（以前固定會畫 K1、GC1、PS1）；沒有的站照舊用 `segment2.json`，圖面不變。
+- 各站的場景、動作都不變。
+
 ## 2026-12-23：core 1.36.0 元件庫拖曳與吸附、設計資料的新站範本（平台升級 W33）
 
 - `core/edit`：新增設備（預覽物件跟著指標走，放下時寫成一筆 `add`）、轉 90°、刪除；吸附依序是輸送出入口 → 台面、法蘭或地面 → 對齊線 → 10 mm 格線，Alt 暫停。
@@ -621,6 +628,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.34.0 | 2026-12-23 | 離線主圖 `core/tools/hero.mjs`（光線追蹤） |
 | 1.35.0 | 2026-12-23 | 網頁編輯器 `core/edit`（不隨網站發布） |
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
+| 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |

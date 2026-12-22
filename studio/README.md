@@ -404,9 +404,18 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - 「編輯」分頁（W32）：左邊設備清單、中間 3D（站的網頁加 `?edit=1`）、右邊數值。拖曳或改數值都送成一筆修改紀錄；左邊的「元件庫」可以拖設備進 3D 並自動吸附（W33）。端對端測試 `node studio/test/machine-e2e.mjs`、`machine-line-e2e.mjs`（複製到暫存庫執行，不動到真正的站）。
 - 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
 
+### 設計資料產生電路圖、I/O 表與成本表（W42）
+
+站的 `machine.json` 有電控裝置（`devices`）時，`lib/design.mjs` 用它取代 `segment2.json`；格式見 `core/machine/README.md`「電控與成本表」。
+
+- `vs3d circuit <名稱> [--repo]`：產生 A3 圖冊與 I/O 表。圖冊只畫設計資料裡的裝置與接線（`tools/circuit-drawings/design_sheets.py`），I/O 表另有接線、軸與裝置三個工作表。
+- `vs3d design-bom <名稱> [--repo] [--apply]`：列出設計資料和平台成本表的差異。`--apply` 才寫入：先存一份快照，再補上缺的行、改數量。單價、供應商、說明不動；不刪行。成本表多出來的行、同一個元件分成好幾行時，列出來由人決定。
+- `vs3d solution`：另外檢查漏接、設計資料和成本表的差異、電路圖是不是最新的。這時不再用名稱猜類別（`kind:`、`elec-bom:`、`arm-rc` 等規則），因為已經逐項對過編號。
+- 測試：`node --test studio/test/design.test.mjs`。
+
 ### 方案資料一致性（C1 第一步）
 
-把同一個方案散在各處的資料收成一份 `.studio/solution.json`（`lib/solution.mjs`，格式 `format: 1`），再交叉檢查，只列清單、不改任何來源。第二步才讓成本表與電控從它產生；以機構模組為單位的設備要等 D3 模組主檔。
+把同一個方案散在各處的資料收成一份 `.studio/solution.json`（`lib/solution.mjs`，格式 `format: 1`），再交叉檢查，只列清單、不改任何來源。有設計資料的站，成本表與電控已經改由設計資料產生（上一節）；以機構模組為單位的設備要等 D3 模組主檔。
 
 - **收集**：成本表（平台的 BOM）、場景（另開行程建預設情境，用 core 的 `sceneInventory`：標 `coreModel` 的共用模型）、電路圖資料（`docs/electrical/circuit-data.json` 或 `.studio/plan/`）、3D 排程的每件節拍（core 的 `cycle`）、`AGENTS.md` 規格摘要寫的節拍、可行性分析的估算、物理適用性表。
 - **檢查**（代號固定，`✗` 是不一致、`?` 是請人核對）：

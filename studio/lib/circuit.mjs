@@ -2,12 +2,15 @@
 //   第二段規劃的 segment2.json 另外寫 electrical（手臂與控制器、通訊交握、安全、軸、I/O）；
 //   第二段完成後 app 把 segment2.json 轉成 docs/electrical/circuit-data.json（格式和本庫 5 站共用的 tools/circuit-drawings 相同），
 //   跑 render.py（A3 PDF＋SVG 圖冊）與 verify.py（頁數、元件、軸、I/O 都有出現、文字不重疊），再寫 I/O 表 xlsx。
+//   站有設計資料（web/machine.json 的 devices）時不讀 segment2.json，改由設計資料產生（lib/design.mjs；圖面只畫設計裡有的東西）。
 //   Python 與 reportlab、pypdf 沒裝時只寫 circuit-data.json 與 I/O 表，並回報原因（和簡報樣板的做法相同）。
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO, readJson, writeJson } from './util.mjs';
 import { writeXlsx } from './xlsx-write.mjs';
+import { LINK_KINDS } from '../../core/machine/schema.js';
+import { designOf, designPlan, designCheck } from './design.mjs';
 
 // render.py 的電源、安全與 I/O 頁會引用這些代號（本庫 5 站的慣例）；缺了只提醒
 export const STANDARD_IDS = { QS1: '總電源隔離開關', QF1: '控制支路保護', QF2: '動力支路保護', PS1: '24 VDC 電源', K1: '監控接觸器', PLC1: '設備 PLC', IO1: '現場 I/O' };
@@ -24,6 +27,8 @@ const COMMON_NOTES = [
   '元件尺寸取自 3D 的電盤規劃；型號未定的標「示意」，以最終選型與原廠資料為準。',
   '本圖由 3D工作室依第二段提案自動產生，是工程規劃圖，不是施工放行圖。',
 ];
+
+const DESIGN_NOTES = [...COMMON_NOTES.slice(0, 3), '本圖由 3D工作室依設計資料（web/machine.json）自動產生，是工程規劃圖，不是施工放行圖；要改內容時改設計資料再重產。'];
 
 // 專案代號（圖框與檔名用）：名稱的英數字取前 4 個大寫；避開保留代號
 export function projectCode(id) {
@@ -70,7 +75,7 @@ export function checkElectrical(seg2, { required = false } = {}) {
   const odd = (isArr(e.candidates) ? e.candidates : []).map(text).filter(c => c && !CANDIDATE_IDS.includes(c));
   if (odd.length) warnings.push(`electrical.candidates 只認 ${CANDIDATE_IDS.join('、')}（${odd.join('、')} 不會畫出來；其他新增項寫進 components 或 added）`);
   const miss = Object.keys(STANDARD_IDS).filter(k => !ids.has(k));
-  if (miss.length) warnings.push(`電盤元件建議用本庫電路圖的慣例代號（缺 ${miss.join('、')}）：電源、安全與 I/O 頁會引用它們`);
+  if (miss.length && !e.design) warnings.push(`電盤元件建議用本庫電路圖的慣例代號（缺 ${miss.join('、')}）：電源、安全與 I/O 頁會引用它們`);
   return { ok: !errors.length, errors, warnings };
 }
 
@@ -84,20 +89,20 @@ function panelRows(comps, ph) {
 }
 
 // segment2.json → circuit-data.json（render.py 的格式）
-export function circuitData(seg2, { id, title, date = new Date().toISOString().slice(0, 10), revision = 'P01' } = {}) {
+export function circuitData(seg2, { id, title, date = new Date().toLocaleDateString('sv'), revision = 'P01' } = {}) {
   const e = seg2.electrical || {}, comps = isArr(seg2.components) ? seg2.components : [];
   const [pw, ph] = isArr(seg2.cabinet?.panel) ? seg2.cabinet.panel.map(Number) : [600, 800];
   const n = { DI: 0, DO: 0, AI: 0, AO: 0 };
   const io = (e.io || []).map(r => {
     const kind = text(r.signal).slice(0, 2);
     n[kind] = (n[kind] || 0) + 1;
-    return { signal: text(r.signal), terminal: text(r.terminal) || `X${kind}:${String(n[kind]).padStart(2, '0')}`, wire: text(r.wire) || `W-${text(r.signal)}`, function: text(r.function), circuit: text(r.circuit) || '24 V 現場訊號（選型假設）' };
+    return { signal: text(r.signal), terminal: text(r.terminal) || `X${kind}:${String(n[kind]).padStart(2, '0')}`, wire: text(r.wire) || `W-${text(r.signal)}`, function: text(r.function), circuit: text(r.circuit) || '24 V 現場訊號（選型假設）', ...(e.design ? { device: text(r.device), to: text(r.to) } : {}) };
   });
   const links = (e.links || []).map(l => isArr(l) ? l.slice(0, 3).map(text) : [text(l.from), text(l.to), text(l.signals || l.signal || '')]);
   const cams = isArr(seg2.cameras) ? seg2.cameras : [];
   return {
     project: id, code: projectCode(id), title: text(title) || id, revision, date, status: '工程規劃電路圖 / 非施工放行版',
-    plan: '.studio/plan/segment2.md', robot: e.robot ?? null, control: text(e.control) || (comps.find(c => c.kind === 'plc') ? `${comps.find(c => c.kind === 'plc').id} 規劃平台` : '待選'),
+    plan: e.design ? 'web/machine.json' : '.studio/plan/segment2.md', ...(e.design ? { design: e.design } : {}), robot: e.robot ?? null, control: text(e.control) || (comps.find(c => c.kind === 'plc') ? `${comps.find(c => c.kind === 'plc').id} 規劃平台` : '待選'),
     links, guards: text(e.safety?.guards ?? e.guards) || '防護門與急停：方案待確認',
     aux: text(e.aux) || (cams.length ? `${cams.map(c => c.id).join('、')}：依原廠電源設計` : '周邊設備依原廠電源設計'),
     // render.py 至少要一條 notes
@@ -107,21 +112,28 @@ export function circuitData(seg2, { id, title, date = new Date().toISOString().s
     candidates: CANDIDATE_IDS.filter(c => isArr(e.candidates) && e.candidates.map(text).includes(c)),
     components: comps.map(c => ({ id: c.id, title: c.title, model: c.model || '示意', role: c.description || c.note || c.role || '' })),
     references: (e.references || []).filter(r => isArr(r) && r.length >= 2).map(r => [text(r[0]), text(r[1])]),
-    sources: ['.studio/plan/segment2.md', '.studio/plan/segment2.json'],
-    common_notes: COMMON_NOTES,
+    sources: e.design ? ['web/machine.json'] : ['.studio/plan/segment2.md', '.studio/plan/segment2.json'],
+    common_notes: e.design ? DESIGN_NOTES : COMMON_NOTES,
     axes: (e.axes || []).map(a => ({ id: text(a.id), title: text(a.title), model: text(a.model) || '示意', role: text(a.role || a.description) || '軸功率、編碼器與煞車選型待確認。' })),
     // 驅動回路頁的運動命令來源與註記：明確寫出，render.py 才不會套用舊站固定的 EC1 與 Z 軸音圈說明
     drive_command: `${comps.find(c => c.id === 'EC1')?.id || comps.find(c => c.kind === 'plc')?.id || 'PLC1'} / 運動命令`,
     drive_notes: ['CMD 與安全線使用不同線束／端口；SAFE* 型式由最終驅動器及停止方案確認。', '抱閘、防墜及停止策略需依機構與驅動器規格補齊。'],
     io,
     drawing_style: { format: 'A3 landscape / coordinate frame', logo: 'TESTCODE', drawn_by: '3D工作室', designed_by: '待確認', checked_by: '待確認', approved_by: '待確認' },
-    panels: comps.length ? [{ profile: projectCode(id).toLowerCase(), width: pw, height: ph, rows: panelRows(comps, ph) }] : [],
+    // 設計資料沒有寫電盤尺寸：不畫盤面配置，不自己假設一個電盤
+    panels: comps.length && !e.design ? [{ profile: projectCode(id).toLowerCase(), width: pw, height: ph, rows: panelRows(comps, ph) }] : [],
   };
 }
 
 // I/O 表 xlsx：I/O、軸、電盤元件三個工作表
 export function ioWorkbook(cd) {
-  const H = v => ({ v, s: 'head' });
+  const H = v => ({ v, s: 'head' }), D = cd.design, name = i => { const d = D.devices.find(x => x.id === i); return d ? `${i} ${d.name}` : i; }, mark = x => x.existing ? '既有' : '新增';
+  if (D) return writeXlsx([
+    { name: 'I/O', cols: [10, 24, 12, 14, 40, 28, 44], freeze: 'A2', rows: [['信號', '控制器', '端子', '線號', '用途', '現場裝置', '回路／備註'].map(H), ...cd.io.map(r => [r.signal, name(r.device), r.terminal, r.wire, r.function, r.to ? name(r.to) : '', r.circuit])] },
+    { name: '接線', cols: [12, 12, 30, 30, 50, 34, 8], freeze: 'A2', rows: [['線號', '種類', '起點', '終點', '訊號', '線材', '狀態'].map(H), ...D.links.map(l => [l.id, LINK_KINDS[l.kind], name(l.from), name(l.to), l.signals, l.cable, mark(l)])] },
+    { name: '軸與致動器', cols: [16, 34, 24, 20, 12, 8], freeze: 'A2', rows: [['代號', '用途', '型式', '行程', '最高速度', '狀態'].map(H), ...D.axes.map(a => [a.id, a.title, a.drive, a.range, a.speed, mark(a)])] },
+    { name: '裝置', cols: [10, 34, 34, 8], freeze: 'A2', rows: [['代號', '名稱', '型號／元件編號', '狀態'].map(H), ...D.devices.map(d => [d.id, d.name, d.model, mark(d)])] },
+  ]);
   return writeXlsx([
     { name: 'I/O', cols: [10, 12, 14, 36, 40], freeze: 'A2', rows: [['信號', '端子', '線號', '用途', '回路／型式'].map(H), ...cd.io.map(r => [r.signal, r.terminal, r.wire, r.function, r.circuit])] },
     { name: '軸', cols: [10, 24, 24, 50], freeze: 'A2', rows: [['代號', '名稱', '型號', '說明'].map(H), ...cd.axes.map(a => [a.id, a.title, a.model, a.role])] },
@@ -141,11 +153,12 @@ const py = (python, script, args) => spawnSync(python, [join(REPO, 'tools', 'cir
 
 // 產生電路圖：回傳 { ok, data, xlsx, pdf, pages, errors, warnings }；python：VS3D_PYTHON 或 python
 export function buildCircuit(J, { title = '', python = process.env.VS3D_PYTHON || 'python', bomLines = null, log = () => {} } = {}) {
-  const seg2 = readJson(join(J.plan, 'segment2.json'), null), warnings = [];
+  const m = designOf(J), seg2 = m ? designPlan(m) : readJson(join(J.plan, 'segment2.json'), null), warnings = [];
   const chk = checkElectrical(seg2, { required: true });
   if (!chk.ok) return { ok: false, errors: chk.errors, warnings: chk.warnings };
   warnings.push(...chk.warnings);
-  if (bomLines) warnings.push(...electricalBomGaps(seg2, bomLines));
+  if (m) warnings.push(...designCheck(m, { lines: bomLines }).filter(f => f.id !== 'design-circuit').map(f => `${f.topic}：${f.message}`));
+  else if (bomLines) warnings.push(...electricalBomGaps(seg2, bomLines));
   const dir = join(J.dir, 'docs', 'electrical'); mkdirSync(dir, { recursive: true });
   const cd = circuitData(seg2, { id: J.id, title }), data = join(dir, 'circuit-data.json'), xlsx = join(dir, `${J.id}-IO表.xlsx`);
   writeJson(data, cd);

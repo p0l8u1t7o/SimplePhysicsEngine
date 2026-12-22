@@ -11,7 +11,16 @@ export const STEP_KINDS = {
   ptp: '手臂點到點', lin: '手臂直線', axis: '伺服軸或滑台', action: '模組的命名動作', process: '製程（時間另有依據）', wait: '等訊號',
 };
 /** 可以用 id 指認的清單；id 在整份資料裡不重複 */
-export const LISTS = ['items', 'optics', 'io', 'stations', 'recipes', 'steps'];
+export const LISTS = ['items', 'optics', 'devices', 'links', 'io', 'stations', 'recipes', 'steps'];
+// 可動狀態由什麼推動：伺服、步進、一般馬達列成軸；其餘是致動器（電磁閥）
+export const DRIVES = { servo: '伺服', stepper: '步進', motor: '一般馬達', cylinder: '氣缸', gripper: '氣動夾爪', vacuum: '真空' };
+export const AXIS_DRIVES = ['servo', 'stepper', 'motor'];
+// 電控裝置的種類：代號字首照本庫電路圖的慣例（PLC1、RC1、IPC1…）
+export const DEVICE_KINDS = {
+  isolator: '電源隔離開關', breaker: '斷路器', contactor: '接觸器', safety: '安全控制器或安全繼電器', plc: 'PLC', 'io-module': 'I/O 模組', 'robot-controller': '手臂控制器', drive: '伺服驅動器', psu: '電源供應器', ups: 'UPS',
+  ipc: '工控機', 'light-controller': '光源控制器', camera: '相機', light: '光源', switch: '網路交換器', hmi: '人機介面', valve: '電磁閥組', sensor: '感測器', terminal: '端子台與線槽', other: '其他',
+};
+export const LINK_KINDS = { io: 'I/O 訊號', trigger: '觸發', network: '網路', usb3: 'USB3', light: '光源輸出', power: '電源', safety: '安全訊號' };
 const MOVES = new Set(['ptp', 'lin', 'axis']);
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -30,6 +39,10 @@ const T = {
   ids: ['要是 id 陣列，不能重複', v => Array.isArray(v) && v.every(x => typeof x === 'string') && new Set(v).size === v.length],
   numbers: ['要是 { 名稱: 數字 }', v => isObj(v) && Object.keys(v).length > 0 && Object.values(v).every(num)],
   params: ['要是 { 參數: 數字 }', v => isObj(v) && Object.values(v).every(num)],
+  bool: ['要是 true 或 false', v => typeof v === 'boolean'],
+  count: ['要是 1 以上的整數', v => Number.isInteger(v) && v >= 1],
+  drives: [`要是 { 狀態: ${Object.keys(DRIVES).join('／')} }`, v => isObj(v) && Object.keys(v).length > 0 && Object.values(v).every(x => x in DRIVES)],
+  size: ['要是 [寬, 高, 深]（大於 0）', v => Array.isArray(v) && v.length === 3 && v.every(x => num(x) && x > 0)],
   sign: ['要是 1 或 −1', v => v === 1 || v === -1],
   one: list => [`要是 ${list.join('／')}`, v => list.includes(v)],
   match: (re, why) => [why, v => typeof v === 'string' && re.test(v)],
@@ -39,12 +52,19 @@ const T = {
 const ITEM = {
   'id!': T.match(ID, '要用英文字母開頭，只能有英數、_、-'), 'type!': T.one(Object.keys(ITEM_TYPES)), 'ref!': T.match(/^(local:)?[a-z0-9]+(-[a-z0-9]+)*$/, '要是模型或模組的 id，站內自有的用 local: 開頭'),
   name: T.text, part: T.match(PART_CODE, '要是元件編號（P-00000）'),
-  pos: T.vec3, attach: T.obj({ 'to!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), 'port!': T.text }), offset: T.vec3, rot: T.vec3, params: T.params, state: T.numbers, note: T.text,
+  pos: T.vec3, attach: T.obj({ 'to!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), 'port!': T.text }), offset: T.vec3, rot: T.vec3, params: T.params, state: T.numbers,
+  existing: T.bool, bom: T.text, parts: ['要是陣列', Array.isArray], drives: T.drives, note: T.text,
 };
+// 設備裡面不另外列成項目的東西（支架上的相機、工控機裡的擴充卡）：只用來算 BOM
+const PART = { part: ITEM.part, name: T.text, qty: T.count, bom: T.text, existing: T.bool, note: T.text };
+const DEVICE = {
+  'id!': ITEM['id!'], 'name!': T.text, 'kind!': T.one(Object.keys(DEVICE_KINDS)), item: T.text, part: ITEM.part, qty: T.count, bom: T.text, within: T.text, existing: T.bool, model: T.text, size: T.size, row: T.count, parts: ITEM.parts, note: T.text,
+};
+const LINK = { 'id!': ITEM['id!'], 'from!': T.text, 'to!': T.text, 'kind!': T.one(Object.keys(LINK_KINDS)), signals: T.text, cable: T.obj({ ...PART, length: T.pos }), existing: T.bool, note: T.text };
 const OPTICS = {
   'id!': ITEM['id!'], name: T.text, 'camera!': T.text, lens: T.text, 'light!': T.text, 'wd!': T.pos, 'target!': T.obj({ 'w!': T.pos, 'h!': T.pos, heightRange: T.nonneg }), 'defect!': T.pos, material: T.text, note: T.text,
 };
-const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, note: T.text };
+const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, device: T.text, to: T.text, circuit: T.text, terminal: T.text, wire: T.text, existing: T.bool, note: T.text };
 const NAMED = { 'id!': ITEM['id!'], 'name!': T.text, note: T.text };
 // 配方開始時和平常不同的項目（例如換線前手上裝的是另一支夾爪）：attach 整個換掉（連同 offset、rot），state 只蓋掉有寫的
 const START = { 'item!': T.text, attach: ITEM.attach, offset: T.vec3, rot: T.vec3, state: T.numbers };
@@ -57,10 +77,10 @@ const STEP = {
 };
 const TOP = {
   'format!': T.one([FORMAT]), 'id!': T.match(SLUG, '要用小寫英數與連字號'), 'rev!': ['要是 0 以上的整數', v => Number.isInteger(v) && v >= 0], title: T.text,
-  'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], stations: ['要是陣列', Array.isArray], recipes: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
+  'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], devices: ['要是陣列', Array.isArray], links: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], stations: ['要是陣列', Array.isArray], recipes: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
   ext: T.match(/^\.\/js\/(?!.*\.\.)[\w./-]+\.js$/, '要是 ./js/ 底下的 .js 檔'),
 };
-const FIELDS = { items: ITEM, optics: OPTICS, io: IO, stations: NAMED, recipes: RECIPE, steps: STEP };
+const FIELDS = { items: ITEM, optics: OPTICS, devices: DEVICE, links: LINK, io: IO, stations: NAMED, recipes: RECIPE, steps: STEP };
 
 function checkFields(o, fields, where, err) {
   if (!isObj(o)) { err(where, '要是物件'); return false; }
@@ -179,6 +199,16 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
   for (const o of by.io.values()) {
     if (typeof o.dir === 'string' && !o.id.startsWith(o.dir)) err(o.id, `dir ${o.dir} 和編號不符`);
     if (o.item !== undefined && !item(o.item)) err(o.id, `item 的項目不存在（${o.item}）`);
+    if (o.device !== undefined && !by.devices.has(o.device)) err(o.id, `device 的電控裝置不存在（${o.device}）`);
+    if (o.to !== undefined && !by.devices.has(o.to) && !item(o.to)) err(o.id, `to 的裝置或項目不存在（${o.to}）`);
+  }
+  // 電控：裝置對應的項目、接線兩端、內含的零件
+  const parts = (o, where) => { if (Array.isArray(o.parts)) o.parts.forEach((p, i) => { if (checkFields(p, PART, `${where}.parts[${i}]`, err) && p.part === undefined && p.bom === undefined) err(`${where}.parts[${i}]`, '要填 part（元件編號）或 bom（成本表的品名）'); }); };
+  for (const it of by.items.values()) parts(it, it.id);
+  for (const d of by.devices.values()) { parts(d, d.id); if (d.item !== undefined && !item(d.item)) err(d.id, `item 的項目不存在（${d.item}）`); if (d.within !== undefined && (d.within === d.id || !by.devices.has(d.within))) err(d.id, `within 的裝置不存在（${d.within}）`); }
+  for (const l of by.links.values()) {
+    for (const k of ['from', 'to']) if (typeof l[k] === 'string' && !by.devices.has(l[k]) && !item(l[k])) err(l.id, `${k} 的裝置或項目不存在（${l[k]}）`);
+    if (l.from === l.to) err(l.id, 'from 和 to 是同一個');
   }
 
   // 步驟

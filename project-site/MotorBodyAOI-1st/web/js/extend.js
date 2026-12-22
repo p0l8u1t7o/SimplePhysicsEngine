@@ -67,7 +67,7 @@ export function extend(project, kind) {
   const HOLDS = /^(R[12]-(body|cover)-tool|carrier-\d|index-plate|flip-rotor|pass-belt|ng-belt)$/;
   const partWith = (a, b) => { const [p, o] = isPart(a) ? [a, b] : isPart(b) ? [b, a] : []; return !!p && anc(o).some(n => HOLDS.test(n)); };
   return {
-    apply, mode: kind, kind, parts, robots, optics, modules, ct, holderOf, toolOf, heldBy,
+    apply, mode: kind, kind, parts, robots, optics, modules, ct, cycleTime: ct, holderOf, toolOf, heldBy,
     shots: brightnessPlan(), strobe: strobeSequence(), cameras: BODY_CAMERAS, segments: SEGMENTS, rigs: RIGS,
     layoutChecks: () => [{ group: '節拍', name: `穩態節拍（${MODES[kind]}）≤ 15 s（規格）`, ok: ct <= 15, value: `${ct.toFixed(1)} s` }],
     verify: {

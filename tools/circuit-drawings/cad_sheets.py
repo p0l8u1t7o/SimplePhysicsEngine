@@ -231,6 +231,7 @@ def drive_wiring(g):
     # 運動命令來源與頁尾註記：資料沒寫時沿用舊站固定的 EC1 與兩行註記（既有圖面不變）
     command=g.d.get('drive_command') or 'EC1 / 運動命令'
     notes=g.d.get('drive_notes') or DRIVE_NOTES
+    safe='安全允許／來源待設計*' if g.d.get('design') else 'GC1 / 安全轉接*'
     for start in range(0,len(axes),3):
         g.new('驅動回路 '+str(start//3+1),'按軸分開標示保護、驅動、動力、回授及 PE；原廠腳位、馬達額定與回授型式尚待選定。',code=400+start//3)
         for n,a in enumerate(axes[start:start+3]):
@@ -252,7 +253,7 @@ def drive_wiring(g):
             g.line(930,y+42,1035,y+42,'#00a529');g.earth(1035,y+42)
             g.text(1047,y+37,'PE',10,'#00a529')
             g.line(65,y+83,320,y+83);g.text(65,y+63,command,10)
-            g.line(65,y+113,320,y+113);g.text(65,y+93,'GC1 / 安全轉接*',10)
+            g.line(65,y+113,320,y+113);g.text(65,y+93,safe,10)
             g.text(337,y+105,'SAFE* / 原廠停止介面待確認',9)
         g.notes(notes,698)
 

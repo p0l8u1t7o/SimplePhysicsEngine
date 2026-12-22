@@ -10,6 +10,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, readText, run, STUDIO } from './util.mjs';
+import { designOf, designCheck } from './design.mjs';
 
 export const SOLUTION_FORMAT = 1;
 
@@ -136,6 +137,7 @@ export function checkSolutionFormat(s) {
 // 回傳 [{ id, topic, level: 'warn'|'info', message }]；id 是穩定的代號，確認過不是問題的可以記在站的 studio.json 的 solutionIgnore
 export function checkSolution(s, { ignore = [], cycleTolerance = 0.1 } = {}) {
   const out = [], add = (id, topic, level, message) => { if (!ignore.includes(id)) out.push({ id, topic, level, message }); };
+  for (const f of s.design?.findings || []) add(f.id, f.topic, f.level, f.message);        // 設計資料（machine.json）↔ 成本表、電路圖
   const eq = s.equipment, bomEq = eq.filter(e => e.source === 'bom'), sum = (list, k) => list.reduce((a, e) => a + (e[k] || 0), 0);
   const comps = s.electrical?.components || [];
 
@@ -151,8 +153,10 @@ export function checkSolution(s, { ignore = [], cycleTolerance = 0.1 } = {}) {
     }
   }
 
+  // 有設計資料時，類別總數與電控元件已經逐項對過編號（上面），下面這些看名稱猜類別的規則不再跑，免得誤報
+  const byName = !s.design;
   // 類別總數：手臂、相機、光源（成本表數量合計 ↔ 場景數量，不管模型 id 有沒有對上）
-  if (s.sources.bom && s.sources.scene) for (const k of ['arm', 'camera', 'light']) {
+  if (byName && s.sources.bom && s.sources.scene) for (const k of ['arm', 'camera', 'light']) {
     // 光源：「相機組」「光源與頻閃控制」這類成套的行不算（數量對不上光源個數）
     const of = e => e.kinds.includes(k) && !(k === 'light' && (e.kinds.includes('camera') || e.kinds.includes('light-controller')));
     const b = sum(bomEq.filter(e => of(e) && !e.noScene), 'qty'), n = sum(eq.filter(of), 'scene');
@@ -162,7 +166,7 @@ export function checkSolution(s, { ignore = [], cycleTolerance = 0.1 } = {}) {
     else if (b !== n && (b || n)) add(`kind:${k}`, '類別總數', 'warn', `${KIND_LABEL[k]}：成本表合計 ${b}（${lines}），場景 ${n}`);
   }
 
-  if (s.electrical) {
+  if (byName && s.electrical) {
     // 電控元件 ↔ 成本表
     for (const k of ['plc', 'safety', 'ipc', 'light-controller', 'hmi', 'servo']) {
       // 伺服：電路圖可能把各軸列在 axes（驅動器不另列元件）
@@ -219,5 +223,7 @@ export async function collectSolution({ J, coreDir, db = null, pkey, runCycleFn 
     physics: readJson(join(J.plan, 'physics.json'), null) });
   if (!b) notes.push('沒有成本表（平台的 BOM）');
   if (!circuit) notes.push('沒有電路圖資料（circuit-data.json）');
+  const m = designOf(J);
+  if (m) sol.design = { rev: m.rev, findings: designCheck(m, { lines: b?.lines || null, circuit: circuit?.data || null }) };
   return { solution: sol, notes };
 }
