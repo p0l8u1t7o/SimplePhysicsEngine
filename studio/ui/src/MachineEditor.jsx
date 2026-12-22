@@ -2,6 +2,7 @@
 // 3D 裡放開滑鼠或在右邊改數值，都送成一筆修改紀錄（POST …/machine/patches），存檔後 3D 重新載入；衝突、代理執行中由伺服器擋下。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, sameHost } from './api.js';
+import { Prompt } from './MachinePrompt.jsx';
 import { Impact, Scenarios } from './MachineImpact.jsx';
 import { pack, unpack } from '../../../core/edit/protocol.js';
 
@@ -108,6 +109,7 @@ export function MachineEditor({ id, previewUrl, canEdit, busy }) {
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="這一版改了什麼（可不填）" aria-label="版本說明" disabled={locked || !d.unsaved} />
       <button className="primary" disabled={locked || !d.unsaved} title={d.unsaved ? '提交 machine.json 這一個檔（本機）' : '沒有還沒儲存的修改'} onClick={() => api.machineSave(id, note).then(r => { setNote(''); setMsg(r.commit ? `已儲存版本 ${r.commit}（分支 ${r.branch}）` : '沒有改動'); load(); }).catch(e => setError(e.message))}>儲存版本</button>
     </div>
+    <Prompt id={id} version={d.hash} locked={locked} busy={busy} sel={sel} selName={it?.name || sel} recipe={recipe || null} onApply={change} />
     {busy && <div className="notice warn">代理或檢查正在執行，設計資料暫時只能看。</div>}
     {error && <div className="notice bad" role="alert">{error}</div>}
     {ready?.problems.length > 0 && <div className="notice warn"><b>這樣擺有 {ready.problems.length} 個動作做不到</b><ul className="files-list">{ready.problems.map((p, i) => <li key={i}>{p.where}：{p.message}</li>)}</ul></div>}

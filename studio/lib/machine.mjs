@@ -18,6 +18,9 @@ const fail = (status, message, extra = {}) => { throw Object.assign(new Error(me
 const files = J => ({ machine: join(J.dir, ...MACHINE.split('/')), history: join(J.studio, 'machine', 'history.jsonl'), checked: join(J.studio, 'machine', 'checked.json') });
 const hashOf = text => sha1(text.replaceAll('\r\n', '\n'));
 
+/** 原始文字與寫回（lib/prompt-edit.mjs：確認代理沒有直接改這個檔） */
+export const machineText = J => load(J).text;
+export const restoreMachine = (J, text) => writeFileSync(files(J).machine, text);
 /** 只看內容、不看第幾版：復原後的內容和原來相同，就算同一份 */
 export const contentHash = m => sha1(formatMachine({ ...m, rev: 0 }));
 /** 上次儲存（提交）的版本；還沒提交過回傳 null */

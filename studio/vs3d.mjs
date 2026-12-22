@@ -34,6 +34,8 @@
 //   node studio/vs3d.mjs bench [list｜run [案例…] [--cli …] [--model …] [--label 名稱] [--keep-workspace] --yes｜compare <A.json> <B.json> [--out 比較.md]｜save <result.json>]
 //                                                                 品質回歸基準（studio/bench/cases/）：全新工作區從頭跑，記輪數、必修數、費用、時間；換模型或改提示後比較
 //   node studio/vs3d.mjs circuit <名稱>                            重產電路圖冊與 I/O 表（專案組成有「電路圖」；第二段完成時會自動產生到 docs/）；站的 machine.json 有電控裝置時由它產生
+//   node studio/vs3d.mjs design-edit <名稱> --text "…" [--sel 項目] [--recipe 配方]   一句話改設計資料：edit 角色只提案，列出差異與影響
+//   node studio/vs3d.mjs design-edit <名稱> --apply｜--discard     套用或放棄剛才的提案
 //   node studio/vs3d.mjs design-bom <名稱> [--apply]                比對設計資料和平台成本表；--apply 補缺的行、改數量（先存快照；單價與供應商不動，不刪行）
 //   node studio/vs3d.mjs mech <名稱> [--quick] [--package]         重產機構設計包（非標準件的概念 STEP、尺寸表、設計說明到 docs/mech/；專案組成有「機構設計包」時第一段完成會自動產生；需要 build123d；--package 另出製造包草稿到 docs/mech/package/）
 //   node studio/vs3d.mjs restore <備份資料夾> --to <資料夾> [--force]   還原到空的資料夾並驗證（之後用 --db <資料夾>/studio.db 確認）
@@ -83,7 +85,7 @@ import { exportHandoff, importHandoff } from './lib/handoff.mjs';
 import * as repoGit from './lib/repo.mjs';
 import { REPO, git, findFfmpeg } from './lib/util.mjs';
 
-const VALUE = new Set(['--text', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label', '--days']);
+const VALUE = new Set(['--text', '--sel', '--recipe', '--shots', '--text-file', '--workspace', '--private', '--prompt', '--prompt-file', '--title', '--summary', '--cli', '--model', '--role', '--effort', '--note', '--max-rounds', '--timeout', '--other', '--focus', '--port', '--out', '--name', '--category', '--project', '--db', '--host', '--password', '--level', '--pfx', '--cert', '--key', '--purge', '--older-than', '--job', '--fields', '--keys', '--download', '--status', '--components', '--set', '--format', '--self-review', '--allow-host', '--to', '--keep', '--label', '--days']);
 
 // 測試用：VS3D_EXTRA_ADAPTERS 指向一個匯出 { adapters: { 名稱: adapter } } 的模組（例如假代理），讓介面的端對端測試走真正的命令列
 if (process.env.VS3D_EXTRA_ADAPTERS) Object.assign(ADAPTERS, (await import(pathToFileURL(resolve(process.env.VS3D_EXTRA_ADAPTERS)).href)).adapters);
@@ -368,6 +370,19 @@ switch (cmd) {
       else if (r.actions.length) console.log(o.apply ? `（套用前的成本表已存成快照${r.snapshot ? `「${r.snapshot.name}」` : ''}；新加的行請填單價與供應商）` : '（只列出來，沒有寫入；加 --apply 才會改成本表）');
       process.exitCode = r.manual.length || (r.actions.length && !o.apply) ? 1 : 0;
     } finally { db.close(); }
+    break;
+  }
+  case 'design-edit': {
+    // 提示詞修改設計（平台升級 W36，lib/prompt-edit.mjs）：產生提案不改設計資料，--apply 才套用
+    const J = needProject(), E = await import('./lib/prompt-edit.mjs'), by = process.env.VS3D_BY || '', names = readClientNames(ws);
+    if (o.apply || o.discard) {
+      const p = E.getProposal(J); if (!p) fail('沒有待確認的提案');
+      try { if (o.discard) { E.discardProposal(J, p.id); console.log('已放棄提案'); } else { const r = E.applyProposal(J, p.id, { by, names }); console.log(`已套用：${p.summary}（第 ${r.rev} 版，可以在「編輯」分頁復原）`); } } catch (e) { fail(e.message); }
+      break;
+    }
+    const text = o.text || (o['text-file'] ? readText(resolve(o['text-file'])) : ''); if (!text.trim()) fail('用法：vs3d design-edit <名稱> --text "要改什麼"');
+    const { designEditAgent } = await import('./lib/prompt-agent.mjs');
+    try { const p = await designEditAgent(J, { ws, text, sel: o.sel || null, recipe: o.recipe || null, override, dbFile: o.db ? resolve(o.db) : null, by, names }); console.log(E.proposalText(p)); process.exitCode = p.status === 'failed' ? 1 : 0; } catch (e) { fail(e.message); }
     break;
   }
   case 'mech': {

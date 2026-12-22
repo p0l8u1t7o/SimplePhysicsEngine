@@ -28,6 +28,8 @@ export const adapterFor = name => {
 };
 
 export function runAgent(adapter, opts, onEvent = () => {}) {
+  // 自動測試的保險：設了這個環境變數就只准用假代理，設定寫錯時不會默默用掉真的額度
+  if (process.env.VS3D_NO_REAL_AGENT && (adapter === claude || adapter === codex)) throw new Error(`測試環境不能啟動真的代理（${adapter.name}）`);
   const { cmd, args, input, env } = adapter.command(opts);
   const t0 = Date.now();
   if (opts.logFile) mkdirSync(dirname(opts.logFile), { recursive: true });

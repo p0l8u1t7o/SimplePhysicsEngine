@@ -13,6 +13,7 @@
 //   POST /api/projects/:id/answer   回答問題（{ qid, choices, text, note }）；全部回答完就自動續跑
 //   POST /api/projects/:id/run      { cmd: resume｜review｜render, pick, focus }
 //   POST /api/projects/:id/cancel   取消進行中的流程，回到「完成」
+//   GET｜POST /api/projects/:id/machine/proposal { text, sel, recipe }；POST …/proposal/apply｜discard { id }   一句話改設計：先提案再套用（lib/prompt-edit.mjs）
 //   GET /api/projects/:id/machine/impact；GET|POST …/machine/scenarios { name, note }；POST …/scenarios/:方案/apply { base, dry }；DELETE …/scenarios/:方案   改設計的影響與方案比較（lib/scenario.mjs）
 //   GET /api/projects/:id/machine；POST …/machine/patches { base, note, ops, dry }｜undo { base }｜redo { base }｜save { note }｜checks { full }   設計資料與版本（lib/machine.mjs）
 //   DELETE /api/projects/:id        刪除工作區的專案（{ confirm: 專案名稱 }；移到工作區的 .studio/trash/）
@@ -61,6 +62,7 @@ import { edition, subscriptionAllowed } from './edition.mjs';
 import { systemDefaults } from './settings.mjs';
 import { createMcp } from './mcp.mjs';
 import { LAYOUT_SVG, listSketches } from './layout2d.mjs';
+import * as E from './prompt-edit.mjs';
 import { getMachine, patchMachine, stepMachine, saveVersion, hasMachine } from './machine.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -665,6 +667,20 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
                 if (c === 'scenarios' && sid && !act && req.method === 'DELETE') { S.deleteScenario(J, sid); return json(200, { ok: true }); }
                 if (c === 'scenarios' && sid && act === 'apply' && post) { const v = await jbody(); return json(200, v.dry === true ? S.applyScenario(J, sid, { dry: true }) : touching(id, () => S.applyScenario(J, sid, { ...opt, base: v.base }))); }
               }
+              // 一句話改設計（lib/prompt-edit.mjs）：執行走代理佇列，結果是待確認的提案；只有 apply 會改設計資料
+              if (c === 'proposal') {
+                const act = seg[5], idOk = x => /^[\w.-]{1,80}$/.test(x || '');
+                if (!act && req.method === 'GET') return json(200, { proposal: E.getProposal(J) });
+                const v = post ? await jbody() : {};
+                if (!act && post) {
+                  const text = String(v.text || '').trim(); if (!text || text.length > E.MAX_TEXT) return json(400, { error: text ? `最多 ${E.MAX_TEXT} 個字` : '請寫要改什麼' });
+                  if (opt.busy) return json(423, { error: '這個專案已經在執行或排隊中' });
+                  if (E.hasPending(J)) return json(409, { error: '還有一筆提案沒有處理，先套用或放棄' });
+                  return json(200, start('design-edit', id, ['--text', text, ...(idOk(v.sel) ? ['--sel', v.sel] : []), ...(idOk(v.recipe) ? ['--recipe', v.recipe] : []), ...(partsDb ? ['--db', partsDb] : [])], opt.by));
+                }
+                if (act === 'apply' && post) return json(200, touching(id, () => E.applyProposal(J, v.id, opt)));
+                if (act === 'discard' && post) { E.discardProposal(J, v.id); return json(200, { ok: true }); }
+              }
               if (c === 'save' && post) { const v = await jbody(); return json(200, touching(id, () => saveVersion(J, { ...opt, note: v.note }))); }
               if (c === 'checks' && post) { const v = await jbody(); if (opt.busy) return json(423, { error: '這個專案已經在執行或排隊中' }); return json(200, start('check', id, v.full ? ['--full'] : [], opt.by)); }
             } catch (e) {
@@ -751,6 +767,8 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           }
           if (b === 'run' && req.method === 'POST') {
             const v = await jbody(), cmd = ['resume', 'review', 'render', 'stage2', 'export', 'handoff', 'change', 'chat', 'check', 'push', 'assess', 'optics'].includes(v.cmd) ? v.cmd : 'resume';
+            // 有待確認的設計提案時不開始會改檔的流程：代理改完後，提案依據的內容就不對了
+            if (!['check', 'export', 'handoff', 'push'].includes(cmd) && E.hasPending(Jof(id))) return json(409, { error: '「編輯」分頁還有一筆提案沒有處理，先套用或放棄' });
             if ((cmd === 'change' || cmd === 'chat' || cmd === 'assess' || cmd === 'optics') && !String(v.text || '').trim()) return json(400, { error: '請輸入要修改的內容' });
             const args = cmd === 'export' ? (v.formats || ['zip', 'html']).filter(f => ['zip', 'html', 'mp4'].includes(f)).map(f => '--' + f)
               : cmd === 'change' || cmd === 'chat' ? ['--text', String(v.text).trim(), ...(v.keepTiming ? ['--keep-timing'] : [])]

@@ -405,6 +405,13 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - 「這次修改的影響」（W35）：存檔後重算節拍、做不到的動作、空間檢核、採購與加工金額、和成本表的差異、電控漏接，和上次儲存的版本並列；干涉與扭矩要按「檢查」，沒跑之前標「待重新驗證」。單價取自成本表，成本表沒有的用元件庫，都沒有就列「沒有單價」，不當成 0 元。
 - 「方案比較」（W35）：把目前的設計存成方案（最多 12 個，`.studio/machine/scenarios.json`，只留本機），並排比較；套用前先列出會改哪些地方，套用後可以復原。每次打開都重算，不顯示舊數字。
 - 上面兩項的 API：`GET …/machine/impact`；`GET｜POST …/machine/scenarios`（`{ name, note }`）、`POST …/scenarios/:方案/apply`（`{ base, dry }`）、`DELETE …/scenarios/:方案`。程式在 `lib/scenario.mjs`，測試 `scenario.test.mjs`、`machine-impact-e2e.mjs`。
+- 「用一句話改設計」（W36）：`edit` 角色把要求轉成修改紀錄，**只提案**；畫面列出會改哪些地方、節拍與金額的前後、做不到的動作，按「套用」才寫入（之後可以復原）。要求不清楚時會反問，做不到時說明原因。
+  - 代理只拿得到設計資料的複本，不能用 shell 與上網；跑完會比對真正的 `machine.json`，代理寫了就寫回原內容（被蓋掉的留在 `.studio/machine/overwritten.json`），別人在外面改的則保留，兩種情況這次的提案都作廢。
+  - 參數名稱、範圍、引用不對時退回給代理改一次；節拍、金額由平台算，不採用代理寫的數字。
+  - 還有提案沒處理時，不能再提下一個，也不能開始會改檔的代理流程。
+  - 命令列：`vs3d design-edit <站> --text "NG 皮帶加長 200 mm"`，再用 `--apply` 或 `--discard`。API：`GET｜POST …/machine/proposal`、`POST …/proposal/apply｜discard`。程式在 `lib/prompt-edit.mjs`（流程與檢查）、`lib/prompt-agent.mjs`（呼叫代理）。
+  - 測試：`prompt-edit.test.mjs`（20 句，用假代理，確認沒有未經確認的修改）、`machine-prompt-e2e.mjs`。真代理的理解準確度用 `node studio/test/prompt-edit-bench.mjs --yes` 考，會用掉代理額度。
+  - 自動測試設了 `VS3D_NO_REAL_AGENT=1` 時，程式一律拒絕啟動真的代理。
 - 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
 
 ### 設計資料產生電路圖、I/O 表與成本表（W42）

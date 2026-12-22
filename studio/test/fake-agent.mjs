@@ -28,6 +28,13 @@ if (/任務：自我檢查/.test(prompt)) {
   const pj = join(cwd, 'web/js/project.js');
   if (seg2 && process.env.FAKE_SELF_BREAK2) { writeFileSync(pj, readFileSync(pj, 'utf8').replace('total: tl.total,', 'total: tl.total + 1,')); tool('Edit', pj); }
   text = '自我檢查完成';
+} else if (/任務：修改設計資料/.test(prompt) || /上一次的 result\.json 不能用/.test(prompt)) {
+  // 一句話改設計（W36）：照 fixtures/design-edits.mjs 回答；第幾次由工作資料夾裡有沒有上一次的標記決定
+  const { EDITS } = await import('./fixtures/design-edits.mjs'), mark = join(cwd, 'attempt.json'), old = existsSync(mark) ? JSON.parse(readFileSync(mark, 'utf8')) : null;
+  const said = old?.text ?? /<<<\n([\s\S]*?)\n>>>/.exec(prompt)[1], e = EDITS.find(x => x.text === said), k = (old?.k ?? -1) + 1, a = e?.answers[Math.min(k, e.answers.length - 1)] ?? { status: 'no', reason: '假代理不認得這句話' };
+  writeFileSync(mark, JSON.stringify({ text: said, k })); w(join(cwd, 'result.json'), JSON.stringify(typeof a === 'function' ? a(JSON.parse(readFileSync(join(cwd, 'machine.json'), 'utf8'))) : a));
+  if (e?.tamper) { const f = join(cwd, '..', '..', '..', 'web', 'machine.json'); w(f, readFileSync(f, 'utf8').replace('1030', '999')); }
+  text = '已寫 result.json';
 } else if (/任務：元件補全/.test(prompt)) {
   // 元件補全：照 part.json 寫 result.json（一個合格、一個沒有來源、一個數字欄位寫錯；FAKE_ENRICH_FILE 是可以下載的網址）
   const part = JSON.parse(readFileSync(join(cwd, 'part.json'), 'utf8')), src = 'https://example.com/cam';
