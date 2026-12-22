@@ -393,6 +393,16 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - **代理自己看圖**：`node studio/tools/svg-png.mjs --layout .studio/plan/layout2d.json .studio/plan/sketches [--out <資料夾>] [--width 1600]` 先檢查配置資料（列出錯誤與提醒），再用 Chrome 把配置圖與示意圖轉成 PNG（預設 `.studio/plan/preview/`），讓規劃角色畫完自己看一次；結束碼 0 正常、1 有錯、2 沒有瀏覽器。
 - **之後的流程**：開發角色的任務寫明照 `layout2d.json` 的座標做（偏離要說明），審查角色對照俯視截圖核對；還沒有自動比對座標。
 
+### 設計資料與版本（平台升級 W31，2026-12-23）
+
+站有 `web/machine.json`（`core/machine`）時，介面、提示詞與代理都經 `lib/machine.mjs` 修改它，不直接寫檔。
+
+- API：`GET /api/projects/:id/machine`（內容、版本、復原／重做、最近檢查是不是這一版）；`POST …/machine/patches`（`{ base, note, ops, dry }`，`dry` 只算結果不寫）、`undo`／`redo`（`{ base }`）、`save`（`{ note }`）、`checks`（`{ full }`）。
+- `base` 是修改所依據的版本。依據舊版時，中間的修改沒碰到同一個欄位就自動移到新版；碰到同一個欄位回 409，不會覆蓋別人的修改。
+- 代理正在執行這個專案時回 423，只能看。內容含客戶名稱會擋下（`machine.json` 會隨網站發布）。
+- 每次修改記在 `<專案>/.studio/machine/history.jsonl`（不進版控）；檔案在外面被改過之後，之前的修改不能再復原。
+- 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
+
 ### 方案資料一致性（C1 第一步）
 
 把同一個方案散在各處的資料收成一份 `.studio/solution.json`（`lib/solution.mjs`，格式 `format: 1`），再交叉檢查，只列清單、不改任何來源。第二步才讓成本表與電控從它產生；以機構模組為單位的設備要等 D3 模組主檔。

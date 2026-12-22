@@ -446,7 +446,8 @@ switch (cmd) {
     break;
   }
   case 'check': {
-    const J = needProject(), c = await runChecks(ws, name, { quick: !o.full });
+    const J = needProject(), M = await import('./lib/machine.mjs'), before = M.machineHash(J), c = await runChecks(ws, name, { quick: !o.full });
+    M.recordCheck(J, before, c);                     // 設計資料的編輯器用：最近一次檢查是哪個版本
     if (J.repo) repoGit.revertTimestampOnly(J);      // 本庫慣例：只有時間變動的 review 寫回原內容；有實質變化的留給使用者提交
     console.log(failureSummary(c));
     process.exitCode = c.ok ? 0 : 1;

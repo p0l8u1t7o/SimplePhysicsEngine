@@ -13,6 +13,7 @@
 //   POST /api/projects/:id/answer   回答問題（{ qid, choices, text, note }）；全部回答完就自動續跑
 //   POST /api/projects/:id/run      { cmd: resume｜review｜render, pick, focus }
 //   POST /api/projects/:id/cancel   取消進行中的流程，回到「完成」
+//   GET /api/projects/:id/machine；POST …/machine/patches { base, note, ops, dry }｜undo { base }｜redo { base }｜save { note }｜checks { full }   設計資料與版本（lib/machine.mjs）
 //   DELETE /api/projects/:id        刪除工作區的專案（{ confirm: 專案名稱 }；移到工作區的 .studio/trash/）
 //   POST /api/stop { id }           停止執行中的一筆（同時只有一筆在跑時可以不帶 id）
 //   GET  /api/events                SSE：line（輸出一行）、exit（執行結束）
@@ -59,6 +60,7 @@ import { edition, subscriptionAllowed } from './edition.mjs';
 import { systemDefaults } from './settings.mjs';
 import { createMcp } from './mcp.mjs';
 import { LAYOUT_SVG, listSketches } from './layout2d.mjs';
+import { getMachine, patchMachine, stepMachine, saveVersion, hasMachine } from './machine.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
@@ -239,7 +241,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     // 可以取消的流程：本庫的站不是「完成」，或工作區的專案在完成第一段之後開始的流程（重新審查、補強、修改指令、第二段）
     const cancellable = s.stage !== 'done' || !!s.flowActive ? (loc(id).repo || !!s.flow || (s.segment || 1) === 2) : false;
     return {
-      ...summary(id), cancellable, state: s, rounds, questions: qs.list, invalid: qs.invalid,
+      ...summary(id), cancellable, machine: hasMachine(J), state: s, rounds, questions: qs.list, invalid: qs.invalid,
       proposal: readText(join(J.plan, 'proposal.md')), segment2: readText(join(J.plan, 'segment2.md')),
       // 2D 規劃圖（lib/layout2d.mjs）：app 畫的俯視配置圖與代理畫的示意圖，介面用 <img> 顯示
       layout2d: existsSync(join(J.plan, LAYOUT_SVG)) ? { file: `.studio/plan/${LAYOUT_SVG}`, warnings: s.layout2d?.warnings || [] } : null,
@@ -643,6 +645,23 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
                 return json(200, st.assess.save(id, v.kind, { content: red(v.content), data: JSON.parse(red(JSON.stringify(v.data || {}))), source: 'user', note: v.note || '在介面上修改', by: user?.name || '' }));
               }
             } catch (e) { if (e.status) return json(e.status, { error: e.message }); throw e; }
+            return json(404, { error: '未知的 API' });
+          }
+          // 設計資料（lib/machine.mjs）：代理執行中只能看；衝突回 409（重新載入再改）
+          if (b === 'machine') {
+            const c = seg[4], J = Jof(id), post = req.method === 'POST', opt = { by: user?.name || '', busy: busyWith(id), names: readClientNames(ws) };
+            try {
+              if (!c && req.method === 'GET') return json(200, getMachine(J, opt));
+              if (c === 'patches' && post) { const v = JSON.parse((await body(1024 * 1024)).toString('utf8') || '{}'); return json(200, touching(id, () => patchMachine(J, v, { ...opt, dry: v.dry === true }))); }
+              if ((c === 'undo' || c === 'redo') && post) { const v = await jbody(); return json(200, touching(id, () => stepMachine(J, c, { ...opt, base: v.base }))); }
+              if (c === 'save' && post) { const v = await jbody(); return json(200, touching(id, () => saveVersion(J, { ...opt, note: v.note }))); }
+              if (c === 'checks' && post) { const v = await jbody(); if (opt.busy) return json(423, { error: '這個專案已經在執行或排隊中' }); return json(200, start('check', id, v.full ? ['--full'] : [], opt.by)); }
+            } catch (e) {
+              if (e.code === 'TOO_LARGE') return json(413, { error: '修改紀錄超過上限 1 MB' });
+              if (e instanceof SyntaxError) return json(400, { error: '內容不是合法的 JSON' });
+              if (e.status) return json(e.status, { error: e.message, code: e.code, details: e.details, conflicts: e.conflicts });
+              return json(400, { error: String(e.message || e) });
+            }
             return json(404, { error: '未知的 API' });
           }
           // 專案組成：PUT /components { components }；加了 3D 而且還沒開發過時，下一次續跑開始第一段

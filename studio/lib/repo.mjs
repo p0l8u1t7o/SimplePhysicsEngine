@@ -127,6 +127,18 @@ export function commitProject(J, message, extra = []) {
   return git(J.dir, ['rev-parse', '--short', 'HEAD']).trim();
 }
 
+// 這個檔有沒有未提交的改動
+export const fileDirty = (J, rel) => { try { return !!git(J.dir, ['status', '--porcelain', '--', rel]).trim(); } catch { return false; } };
+// 只提交一個檔（設計資料的「儲存版本」，lib/machine.mjs）：同一站其他未提交的改動不動。本庫模式不在本站的流程分支上時先開本機分支（不改任何檔案）
+export function commitFile(J, rel, message) {
+  if (!fileDirty(J, rel)) return { commit: null, branch: branch(J) };
+  if (J.repo) { const cur = branch(J), slug = slugOf(J.id); if (!cur.startsWith(`${slug}/vs3d-`)) switchNew(J.dir, `${slug}/vs3d-edit-${stamp()}`, cur, `${prefix(J)}project.json`); }
+  git(J.dir, ['add', '--', rel]);
+  try { git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', rel]); }
+  catch (e) { try { git(J.dir, ['reset', '-q', '--', rel]); } catch { /* 還沒有任何 commit */ } throw new Error(`提交被擋下：${(String(e.stdout || '') + String(e.stderr || '')).trim().split(/\r?\n/).slice(-6).join(' ') || e.message}`); }
+  return { commit: git(J.dir, ['rev-parse', '--short', 'HEAD']).trim(), branch: branch(J) };
+}
+
 // 逐檔寫回：把專案路徑下的 rel 寫回成 commit 時的內容（commit 沒有這個檔就刪除）
 export function writeBack(J, commit, rel) {
   const pre = prefix(J), file = join(J.dir, rel);
