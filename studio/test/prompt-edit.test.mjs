@@ -78,3 +78,11 @@ test('空白、太長的文字不執行；代理失敗時不重試、也不留�
   const p = await runPromptEdit(J, { text: 'a', core, runAgent: run, log: quiet }); assert.deepEqual([p.status, p.attempts], ['failed', 1]); assert.match(p.error, /額度用完/); assert.equal(hasPending(J), false);
   await runPromptEdit(J, { text: '某某客戶要加長 200', core, names: ['某某客戶'], runAgent: fake(J, EDITS[0]), log: quiet }); assert.doesNotMatch(readFileSync(join(J.studio, 'machine', 'proposal.json'), 'utf8'), /某某客戶/);
 });
+
+test('新增設備：提示詞列出共用模型；拿站內零件多加一台會退回，說明看得懂，改用共用模型就過', async () => {
+  const J = station(), prompts = [], value = o => ({ status: 'ops', summary: '加皮帶', ops: [{ op: 'add', in: 'items', value: { id: 'BC1', name: '平皮帶輸送機', ...o } }] });
+  const list = [value({ type: 'make', ref: 'local:outfeed-belt', attach: { to: 'FRAME.table', port: 'mount' }, params: { length: 1500 } }), value({ type: 'model', ref: 'belt-conveyor', pos: [2800, 0, 0], params: { length: 1500 } })];
+  const p = await runPromptEdit(J, { text: '加一台平皮帶輸送機，長 1500', core, log: quiet, runAgent: async (q, { dir }) => { prompts.push(q); writeFileSync(join(dir, 'result.json'), JSON.stringify(list.shift())); return { ok: true }; } });
+  assert.match(prompts[0], /- belt-conveyor「平皮帶輸送機」：length、width、top、rollerR/); assert.match(prompts[1], /BC1 local:outfeed-belt 建立不了.*共用模型/);
+  assert.equal(p.status, 'ops'); assert.equal(p.attempts, 2); assert.equal(p.before.models, undefined);
+});

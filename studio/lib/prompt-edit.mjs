@@ -24,7 +24,7 @@ const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), cut = (s, 
 // ---------------------------------------------------------------- 給代理看的摘要
 const val = v => typeof v === 'string' ? v : JSON.stringify(v);
 /** 每台設備一行：位置、參數（中文名稱、單位、範圍）；步驟太多時只給統計，要看細節去讀 machine.json */
-export function contextFor(m, params = {}) {
+export function contextFor(m, params = {}, models = []) {
   const line = it => {
     const P = { ...Object.fromEntries(Object.entries(params[it.id] || {}).map(([k, p]) => [k, p.value])), ...(it.params || {}) };
     const ps = Object.entries(P).map(([k, v]) => { const p = params[it.id]?.[k]; return `${k}＝${val(v)}${p?.label ? `（${p.label}${p.unit ? ` ${p.unit}` : ''}${p.min !== undefined ? `，${p.min}～${p.max}` : ''}）` : ''}`; });
@@ -33,7 +33,8 @@ export function contextFor(m, params = {}) {
   const steps = m.steps || [], byActor = {}; for (const s of steps) { const a = byActor[s.actor] ||= { n: 0, kinds: new Set() }; a.n++; a.kinds.add(s.kind); }
   return [`設計資料：${m.title || m.id}（第 ${m.rev} 版）`, '', '設備（items）：', ...m.items.map(line), '',
     ...(m.recipes?.length ? [`配方：${m.recipes.map(r => `${r.id}「${r.name || r.id}」`).join('、')}`] : []), ...(m.stations?.length ? [`站別：${m.stations.map(s => `${s.id}「${s.name || s.id}」`).join('、')}`] : []),
-    steps.length <= 40 ? `步驟（steps）：\n${steps.map(s => `- ${JSON.stringify(s)}`).join('\n') || '（還沒有）'}` : `步驟（steps）共 ${steps.length} 個，細節看 machine.json：${Object.entries(byActor).map(([a, x]) => `${a} ${x.n} 個（${[...x.kinds].join('、')}）`).join('；')}`].join('\n');
+    steps.length <= 40 ? `步驟（steps）：\n${steps.map(s => `- ${JSON.stringify(s)}`).join('\n') || '（還沒有）'}` : `步驟（steps）共 ${steps.length} 個，細節看 machine.json：${Object.entries(byActor).map(([a, x]) => `${a} ${x.n} 個（${[...x.kinds].join('、')}）`).join('；')}`,
+    ...(models.length ? ['', '可以新增的共用模型（ref「名稱」：參數）：', ...models.map(x => `- ${x.id}「${x.name}」${x.params.length ? `：${x.params.join('、')}` : ''}`)] : [])].join('\n');
 }
 export function editPrompt({ text, context, sel = null, recipe = null }) {
   return `任務：修改設計資料（只提案）
@@ -59,6 +60,7 @@ ops 可用的操作：
 - { "op": "set", "id": "項目或步驟的 id", "path": "params.length", "value": 1200 }　改一個欄位；座標與 after 這類陣列整個換掉
 - { "op": "connect", "id": "…", "to": "BASE.top", "port": "mount", "offset": [0, 0, 0] }　改裝在別的設備上
 - { "op": "add", "in": "items", "value": { … } }、{ "op": "remove", "id": "…" }
+- 新增設備的 value：{ "id": "沒用過的英數編號", "type": "model", "ref": "共用模型的 id", "name": "中文名稱", "pos": [x, y, z], "params": { … } }（落地的設備 y 是 0）；ref 是 local: 開頭的是這台機器自己的零件，不能拿來多加一台
 
 規則：
 - 只改使用者要求的，不要順手調整其他東西。相對的說法（加長 100、往左 50）用目前的值算成絕對值。
@@ -100,9 +102,9 @@ export async function runPromptEdit(J, { text, sel = null, recipe = null, core, 
   const start = getMachine(J), m = start.machine, original = machineText(J), dir = dirOf(J), out = join(dir, 'result.json'); if (!start.ok) fail(400, '設計資料不合格式，先修好再用這個功能');
   if (sel && !m.items.some(i => i.id === sel)) sel = null; if (recipe && !(m.recipes || []).some(r => r.id === recipe)) recipe = null;
   rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); writeFileSync(join(dir, 'machine.json'), original);
-  const before = await evaluate(J, m, { core, lines, priceOf });
+  const { models = [], ...before } = await evaluate(J, m, { core, lines, priceOf, models: true });
   const P = { id: randomUUID().slice(0, 8), text: redactNames(text, names), sel, recipe, by, at: now(), base: m.rev, attempts: 0, costUsd: 0 }, t0 = now();
-  let prompt = editPrompt({ text, sel, recipe, context: contextFor(m, before.params) }), sessionId = null, r = null, error = null, usage = null;
+  let prompt = editPrompt({ text, sel, recipe, context: contextFor(m, before.params, models) }), sessionId = null, r = null, error = null, usage = null;
   while (P.attempts < TRIES && !r) {
     P.attempts++; rmSync(out, { force: true }); const res = await runAgent(prompt, { dir, sessionId }); sessionId = res.sessionId || sessionId; P.costUsd += res.costUsd || 0; usage = res.usage || usage;
     if (machineText(J) !== original) {

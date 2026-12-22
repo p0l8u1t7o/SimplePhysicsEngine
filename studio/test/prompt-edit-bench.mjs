@@ -1,5 +1,5 @@
 // 一句話改設計的準確度（平台升級 W36）：用真的代理考 fixtures/design-edits.mjs 的句子。會用到代理額度，所以要加 --yes 才執行：
-//   node studio/test/prompt-edit-bench.mjs --yes [--only 3] [--jobs 2]
+//   node studio/test/prompt-edit-bench.mjs --yes [--only 3 | --pick 5,8,11] [--jobs 2]（--pick 是句子在清單裡的第幾句，從 1 起算）
 // 在暫存資料夾的複本上跑，不動真正的站。「做得到」的比對改到的值；「要先確認／做不到」的，兩種都算對（都沒有改設計）。
 import { mkdtempSync, mkdirSync, cpSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,7 +11,8 @@ import { applyPatch } from '../../core/machine/patch.js';
 import { EDITS, valueAt } from './fixtures/design-edits.mjs';
 
 const argv = process.argv.slice(2), num = (k, d) => argv.includes(k) ? Number(argv[argv.indexOf(k) + 1]) : d;
-const list = EDITS.filter(e => e.real !== false).slice(0, num('--only', 99));
+const pick = argv.includes('--pick') && argv[argv.indexOf('--pick') + 1].split(',').map(Number);
+const list = EDITS.filter((e, i) => e.real !== false && (!pick || pick.includes(i + 1))).slice(0, num('--only', 99));
 if (!argv.includes('--yes')) { console.log(`會用真的代理跑 ${list.length} 句，用掉代理額度；確定要跑請加 --yes`); process.exit(2); }
 const root = mkdtempSync(join(tmpdir(), 'vs3d-bench-')), rows = []; let n = 0, usd = 0;
 const worker = async () => {

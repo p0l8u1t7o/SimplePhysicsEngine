@@ -44,8 +44,15 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
     return p;
   };
   const carried = new Set(stepsOf(machine, run).filter(s => s.carry).map(s => s.carry.item));       // 會換手的項目：掛在場景根部，位置由「帶著它的物件」算
+  // 零件自己的程式出錯時要講是哪個項目（站內零件常常只認得原本的那幾台，拿來多加一台就會這樣）
+  const make = def => {
+    try { return registry.create(def); } catch (e) {
+      if (e instanceof MachineError) throw e;
+      throw new MachineError('設計資料', [{ where: def.id, message: `${def.ref} 建立不了：${e.message}${def.ref.startsWith('local:') ? '（站內零件可能只認得原本的項目；要多加一台請用共用模型）' : ''}` }]);
+    }
+  };
   for (const id of order) {
-    const def = defs.get(id), it = registry.create(def), { root } = it;
+    const def = defs.get(id), it = make(def), { root } = it;
     Object.assign(it, { id, def, name: def.name || id }); items.set(id, it);
     Object.assign(root.userData, { machineItem: id, ...(def.part ? { partRef: def.part } : {}), ...(MODELS.some(m => m.meta.id === def.ref) ? { coreModel: def.ref } : {}),
       ...(def.existing ? { noBom: '現場既有設備' } : def.type === 'work' ? { noBom: '工件，不是設備' } : {}) });

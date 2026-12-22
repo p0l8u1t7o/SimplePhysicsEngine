@@ -147,3 +147,9 @@ test('配方的 start：開始時換掉安裝位置與狀態，只影響那個�
   throws(edit([{ item: 'NOPE', state: { s: 1 } }]), /NOPE/); throws(edit([{ item: work.id }]), /attach 或 state/); throws(edit([...moved, ...moved]), /重複/);
   throws(edit([{ item: work.id, attach: { to: `${work.id}.mount`, port: 'mount' } }]), /循環/);
 });
+
+test('零件自己的程式出錯：說是哪個項目，不是只丟一句 JavaScript 錯誤', () => {
+  const m = load(), local = { ...LOCAL, 'only-one': { create: (p, { id }) => ({ root: new THREE.Group(), w: ({ A: { w: 1 } })[id].w }) } };
+  m.items.push({ id: 'B', type: 'make', ref: 'local:only-one', name: '第二台', pos: [0, 0, 0] });
+  assert.throws(() => compileMachine(m, { scene: new THREE.Scene(), local }), e => e instanceof MachineError && e.details[0].where === 'B' && /local:only-one 建立不了.*共用模型/.test(e.details[0].message));
+});

@@ -18,9 +18,9 @@ const fileOf = J => join(J.studio, 'machine', 'scenarios.json');
 const listOf = J => readJson(fileOf(J), { list: [] }).list;
 
 /** 試算一份設計資料；逾時或程式錯誤也回傳 { error }，不丟錯 */
-export function runEval(core, dir, machine, { timeoutMs = 60e3 } = {}) {
+export function runEval(core, dir, machine, { timeoutMs = 60e3, models = false } = {}) {
   return new Promise(ok => {
-    const child = spawn(process.execPath, [join(core, 'tools', 'machine-eval.mjs'), dir], { windowsHide: true }); let out = '', err = '', late = false;
+    const child = spawn(process.execPath, [join(core, 'tools', 'machine-eval.mjs'), dir, ...(models ? ['--models'] : [])], { windowsHide: true }); let out = '', err = '', late = false;
     const timer = setTimeout(() => { late = true; child.kill(); }, timeoutMs);
     for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8');      // 中文字可能剛好被切在兩塊資料中間
     child.stdout.on('data', c => { out += c; }); child.stderr.on('data', c => { err += c; }); child.stdin.on('error', () => { }); child.on('error', e => { clearTimeout(timer); ok({ error: e.message, problems: [] }); });
@@ -42,8 +42,8 @@ export function costOf(rows, lines, priceOf = () => null) {
 }
 
 /** 完整的試算結果，加上成本表差異 */
-export async function evaluate(J, machine, { core, lines = null, priceOf } = {}) {
-  const r = await runEval(core, J.dir, machine); if (r.error) return r;
+export async function evaluate(J, machine, { core, lines = null, priceOf, models = false } = {}) {
+  const r = await runEval(core, J.dir, machine, { models }); if (r.error) return r;
   const { bom, missing, ports, ...rest } = r;
   return { ...rest, bom: { count: bom.length, missing, diffs: lines ? compareBom(bom, lines).map(d => ({ kind: d.kind, message: d.message })) : null, cost: lines ? costOf(bom, lines, priceOf) : null } };
 }
