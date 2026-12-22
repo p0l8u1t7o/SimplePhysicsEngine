@@ -135,6 +135,12 @@ const needWs = () => { if (!existsSync(paths(ws).marker)) fail(`工作區還沒�
 const needProject = () => { needWs(); if (!name) fail('請指定專案名稱'); if (!existsSync(projectPaths(ws, name).dir)) fail(`找不到專案：${name}`); return projectPaths(ws, name); };
 function fail(msg) { console.error(msg); process.exit(2); }
 
+// 有待確認的設計提案時不開始會改檔的流程：代理改完後，提案依據的內容就不對了（介面在 lib/server.mjs 也擋）
+if (['resume', 'review', 'render', 'stage2', 'change', 'chat', 'assess', 'optics'].includes(cmd) && name && name !== 'eval' && !(cmd === 'assess' && !(o.text || o['text-file'])) && existsSync(paths(ws).marker)) {
+  let J = null; try { J = projectPaths(ws, name); } catch { /* 名稱不對：交給各指令說明 */ }
+  if (J && existsSync(J.dir) && (await import('./lib/prompt-edit.mjs')).hasPending(J)) fail('這個專案還有一筆設計提案沒有處理：先用 vs3d design-edit <名稱> --apply 套用，或 --discard 放棄');
+}
+
 switch (cmd) {
   case 'doctor': {
     const { authStatus, loadSystem, AUTH_MODES } = await import('./lib/agent-auth.mjs'), { edition, EDITIONS } = await import('./lib/edition.mjs');
@@ -381,6 +387,7 @@ switch (cmd) {
       try { if (o.discard) { E.discardProposal(J, p.id); console.log('已放棄提案'); } else { const r = E.applyProposal(J, p.id, { by, names }); console.log(`已套用：${p.summary}（第 ${r.rev} 版，可以在「編輯」分頁復原）`); } } catch (e) { fail(e.message); }
       break;
     }
+    if (E.hasPending(J)) fail('還有一筆提案沒有處理，先用 --apply 套用或 --discard 放棄');
     const text = o.text || (o['text-file'] ? readText(resolve(o['text-file'])) : ''); if (!text.trim()) fail('用法：vs3d design-edit <名稱> --text "要改什麼"');
     const { designEditAgent } = await import('./lib/prompt-agent.mjs');
     try { const p = await designEditAgent(J, { ws, text, sel: o.sel || null, recipe: o.recipe || null, override, dbFile: o.db ? resolve(o.db) : null, by, names }); console.log(E.proposalText(p)); process.exitCode = p.status === 'failed' ? 1 : 0; } catch (e) { fail(e.message); }

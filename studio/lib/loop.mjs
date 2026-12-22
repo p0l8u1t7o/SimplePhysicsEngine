@@ -36,6 +36,7 @@ import { buildMech } from './mech.mjs';
 import { readRounds } from './dashboard.mjs';
 import { REPO } from './util.mjs';
 import { readJson, writeJson, writeText, appendJsonl, git, now, readText, rel } from './util.mjs';
+import { MACHINE, editedSince, machineText, restoreMachine } from './machine.mjs';
 import { readdirSync } from 'node:fs';
 import { pickPatterns, writePatternsDoc, citedPattern, patternsDoc, PATTERN_PROMPT } from './patterns.mjs';
 import { buildLayout, listSketches, LAYOUT_PROMPT } from './layout2d.mjs';
@@ -393,10 +394,13 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
       if (!stuck && c === 0 && !a.text) { state.render = { ...state.render, result: 'accepted' }; state.stage = 'done'; }
       else if ((!stuck && (c === 1 || a.text)) || (stuck && c === 0)) { state.renderRevise = text || '請依守門檢查的結果修正'; state.renderTries = 0; state.stage = 'render-revise'; }
       else if ((!stuck && c === 2) || (stuck && c === 1)) {
+        // 補強開始之後使用者在編輯分頁改過設計資料：留著目前的內容，不跟著代理的改動一起還原（紀錄也才接得起來）
+        const mine = editedSince(J, state.renderBase.at || git(J.dir, ['show', '-s', '--format=%cI', state.renderBase.commit]).trim()), text = mine ? machineText(J) : null;
         if (J.repo) {   // 本庫不能 reset：逐檔寫回補強前的內容，再提交一個還原 commit；使用者之後又改過的檔案不動
-          const r = repoGit.revertToCommit(J, state.renderBase.commit, 'vs3d: revert render');
+          const r = repoGit.revertToCommit(J, state.renderBase.commit, 'vs3d: revert render', { keep: mine ? [MACHINE] : [] });
           log(`  ↺ 已寫回補強前的內容（${r.files} 個檔案${r.commit ? `，commit ${r.commit}` : ''}）${r.skipped.length ? `；你之後改過的 ${r.skipped.join('、')} 沒有動` : ''}`);
-        } else { git(J.dir, ['reset', '-q', '--hard', state.renderBase.commit]); git(J.dir, ['clean', '-fdq']); log(`  ↺ 已還原到補強前（${state.renderBase.commit.slice(0, 7)}）`); }
+        } else { git(J.dir, ['reset', '-q', '--hard', state.renderBase.commit]); git(J.dir, ['clean', '-fdq']); if (mine) restoreMachine(J, text); log(`  ↺ 已還原到補強前（${state.renderBase.commit.slice(0, 7)}）`); }
+        if (mine) log(`  · 設計資料（${MACHINE}）保留你在補強之後改的 ${mine} 筆，沒有還原；不要的話到「編輯」分頁復原`);
         state.render = { ...state.render, result: 'reverted' }; state.stage = 'done';
       } else { state.render = { ...state.render, result: 'accepted-with-failures' }; state.stage = 'done'; }
     }
@@ -603,19 +607,20 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           state.stage = 'done'; break;
         }
         case 'optics-change': {   // 後續對話（開發書 W22）：「反光少一點」→ 修改紀錄 → 平台套用、重算、列出前後差異 → 另存成新方案（原方案不動）
-          const { opticsCatalog, lockSpecs, OPTICS_DIR } = await import('./aoi.mjs'), C = await import('./optics-card.mjs'), dir = join(J.dir, ...OPTICS_DIR.split('/')), file = join(dir, C.CHANGE_FILE);
-          const base = await withDb(db => db.aoi.get(state.opticsSetup));
+          const { opticsCatalog, specConflicts, OPTICS_DIR } = await import('./aoi.mjs'), C = await import('./optics-card.mjs'), dir = join(J.dir, ...OPTICS_DIR.split('/')), file = join(dir, C.CHANGE_FILE);
+          const end = () => { Object.assign(state, { opticsAsked: false, opticsRequest: null, opticsTries: 0, opticsSetup: null, flow: null }); state.stage = 'done'; };
+          const base = await withDb(db => db.aoi.list(pkey).find(s => s.id === state.opticsSetup));
+          if (!base) { const no = `找不到要改的光學方案（${state.opticsSetup}），可能已經刪除；請重新選一個方案`; log(`  ! ${no}`); state.opticsReply = { at: now(), setup: null, no }; end(); break; }
           if (!state.opticsAsked) {
             mkdirSync(dir, { recursive: true }); rmSync(file, { force: true });
             await withDb(db => writeJson(join(dir, 'parts.json'), opticsCatalog(db)));
             await round('optics', [header({ ...ctxFor({ role: 'optics' }), role: 'optics' }), '', C.changePrompt(state.opticsRequest || '', base, base.result.results || [], OPTICS_DIR)].join('\n'), { resume: false });
             state.opticsAsked = true; state.opticsTries = 0; break;
           }
-          const end = () => { Object.assign(state, { opticsAsked: false, opticsRequest: null, opticsTries: 0, opticsSetup: null, flow: null }); state.stage = 'done'; };
-          const c = C.checkChange(readJson(file, null), base.data);
+          const c = C.checkChange(readJson(file, null), base.data, base.result.setup);
           if (c.no) { log(`  光學角色說做不到：${c.no}`); state.opticsReply = { at: now(), setup: base.id, no: c.no }; end(); break; }
           let result = null;
-          if (!c.errors.length) try { result = await withDb(db => { c.data = lockSpecs(db, c.data).setup; return db.aoi.evaluate(c.data); }); } catch (e) { c.errors.push(e.message); }
+          if (!c.errors.length) try { result = await withDb(db => { c.errors.push(...specConflicts(db, c.data, c.paths)); return db.aoi.evaluate(c.data); }); } catch (e) { c.errors.push(e.message); }
           // 只退回這次改壞的項目；原本就不符合的不擋
           const was = new Set((base.result.results || []).filter(x => x.status === 'fail').map(x => x.key));
           for (const x of result?.results || []) if (x.status === 'fail' && !was.has(x.key)) c.errors.push(`改了之後「${x.label}」不符合（${x.note || x.value}）`);
@@ -774,7 +779,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
             writeJson(join(J.studio, 'render', 'base-fingerprint.json'), fp);
             const perf = wantPerf ? await runPerf(ws, id, join(J.studio, 'render', 'base-perf.json')) : null;
             if (perf?.max) log(`  三角面 ${perf.max.triangles}、draw call ${perf.max.calls}、手機 ${perf.phoneFps} fps`);
-            state.renderBase = { commit: git(J.dir, ['rev-parse', 'HEAD']).trim(), perf, shots: state.shots };
+            state.renderBase = { commit: git(J.dir, ['rev-parse', 'HEAD']).trim(), at: now(), perf, shots: state.shots };
             state.renderPicked = false; state.renderItems = null; state.renderTries = 0;
           }
           const suggest = state.reviewData?.suggest || [];

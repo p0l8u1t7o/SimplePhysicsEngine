@@ -22,6 +22,7 @@ export function runEval(core, dir, machine, { timeoutMs = 60e3 } = {}) {
   return new Promise(ok => {
     const child = spawn(process.execPath, [join(core, 'tools', 'machine-eval.mjs'), dir], { windowsHide: true }); let out = '', err = '', late = false;
     const timer = setTimeout(() => { late = true; child.kill(); }, timeoutMs);
+    for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8');      // 中文字可能剛好被切在兩塊資料中間
     child.stdout.on('data', c => { out += c; }); child.stderr.on('data', c => { err += c; }); child.stdin.on('error', () => { }); child.on('error', e => { clearTimeout(timer); ok({ error: e.message, problems: [] }); });
     child.on('close', () => {
       clearTimeout(timer); const l = out.split('\n').find(x => x.startsWith('EVAL '));

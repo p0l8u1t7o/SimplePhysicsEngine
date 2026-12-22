@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FIELDS, MAX_ASK, applyAnswer, cardText, checkCard, checkChange, claimErrors, finishCard, missingOf, nextQuestions, readNumbers, resultDiff, sceneFrom } from '../lib/optics-card.mjs';
-import { checkSetups, lockSpecs } from '../lib/aoi.mjs';
+import { checkSetups, lockSpecs, specConflicts } from '../lib/aoi.mjs';
 import { validateQuestion } from '../lib/questions.mjs';
 import { openPartsDb } from '../lib/partsdb.mjs';
 import { REQUESTS, INVENTED } from './fixtures/optics-requests.mjs';
@@ -20,6 +20,9 @@ test('讀數字：單位換算、相乘的尺寸、中文數字、條、每分�
   assert.ok(values('每分鐘 30 件', 'time').includes(2)); assert.ok(values('產能 1,200 UPH，每小時 1,200 件', 'time').includes(3));
   assert.deepEqual(values('200 mm/s，12 m/min', 'speed'), [200, 200]);
   assert.deepEqual(readNumbers('一次看一個'), [], '沒有單位的中文數字不算');
+  // 件數不是沒寫單位的 30：不然「節拍 30 s」「缺陷 30 mm」都會被當成原文有寫
+  for (const t of ['每分鐘 30 件', '30 件/分', '30pcs/min', '30 件／分鐘', '每分鐘 30 個', '30 ppm']) assert.deepEqual(readNumbers(t), [{ kind: 'time', value: 2 }], t);
+  assert.deepEqual(readNumbers('1200 件/小時'), [{ kind: 'time', value: 3 }]); assert.deepEqual(readNumbers('一盤 24 顆'), []);
 });
 
 for (const [i, r] of REQUESTS.entries()) test(`需求 ${i + 1}：${r.text}`, () => {
@@ -70,9 +73,13 @@ test('方案檢查：需求不能被代理改掉、元件規格以元件庫為�
   assert.deepEqual(ok.errors, []); const s = ok.setups[0].setup;
   assert.deepEqual([s.scene.defect, s.scene.target.w, s.scene.wd, s.scene.defectKinds, s.scene.cocPx, s.scene.material], [0.05, 20, 110, ['刮傷', '髒污'], undefined, '鏡面金屬']);
   assert.equal(s.camera.pixel, undefined); assert.match(ok.dropped[0], /像素|pixel/); assert.equal(lockSpecs(db, { camera: { pixel: 1 } }).setup.camera.pixel, 1, '沒引用元件的規格照寫');
+  // 後續修改：和元件規格不同的退回，不默默拿掉；沒改到的（使用者自己覆寫的）不管
+  const over = { camera: { part: cam.code, pixel: 1 }, light: { type: '環形', size: 60 } }; assert.match(specConflicts(db, over, ['camera.pixel', 'light.size']).join(), /pixel 是 3\.45.*換一個/); assert.deepEqual(specConflicts(db, over, ['light.size', 'scene.wd']), []);
   const claim = run([{ name: '甲', rationale: '對比可達 85%，解析度約 10 µm/px', setup: setup() }, { name: '乙', rationale: '', setup: setup() }], '甲的視野有 24 mm');
   assert.ok(claim.errors.length >= 3, claim.errors.join('\n'));
   assert.deepEqual(claimErrors('5MP 相機配 0.35× 遠心鏡頭，2/3 吋，F8，藍光 465 nm'), []);
+  for (const t of ['高解析度 12MP 相機', '加大視野：改用 0.35× 遠心', '對比甲案 5MP', '景深不夠時改 F8', '視野用 50 mm 鏡頭', '對比 2 個方案', '解析度改用 500 萬像素']) assert.deepEqual(claimErrors(t), [], t);
+  for (const t of ['視野 24×20 mm', '解析度用 12MP 可到 10 μm', '對比 0.8', '景深約 5 mm', '檢出率 99.5%', '每像素 10 µm']) assert.ok(claimErrors(t).length, t);
   assert.equal(sceneFrom({ ...card, wd: { value: 200, source: '假設' } }, { wd: 110 }).wd, 110, '工作距離是假設時可以依鏡頭調整');
 });
 
@@ -83,6 +90,12 @@ test('後續修改：只能改白名單、換元件不留舊規格、列出前�
   assert.equal(c.data.light.polarized, true); assert.deepEqual(c.data.lens, { part: 'P-00009', fNumber: 8 }); assert.equal(data.light.polarized, undefined, '原方案不動');
   for (const bad of [[{ path: 'scene.defect', value: 1 }], [{ path: 'light.type', value: '雷射' }], [{ path: 'light.distance', value: 'x' }], [], [{ path: 'light.distance', value: 90 }], [{ path: '__proto__.x', value: 1 }]]) assert.ok(checkChange({ changes: bad }, data).errors.length, JSON.stringify(bad));
   assert.ok(checkChange({ summary: '對比提高到 80%', changes: [{ path: 'light.distance', value: 30 }] }, data).errors.length);
+  // 換元件和其他欄位一起改：先寫哪一個結果都一樣
+  const both = [{ path: 'light.distance', value: 77 }, { path: 'light.part', value: 'P-00009' }, { path: 'lens.fNumber', value: 11 }, { path: 'lens.part', value: 'P-00008' }], a1 = checkChange({ summary: '換', changes: both }, data).data, a2 = checkChange({ summary: '換', changes: [...both].reverse() }, data).data;
+  assert.deepEqual(a1, a2); assert.equal(a1.light.part, 'P-00009'); assert.equal(a1.light.distance, 77); assert.equal(a1.lens.fNumber, 11);
+  // 不指定元件：沿用元件庫補過的規格再改
+  const free = checkChange({ summary: '改穹頂', changes: [{ path: 'light.type', value: '穹頂' }, { path: 'light.part', value: null }] }, { ...data, light: { part: 'P-00007', distance: 40 } }, { ...data, light: { part: 'P-00007', distance: 40, type: '環形', size: 120 } });
+  assert.deepEqual([free.errors, free.data.light], [[], { distance: 40, type: '穹頂', size: 120 }]);
   assert.match(checkChange({ no: '缺陷大小是需求' }, data).no, /需求/); assert.ok(checkChange(null, data).errors.length);
   assert.deepEqual(resultDiff([{ key: 'a', label: '均勻度', value: 50, unit: '%' }, { key: 'b', label: '景深', value: 1 }], [{ key: 'a', label: '均勻度', value: 80, unit: '%' }, { key: 'b', label: '景深', value: 1 }]), ['均勻度：50 → 80 %']);
   assert.ok(Object.values(FIELDS).every(f => f.essential || f.def !== undefined));

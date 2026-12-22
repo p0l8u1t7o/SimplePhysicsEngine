@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { REPO, git } from '../lib/util.mjs';
-import { getMachine, patchMachine, stepMachine, saveVersion, machineHash, recordCheck } from '../lib/machine.mjs';
+import { getMachine, patchMachine, stepMachine, saveVersion, machineHash, recordCheck, editedSince } from '../lib/machine.mjs';
 import { formatMachine } from '../../core/machine/schema.js';
 
 let root, J, n = 0;
@@ -72,4 +72,16 @@ test('儲存版本：只提交 machine.json、開本機分支，其他未提交�
   assert.deepEqual(git(root, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n'), [`project-site/${J.id}/web/machine.json`]);
   assert.match(git(root, ['log', '-1', '--format=%B']), /design data rev \d+ \(移動示範\)[\s\S]*Edited-by: amy/); assert.match(git(root, ['status', '--porcelain']), /project\.json/);
   assert.equal(saveVersion(J).commit, null); git(root, ['switch', '-q', 'main']);
+});
+test('儲存版本：說明裡的客戶名稱遮掉；在別站的流程分支上時，只有這個檔有改動就能存', () => {
+  const a = fresh(), id = placed(a.machine)[0].id; git(root, ['restore', '.']); git(root, ['switch', '-qc', 'other/vs3d-change-1']); patchMachine(J, move(a.machine, id, [6, 0, 0]));
+  const s = saveVersion(J, { note: '給某某電機看', names: ['某某電機'] }); assert.match(s.branch, /^site\d+\/vs3d-edit-/); assert.doesNotMatch(git(root, ['log', '-1', '--format=%B']), /某某電機/); assert.equal(getMachine(J).unsaved, false);
+  // 還有別的檔沒提交：照舊擋下，什麼都不動
+  git(root, ['switch', '-q', 'other/vs3d-change-1']); patchMachine(J, move(getMachine(J).machine, id, [7, 0, 0])); writeFileSync(join(J.dir, 'project.json'), '{"title":"改"}');
+  assert.throws(() => saveVersion(J), /未提交/); assert.equal(getMachine(J).unsaved, true); writeFileSync(join(J.dir, 'project.json'), '{}'); saveVersion(J); git(root, ['switch', '-q', 'main']);
+});
+test('某個時間之後使用者改過幾筆：檔案在外面被改過就不算', () => {
+  const a = fresh(), id = placed(a.machine)[0].id, t0 = new Date(Date.now() - 1000).toISOString(); assert.equal(editedSince(J, t0), 0);
+  patchMachine(J, move(a.machine, id, [1, 0, 0])); assert.equal(editedSince(J, t0), 1); assert.equal(editedSince(J, new Date(Date.now() + 1000).toISOString()), 0);
+  writeFileSync(file(), formatMachine({ ...getMachine(J).machine, title: '外面改的' })); assert.equal(editedSince(J, t0), 0);
 });

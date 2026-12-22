@@ -408,7 +408,7 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - 「方案比較」（W35）：把目前的設計存成方案（最多 12 個，`.studio/machine/scenarios.json`，只留本機），並排比較；套用前先列出會改哪些地方，套用後可以復原。每次打開都重算，不顯示舊數字。
 - 上面兩項的 API：`GET …/machine/impact`；`GET｜POST …/machine/scenarios`（`{ name, note }`）、`POST …/scenarios/:方案/apply`（`{ base, dry }`）、`DELETE …/scenarios/:方案`。程式在 `lib/scenario.mjs`，測試 `scenario.test.mjs`、`machine-impact-e2e.mjs`。
 - 「用一句話改設計」（W36）：`edit` 角色把要求轉成修改紀錄，**只提案**；畫面列出會改哪些地方、節拍與金額的前後、做不到的動作，按「套用」才寫入（之後可以復原）。要求不清楚時會反問，做不到時說明原因。
-  - 代理只拿得到設計資料的複本，不能用 shell 與上網；跑完會比對真正的 `machine.json`，代理寫了就寫回原內容（被蓋掉的留在 `.studio/machine/overwritten.json`），別人在外面改的則保留，兩種情況這次的提案都作廢。
+  - 代理只拿得到設計資料的複本。Claude 不能用 shell 與上網；Codex 仍有 shell，靠沙箱限制成只能寫工作資料夾、沒有網路。跑完會比對真正的 `machine.json`，代理寫了就寫回原內容（被蓋掉的留在 `.studio/machine/overwritten.json`），別人在外面改的則保留，兩種情況這次的提案都作廢。
   - 參數名稱、範圍、引用不對時退回給代理改一次；節拍、金額由平台算，不採用代理寫的數字。
   - 還有提案沒處理時，不能再提下一個，也不能開始會改檔的代理流程。
   - 命令列：`vs3d design-edit <站> --text "NG 皮帶加長 200 mm"`，再用 `--apply` 或 `--discard`。API：`GET｜POST …/machine/proposal`、`POST …/proposal/apply｜discard`。程式在 `lib/prompt-edit.mjs`（流程與檢查）、`lib/prompt-agent.mjs`（呼叫代理）。

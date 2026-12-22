@@ -58,11 +58,14 @@ export function baseBranch(dir) {
   return null;
 }
 // need：基準分支上必須有的路徑（站的 project.json；站只在別的流程分支上時不能切過去，不然切換後站就不見了）
-function switchNew(dir, name, cur, need = null) {
+// 分支名稱只到分鐘：同一分鐘內開第二個時加編號
+function freeName(dir, name) { const has = n => !!git(dir, ['branch', '--list', n]).trim(); let n = 1; while (has(n > 1 ? `${name}-${n}` : name)) n++; return n > 1 ? `${name}-${n}` : name; }
+// except：接著就要提交的檔（本庫根目錄的相對路徑），有改動也可以切；基準分支上內容不同時 git 會自己拒絕
+function switchNew(dir, name, cur, need = null, except = []) {
   if (!VS3D_BRANCH.test(cur)) { git(dir, ['switch', '-q', '-c', name]); return; }
   const base = baseBranch(dir);
   if (!base) throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}，找不到基準分支（main／master）可以開新分支；請先切到要當基準的分支再開始`);
-  const dirty = parseStatusZ(git(dir, ['status', '--porcelain=v1', '-z', '--untracked-files=no'])).map(c => c.path);
+  const dirty = parseStatusZ(git(dir, ['status', '--porcelain=v1', '-z', '--untracked-files=no'])).map(c => c.path).filter(p => !except.includes(p));
   if (dirty.length) throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}；新流程要從 ${base} 開分支（不然 PR 會夾帶那個分支的 commit），得切換工作樹，`
     + `但本庫有未提交的追蹤檔改動（${dirty.slice(0, 5).join('、')}${dirty.length > 5 ? '…' : ''}）。app 不會 stash 或強制切換：請先提交或處理這些改動，或自己切到要當基準的分支，再開始`);
   if (need) { try { git(dir, ['cat-file', '-e', `${base}:${need}`]); } catch { throw new Error(`目前在另一個 vs3d 流程的分支 ${cur}，但 ${base} 上還沒有這一站（${need}）；請先合併該站的分支，或自己切到要當基準的分支再開始`); } }
@@ -134,7 +137,7 @@ export const fileAtHead = (J, rel) => { try { return git(J.dir, ['show', `HEAD:$
 // 只提交一個檔（設計資料的「儲存版本」，lib/machine.mjs）：同一站其他未提交的改動不動。本庫模式不在本站的流程分支上時先開本機分支（不改任何檔案）
 export function commitFile(J, rel, message) {
   if (!fileDirty(J, rel)) return { commit: null, branch: branch(J) };
-  if (J.repo) { const cur = branch(J), slug = slugOf(J.id); if (!cur.startsWith(`${slug}/vs3d-`)) switchNew(J.dir, `${slug}/vs3d-edit-${stamp()}`, cur, `${prefix(J)}project.json`); }
+  if (J.repo) { const cur = branch(J), slug = slugOf(J.id); if (!cur.startsWith(`${slug}/vs3d-`)) switchNew(J.dir, freeName(J.dir, `${slug}/vs3d-edit-${stamp()}`), cur, `${prefix(J)}project.json`, [`${prefix(J)}${rel}`]); }
   git(J.dir, ['add', '--', rel]);
   try { git(J.dir, [...GIT_ID, 'commit', '-q', '-m', message, '--', rel]); }
   catch (e) { try { git(J.dir, ['reset', '-q', '--', rel]); } catch { /* 還沒有任何 commit */ } throw new Error(`提交被擋下：${(String(e.stdout || '') + String(e.stderr || '')).trim().split(/\r?\n/).slice(-6).join(' ') || e.message}`); }
@@ -151,10 +154,12 @@ export function writeBack(J, commit, rel) {
 }
 
 // 回到 base 的內容：只寫回「代理在 base 之後改過、而且目前工作目錄仍等於 HEAD」的檔案；使用者之後又改過的留著並回報
-export function revertToCommit(J, base, message) {
+// keep：一律不動的檔（例如使用者在編輯分頁改過、又已經儲存版本的設計資料）
+export function revertToCommit(J, base, message, { keep = [] } = {}) {
   const pre = prefix(J), skipped = [];
   const files = git(J.dir, ['diff', '--name-only', '-z', base, 'HEAD', '--', '.']).split('\0').filter(Boolean).map(p => p.slice(pre.length)).filter(p => !APP_AREA.test(p));
   for (const rel of files) {
+    if (keep.includes(rel)) { skipped.push(rel); continue; }
     // 比的是 git 的 blob id（工作目錄的檔案經過 clean 轉換再算），不是原始位元組：autocrlf=true 時工作目錄是 CRLF、blob 是 LF
     let atHead = null; try { atHead = git(J.dir, ['rev-parse', `HEAD:${pre}${rel}`]).trim(); } catch { /* HEAD 沒有 */ }
     const now = existsSync(join(J.dir, rel)) ? git(J.dir, ['hash-object', `--path=${rel}`, '--', rel]).trim() : null;

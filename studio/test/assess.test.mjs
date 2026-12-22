@@ -168,6 +168,8 @@ test('光學代理（假代理）：需求卡 → 追問 → 2 個方案、一�
     const made = db.aoi.list('Aoi').find(s => s.name === `${base.name}（修改 1）`);
     assert.equal(made.data.light.polarized, true); assert.match(made.note, /偏光片：（沒設） → 有/); assert.match(made.note, /計算結果：/); assert.equal(db.aoi.get(base.id).data.light.polarized, undefined);
     await change('缺陷改成 0.02'); assert.equal(db.aoi.list('Aoi').length, 3); assert.match(loadState(J).opticsReply.no, /需求/);
+    writeJson(J.state, { ...loadState(J), stage: 'optics-change', flow: 'optics', opticsSetup: 99999, opticsRequest: 'x', opticsAsked: false, opticsReply: null });
+    assert.equal((await runProject(ws, 'Aoi', opts)).status, 'done'); assert.match(loadState(J).opticsReply.no, /已經刪除/); assert.equal(loadState(J).stage, 'done');
   } finally { db.close(); }
   const rounds = readFileSync(J.rounds, 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(x => x.role);
   assert.deepEqual(rounds.map(x => x.role), Array(6).fill('optics'));

@@ -1,5 +1,5 @@
 // 用真的代理跑「一句話改設計」（平台升級 W36）：認證、費用上限、工具限制與每輪紀錄；流程與檢查在 lib/prompt-edit.mjs。
-// 代理只拿得到工作資料夾（設計資料的複本），不能用 shell、不能上網。
+// 代理只拿得到工作資料夾（設計資料的複本）。工具清單只有 Claude 支援：不能用 shell、不能上網；Codex 仍有 shell，由沙箱限制成只能寫工作資料夾、沒有網路。
 import { join } from 'node:path';
 import { runPromptEdit } from './prompt-edit.mjs';
 import { runAgent, adapterFor } from './adapters/index.mjs';

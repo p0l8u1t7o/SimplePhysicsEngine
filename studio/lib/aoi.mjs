@@ -132,6 +132,13 @@ export function lockSpecs(db, setup) {
   }
   return { setup: out, dropped };
 }
+// 這次改的欄位（paths：['light.size', …]）和引用元件的規格對不上的：後續修改不默默蓋掉，退回給代理改成換元件（只查這次改的，使用者自己覆寫的規格不動）
+export function specConflicts(db, setup, paths) {
+  return paths.map(p => p.split('.')).filter(([k, f]) => KINDS.includes(k) && setup[k]?.part && !ADJUST[k].includes(f)).flatMap(([k, f]) => {
+    const spec = db.aoi.evaluate({ [k]: { part: setup[k].part } }).setup[k][f];
+    return spec == null || spec === setup[k][f] ? [] : [`${LABEL[k]} ${setup[k].part} 的 ${f} 是 ${spec}，不能寫成 ${setup[k][f]}：換一個符合的元件${k === 'light' ? '；元件庫沒有合適的，把 light.part 改成 null（先不指定元件）再改規格' : ''}`];
+  });
+}
 // 檢查代理的方案檔：回傳 { setups: [{ name, rationale, setup, result }], errors: [], dropped: [] }；card 是需求卡，場景的需求欄位以它為準
 export function checkSetups(db, file, card = null) {
   let raw; try { raw = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { return { setups: [], errors: [`${OPTICS_DIR}/setups.json 讀不到或不是 JSON：${e.message}`], compare: '' }; }

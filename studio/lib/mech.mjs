@@ -15,6 +15,7 @@ export function buildMech(J, { quick = false, pack = false, log = () => {}, time
     const p = spawn(process.execPath, args, { cwd: REPO, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
     let out = '', err = '';
     const timer = setTimeout(() => p.kill(), timeoutMs);
+    for (const s of [p.stdout, p.stderr]) s.setEncoding('utf8');
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { err += d; });
     p.on('close', code => {
@@ -32,5 +33,5 @@ export function buildMech(J, { quick = false, pack = false, log = () => {}, time
 // 第一段開發提示：專案組成有「機構」時，開發角色要寫資料模組
 export const MECH_PROMPT = `- 這個專案的組成有「機構設計包」：自製的非標準件（轉接板、支架、治具板、鋁擠型框架；市購品不算）另外寫 \`tools/mech-data.mjs\`，第一段完成後 app 用它產生 STEP、加工件尺寸表與設計說明（\`docs/mech/\`）。
   - 尺寸與位置寫成常數放在 \`web/js/\`（例如 \`web/js/fixtures.js\` 匯出 \`FIXTURE_PARTS\`），場景（\`project.js\` 畫方塊）和 \`tools/mech-data.mjs\` 都從這裡讀，場景與 CAD 才會一致。
-  - \`tools/mech-data.mjs\` 的 default export 回傳 \`{ title, prefix, assemblies: [{ template: 'parts', id, frame: 'world', parts: [...] }] }\`；\`parts\` 每件 \`{ name, type: 'plate'|'block'|'extrusion'|'angle', size, pos, rot, holes, slots, material, note }\`，座標是場景的世界座標（mm、y 朝上），欄位說明在 \`tools/mech/README.md\`。
+  - \`tools/mech-data.mjs\` 的 default export 回傳 \`{ title, prefix, assemblies: [{ template: 'parts', id, frame: 'world', parts: [...] }] }\`；\`parts\` 每件 \`{ name, type: 'plate'|'block'|'extrusion'|'angle', size, pos, rot, holes, slots, material, note }\`（holes、slots 只有 plate、block 可以用），座標是場景的世界座標（mm、y 朝上），欄位說明在 \`tools/mech/README.md\`。
   - \`project.json\` 加 \`"mech": { "data": "tools/mech-data.mjs" }\`。只做到概念設計（外形、鎖孔、調整長孔），不做工程圖、公差與強度。`;

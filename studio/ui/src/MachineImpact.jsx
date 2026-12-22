@@ -36,7 +36,7 @@ export function Impact({ id, version, checked }) {
       <div><dt>空間檢核</dt><dd className={sum(now, 'layout') ? 'bad' : ''}>{sum(now, 'layout') ? `${sum(now, 'layout')} 項沒過` : '通過'}</dd></div>
       <div><dt>設計列出的採購與加工</dt><dd title={bom.cost?.unpriced.length ? `沒有單價：${bom.cost.unpriced.join('、')}` : '單價取自成本表，成本表沒有的用元件庫'}>{bom.cost ? <><Change was={was?.bom.cost?.total} now={bom.cost.total} fmt={twd} />{bom.cost.unpriced.length > 0 && <small className="warn">　{bom.cost.unpriced.length} 項沒有單價</small>}</> : '沒有成本表'}</dd></div>
       <div><dt>和成本表的差異</dt><dd className={bom.diffs?.length ? 'warn' : ''}>{!bom.diffs ? '—' : bom.diffs.length ? `${bom.diffs.length} 處` : '一致'}</dd></div>
-      <div><dt>電控漏接</dt><dd className={now.electrical.length ? 'warn' : ''}>{now.electrical.length ? `${now.electrical.length} 處` : '沒有'}</dd></div>
+      <div><dt>電控漏接</dt><dd className={now.electrical.length ? 'warn' : now.wired ? '' : 'mute'}>{!now.wired && !now.electrical.length ? '還沒做電控' : now.electrical.length ? `${now.electrical.length} 處` : '沒有'}</dd></div>
       <div><dt>干涉、扭矩等檢查</dt><dd><Verified c={checked} /></dd></div>
     </dl>}
     {now && !now.error && <Problems r={now} />}
@@ -49,7 +49,7 @@ const ROWS = r0 => [
   ...(r0?.recipes || []).map(x => [`${x.ct != null ? '節拍' : '整段動作'}${r0.recipes.length > 1 ? `　${x.name}` : ''}`, r => pace(r.recipes.find(y => y.id === x.id)), sec]),
   ['瓶頸', r => r.recipes.map(x => `${x.bottleneck ?? '—'} ${Math.round(x.util * 100)}%`).join('／'), null],
   ['做不到的動作', r => sum(r, 'problems'), v => `${v} 個`], ['空間檢核沒過', r => sum(r, 'layout'), v => `${v} 項`],
-  ['採購與加工', r => r.bom.cost?.total ?? null, twd], ['　沒有單價', r => r.bom.cost?.unpriced.length ?? null, v => v == null ? '—' : `${v} 項`], ['和成本表的差異', r => r.bom.diffs?.length ?? null, v => v == null ? '—' : `${v} 處`], ['電控漏接', r => r.electrical.length, v => `${v} 處`]];
+  ['採購與加工', r => r.bom.cost?.total ?? null, twd], ['　沒有單價', r => r.bom.cost?.unpriced.length ?? null, v => v == null ? '—' : `${v} 項`], ['和成本表的差異', r => r.bom.diffs?.length ?? null, v => v == null ? '—' : `${v} 處`], ['電控漏接', r => r.wired || r.electrical.length ? r.electrical.length : '還沒做', v => typeof v === 'number' ? `${v} 處` : v]];
 
 /** onApply(fn, 說明)：由編輯器執行並重新載入 3D */
 export function Scenarios({ id, version, locked, onApply }) {

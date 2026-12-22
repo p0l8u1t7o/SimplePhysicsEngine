@@ -60,11 +60,11 @@ function syncBom(db, project, m, plan, apply) {
   return { acts, snapshot };
 }
 
-/** o：{ at, base, dry, core, by, busy, names, touch }；touch 包住寫檔的那一步（伺服器用來記下是平台改的）；at 見 core/machine/optics.js */
+/** o：{ at, base, dry, core, by, busy, names, touch }；busy 可以是函式：試算要幾秒，寫檔前會再查一次；touch 包住寫檔的那一步（伺服器用來記下是平台改的）；at 見 core/machine/optics.js */
 export async function placeSetup(J, db, project, id, { at = {}, base, dry = false, core, touch = f => f(), ...o } = {}) {
   const row = rowOf(db, project, id); if (!hasMachine(J)) fail(400, '這個專案沒有設計資料（web/machine.json），選用只會更新成本表');
   if (!dry && row.status !== 'chosen') fail(400, '先選用這個方案，再放進設計資料');
-  if (o.busy && !dry) fail(423, '代理正在執行這個專案，設計資料暫時只能看');
+  const busy = () => typeof o.busy === 'function' ? !!o.busy() : !!o.busy, free = () => { if (!dry && busy()) fail(423, '代理正在執行這個專案，設計資料暫時只能看'); }; free();
   const cur = getMachine(J), plan = planOf(db, row); if (!cur.ok) fail(400, `設計資料不合格式：${cur.errors[0]?.message}`);
   if (plan.status === 'fail') fail(400, '這個方案沒有通過光學檢查，先修到沒有「不符合」');
   if (!dry && base !== cur.rev) fail(409, `設計資料已經是第 ${cur.rev} 版，請重新預覽再放`, { code: 'conflict' });
@@ -74,6 +74,7 @@ export async function placeSetup(J, db, project, id, { at = {}, base, dry = fals
   const list = e => (e.recipes || []).flatMap(x => [...x.problems.map(p => `${p.where} ${p.message}`), ...x.layout.map(p => `${p.name}${p.value ? `：${p.value}` : ''}`)]), known = new Set(list(was)), fresh = [...new Set(list(ev))].filter(x => !known.has(x));
   const ops = diffMachine(cur.machine, r.machine), changes = describeOps(cur.machine, ops, { params: ev.params }).map(c => c.text), notes = [...r.notes, ...fresh.map(x => `放了之後沒過：${x}`)];
   if (dry) return { dry, rev: cur.rev, group: r.group, changes, bom: syncBom(db, project, r.machine, plan, false).acts, notes };
-  const done = ops.length ? touch(() => patchMachine(J, { base, note: `放進光學方案「${plan.name}」`, source: 'ui', ops }, o)) : cur, b = syncBom(db, project, r.machine, plan, true);
+  free(); if (rowOf(db, project, id).status !== 'chosen') fail(409, '試算的時候改選了別的方案，請重新預覽再放', { code: 'conflict' });
+  const done = ops.length ? touch(() => patchMachine(J, { base, note: `放進光學方案「${plan.name}」`, source: 'ui', ops }, { ...o, busy: false })) : cur, b = syncBom(db, project, r.machine, plan, true);
   return { rev: done.rev, group: r.group, changes, bom: b.acts, snapshot: b.snapshot?.name || null, notes, findings: opticsFindings(done.machine, plan, db.bom.get(project)?.lines ?? []) };
 }

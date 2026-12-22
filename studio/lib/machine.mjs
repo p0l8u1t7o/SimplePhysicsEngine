@@ -72,7 +72,7 @@ export function patchMachine(J, patch, { dry = false, by = '', busy = false, nam
   if (busy && !dry) fail(423, '代理正在執行這個專案，設計資料暫時只能看');
   const { machine, hash } = load(J); let p = { base: patch?.base, note: String(patch?.note || '').slice(0, 200), source: ['ui', 'prompt', 'agent'].includes(patch?.source) ? patch.source : 'ui', ops: patch?.ops }, rebased = false;
   if (Number.isInteger(p.base) && p.base < machine.rev && Array.isArray(p.ops)) {
-    const { list } = historyOf(J, hash), since = list.filter(e => e.rev > p.base).map(e => e.patch);
+    const { list } = historyOf(J, hash), since = list.filter(e => e.rev > p.base).map(e => ({ ...e.patch, inverse: e.inverse }));
     if (since.length !== machine.rev - p.base) fail(409, `設計資料在外面被改過（依據第 ${p.base} 版，現在是第 ${machine.rev} 版），請重新載入再改`, { code: 'conflict' });
     const r = translate(() => rebasePatch(p, since)); if (r.conflicts) fail(409, `和別人的修改衝突：${r.conflicts.join('；')}。請重新載入再改`, { code: 'conflict', conflicts: r.conflicts });
     p = r.patch; rebased = true;
@@ -90,10 +90,15 @@ export function stepMachine(J, dir, { base, by = '', busy = false, names = [] } 
   write(J, hash, r.machine, { kind: dir, by, note: patch.note, patch, inverse: r.inverse, changed: r.changed }, names);
   return { rev: r.machine.rev, machine: r.machine, changed: r.changed };
 }
+/** 某個時間之後，使用者（畫面、提示詞、復原）有沒有改過：只看連得到目前檔案的紀錄。整批還原代理的改動時用來決定要不要保留這個檔 */
+export function editedSince(J, at) {
+  if (!hasMachine(J)) return 0; let h; try { h = load(J).hash; } catch { return 0; }
+  return historyOf(J, h).list.filter(e => e.at >= at).length;
+}
 /** 儲存版本：只提交 machine.json；本庫模式不在本站的流程分支上時先開一個本機分支。沒有改動回傳 commit: null */
-export function saveVersion(J, { note = '', by = '', busy = false } = {}) {
+export function saveVersion(J, { note = '', by = '', busy = false, names = [] } = {}) {
   if (busy) fail(423, '代理正在執行這個專案，等它結束再儲存版本');
-  const { machine } = load(J), text = String(note).replace(/\s+/g, ' ').trim().slice(0, 120);
+  const { machine } = load(J), text = redactNames(String(note), names).replace(/\s+/g, ' ').trim().slice(0, 120);
   return commitFile(J, MACHINE, `${J.id}: design data rev ${machine.rev}${text ? ` (${text})` : ''}${by ? `\n\nEdited-by: ${by}` : ''}`);
 }
 /** 檢查跑完記下是哪個版本（vs3d check 呼叫）：before 是檢查開始前的雜湊，檢查途中又被改過就不記 */

@@ -28,7 +28,7 @@ try {
   const id = await ev(`document.querySelector('.medit-props p.small').textContent.trim().split(/\\s+/).at(-1)`), was = machine().steps.find(s => s.id === id).speed;
   await ev(`(() => { const e = document.querySelector('.medit-props .num input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, '${was / 2}'); e.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await ev(`document.querySelector('.medit-props .num input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); true`);
-  await until(`/速度 .*→/.test(document.querySelector('.medit [role=status]').textContent)`, '存檔'); assert.equal(machine().steps.find(s => s.id === id).speed, was / 2); assert.equal(machine().rev, rev + 1); await until(`document.querySelectorAll('.mtl-track button').length > 50`, '重新載入'); await shot('motion');
+  await until(`/速度 .*→/.test(document.querySelector('.medit [role=status]').textContent)`, '存檔'); assert.equal(machine().steps.find(s => s.id === id).speed, was / 2); assert.equal(machine().rev, rev + 1); await until(`document.querySelectorAll('.mtl-track button').length > 50`, '重新載入'); await sleep(1500); assert.equal(await ev(`document.querySelector('[data-mode=motion]').getAttribute('aria-selected')`), 'true', '存檔後要留在「動作」'); await shot('motion');
   await click(`[...document.querySelectorAll('.medit-top button')].find(b => b.textContent.includes('復原'))`); await until(`/已復原/.test(document.querySelector('.medit').innerText)`, '復原'); assert.equal(machine().steps.find(s => s.id === id).speed, was); log(`動作 ${id}（${first ? 'lin' : ''}）速度 ${was} → ${was / 2} 並復原`);
 
   // 鍵盤：方向鍵換模式；方案模式

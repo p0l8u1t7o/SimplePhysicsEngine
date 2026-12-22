@@ -52,7 +52,7 @@ export function run(cmd, args, { cwd, env, input, echo = false, signal } = {}) {
   return new Promise(ok => {
     const child = spawn(cmd, args, { cwd, env: { ...process.env, ...env }, windowsHide: true, signal });
     let out = '';
-    for (const s of [child.stdout, child.stderr]) s.on('data', d => { out += d; if (echo) process.stdout.write(d); });
+    for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { out += d; if (echo) process.stdout.write(d); });
     child.on('error', e => { out += String(e); });
     child.on('close', code => ok({ code, out }));
     child.stdin.on('error', () => {});   // 子程序提早結束時寫 stdin 會 EPIPE，不接的話整個 vs3d 會當掉；結束代碼由 close 事件回報

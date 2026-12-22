@@ -303,6 +303,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   const eng = (tool, input) => new Promise((ok, no) => {
     const child = spawn(process.execPath, [join(engCore, 'tools', 'eng.mjs'), tool, ...(tool === 'robots' ? [] : ['-'])], { windowsHide: true });
     let out = '', err = ''; const timer = setTimeout(() => { child.kill(); no(new Error('工程試算超過 60 秒')); }, 60e3);
+    for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8');      // 中文字可能剛好被切在兩塊資料中間
     child.stdout.on('data', c => { out += c; }); child.stderr.on('data', c => { err += c; });
     child.on('error', e => { clearTimeout(timer); no(e); });
     child.on('close', () => { clearTimeout(timer); try { ok(JSON.parse(out)); } catch { no(new Error((err || out).trim().split('\n').slice(-2).join(' ') || '工程試算沒有結果')); } });
@@ -757,7 +758,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
                 // 選用的方案放進設計資料（lib/optics-place.mjs）：GET 看可以放哪裡、POST { at, base, dry }
                 if (c && d === 'place' && (m === 'GET' || m === 'POST')) {
                   const O = await import('./optics-place.mjs'), J = Jof(id); if (m === 'GET') return ok(await O.placeState(J, st, id, c, { core: engCore }));
-                  const v = await jbody(), o = { at: v.at, base: v.base, core: engCore, by: user?.name || '', busy: busyWith(id), names: readClientNames(ws) };
+                  const v = await jbody(), o = { at: v.at, base: v.base, core: engCore, by: user?.name || '', busy: () => busyWith(id), names: readClientNames(ws) };
                   return ok(v.dry === true ? await O.placeSetup(J, st, id, c, { ...o, dry: true }) : await O.placeSetup(J, st, id, c, { ...o, touch: f => touching(id, f) }));
                 }
                 return json(404, { error: '未知的 API' });
@@ -800,6 +801,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
             // 有待確認的設計提案時不開始會改檔的流程：代理改完後，提案依據的內容就不對了
             if (!['check', 'export', 'handoff', 'push'].includes(cmd) && E.hasPending(Jof(id))) return json(409, { error: '「編輯」分頁還有一筆提案沒有處理，先套用或放棄' });
             if ((cmd === 'change' || cmd === 'chat' || cmd === 'assess' || cmd === 'optics') && !String(v.text || '').trim()) return json(400, { error: '請輸入要修改的內容' });
+            if (cmd === 'optics' && Number.isInteger(v.setup)) { const st = await store(); if (st && !st.aoi.list(id).some(s => s.id === v.setup)) return json(404, { error: '這個光學方案已經不在了，請重新選一個' }); }
             const args = cmd === 'export' ? (v.formats || ['zip', 'html']).filter(f => ['zip', 'html', 'mp4'].includes(f)).map(f => '--' + f)
               : cmd === 'change' || cmd === 'chat' ? ['--text', String(v.text).trim(), ...(v.keepTiming ? ['--keep-timing'] : [])]
               : cmd === 'optics' ? ['--text', String(v.text).trim(), ...(Number.isInteger(v.setup) ? ['--setup', String(v.setup)] : [])]

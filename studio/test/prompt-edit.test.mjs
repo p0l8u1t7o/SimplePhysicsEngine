@@ -3,6 +3,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { REPO } from '../lib/util.mjs';
@@ -58,6 +59,19 @@ test('提示內容：列出參數名稱、單位與範圍；使用者的文字�
 test('結果的格式：代理寫的 was 不採用；太多筆、不認得的狀態、沒有內容都退回', () => {
   const m = getMachine(station()).machine, ok = readResult({ status: 'ops', ops: [{ op: 'set', id: 'NG', path: 'params.length', value: 5, was: 1 }] }, m); assert.equal(ok.ops[0].was, 1030);
   for (const [r, re] of [[[], /物件/], [{ status: 'done' }, /status/], [{ status: 'ops', ops: [] }, /要有 ops/], [{ status: 'ops', ops: Array(61).fill({ op: 'remove', id: 'NG' }) }, /最多 60/], [{ status: 'ask' }, /question/], [{ status: 'no' }, /reason/], [{ status: 'ops', ops: [null] }, /物件/]]) assert.throws(() => readResult(r, m), re);
+});
+test('同一次改到同一處：先改別的再設位置的那一筆不會被當成沒改，也不會和自己衝突', () => {
+  const J = station(), m = getMachine(J).machine, it = m.items.find(i => i.pos && i.id !== m.items[0].id), len = m.items.find(i => i.id === 'NG').params.length;
+  const two = readResult({ status: 'ops', ops: [{ op: 'set', id: 'NG', path: 'params.length', value: len + 100 }, { op: 'set', id: 'NG', path: 'params.length', value: len }] }, m); assert.deepEqual(two.ops.map(o => [o.was, o.value]), [[len, len + 100], [len + 100, len]]);
+  const part = readResult({ status: 'ops', ops: [{ op: 'set', id: it.id, path: 'params', value: { a: 1 } }, { op: 'set', id: it.id, path: 'params.a', value: 2 }] }, m); assert.equal(part.ops[1].was, 1);
+  assert.throws(() => readResult({ status: 'ops', ops: [{ op: 'set', id: 'NONE', path: 'name', value: 'x' }] }, m), /NONE/);
+});
+test('命令列：有提案沒處理時不開始會改檔的流程', async () => {
+  const ws = join(root, 'ws'), dir = join(ws, 'projects', 'Demo'), run = (...a) => spawnSync(process.execPath, [join(REPO, 'studio', 'vs3d.mjs'), ...a, '--workspace', ws], { encoding: 'utf8', env: { ...process.env, VS3D_NO_REAL_AGENT: '1' } });
+  const { initWorkspace, projectPaths } = await import('../lib/workspace.mjs'); initWorkspace(ws); mkdirSync(join(dir, '.studio', 'machine'), { recursive: true }); cpSync(join(REPO, 'project-site', 'MotorBodyAOI-1st', 'web'), join(dir, 'web'), { recursive: true });
+  const J = projectPaths(ws, 'Demo'); assert.equal(J.dir, dir); mkdirSync(join(J.studio, 'machine'), { recursive: true });
+  const e = EDITS.find(x => { const a = x.answers.at(-1); return typeof a !== 'function' && a.status === 'ops'; }) || EDITS[0]; await runPromptEdit(J, { text: e.text, core, log: quiet, runAgent: fake(J, e) }); assert.ok(hasPending(J));
+  for (const a of [['change', 'Demo', '--text', '改'], ['resume', 'Demo'], ['design-edit', 'Demo', '--text', '改']]) { const r = run(...a); assert.equal(r.status, 2, r.stderr); assert.match(r.stderr, /提案沒有處理/); }
 });
 test('空白、太長的文字不執行；代理失敗時不重試、也不留下可以套用的提案；客戶名稱不寫進提案', async () => {
   const J = station(), run = async () => ({ ok: false, text: '', stderr: '額度用完' }); await assert.rejects(runPromptEdit(J, { text: ' ', core, runAgent: run }), /請寫要改什麼/); await assert.rejects(runPromptEdit(J, { text: 'x'.repeat(1001), core, runAgent: run }), /最多/);

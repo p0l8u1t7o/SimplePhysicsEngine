@@ -47,7 +47,7 @@ test('換選另一個方案：同一個位置換型號，成本表拿掉舊的�
 test('擋下來的情況：位置不存在、版本舊、不符合的方案、沒有設計資料、代理執行中、別的專案', async () => {
   const { J, P } = station(), s = db.aoi.save(P, { name: '甲', data: setup(cam, ring) }), bad = db.aoi.save(P, { name: '太小', data: setup(cam, ring, { scene: { wd: 110, target: { w: 90, h: 60 }, defect: .05 } }) }); db.aoi.choose(P, s.id);
   const go = o => placeSetup(J, db, P, s.id, { core, at: { port: 'CV.pick' }, base: 1, ...o });
-  await assert.rejects(go({ at: { port: 'CV.nope' } }), /沒有介面埠/); await assert.rejects(go({ at: {} }), /請選放在哪裡/); await assert.rejects(go({ busy: true }), /代理正在執行/); patchMachine(J, { base: 1, ops: [{ op: 'set', id: 'CV', path: 'pos', value: [10, 0, 0] }] }); await assert.rejects(go({}), /第 2 版/);
+  await assert.rejects(go({ at: { port: 'CV.nope' } }), /沒有介面埠/); await assert.rejects(go({ at: {} }), /請選放在哪裡/); await assert.rejects(go({ busy: true }), /代理正在執行/); let asked = 0; await assert.rejects(go({ busy: () => ++asked > 1 }), /代理正在執行/, '試算途中代理開始執行'); assert.equal(getMachine(J).rev, 1); patchMachine(J, { base: 1, ops: [{ op: 'set', id: 'CV', path: 'pos', value: [10, 0, 0] }] }); await assert.rejects(go({}), /第 2 版/);
   db.aoi.choose(P, bad.id); await assert.rejects(placeSetup(J, db, P, bad.id, { core, at: { port: 'CV.pick' }, base: 2 }), /沒有通過光學檢查/); await assert.rejects(placeState(J, db, 'Other', s.id, { core }), /不是這個專案/);
   assert.deepEqual(await placeState({ dir: join(root, 'none'), studio: join(root, 'none') }, db, P, s.id, { core }), { has: false }); assert.equal(getMachine(J).machine.items.length, 1);
 });

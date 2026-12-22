@@ -2,7 +2,7 @@
 //   runPromptEdit(J, …)   準備工作資料夾（.studio/machine/prompt/：設計資料的複本）→ 跑 edit 角色 → 驗證 result.json → 試算 → 存成待確認的提案
 //   getProposal／applyProposal／discardProposal   提案存在 .studio/machine/proposal.json（只留本機，一次一筆）
 // 保證沒有未經確認的修改：
-//   1. 代理的工作資料夾裡只有複本，寫檔範圍也只有這個資料夾，不能用 shell 與上網；
+//   1. 代理的工作資料夾裡只有複本，寫檔範圍也只有這個資料夾；Claude 不能用 shell 與上網，Codex 沒有關掉 shell 的選項，靠沙箱限制（只能寫工作資料夾、沒有網路）；
 //   2. 跑完再比一次真正的 machine.json：代理寫了它就寫回原內容；是別人在外面改的就保留。兩種情況這次的提案都作廢；
 //   3. 提案要先通過格式檢查與試算（參數名稱、範圍、引用），沒過的退回給代理改一次，再不行就回報失敗，不會讓使用者看到「可以套用」。
 // 節拍、金額、做不到的動作由平台算，代理寫的數字一律不採用。
@@ -13,6 +13,7 @@ import { appendJsonl, readJson, writeJson, now } from './util.mjs';
 import { getMachine, patchMachine, machineText, restoreMachine, MACHINE } from './machine.mjs';
 import { evaluate } from './scenario.mjs';
 import { describeOps } from '../../core/machine/describe.js';
+import { applyOne } from '../../core/machine/patch.js';
 import { redactNames } from './workspace.mjs';
 
 export const MAX_TEXT = 1000, MAX_OPS = 60, TRIES = 2;
@@ -77,13 +78,14 @@ export function readResult(raw, machine) {
   if (raw.status !== 'ops') throw new Error('status 要是 ops、ask 或 no');
   if (!Array.isArray(raw.ops) || !raw.ops.length) throw new Error('status 是 ops 時要有 ops');
   if (raw.ops.length > MAX_OPS) throw new Error(`一次最多 ${MAX_OPS} 個操作（收到 ${raw.ops.length} 個），請分幾次做`);
-  const objs = new Map(Object.values(machine).filter(Array.isArray).flat().filter(isObj).map(o => [o.id, o])), seen = new Set();
-  const ops = raw.ops.map(op => {
+  // 逐筆套在複本上：「目前的值」與「沒有改變」都以做到那一筆時的內容為準（例如先改裝在別處、再設位置）
+  const work = structuredClone(machine), at = id => id === '@' ? work : Object.values(work).filter(Array.isArray).flat().find(o => isObj(o) && o.id === id), ops = [];
+  for (const op of raw.ops) {
     if (!isObj(op)) throw new Error('ops 的每一筆要是物件');
-    const { was, ...o } = op; if (o.op !== 'set' || typeof o.path !== 'string') return o;
-    const key = `${o.id}|${o.path}`, cur = getIn(o.id === '@' ? machine : objs.get(o.id), o.path), first = !seen.has(key) && !raw.ops.some(x => x?.op === 'add' && x.value?.id === o.id); seen.add(key);
-    return first && cur !== undefined ? { ...o, was: cur } : o;
-  }).filter(o => !(o.op === 'set' && 'was' in o && JSON.stringify(o.was) === JSON.stringify(o.value)));
+    const { was, ...o } = op;
+    if (o.op === 'set' && typeof o.path === 'string') { const cur = getIn(at(o.id), o.path); if (cur !== undefined) { if (JSON.stringify(cur) === JSON.stringify(o.value)) continue; o.was = structuredClone(cur); } }
+    applyOne(work, o); ops.push(o);
+  }
   if (!ops.length) throw new Error('改完和現在一樣，沒有要改的地方');
   return { status: 'ops', summary: cut(raw.summary, 200), assumptions: (Array.isArray(raw.assumptions) ? raw.assumptions : []).slice(0, 8).map(x => cut(x, 200)), ops };
 }

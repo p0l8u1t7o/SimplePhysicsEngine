@@ -13,6 +13,8 @@ import { snapshot, verifyAndRestore } from '../lib/isolation.mjs';
 import { runProject, loadState, pickItems } from '../lib/loop.mjs';
 import { recordAnswer, loadQuestions } from '../lib/questions.mjs';
 import { runChecks } from '../lib/checks.mjs';
+import { getMachine, patchMachine } from '../lib/machine.mjs';
+import { formatMachine } from '../../core/machine/schema.js';
 import { STUDIO, git } from '../lib/util.mjs';
 import { pptx } from './office-fixtures.mjs';
 
@@ -221,18 +223,21 @@ test('「要開始第二段嗎？」還沒回答就開始修改指令：卡片�
 test('補強後選「整批還原」：回到補強前的 commit', async () => {
   await createProject(ws, { id: 'Delta', title: '測試 D', prompt: 'x' });
   const J = projectPaths(ws, 'Delta'), opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, stage2: false, log: () => {} };
+  // 設計資料：補強之後使用者自己改的要留著
+  const mf = join(J.dir, 'web', 'machine.json'); writeFileSync(mf, formatMachine({ format: 1, id: 'delta', rev: 1, title: '原本', items: [], optics: [], io: [], stations: [], recipes: [], steps: [] }));
   let r = await runProject(ws, 'Delta', opts);
   recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
   r = await runProject(ws, 'Delta', opts);
   assert.match(r.questions[0], /^vs3d-render-accept/);
   assert.ok(existsSync(join(J.dir, 'web', 'render-detail.txt')));
-  const base = loadState(J).renderBase.commit;
+  const base = loadState(J).renderBase.commit; patchMachine(J, { base: 1, note: '改標題', ops: [{ op: 'set', id: '@', path: 'title', value: '使用者改的', was: '原本' }] });
   recordAnswer(J, loadQuestions(J).list.find(q => !q.answered), { choices: [2] });
   r = await runProject(ws, 'Delta', opts);
   assert.equal(r.status, 'done');
   assert.equal(git(J.dir, ['rev-parse', 'HEAD']).trim(), base);
   assert.ok(!existsSync(join(J.dir, 'web', 'render-detail.txt')));
   assert.equal(loadState(J).render.result, 'reverted');
+  const m = getMachine(J); assert.equal(m.machine.title, '使用者改的'); assert.equal(m.undo.note, '改標題', '復原紀錄也還接得起來');
 });
 
 test('第二段（假代理）：第一段完成出卡片 → 第二段規劃（用戶名稱進名單並遮蔽）→ 開發改到節拍被排程指紋擋下 → 修正 → 完成', async () => {

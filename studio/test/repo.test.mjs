@@ -79,6 +79,10 @@ test('本庫模式：revertToCommit 只寫回代理改過、使用者之後沒�
   assert.ok(!existsSync(join(J.dir, 'web', 'a.txt')), '代理新增的 a 被移除');
   assert.equal(readFileSync(join(J.dir, 'web', 'b.txt'), 'utf8'), 'user edit');
   assert.deepEqual(r.skipped, ['web/b.txt']);
+  // keep：已經提交、和 HEAD 相同的也不動（使用者儲存過版本的設計資料）
+  const b2 = repoGit.head(J); writeFileSync(join(J.dir, 'web', 'k.txt'), 'saved'); writeFileSync(join(J.dir, 'web', 'k2.txt'), 'agent'); repoGit.commitProject(J, 'round');
+  assert.deepEqual(repoGit.revertToCommit(J, b2, 'revert', { keep: ['web/k.txt'] }).skipped, ['web/k.txt']); assert.ok(existsSync(join(J.dir, 'web', 'k.txt')) && !existsSync(join(J.dir, 'web', 'k2.txt')));
+  rmSync(join(J.dir, 'web', 'k.txt')); repoGit.commitProject(J, 'clean');
 });
 
 test('本庫模式：app 代登記的 core 需求（core/REQUESTS.md，共用檔）跟著站一起提交；登記前就有使用者的改動時不帶', () => {

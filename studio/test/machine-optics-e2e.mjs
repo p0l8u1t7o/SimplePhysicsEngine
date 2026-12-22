@@ -25,7 +25,9 @@ try {
   assert.ok(!await browser.evaluate(`!!${card}`), '還沒選用時不顯示');
   await choose('甲：環形光'); await until(`${card}?.innerText.includes('還沒放')`, '選用後出現「放進 3D 設計」'); log('選用甲案');
   await until(`${card}.innerText.includes('CV1.pick')`, '位置清單'); await pick('p:CV1.pick'); await press('預覽'); await until(`!!${card}.querySelector('.place-plan')`, '預覽'); assert.equal(machine().optics?.length ?? 0, 0, '預覽不寫檔');
-  await browser.evaluate(`${card}.scrollIntoView({ block: 'center' }); true`); await shot('preview'); await press('放進設計'); await until(`${card}.innerText.includes('✓ 場景、成本表、方案一致')`, '放進設計後一致');
+  await browser.evaluate(`${card}.scrollIntoView({ block: 'center' }); true`); await shot('preview');
+  await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }); await until(`document.documentElement.dataset.theme === 'light'`, '淺色'); await shot('preview-light'); await browser.send('Emulation.setEmulatedMedia', { features: [] });
+  await press('放進設計'); await until(`${card}.innerText.includes('✓ 場景、成本表、方案一致')`, '放進設計後一致');
   assert.deepEqual(machine().items.map(i => [i.id, i.ref]), [['CV1', 'belt-conveyor'], ['CAM1', 'camera'], ['LGT1', 'ring-light']]); assert.deepEqual(await bom(), [cam, lens, ring].map(c => `${c}×1`).sort()); log('甲案放進設計，成本表一致'); await shot('placed');
   await choose('乙：條形光'); await until(`${card}?.innerText.includes('乙：條形光') && ${card}.innerText.includes('和方案不一致')`, '換選後指出不一致'); await until(`${card}.querySelector('select').value === 'g:OPT1'`, '預設換掉原本那一組'); await press('預覽'); await until(`!!${card}.querySelector('.place-plan')`, '預覽'); await shot('swap'); await press('放進設計');
   await until(`${card}.innerText.includes('✓ 場景、成本表、方案一致')`, '換方案後一致'); assert.equal(machine().items[2].ref, 'bar-light'); assert.equal(machine().items[2].part, bar); assert.deepEqual(await bom(), [cam, lens, bar].map(c => `${c}×1`).sort()); log('換成乙案，成本表拿掉環形光');
