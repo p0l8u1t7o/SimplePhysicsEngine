@@ -21,7 +21,6 @@
   - 作業員 `operator`（`core/models/people.js`）：ChemicalTankWashing（`filling.js` 的 `person()`）、ParkingEMS、PlumbingFixtureInspection（各站的 `operator.js`）、StatorHeightMeasurement（`boxes.js` 的 `createOperator`）、WheelHangingAutomaticLine（`operator.js`）。
   - 環形光／同軸光 `ringLight`、`coaxLight`：目前沒有適合換用的站（杯體量測站的光源已拍板不換、shutter assembly 已用 `visionCamera` 的 `ring`、PlumbingFixtureInspection 是光度立體用的 8 扇區 LED 環），新站直接用。
   - 移動計時 `@core/robot/motion.js`（`ptpTime`、`linTime`、`trapezoid`）：MotorBodyAOI-1st 的 `planStation` 計時與 `trapEase`、WaferInspection 的梯形（`sequence.js`）、MilitaryGradePC 的 `trapEase`（`v2/sequence.js`）還是站內複本；DRAM-Inspection、PlumbingFixtureInspection、RobotArmPressSSD、shutter assembly、酸鹼也有站內的 `ptpTime`。
-- [ ] `motion` 檢查的速度基準要更正（2026-12-22 查明）：報告寫的「額定」是 `RATING.speed`，實際是規劃速度（VS-068 為型錄最高速度的 50%、VM-60B1 為保守值 103°/s、HSR065 與 COBOTTA PRO 900 為假設最高速度的 50%），不是型錄額定。改用最高速度重算，MotorBodyAOI-1st（70%）、MilitaryGradePC（約 61%）、PlumbingFixtureInspection（61%）、TeflonWelding A 案（71%）都正常；要修的是第 2b 節列的 4 站。
 - [ ] 各站 `coreVersion`：2026-12-20 整理時 MotorBodyAOI-1st、RecycleSorter、SolarDismantling、StatorHeightMeasurement、TeflonWelding 在 1.27.0 下快速檢查通過，已更新為 1.27.0；其餘 14 站停在 1.24.0（1.25.0～1.27.0 的全站截圖回歸 0 張超過門檻，但沒有逐站跑檢查），下次完整檢查通過後一起更新。
 - [ ] ParkingEMS 短場次的「使用中」少算：全天調度段 1.5 s＝1 小時，進出車動畫各 0.6 s，不到 0.8 h 的場次車停不妥、樁顯示「可使用」但能量流照算（旗艦型示範場次 13.9～14.65 h、都會型 17.6～18.25 h 都是）。可改成進出車時間依場次長度縮短（例如 `min(DRIVE, 場次秒數/3)`）或樁狀態直接看場次功率；會改到所有短場次的畫面。
 - [ ] ParkingEMS 住商型的吊車有幾秒停在施工期管溝示意帶上（目前以窄 allow 放行）；若要算施工動線問題，要改吊車停位與排程。
@@ -53,14 +52,12 @@
 
 ### 2b. 平台升級（2026-12-22 拍板，見 `core/DECISIONS.md`；完整開發書只在本機 `TEMP/proposal-2026-12-22/開發書.md`）
 
-- [ ] W01 手臂速度基準：`RATING` 分成最高速度與規劃速度並標依據；`motion` 改用最高速度判定、加密取樣、分開判斷姿態跳換。
-- [ ] W02 DRAM-Inspection：`project.js` 的 `line()` 播放時才讀共用變數 `elbow`，部分直線段以鏡像姿態播放（J2 −120.7°→+120.7°，8 次）；每段要記住自己的肘向。
-- [ ] W03～W05 依行程重排時間：StatorHeightMeasurement（約 217%，「逐顆」情境的第二支手臂約 1,300%）、RecycleSorter（185%）、TeflonWelding C 案 J1（234%）。節拍會變長，要列前後對照給使用者。
+- [ ] W03～W05 依行程重排時間：StatorHeightMeasurement（約 217%，「逐顆」情境的第二支手臂約 1,300%）、RecycleSorter（185%）、TeflonWelding C 案 J1（234%）。節拍會變長，要列前後對照給使用者。規劃速度用最高速度的 70%。DRAM-Inspection、RecycleSorter、StatorHeightMeasurement 同時換成 HSR065 官方尺寸，有位置到不了先回報。
 - [ ] W06 `project.json` 的 `gates` 開關；新站範本預設開。
-- [ ] W07～W09 `core/machine`：格式、修改紀錄、編譯與動作排程；MotorBodyAOI-1st 試點轉換。
+- [ ] W08、W09 `core/machine`：編譯與動作排程；MotorBodyAOI-1st 試點轉換（格式與修改紀錄 W07 已在 core 1.29.0 完成）。
 - [ ] W10～W13 渲染（後處理分級、材質、精細外形、離線主圖）；W20～W23 光線追蹤與提示詞光學。
-- [ ] W30～W37 編輯器、主題、拖曳、首批 2 個模組、參數面板；W40～W44 製造包、支架試點、電控補齊、AutoSequence 骨架；W50～W52 實機對照。
-- [ ] 待使用者提供：HSR065、VM-60B1、COBOTTA PRO 900 的原廠最高速度與加速度；材質樣品與灰階板；相機支架目前的採購與加工狀態；工程圖框與審核人；EPLAN 版本；1 台實機的訊號紀錄。
+- [ ] W30～W37 編輯器、主題、拖曳、首批 2 個模組、參數面板；W40～W44 製造包、電控補齊、AutoSequence 骨架（支架試點 W41 先不做：支架已發包）；W50～W52 實機對照。
+- [ ] 待使用者提供：HSR065、COBOTTA PRO 900 的原廠最高速度（目前是假設值），以及各手臂的加速度；材質樣品與灰階板；工程圖框與審核人；EPLAN 版本；1 台實機的訊號紀錄。
 - [ ] 待與 AutoSequence 協調：MD v2 的軸必填 `index`、`travel`、`vMax`、`aMax`，但都歸 AutoSequence 擁有，只輸出自己擁有的欄位會通不過驗證；建議由匯入功能帶入設計建議值。
 
 ### 3. 自動化專案評估平台
