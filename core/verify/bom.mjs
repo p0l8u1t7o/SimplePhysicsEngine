@@ -8,13 +8,15 @@ import { spawnSync } from 'node:child_process';
 
 // 機構模組（core/modules，根群組 userData.coreModule，core 1.26.0）以模組為單位：模組根群組算一行（kind: 'module'，
 //   model 是模組 id，partRef 是模組主檔的元件編號），模組裡的模型不另外算（它們在模組的 BOM 裡）。場景裡沒有模組時結果和原本相同。
+// noBom 找到設計資料的項目為止：新設備裝在既有設備上時，不能跟著既有設備一起略過（1.43.0）
+const skipBom = o => { for (let p = o; p; p = p.parent) { if (p.userData?.noBom) return true; if (p.userData?.machineItem) return false; } return false; };
 export function sceneInventory(scene) {
   const out = [];
   // 設計資料的項目（compileMachine 標的 machineItem）各自算一項：裝在別的模型上時會是它的子物件，不能當成那個模型裡的零件（1.42.0）
   const inModule = o => { if (o.userData.machineItem) return false; for (let p = o.parent; p; p = p.parent) if (p.userData?.coreModule) return true; return false; };
   scene.traverse(o => {
     if (o.userData?.coreModule) {
-      for (let p = o; p; p = p.parent) if (p.userData?.noBom) return;
+      if (skipBom(o)) return;
       if (inModule(o)) return;                                             // 模組裡再包模組只算外層
       const path = []; for (let x = o; x && x.parent; x = x.parent) if (x.name) path.unshift(x.name);
       out.push({ model: o.userData.coreModule, kind: 'module', partRef: o.userData.partRef || null, path: path.join('/') });
@@ -22,7 +24,7 @@ export function sceneInventory(scene) {
     }
     if (!o.userData?.coreModel) return;
     if (inModule(o)) return;
-    for (let p = o; p; p = p.parent) if (p.userData?.noBom) return;      // 現場既有、不在這次採購範圍的設備：userData.noBom = '原因'
+    if (skipBom(o)) return;      // 現場既有、不在這次採購範圍的設備：userData.noBom = '原因'
     if (!o.userData.machineItem) for (let p = o.parent; p; p = p.parent) if (p.userData?.coreModel && !p.userData.coreModelPart) return;      // 模型裡面又包模型（例如相機的鏡頭）只算外層
     if (o.userData.coreModelPart) return;
     const path = []; for (let x = o; x && x.parent; x = x.parent) if (x.name) path.unshift(x.name);

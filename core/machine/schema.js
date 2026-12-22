@@ -96,6 +96,9 @@ function checkFields(o, fields, where, err) {
   return true;
 }
 
+/** axis 步驟動的是哪一個狀態：to.state 有寫就用；沒寫時，只寫了一個 drives 就是它，再來是第一個狀態。編譯、電控、AutoSequence 骨架都用這一份 */
+export const stateOf = (it, s) => { const d = Object.keys(it.drives || {}); return s.to?.state ?? (d.length === 1 ? d[0] : Object.keys(it.state || {}).sort()[0]); };
+
 // 找循環：next(id) → 相鄰的 id；回傳第一個循環的 id 清單（頭尾相同），沒有就是 null。用堆疊，不怕很長的步驟鏈
 export function findCycle(ids, next) {
   const state = new Map();                              // 1＝在目前路徑上、2＝已查完
@@ -209,8 +212,8 @@ export function validateMachine(m, { metaOf = () => undefined } = {}) {
   // 電控：裝置對應的項目、接線兩端、內含的零件
   const parts = (o, where) => { if (Array.isArray(o.parts)) o.parts.forEach((p, i) => { if (checkFields(p, PART, `${where}.parts[${i}]`, err) && p.part === undefined && p.bom === undefined) err(`${where}.parts[${i}]`, '要填 part（元件編號）或 bom（成本表的品名）'); }); };
   for (const it of by.items.values()) parts(it, it.id);
-  const moves = (o, k) => { const v = o[k]?.of; if (typeof v !== 'string') return; const [a, s] = v.split('.'), it = by.items.get(a); if (!it) err(o.id, `${k}.of 的項目不存在（${a}）`); else if (!(s in (it.drives || {}))) err(o.id, `${k}.of 的 ${a} 沒有寫 ${s} 由什麼推動（drives）`); };
-  for (const o of m.io || []) { moves(o, 'sensor'); moves(o, 'drives'); if (o.sensor && !/^.I$/.test(o.dir)) err(o.id, 'sensor 只能寫在輸入'); if (o.drives && !/^.O$/.test(o.dir)) err(o.id, 'drives 只能寫在輸出'); }
+  const moves = (o, k) => { const v = o[k]?.of; if (typeof v !== 'string') return; const [a, s] = v.split('.'), it = by.items.get(a); if (!it) err(o.id, `${k}.of 的項目不存在（${a}）`); else if (!isObj(it.drives) || !Object.hasOwn(it.drives, s)) err(o.id, `${k}.of 的 ${a} 沒有寫 ${s} 由什麼推動（drives）`); };
+  for (const o of by.io.values()) { moves(o, 'sensor'); moves(o, 'drives'); if (o.sensor && !/^.I$/.test(o.dir)) err(o.id, 'sensor 只能寫在輸入'); if (o.drives && !/^.O$/.test(o.dir)) err(o.id, 'drives 只能寫在輸出'); }
   for (const d of by.devices.values()) { parts(d, d.id); if (d.item !== undefined && !item(d.item)) err(d.id, `item 的項目不存在（${d.item}）`); if (d.within !== undefined && (d.within === d.id || !by.devices.has(d.within))) err(d.id, `within 的裝置不存在（${d.within}）`); }
   for (const l of by.links.values()) {
     for (const k of ['from', 'to']) if (typeof l[k] === 'string' && !by.devices.has(l[k]) && !item(l[k])) err(l.id, `${k} 的裝置或項目不存在（${l[k]}）`);
@@ -271,7 +274,7 @@ export function formatMachine(m) {
     if (!LISTS.includes(k) || !Array.isArray(v)) { lines.push(`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`); continue; }
     const rows = v.map(o => {
       if (!isObj(o)) return `    ${JSON.stringify(o)}`;
-      const x = order(o, FIELDS[k]); if (isObj(x.params)) x.params = sorted(x.params); if (isObj(x.to?.joints)) x.to = { ...x.to, joints: sorted(x.to.joints) };
+      const x = order(o, FIELDS[k]); for (const f of ['params', 'state', 'drives']) if (isObj(x[f])) x[f] = sorted(x[f]); if (isObj(x.to?.joints)) x.to = { ...x.to, joints: sorted(x.to.joints) };
       return `    ${JSON.stringify(x)}`;
     });
     lines.push(`  ${JSON.stringify(k)}: [${rows.length ? `\n${rows.join(',\n')}\n  ` : ''}]`);

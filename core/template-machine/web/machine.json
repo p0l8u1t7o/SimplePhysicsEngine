@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "id": "__SLUG__",
+  "id": "__MACHINE_ID__",
   "rev": 1,
   "title": "__TITLE__",
   "items": [],

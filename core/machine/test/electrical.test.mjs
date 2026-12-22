@@ -12,6 +12,10 @@ test('資料合格、沒有漏接；軸的行程與速度取自動作步驟', ()
   const v = validateMachine(M()); assert.ok(v.ok, JSON.stringify(v.errors)); assert.deepEqual(checkElectrical(M()), []);
   assert.deepEqual(axesOf(M()), [{ id: 'AX.x', item: 'AX', state: 'x', drive: 'servo', existing: false, min: -20, max: 300, speed: 400, accel: null }]);
 });
+test('沒寫狀態名稱與起點：由唯一的 drives 決定，行程從 0 起算', () => {
+  const m = M(), ax = m.items.find(i => i.id === 'AX'); delete ax.state; m.steps = m.steps.filter(s => s.id !== 'S2'); for (const s of m.steps) if (s.actor === 'AX') delete s.to.state;
+  const [a] = axesOf(m); assert.equal(a.id, 'AX.x'); assert.equal(a.drive, 'servo'); assert.equal(a.min, 0); assert.equal(a.max, 300);
+});
 test('漏接都會指出來', () => {
   for (const [drop, re] of [['W4', /CAM1 相機沒有接影像線/], ['W6', /LT1 光源沒有接控制器/], ['W3', /LC1 光源控制器沒有電源/], ['W5', /LC1 光源控制器沒有觸發來源/], ['W2', /IPC1 .*沒有電源/]]) assert.match(msgs(edit(m => { m.links = m.links.filter(l => l.id !== drop); })), re, drop);
   assert.match(msgs(edit(m => { m.io = m.io.filter(o => o.id !== 'DO00'); })), /CAM1 相機沒有觸發來源/);

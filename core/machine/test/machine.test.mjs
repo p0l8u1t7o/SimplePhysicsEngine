@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { findCycle, formatMachine, validateMachine } from '../schema.js';
-import { applyPatch, PatchError, rebasePatch } from '../patch.js';
+import { findCycle, formatMachine, stateOf, validateMachine } from '../schema.js';
+import { applyPatch, diffMachine, PatchError, rebasePatch } from '../patch.js';
 
 const TEXT = readFileSync(new URL('./example.json', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const load = () => JSON.parse(TEXT);
@@ -46,6 +46,21 @@ const CASES = [
 for (const [name, edit, re] of CASES) test(`擋下：${name}`, () => { const e = errorsOf(edit); assert.ok(e.some(x => re.test(x)), e.join('\n') || '沒有錯誤'); });
 test('壞掉的輸入回報錯誤、不丟例外', () => {
   for (const v of [null, [], 3, {}, { items: 5 }, { ...load(), items: [null, 3, { id: 5 }] }, { ...load(), steps: [{ id: 's', to: 3, after: 'x' }] }]) assert.equal(validateMachine(v).ok, false);
+});
+test('任何一格換成別的型別都只回報錯誤', () => {
+  const src = load(), paths = []; src.items[0].drives = { pos: 'servo' }; src.io[0].drives = undefined;
+  Object.assign(src.io.find(o => o.dir === 'DO'), { drives: { of: `${src.items[0].id}.pos`, action: 'extend' } });
+  const walk = (o, p) => { for (const k of Object.keys(o)) { paths.push([...p, k]); if (o[k] && typeof o[k] === 'object') walk(o[k], [...p, k]); } }; walk(src, []);
+  for (const p of paths) for (const v of [null, 5, 'x', true, [], {}, [null]]) {
+    const m = structuredClone(src); let o = m; for (const k of p.slice(0, -1)) o = o[k]; o[p.at(-1)] = v;
+    assert.doesNotThrow(() => validateMachine(m), `${p.join('.')} = ${JSON.stringify(v)}`);
+  }
+});
+test('比較兩份：同一個 id 換到別的清單也寫得出修改紀錄', () => {
+  const a = load(), b = load(); a.items.push({ id: 'SWAP', type: 'make', ref: 'local:x', pos: [0, 0, 0] }); a.recipes = [{ id: 'keep', name: '留著' }];
+  b.recipes = [{ id: 'keep', name: '留著' }, { id: 'SWAP', name: '換清單' }]; b.rev = a.rev + 1;
+  assert.deepEqual(applyPatch(a, { base: a.rev, note: '', source: 'ui', ops: diffMachine(a, b) }).machine, b);
+  assert.deepEqual(applyPatch(b, { base: b.rev, note: '', source: 'ui', ops: diffMachine(b, a) }).machine, { ...a, rev: b.rev + 1 });
 });
 test('有模型說明時檢查參數名稱與範圍', () => {
   const metaOf = it => it.ref === 'conveyor' ? { params: { length: { min: 500, max: 1500 } } } : it.ref === 'camera' ? null : undefined, e = errorsOf(() => { }, { metaOf });
@@ -95,6 +110,22 @@ test('版本落後時：沒碰到同一處可以移上去，碰到就列出衝�
   assert.equal(rebasePatch(b, [patch([{ op: 'remove', id: 'CV1' }])]).conflicts.length, 1);
   assert.equal(rebasePatch(patch([{ op: 'connect', id: 'CAM1', to: 'BASE.top', port: 'm' }]), [patch([{ op: 'set', id: 'CAM1', path: 'pos', value: [0, 0, 0] }])]).conflicts.length, 1);
   assert.throws(() => rebasePatch(b, [{ ...a, base: 7 }]));
+});
+test('版本落後時，指定位置的新增跟著別人的增刪換算；換算不出來算衝突，不插到錯的地方', () => {
+  const m0 = load(), ids = m => m.items.map(i => i.id), spare = id => ({ id, type: 'model', ref: 'conveyor', pos: [0, 0, 9000] });
+  const run = ops => { const p = patch(ops), r = applyPatch(m0, p); return { m: r.machine, since: { ...p, inverse: r.inverse } }; };
+  const mine = patch([{ op: 'add', in: 'items', at: 3, value: spare('ZZ') }]), before = ids(m0)[3];           // 要放在 before 的前面
+  const more = run([{ op: 'add', in: 'items', at: 0, value: spare('AA') }]), r1 = rebasePatch(mine, [more.since]).patch;
+  const after = ids(applyPatch(more.m, r1).machine); assert.equal(after[after.indexOf('ZZ') + 1], before);
+  const less = run([{ op: 'add', in: 'items', at: 1, value: spare('BB') }]), base = applyPatch(less.m, patch([{ op: 'remove', id: 'BB' }], less.m.rev));
+  const mine2 = { ...patch([{ op: 'add', in: 'items', at: 4, value: spare('ZZ') }], less.m.rev) }, want = ids(less.m)[4], r2 = rebasePatch(mine2, [{ base: less.m.rev, ops: [{ op: 'remove', id: 'BB' }], inverse: base.inverse }]).patch;
+  const a2 = ids(applyPatch(base.machine, r2).machine); assert.equal(a2[a2.indexOf('ZZ') + 1], want);
+  assert.equal(rebasePatch(mine2, [{ base: less.m.rev, ops: [{ op: 'remove', id: 'BB' }] }]).conflicts.length, 1, '不知道別人刪的是第幾個');
+  assert.equal(rebasePatch(patch([{ op: 'add', in: 'items', at: 1, value: spare('Y1') }, { op: 'add', in: 'items', at: 2, value: spare('Y2') }]), [more.since]).conflicts.length, 2);
+});
+test('狀態與驅動方式的寫法順序不影響存檔內容，也不影響沒寫狀態名稱時用哪一個', () => {
+  const a = load(), b = load(); a.items[0].state = { open: 1, x: 2 }; b.items[0].state = { x: 2, open: 1 }; assert.equal(formatMachine(a), formatMachine(b));
+  assert.equal(stateOf(a.items[0], {}), stateOf(b.items[0], {}));
 });
 
 test('隨機 1,000 筆修改，全部復原後逐字相同', () => {

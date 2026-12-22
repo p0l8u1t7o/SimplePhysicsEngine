@@ -78,6 +78,9 @@ function applyOp(m, op) {
   return { ids: [op.id], inverse };
 }
 
+/** 只套用一個操作，直接改 m，不檢查整份格式（lib/prompt-edit.mjs 逐筆核對代理的結果用） */
+export const applyOne = (m, op) => { applyOp(m, structuredClone(op)); return m; };
+
 /**
  * 套用一筆修改紀錄
  * @param o  轉給 validateMachine（metaOf）
@@ -100,7 +103,8 @@ const touches = op => op.op === 'add' ? [[op.value?.id, '']] : op.op === 'remove
 const overlap = (a, b) => a === b || a === '' || b === '' || a.startsWith(b + '.') || b.startsWith(a + '.');
 /**
  * 版本不符時，把修改紀錄移到新版本上：中間的修改沒碰到同一個欄位才可以
- * @param since  patch.base 之後、依序套用過的修改紀錄
+ * 有指定清單位置的 add 會跟著中間的增刪換算；換算不出來就算衝突
+ * @param since  patch.base 之後、依序套用過的修改紀錄；帶 inverse（applyPatch 回傳的）才知道別人刪的是第幾個
  * @returns {{ patch } | { conflicts: [說明] }}  移過去的紀錄仍要再 applyPatch 一次才算數
  */
 export function rebasePatch(patch, since) {
@@ -108,7 +112,21 @@ export function rebasePatch(patch, since) {
   if (since.some((p, i) => p.base !== patch.base + i)) throw new Error('rebasePatch：since 要是 base 之後連續的修改紀錄');
   const theirs = since.flatMap(p => p.ops.flatMap(touches));
   for (const [id, path] of patch.ops.flatMap(touches)) for (const [i2, p2] of theirs) if (id === i2 && overlap(path, p2)) conflicts.push(`${id}${path ? ` 的 ${path}` : ''} 同時被別人改過`);
-  return conflicts.length ? { conflicts: [...new Set(conflicts)] } : { patch: { ...patch, base: patch.base + since.length } };
+  // 清單位置：別人在前面加一筆就往後移一格、刪一筆就往前移一格。自己也動了同一個清單好幾次時，位置互相牽連，不猜
+  const ops = patch.ops.map(op => {
+    if (op.op !== 'add' || op.at === undefined) return op; let at = op.at;
+    const mine = patch.ops.filter(o => (o.op === 'add' && o.in === op.in) || o.op === 'remove').length;
+    for (const p of since) {
+      const back = new Map((p.inverse?.ops || []).filter(o => o.op === 'add').map(o => [o.value?.id, o]));
+      for (const o of p.ops) {
+        if (o.op === 'add' && o.in === op.in) { if (mine > 1) { at = null; break; } if (o.at !== undefined && o.at < at) at++; }
+        if (o.op === 'remove') { const w = back.get(o.id); if (!w || (w.in === op.in && mine > 1)) { at = null; break; } if (w.in === op.in && w.at < at) at--; }
+      }
+      if (at === null) { conflicts.push(`${op.value?.id} 要放的位置：${op.in} 的順序同時被別人改過`); break; }
+    }
+    return at === null ? op : { ...op, at };
+  });
+  return conflicts.length ? { conflicts: [...new Set(conflicts)] } : { patch: { ...patch, base: patch.base + since.length, ops } };
 }
 
 // 兩個值的差異：物件逐欄比到最小的欄位；欄位名稱不能當 path 的（例如含連字號）改成整個換掉上一層
@@ -131,10 +149,10 @@ export function diffMachine(a, b) {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!LISTS.includes(k) && k !== 'rev' && !DOC_FIELDS.has(k) && !same(a[k], b[k])) bad(`${k} 不同，不能寫成修改紀錄`);
   fieldOps(DOC, Object.fromEntries([...DOC_FIELDS].filter(k => own(a, k)).map(k => [k, a[k]])), Object.fromEntries([...DOC_FIELDS].filter(k => own(b, k)).map(k => [k, b[k]])), '', out);
   const home = m => new Map(LISTS.flatMap(l => (m[l] || []).map(o => [o.id, l]))), inA = home(a), inB = home(b);
-  // 先刪、再依 b 的順序補上與搬位置；留下來的逐欄比。整批一起檢查，所以中途引用不到的東西沒關係
+  // 先刪（全部清單，換清單的 id 才不會在補上時還在）、再依 b 的順序補上與搬位置；留下來的逐欄比。整批一起檢查，所以中途引用不到的東西沒關係
+  for (const l of LISTS) for (const o of a[l] || []) if (inB.get(o.id) !== l) out.push({ op: 'remove', id: o.id });
   for (const l of LISTS) {
     const now = (a[l] || []).filter(o => inB.get(o.id) === l), order = now.map(o => o.id);
-    for (const o of a[l] || []) if (inB.get(o.id) !== l) out.push({ op: 'remove', id: o.id });
     (b[l] || []).forEach((o, i) => {
       if (order[i] === o.id) { fieldOps(o.id, now.find(x => x.id === o.id), o, '', out); return; }
       const at = order.indexOf(o.id); if (at >= 0) { out.push({ op: 'remove', id: o.id }); order.splice(at, 1); }

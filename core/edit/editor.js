@@ -32,7 +32,7 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
   addEventListener('message', e => {
     if (!origin || e.source !== window.parent || e.origin !== origin) return;
     const m = unpack(e.data); if (!m) return;
-    if (m.kind === 'load') { if (m.theme) { theme = m.theme; if (ctx) paint(); } readOnly = !!m.readOnly; waiting = false; if (m.reload) reload(); else { if (ctx && m.rev === rev) cancel(); hud(); } return; }
+    if (m.kind === 'load') { if (m.theme) { theme = m.theme; if (ctx) paint(); } readOnly = !!m.readOnly; waiting = false; if (m.reload) reload(); else { nextSel = null; if (ctx && m.rev === rev) cancel(); hud(); } return; }
     if (!ctx || m.rev !== rev) return;
     if (m.kind === 'select') { stopAdd(false); select(m.id, false); }
     if (m.kind === 'time') { const { player } = ctx; if ('t' in m) { player.pause(); player.seekTo(m.t); } if ('play' in m) { if (m.play) { if (sel) cancel(); player.play(); } else player.pause(); } tellTime(); return; }
@@ -68,6 +68,7 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
   // ---------------------------------------------------------------- 選取與移動
   function select(id, tell = true) {
     if ((sel?.it.id ?? null) === id) return;
+    if (keyTimer) { commit(); if (waiting) { nextSel = id ?? ''; return; } }      // 方向鍵微調還沒送出：先存，重新載入後再選新的
     if (sel) restore();
     const it = id === null ? null : ctx.project.items.get(id);
     if (!it) sel = null; else { const can = movable(it, ctx.project), value = can.ok ? valueOf(it, can.field) : [0, 0, 0]; sel = { it, can, was: value, value: [...value], home: it.root.position.clone(), others: null, boxes: null }; }
@@ -217,7 +218,7 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     });
     const release = e => {
       const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4; down = null;
-      if (drag) { const { moved } = drag; drag = null; stage.controls.enabled = true; if (moved) { commit(); return; } }
+      if (drag) { const { moved } = drag; drag = null; stage.controls.enabled = true; if (moved || moveOps(sel.it, sel.can.field, sel.was, sel.value).length) { commit(); return; } }      // 沒拖但方向鍵微調還沒送出：點一下同一個設備也要存
       if (click && adding && e.type === 'pointerup') { aimGhost(e); drop(); return; }
       if (click && e.type === 'pointerup') { const h = itemAt(e); if (!waiting) select(h?.id ?? null); }
     };
@@ -226,12 +227,12 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
     addEventListener('keydown', e => {
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range') return;
       const k = e.key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (!readOnly && !waiting && !drag) { waiting = true; hud(); post('commit', { step: k === 'y' || e.shiftKey ? 'redo' : 'undo' }); } return; }
+      if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (keyTimer) { cancel(); hud(); return; } if (!readOnly && !waiting && !drag) { waiting = true; hud(); post('commit', { step: k === 'y' || e.shiftKey ? 'redo' : 'undo' }); } return; }
       if (e.key === 'Escape' && adding) { e.preventDefault(); stopAdd(); return; }
       if (k === 'r' && adding) { e.preventDefault(); adding.rot = turned(adding.rot); if (adding.last) aimAdd(...adding.last); return; }
       if (e.key === 'Escape' && sel) { e.preventDefault(); if (drag || keyTimer) { cancel(); hud(); } else select(null); return; }
       if (!editable() || drag || e.target.type === 'range') return;
-      if (k === 'r') { e.preventDefault(); cancel(); send(`轉動 ${sel.it.name}`, [{ op: 'set', id: sel.it.id, path: 'rot', value: turned(sel.it.def.rot), ...(sel.it.def.rot ? { was: sel.it.def.rot } : {}) }]); return; }
+      if (k === 'r') { e.preventDefault(); clearTimeout(keyTimer); keyTimer = 0; send(`轉動 ${sel.it.name}`, [...moveOps(sel.it, sel.can.field, sel.was, sel.value), { op: 'set', id: sel.it.id, path: 'rot', value: turned(sel.it.def.rot), ...(sel.it.def.rot ? { was: sel.it.def.rot } : {}) }]); return; }
       if (e.key === 'Delete') { e.preventDefault(); cancel(); send(`刪除 ${sel.it.name}`, [{ op: 'remove', id: sel.it.id }]); return; }
       // 方向鍵照畫面方向：取最接近的世界座標軸
       const v = stage.camera.getWorldDirection(new THREE.Vector3()), fwd = Math.abs(v.x) > Math.abs(v.z) ? new THREE.Vector3(Math.sign(v.x), 0, 0) : new THREE.Vector3(0, 0, Math.sign(v.z) || -1), right = new THREE.Vector3(-fwd.z, 0, fwd.x);
@@ -240,6 +241,8 @@ export function createEditor({ qp = new URLSearchParams(location.search) } = {})
       sel.value = snapTo(sel.value.map((x, i) => x + d.getComponent(i)), .1); show();
       clearTimeout(keyTimer); keyTimer = setTimeout(commit, 700);                          // 連按算一筆
     });
+
+    addEventListener('blur', () => { if (keyTimer) commit(); });                          // 焦點離開 3D（例如去按復原）：微調先存，不等計時
 
     const keep = store.get(); store.set({});
     if (Number.isFinite(keep.t)) { player.pause(); player.seekTo(Math.min(keep.t, project.total)); }

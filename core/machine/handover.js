@@ -6,7 +6,7 @@
 // 沒有把握的內容（例如既有設備的軸由哪一台控制）寫進 provenance.assumptions，不當成事實。
 import { ACTUATOR_DEFAULTS } from '../twin/md.js';
 import { axesOf, ioPoints } from './electrical.js';
-import { stepDeps } from './schema.js';
+import { stateOf, stepDeps } from './schema.js';
 
 export const MD_SCHEMA = 'zqs.machine-description/2.0';
 const zh = t => ({ 'zh-Hant': String(t).slice(0, 200) });
@@ -73,9 +73,10 @@ export function autosequenceSkeleton(m, { name, arms = {}, schedule = {}, revisi
   }
 
   // ---- 動作順序
+  const movedBy = s => `${s.actor}.${stateOf(items.get(s.actor) || {}, s) ?? 'pos'}`;
   const entity = id => arms[id] ? `rb-${tail(id)}` : [...moving.values()].find(x => x.a.item === id)?.id ?? null, recipes = (m.recipes?.length ? m.recipes : [{ id: 'default', name: '預設' }]).map(r => {
     const T = schedule[r.id] || new Map(), own = (m.steps || []).filter(s => !s.recipe || s.recipe === r.id), deps = stepDeps(m, own), steps = own.map(s => {
-      const before = deps.get(s.id).deps, t = T.get(s.id), k = s.kind === 'axis' ? moving.get(`${s.actor}.${s.to?.state ?? Object.keys(items.get(s.actor)?.state || {})[0] ?? 'pos'}`) : null;
+      const before = deps.get(s.id).deps, t = T.get(s.id), k = s.kind === 'axis' ? moving.get(movedBy(s)) : null;
       const target = s.kind === 'axis' ? (k && k.type !== 'axis' ? { value: s.to.value } : { position: s.to.value }) : s.to ? clean({ joints: s.to.joints, port: s.to.port, above: s.to.above, pos: s.to.pos, rot: s.to.rot }) : undefined;
       return clean({ id: s.id, label: s.label, station: s.station, actor: k?.id ?? entity(s.actor) ?? undefined, item: s.actor, kind: s.kind, name: s.name, target, speed: s.speed, after: before.length ? before : undefined, confirm: s.confirm?.map(ioId),
         carry: s.carry, ...(t ? { duration: +t.dur.toFixed(3), timeout: timeoutFor(t.dur) } : {}) });
@@ -83,7 +84,7 @@ export function autosequenceSkeleton(m, { name, arms = {}, schedule = {}, revisi
     for (const s of steps) if (s.duration > 0 && !s.confirm && s.actor && !s.actor.startsWith('rb-') && !s.actor.startsWith('ax-')) s.unconfirmed = true;        // 氣動動作沒有到位訊號
     return { id: r.id, name: r.name, steps };
   });
-  for (const a of actuators) { const move = recipes.flatMap(r => (m.steps || []).filter(s => s.kind === 'axis' && moving.get(`${s.actor}.${s.to?.state ?? Object.keys(items.get(s.actor)?.state || {})[0] ?? 'pos'}`)?.id === a.id).map(s => schedule[r.id]?.get(s.id)?.dur)).filter(v => v > 0);
+  for (const a of actuators) { const move = recipes.flatMap(r => (m.steps || []).filter(s => s.kind === 'axis' && moving.get(movedBy(s))?.id === a.id).map(s => schedule[r.id]?.get(s.id)?.dur)).filter(v => v > 0);
     if (move.length) values.actuators.push({ id: a.id, travelTime: Object.fromEntries(actionsOf(a).actions.map(n => [n, +Math.max(...move).toFixed(3)])) }); }
 
   const fragment = clean({ schema: MD_SCHEMA, machine: { id: `mc-${mcName}`, name: mcName, units: [unit] },

@@ -13,7 +13,7 @@
 | `registry.js` | 由 `ref` 找到模型、模組或站內零件並建立；共用模型的介面埠列在這裡的 `PORTS` |
 | `arms.js` | 四種 DENSO 手臂的逆解、可動範圍與速度，包成同一種介面 |
 | `motion.js` | 每種步驟的時間怎麼算 |
-| `patch.js` | `applyPatch(machine, patch)` 回傳 `{ machine, inverse, changed }`；`rebasePatch(patch, since)`；`PatchError`（`code`：`conflict`、`invalid`） |
+| `patch.js` | `applyPatch(machine, patch)` 回傳 `{ machine, inverse, changed }`；`rebasePatch(patch, since)`；`applyOne(m, op)`；`PatchError`（`code`：`conflict`、`invalid`） |
 | `electrical.js` | `electricalPlan(m)` 電路圖資料、`bomOf(m)` 這次要買或做的東西、`compareBom(rows, lines)` 和成本表比、`checkElectrical(m)` 漏接檢查、`axesOf(m)` 軸與致動器 |
 | `handover.js` | `autosequenceSkeleton(m, …)`：給 AutoSequence 的設備、點位、軸與動作順序；`ownerViolations` 檢查有沒有多寫對方的欄位 |
 | `test/example.json` | 格式檢查與修改紀錄的測試資料 |
@@ -129,7 +129,7 @@ const undone = applyPatch(machine, inverse).machine;      // 內容和 current �
 
 - 操作：`add`、`remove`、`set`、`connect`（寫法在 `patch.js` 開頭）。`set` 不帶 `value` 是刪掉欄位。
 - 一筆紀錄全部成功或全部不套用；刪掉還有人引用的項目會被擋下。
-- 版本不符時丟 `conflict`。中間的修改沒碰到同一個欄位，可以用 `rebasePatch` 移到新版本再套用。
+- 版本不符時丟 `conflict`。中間的修改沒碰到同一個欄位，可以用 `rebasePatch` 移到新版本再套用。`add` 有寫 `at` 時會依中間的增刪換算位置，換算不出來也算衝突；`since` 的紀錄要帶 `inverse`。
 
 ## 光學方案
 
@@ -139,7 +139,7 @@ const undone = applyPatch(machine, inverse).machine;      // 內容和 current �
 - 相機的鏡頭前緣放在檢測面正上方，距離是工作距離；光源的距離、偏移與角度和 `core/optics` 的打光計算相同。
 - 相機已經裝到支架上（不是用 `lens` 埠）或轉過方向時，只換型號，不動位置。
 - 數量大於 1 時場景只放一個，其他記在 `parts` 給成本表用。支架不會自動加。
-- `opticsDiff(machine, plan)`：列出方案和設計資料不同的地方。
+- `opticsDiff(machine, plan)`：列出方案和設計資料不同的地方：元件編號、工作距離、檢測條件；都相同時再比焦距、光源尺寸與光源位置。整組一起移動不算不同。
 
 測試：`core/machine/test/*.test.mjs`（core 的 `engineering` 檢查會跑）；範例的干涉、倒序、手臂速度與「Node 和瀏覽器結果相同」由 core 的 `machine` 檢查負責。
 
@@ -153,7 +153,7 @@ const project = createProject({ scene, recipe, strict: !editor });              
 editor?.attach({ stage, project, player, canvas });                                                    // 在 exposeSim 之後
 ```
 
-- 點選設備後拖曳：沿水平面移動，吸附 10 mm 格線（Alt 暫停）；方向鍵 1 mm、Shift 10 mm；PageUp／PageDown 上下；Esc 取消；Ctrl+Z／Ctrl+Y 復原與重做。
+- 點選設備後拖曳：沿水平面移動，吸附 10 mm 格線（Alt 暫停）；方向鍵 1 mm、Shift 10 mm；PageUp／PageDown 上下；Esc 取消；微調還沒存時按 Ctrl+Z 只取消微調；Ctrl+Z／Ctrl+Y 復原與重做。
 - 新增設備：在 3D工作室的元件庫拖進 3D，或點一下再到 3D 點位置。放在朝上的安裝面會寫成 `attach`＋`offset`，夾爪、吸盤點到手臂會裝在法蘭，其他放在地面。
 - 吸附依序是輸送出入口 → 台面或地面 → 對齊線（其他設備的中心與兩側）→ 格線；R 轉 90°、Delete 刪除（還有別人裝在上面或步驟用到時擋下）。
 - 改的是 `pos`；有 `attach` 的項目改 `offset`。會換手的項目、裝在會動零件上的項目只能看。

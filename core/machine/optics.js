@@ -1,7 +1,7 @@
 // 光學方案 → 設計資料（平台升級 W23）：選用的相機、鏡頭、光源寫成 items 與 optics，場景、BOM 與光學結果用同一組元件編號。純文字運算，Node 與網頁都能用。
 //
 //   placeOptics(machine, plan)    回傳改好的設計資料（不動原本的）；寫檔與復原走修改紀錄（diffMachine → patchMachine）
-//   opticsDiff(machine, plan)     設計資料裡有沒有這個方案、哪裡不一樣；沒有不同是空的
+//   opticsDiff(machine, plan)     設計資料裡有沒有這個方案、哪裡不一樣（元件編號、工作距離、檢測條件、相機與光源的尺寸、光源的位置）；沒有不同是空的
 //
 // plan：{ name, setup, parts: { camera, lens, light: { code, name } }, wd }，setup 是 core/optics 的方案（元件的規格已經補進去）
 // 位置：相機的鏡頭前緣在檢測面正上方 wd；光源依 light.distance、light.offset 放，方向和 core/optics 的打光計算相同（感光元件的寬沿 X、條形光的長邊沿 X）。
@@ -107,5 +107,18 @@ export function opticsDiff(machine, plan) {
     for (const [label, a, b, unit] of [['工作距離', plan.wd, o.wd, 'mm'], ['檢測寬', num(sc.target?.w), o.target?.w, 'mm'], ['檢測高', num(sc.target?.h), o.target?.h, 'mm'], ['最小缺陷', num(sc.defect), o.defect, 'mm']]) if (a !== undefined && Math.abs(a - b) > 1e-3) diffs.push(`${label}：方案 ${a} ${unit}，設計資料 ${b} ${unit}`);
     return { group: o.id, diffs, miss };
   });
-  all.sort((a, b) => a.miss - b.miss || a.diffs.length - b.diffs.length); return all.length ? { group: all[0].group, diffs: all[0].diffs } : { group: null, diffs: [] };
+  all.sort((a, b) => a.miss - b.miss || a.diffs.length - b.diffs.length); if (!all.length) return { group: null, diffs: [] };
+  const { group, diffs } = all[0]; if (!diffs.length) diffs.push(...replayDiff(machine, plan, group)); return { group, diffs };
+}
+// 編號與檢測條件都相同時，再把方案重放到同一組：焦距、光源尺寸或距離改過、光源被移開都看得出來
+function replayDiff(machine, plan, group) {
+  let r; try { r = placeOptics(machine, { ...plan, at: { group } }); } catch (e) { return [`和方案核對不了：${e.message}`]; }
+  const out = [], eq = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < .05 : JSON.stringify(a) === JSON.stringify(b);
+  for (const [id, label] of [[r.camera, '相機'], [r.light, '光源']]) {
+    const now = machine.items.find(i => i.id === id), want = r.machine.items.find(i => i.id === id); if (!want) continue;
+    if (now.ref !== want.ref) { out.push(`${label}種類：方案是 ${want.ref}，設計資料是 ${now.ref}`); continue; }
+    const k = Object.keys(want.params || {}).filter(p => !eq(want.params[p], now.params?.[p])); if (k.length) out.push(`${label}的尺寸和方案不同（${k.map(p => `${p}：方案 ${want.params[p]}，設計資料 ${now.params?.[p] ?? '沒有填'}`).join('；')}）`);
+    if (label === '光源' && ['pos', 'attach', 'offset', 'rot'].some(p => Array.isArray(want[p]) ? !want[p].every((v, i) => eq(v, now[p]?.[i] ?? 0)) : !eq(want[p], now[p]))) out.push('光源的位置或方向和方案不同');
+  }
+  return out;
 }

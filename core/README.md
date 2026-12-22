@@ -279,7 +279,7 @@ layout、solar、bom、dynamics、motion、determinism 在同一個行程依序�
 | `physics`（core） | ✓ | 物理範例（`examples/physics`）七個情境（剛體四個，線材、布料、流體各一個）在 Node 烘焙兩次相同、無頭 Chrome 的雜湊和 Node 相同、分析數字合理 |
 | `dynamics`（core） | ✓ | 手臂動力學（`examples/dynamics`）：MuJoCo 靜態重力扭矩對照獨立手算（差 ≤ 1e-9 N·m）、同一段軌跡算兩次相同、檢查列齊全 |
 | `solar`（core） | ✓ | `solar/test/browser-check.mjs`：SPA、追日＋Perez、BVH 遮陰、全年發電的工作量在 Node 跑兩次、無頭 Chrome 跑一次，雜湊逐位元相同 |
-| `engineering`（core） | ✓ | `structure/`（含 piping）、`geo/`、`solar/`、`physics/`（布料、流體、天候、scene 略過規則）、`electrical/`、`anim/`、`tools/`、`robot/`、`models/` 的 `test/*.test.mjs` 與根目錄 `tools/cfd/test/` 的 node:test 單元測試（手算值、PROJ 參考座標、合成 GeoTIFF／LAS／LAZ、決定性） |
+| `engineering`（core） | ✓ | `structure/`（含 piping）、`geo/`、`solar/`、`physics/`（布料、流體、天候、scene 略過規則）、`electrical/`、`anim/`、`tools/`、`robot/`、`models/`、`modules/`、`verify/`、`machine/`、`edit/`、`ui/` 的 `test/*.test.mjs` 與根目錄 `tools/cfd/test/`、`tools/mech/test/` 的 node:test 單元測試（手算值、PROJ 參考座標、合成 GeoTIFF／LAS／LAZ、決定性） |
 | `structure` | ✓ | 開發架構（不管專案是哪個工具做的）：`project.json` 合法且有 `title`、`summary`、`coreVersion`（語意化版本、不超過 `core/VERSION`）；`AGENTS.md`（「規格摘要」不得為空，也不能只寫「見 README」）、`CLAUDE.md`（引用 `@AGENTS.md`）；本庫的站有 `.claude/settings.json` 寫檔關卡；`docs/` 被 git 忽略；`web/` 每個 HTML 連 `../core/favicon.svg`、importmap 的 `@core/` 指到 `../core/`。跑全部專案時另查 `project-site/` 底下沒有 `web/index.html` 的資料夾（`core · structure`）。pre-commit 也會檢查這次提交到的站 |
 | `names` | ✓ | 專案資料夾（不含 `docs/`、`TEMP/`）不得出現用戶名稱；名單只放本機 `.private/client-names.txt`（studio 工作區是 `.studio/client-names.txt`），沒有名單就略過。pre-commit 也會掃要提交的內容 |
 | `imports` | ✓ | 從 index.html 走遍 import 圖，找不到的檔案（部署後才會壞的路徑） |

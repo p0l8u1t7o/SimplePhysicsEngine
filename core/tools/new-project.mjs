@@ -17,6 +17,7 @@ if (existsSync(dest)) throw new Error(`已存在：${dest}`);
 cpSync(join(CORE, 'template'), dest, { recursive: true });
 if (machine) cpSync(join(CORE, 'template-machine'), dest, { recursive: true, force: true });
 const vars = { __ID__: id, __TITLE__: title, __SUMMARY__: summary || title, __URL__: encodeURIComponent(id), __SLUG__: slug(id),
+  __MACHINE_ID__: id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'machine',      // 設計資料的 id 只能是小寫英數與單一連字號（core/machine/schema.js）
   __CORE_VERSION__: readFileSync(join(CORE, 'VERSION'), 'utf8').trim() };
 // 依檔案類型跳脫：JSON 字串（引號、反斜線）、HTML 文字（< > &）；範本的 index.html 版面骨架（#topbar／#side／#bottombar）只代換標題與說明
 const escape = { json: v => JSON.stringify(v).slice(1, -1), html: v => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') };

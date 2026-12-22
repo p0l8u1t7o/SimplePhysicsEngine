@@ -1,6 +1,6 @@
 // 用另一份設計資料試算一站（平台升級 W35、W36）：不改站的檔案，也不寫 review。
 //   node core/tools/machine-eval.mjs <站的資料夾> < machine.json      沒有給內容（空的 stdin）就用站裡的 web/machine.json
-// 輸出一行 EVAL {…}：{ rev, params: { 項目: { 參數: 範圍與名稱 } }, recipes: [{ id, name, total, ct, bottleneck, util, steps, problems: [{ where, message }], layout: [沒過的空間檢核] }], bom: [成本表該有的列], missing, electrical: [漏接], ports: [可以當檢測面的介面埠：{ ref, item, name, port, kind, pos }], error? }
+// 輸出一行 EVAL {…}：{ rev, params: { 項目: { 參數: 範圍與名稱 } }, recipes: [{ id, name, total, ct, bottleneck, util, steps, problems: [{ where, message }], layout: [沒過的空間檢核] }], bom: [成本表該有的列], missing, electrical: [漏接], wired: 有沒有做電控, ports: [可以當檢測面的介面埠：{ ref, item, name, port, kind, pos }], error? }
 // 只做編譯與空間檢核；干涉、扭矩等完整檢查仍要跑 check.mjs。
 import '../verify/dom-stub.mjs';
 import * as mod from 'node:module';
@@ -37,6 +37,6 @@ try {
       problems: (p.problems || []).map(x => ({ where: x.where, message: x.message })), layout: (p.layoutChecks?.() || []).filter(x => !x.ok && x.name !== '每個步驟都做得到').map(x => ({ group: x.group || '', name: x.name, value: x.value === undefined ? '' : String(x.value).slice(0, 200) })) });
   }
   const params = Object.fromEntries([...parts].map(([id, p]) => [id, Object.fromEntries(Object.entries(p).map(([k, x]) => [k, { label: x.label, unit: x.unit, min: x.min, max: x.max, value: x.value }]))]));
-  const b = bomOf(m); out = { rev: m.rev, recipes, params, bom: b.rows, missing: b.missing, electrical: checkElectrical(m), ports };
-} catch (e) { out = { error: String(e?.message || e), problems: (e?.problems || []).slice(0, 20).map(x => ({ where: x.where, message: x.message })) }; }
+  const b = bomOf(m); out = { rev: m.rev, recipes, params, bom: b.rows, missing: b.missing, electrical: checkElectrical(m), wired: !!m.devices?.length, ports };
+} catch (e) { out = { error: String(e?.message || e), problems: (e?.problems ?? e?.details ?? []).slice(0, 20).map(x => ({ where: x.where, message: x.message })) }; }
 console.log = log; print(out); process.exit(0);

@@ -14,7 +14,7 @@ node ../../core/tools/serve.mjs "MotorBodyAOI-1st"
 
 開啟 http://127.0.0.1:8770/MotorBodyAOI-1st/。網址參數：`?pause&t=5&view=pick`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
-手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
+手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；桌面版面與淺色／深色主題在 `core/ui/shell/shell.css`，`css/style.css` 只放本站專用的樣式。
 
 ## 檢查
 
@@ -29,7 +29,7 @@ node ../../core/tools/check.mjs "MotorBodyAOI-1st" --quick  # 部署前快速檢
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單 |
 | `web/index.html` | 標準版面骨架：`#topbar`（`.brand`、`#stations`、`.views` 視角按鈕 `data-view`）、`#side`（`.card`）、`#bottombar`（`.ctl`、`.stepRow`、`#timeline`、`#clock`） |
-| `web/css/style.css` | 桌面版面與深色主題（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡不寫） |
+| `web/css/style.css` | 本站專用的樣式，用外殼的變數（`--panel`、`--fg`、`--accent`…）；版面與主題在 `core/ui/shell/shell.css`，窄螢幕規則在 `core/ui/viewer-workspace.css` |
 | `web/js/project.js` | 建立場景（地面用 `floor()`）、站別、時間軸、`apply(t)`、空間檢核、全場檢查設定（網頁與檢查共用） |
 | `web/js/main.js` | 舞台（`look`／`extent`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
 | `tools/verify.mjs` | 本專案的製程規則檢查 |

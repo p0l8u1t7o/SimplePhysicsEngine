@@ -13,7 +13,7 @@ export function runScript(project, script, args = [], { echo = true, env = {} } 
   return new Promise(ok => {
     const child = spawn(process.execPath, ['--no-warnings', '--import', REGISTER, script, ...args], { cwd: project.dir, windowsHide: true, env: { ...process.env, ...env } });
     let out = '';
-    for (const s of [child.stdout, child.stderr]) s.on('data', d => { out += d; if (echo) process.stdout.write(d); });
+    for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { out += d; if (echo) process.stdout.write(d); });
     child.on('close', code => ok({ code, out }));
   });
 }

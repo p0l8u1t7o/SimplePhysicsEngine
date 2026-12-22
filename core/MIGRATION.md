@@ -215,6 +215,19 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.43.0 設計資料與檢查的修正（平台升級收尾審查）
+
+只影響設計寫在 `machine.json` 的站；手寫 `project.js` 的站檢查結果與畫面不變。
+
+- **`scene` 檢查**：設計資料裡直接放在場景頂層、會移動的項目互相穿插時，以前會被當成「裝在同一個底座上」而放行，現在會列出來。舊站頂層移動件的同樣情況沒有改（會改變既有結果），記在 `PENDING.md`。
+- **`bom` 檢查**：既有設備與工件（`existing`、`work`）不列成本表；裝在它們上面的新設備仍然會列。
+- **編譯**：交接目標走到時已經轉開（超過 0.5°）會列為做不到；步驟沒寫狀態名稱時，編譯、電控、換手三處用同一個規則（`schema.js` 的 `stateOf`）。
+- **固定格式**：`formatMachine` 對 `state`、`drives` 也依欄位名稱排序，復原後逐字相同。已有的 `machine.json` 下次存檔時，這兩欄的順序可能改變，內容不變。
+- **修改紀錄**：`rebasePatch` 會換算「加在第幾個」；換算不出來列為衝突。要換算別人刪掉的項目，傳入的紀錄要帶 `inverse`。`diffMachine` 先刪再加，換了型別的項目不再撞代號。新增 `applyOne`。
+- **編輯器**：方向鍵微調還沒存就點同一台設備、按 R 或離開 3D 時會先存；Ctrl+Z 先取消微調。
+- **光學方案比對** `opticsDiff`：編號與檢測條件都相同時，再比焦距、光源尺寸與光源位置。
+- `machine-eval.mjs` 的結果多了 `wired`（有沒有做電控）；`check.mjs --only engineering` 包含 `edit/` 的測試；`new-project.mjs --machine` 的設計資料代號用專案名稱。
+
 ## 2026-12-23：core 1.42.0 光學方案寫進設計資料（平台升級 W23）
 
 - 新增 `core/machine/optics.js`：把選用的光學方案轉成 `items`（相機、光源）與 `optics`，並比對兩邊是不是同一組元件。說明在 `core/machine/README.md`「光學方案」。
@@ -663,6 +676,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.43.0 | 2026-12-23 | 設計資料的檢查、編譯、修改紀錄與編輯器修正；`machine.json` 的 `state`、`drives` 固定順序 |
 | 1.42.0 | 2026-12-23 | `core/machine/optics.js`：光學方案寫進設計資料；`bom` 檢查修正裝在別的模型上的設備漏算 |
 | 1.41.0 | 2026-12-23 | 光學材質加「車削鋁」「噴砂面」；光源加偏光片 `polarized` |
 | 1.39.0 | 2026-12-23 | 編輯分頁的尺寸即時預覽；`machine-eval.mjs` 試算；`diffMachine`、`describeOps` |

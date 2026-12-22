@@ -10,7 +10,7 @@ import { createTimeline } from '../anim/track.js';
 import { MODELS } from '../models/index.js';
 import { createRegistry } from './registry.js';
 import { ptpMove, lineMove, axisMove } from './motion.js';
-import { itemsOf, stepDeps, stepsOf, STEP_KINDS, validateMachine } from './schema.js';
+import { itemsOf, stateOf, stepDeps, stepsOf, STEP_KINDS, validateMachine } from './schema.js';
 import { POS_TOL } from './arms.js';
 
 const D2R = Math.PI / 180, DOWN = new THREE.Vector3(0, -1, 0), Z = new THREE.Vector3(0, 0, 1), ONE = new THREE.Vector3(1, 1, 1);
@@ -47,7 +47,8 @@ export function buildMachine(machine, { scene, local = {}, recipe } = {}) {
   for (const id of order) {
     const def = defs.get(id), it = registry.create(def), { root } = it;
     Object.assign(it, { id, def, name: def.name || id }); items.set(id, it);
-    Object.assign(root.userData, { machineItem: id, ...(def.part ? { partRef: def.part } : {}), ...(MODELS.some(m => m.meta.id === def.ref) ? { coreModel: def.ref } : {}) });
+    Object.assign(root.userData, { machineItem: id, ...(def.part ? { partRef: def.part } : {}), ...(MODELS.some(m => m.meta.id === def.ref) ? { coreModel: def.ref } : {}),
+      ...(def.existing ? { noBom: '現場既有設備' } : def.type === 'work' ? { noBom: '工件，不是設備' } : {}) });
     let on = null; const pos = new THREE.Vector3(), quat = new THREE.Quaternion();
     if (def.attach) {
       // 兩個埠面對面貼合；rot 是貼合前在母體座標轉的角度，offset 是母體座標的位移
@@ -128,7 +129,7 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
       const a = it.actions[s.name];
       if (!a) fail(`${it.name} 沒有動作 ${s.name}（可用：${Object.keys(it.actions).join('、') || '無'}）`); else { move = { ...a, basis: a.note || '模組依行程與速度計算' }; to = a.set || {}; }
     } else if (s.kind === 'axis') {
-      const k = s.to.state ?? Object.keys(T.state)[0];
+      const k = stateOf({ drives: it.def.drives, state: T.state }, s);
       if (!(k in T.state)) fail(`${it.name} 沒有可動狀態 ${k ?? ''}`); else { to = { [k]: s.to.value }; move = axisMove(from[k], s.to.value, s); }
     } else if (s.kind !== 'wait') {
       const arm = it.arm;
@@ -156,7 +157,7 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
           }
           if (why) { fail(why); to = {}; } else { to = pts[pts.length - 1]; move = lineMove(arm, pts, dist, s); }
         }
-        if (s.to.port && Object.keys(to).length) targets.push({ s, it, local: arm.tool.worldToLocal(marker.getWorldPosition(new THREE.Vector3())) });
+        if (s.to.port && Object.keys(to).length) targets.push({ s, it, local: arm.tool.worldToLocal(marker.getWorldPosition(new THREE.Vector3())), turn: arm.tool.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(marker.getWorldQuaternion(new THREE.Quaternion())) });
       }
       if (move.error) fail(move.error);
     }
@@ -197,9 +198,10 @@ export function compileMachine(machine, { scene, local = {}, recipe, extend = nu
   }
 
   // ---------------------------------------------------------------- 排完再查：走到時目標還在不在原處（輸送帶還在動、別人把它移走）
-  for (const { s, it, local } of targets) {
-    apply(ends.get(s.id)); const d = local.clone().applyMatrix4(it.arm.tool.matrixWorld).distanceTo(goalOf(s.to).pos);
+  for (const { s, it, local, turn } of targets) {
+    apply(ends.get(s.id)); const goal = goalOf(s.to), d = local.clone().applyMatrix4(it.arm.tool.matrixWorld).distanceTo(goal.pos), a = it.arm.tool.getWorldQuaternion(new THREE.Quaternion()).multiply(turn).angleTo(goal.quat) * 180 / Math.PI;
     if (d > POS_TOL * 2) problem(s.id, `走到時目標已經移開 ${d.toFixed(1)} mm：等它停下來再走（after 或 confirm）`);
+    else if (a > DOCK_DEG) problem(s.id, `走到時目標已經轉開 ${a.toFixed(1)}°：等它停下來再走（after 或 confirm）`);
   }
   for (const it of items.values()) if (it.marker) it.marker.removeFromParent();
   if (strict && problems.length) throw new MachineError('設計資料有做不到的動作', problems);

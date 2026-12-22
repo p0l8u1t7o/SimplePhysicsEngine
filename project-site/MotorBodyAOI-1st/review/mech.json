@@ -470,6 +470,248 @@
   "scene": "web/js/fixtures-data.js",
   "clashes": [
     {
+      "a": "B3-1-main-post",
+      "b": "B3-1-main-bracket-0",
+      "volume": 4743,
+      "size": [
+        36,
+        40,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-1-main-bracket-1",
+      "b": "B3-1-y-push-n",
+      "volume": 999,
+      "size": [
+        10,
+        25,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-0-tilt-bracket",
+      "b": "B3-2-bar-0-tilt-ear-n",
+      "volume": 68,
+      "size": [
+        7,
+        4,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-0-tilt-bracket",
+      "b": "B3-2-bar-0-tilt-ear-p",
+      "volume": 68,
+      "size": [
+        7,
+        4,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-0-post",
+      "b": "B3-2-bar-0-bracket-0",
+      "volume": 841,
+      "size": [
+        20,
+        16,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-1-tilt-bracket",
+      "b": "B3-2-bar-1-tilt-ear-n",
+      "volume": 68,
+      "size": [
+        7,
+        4,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-1-tilt-bracket",
+      "b": "B3-2-bar-1-tilt-ear-p",
+      "volume": 68,
+      "size": [
+        7,
+        4,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-bar-1-post",
+      "b": "B3-2-bar-1-bracket-0",
+      "volume": 841,
+      "size": [
+        20,
+        16,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-main-post",
+      "b": "B3-2-main-bracket-0",
+      "volume": 4743,
+      "size": [
+        40,
+        36,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B3-2-main-bracket-1",
+      "b": "B3-2-y-push-n",
+      "volume": 999,
+      "size": [
+        25,
+        10,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-z-slider",
+      "b": "B4-1-y-slide",
+      "volume": 720,
+      "size": [
+        10,
+        56.8,
+        21.6
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-0-tilt-bracket",
+      "b": "B4-1-bar-0-tilt-ear-n",
+      "volume": 116,
+      "size": [
+        10.4,
+        8.8,
+        5.7
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-0-post",
+      "b": "B4-1-bar-0-bracket-0",
+      "volume": 841,
+      "size": [
+        20.4,
+        16.9,
+        9.4
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-0-post",
+      "b": "B4-1-bar-2-bridge-0",
+      "volume": 296,
+      "size": [
+        6.5,
+        12.8,
+        27.5
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-1-tilt-bracket",
+      "b": "B4-1-bar-1-tilt-ear-n",
+      "volume": 131,
+      "size": [
+        11.4,
+        9.4,
+        5.9
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-1-post",
+      "b": "B4-1-bar-1-bracket-0",
+      "volume": 841,
+      "size": [
+        23.6,
+        25.1,
+        12.4
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-1-post",
+      "b": "B4-1-bar-2-bridge-1",
+      "volume": 353,
+      "size": [
+        3.7,
+        16.4,
+        28.8
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-2-tilt-bracket",
+      "b": "B4-1-bar-2-tilt-ear-n",
+      "volume": 255,
+      "size": [
+        15.5,
+        22.4,
+        10.6
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-2-tilt-bracket",
+      "b": "B4-1-bar-2-tilt-ear-p",
+      "volume": 255,
+      "size": [
+        15.5,
+        22.4,
+        10.6
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-bar-2-bridge-0",
+      "b": "B4-1-bar-2-bridge-1",
+      "volume": 926,
+      "size": [
+        13.2,
+        16.7,
+        12.6
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-main-post",
+      "b": "B4-1-main-bracket-0",
+      "volume": 4743,
+      "size": [
+        40,
+        35.2,
+        16.1
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-1-main-bracket-1",
+      "b": "B4-1-y-push-n",
+      "volume": 999,
+      "size": [
+        25,
+        10.8,
+        7.2
+      ],
+      "same": true
+    },
+    {
       "a": "B4-1-base-plate",
       "b": "B4-2-base-plate",
       "volume": 130583,
@@ -488,6 +730,61 @@
         49.2,
         33.9
       ]
+    },
+    {
+      "a": "B4-2-bar-0-tilt-bracket",
+      "b": "B4-2-bar-0-tilt-ear-n",
+      "volume": 68,
+      "size": [
+        4,
+        7,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-2-bar-0-tilt-bracket",
+      "b": "B4-2-bar-0-tilt-ear-p",
+      "volume": 68,
+      "size": [
+        4,
+        7,
+        3
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-2-bar-0-post",
+      "b": "B4-2-bar-0-bracket-0",
+      "volume": 841,
+      "size": [
+        16,
+        20,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-2-main-post",
+      "b": "B4-2-main-bracket-0",
+      "volume": 4743,
+      "size": [
+        52.6,
+        51.2,
+        4
+      ],
+      "same": true
+    },
+    {
+      "a": "B4-2-main-bracket-1",
+      "b": "B4-2-y-push-n",
+      "volume": 999,
+      "size": [
+        26.7,
+        21.2,
+        4
+      ],
+      "same": true
     }
   ]
 }

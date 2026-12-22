@@ -5,7 +5,7 @@
 //   compareBom(rows, lines)  和平台的成本表比：少列、數量不同、成本表有但設計沒有
 //   checkElectrical(m)       電控資料自己有沒有漏接：觸發、影像、電源、手臂控制器、訊號歸屬
 // 純資料運算，Node 與網頁都能用；不含成本與圖號。
-import { AXIS_DRIVES, DRIVES, DEVICE_KINDS, LINK_KINDS } from './schema.js';
+import { AXIS_DRIVES, DRIVES, DEVICE_KINDS, LINK_KINDS, stateOf } from './schema.js';
 
 const list = (m, k) => m[k] || [];
 const nameOf = (m, id) => { const o = list(m, 'devices').find(d => d.id === id) || list(m, 'items').find(i => i.id === id); return o?.name || id; };
@@ -16,8 +16,8 @@ export function axesOf(m) {
   for (const s of list(m, 'steps')) {
     if (s.kind !== 'axis') continue;
     const it = items.get(s.actor); if (!it) continue;
-    const state = s.to?.state ?? Object.keys(it.state || {})[0] ?? 'pos', id = `${it.id}.${state}`;
-    const a = out.get(id) || { id, item: it.id, state, drive: it.drives?.[state] ?? null, existing: !!it.existing, min: it.state?.[state] ?? s.to.value, max: it.state?.[state] ?? s.to.value, speed: 0, accel: null };
+    const state = stateOf(it, s) ?? 'pos', from = it.state?.[state] ?? 0, id = `${it.id}.${state}`;
+    const a = out.get(id) || { id, item: it.id, state, drive: it.drives?.[state] ?? null, existing: !!it.existing, min: from, max: from, speed: 0, accel: null };
     a.min = Math.min(a.min, s.to.value); a.max = Math.max(a.max, s.to.value); a.speed = Math.max(a.speed, s.speed || 0); if (s.accel) a.accel = Math.max(a.accel || 0, s.accel);
     out.set(id, a);
   }

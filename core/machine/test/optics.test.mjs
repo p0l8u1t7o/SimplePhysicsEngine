@@ -56,6 +56,12 @@ test('相機已經裝到支架上：只換型號，位置不動；光源種類�
   const r = placeOptics(a, { ...p, at: { group: 'OPT1' } }); assert.deepEqual(r.machine.items[1].attach, { to: 'BR.carriage', port: 'mount' }); assert.equal(r.machine.items[1].part, 'P-00021'); assert.match(r.notes.join(), /110 改成 150/);
   assert.throws(() => placeOptics(a, { ...plan({ type: '穹頂' }), at: { group: 'OPT1' } }), /重新選位置/);
 });
+test('編號都對、但焦距或光源位置被改過：比對得出來，不會說一致', () => {
+  const p = plan({ type: '環形' }), m = placeOptics(base(), { ...p, at: { port: 'CV.pick' } }).machine; assert.deepEqual(opticsDiff(m, p).diffs, []);
+  const cam = structuredClone(m); cam.items[1].params.focal += 10; assert.match(opticsDiff(cam, p).diffs.join(), /相機的尺寸和方案不同（focal/);
+  const moved = structuredClone(m); moved.items[2].offset[1] += 25; assert.deepEqual(opticsDiff(moved, p).diffs, ['光源的位置或方向和方案不同']);
+  const both = structuredClone(m); both.items[1].offset[0] += 50; both.items[2].offset[0] += 50; assert.deepEqual(opticsDiff(both, p).diffs, [], '整組一起移動不算不同');
+});
 test('缺元件編號、檢測範圍、缺陷時說明缺什麼，不寫半套', () => {
   const p = plan({ type: '環形' }); delete p.parts.light; p.setup.scene = {}; assert.equal(missingFor(p).length, 3); assert.throws(() => placeOptics(base(), { ...p, at: { port: 'CV.pick' } }), /光源沒有引用.*檢測範圍.*最小缺陷/); assert.throws(() => placeOptics(base(), plan({})), /請選放在哪裡/);
 });

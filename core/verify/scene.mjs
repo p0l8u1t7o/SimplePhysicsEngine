@@ -116,8 +116,10 @@ export function verifyScene(project, scene, {
   const hostOf = A => { let p = A.parent; while (p && p.userData.coreModel && !p.userData.machineItem && p.parent && p.parent !== scene) p = p.parent; return p; };
   // 會改 scale 的關節（液面、視管、伸縮件；液面通常連 position 一起改，讓底部固定）只對直接父群組（同一個模型實例）放行：
   // 之前一律跳過模型根群組往上找，儲槽的視管會對整個儲槽區（鄰槽）都放行（2026-11-08）
-  const mountedOn = (A, m) => bodyOf(m) === parentBody(A) && inside(m, stretch.has(A) ? A.parent : hostOf(A));
-  const sameMount = (A, B) => parentBody(A) === parentBody(B) && (parentBody(A) !== null || hostOf(A) === hostOf(B));
+  // 設計資料裡會換手的項目（工件、快換工具）直接掛在場景底下：場景不是「裝著它的設備」，不能因此對所有固定件放行（1.43.0）
+  const loose = A => !!A.userData.machineItem && hostOf(A) === scene;
+  const mountedOn = (A, m) => !loose(A) && bodyOf(m) === parentBody(A) && inside(m, stretch.has(A) ? A.parent : hostOf(A));
+  const sameMount = (A, B) => !loose(A) && !loose(B) && parentBody(A) === parentBody(B) && (parentBody(A) !== null || hostOf(A) === hostOf(B));
   // 機構模組（core/modules，根群組 userData.coreModule）：模組 meta.verify.allow 是模組內部已驗證的接觸，
   // 只在兩個零件屬於同一個模組實例時套用（最近的模組根群組相同）。模組根群組不是包裝：模組是一台設備，
   // 安裝關係（hostOf）不跳過它。場景裡沒有模組時不加這條，放行清單與原本相同。

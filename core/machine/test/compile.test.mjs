@@ -92,6 +92,28 @@ test('干涉檢查以項目為單位：掛在同一個母體底下的設備彼�
   assert.equal(run(60), 1); assert.equal(run(210), 0);
 });
 
+test('干涉檢查：會換手的工件撞到固定設備要報，載著它的設備不算', async () => {
+  const { verifyScene } = await import('../../verify/scene.mjs');
+  const crate = { create() { const root = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(60, 60, 60), new THREE.MeshStandardMaterial()); m.position.y = 30; root.add(m); return { root }; } };
+  const hits = x => { const p = build(m => { m.items.push({ id: 'BOX', type: 'make', ref: 'local:crate', pos: x }); }, { local: { ...LOCAL, crate } }), r = verifyScene(p, p.scene, { probes: 30, zfightTimes: 1 }); return JSON.stringify(r.dynamic); };
+  assert.match(hits([-600, 810, 0]), /BOX|工件/); assert.doesNotMatch(hits([-600, 3000, 0]), /BOX/);
+});
+test('既有設備與工件不列成本；裝在既有設備上的新設備照列', async () => {
+  const { sceneInventory } = await import('../../verify/bom.mjs');
+  const inv = edit => sceneInventory(build(edit).scene).map(x => x.path.split('/').at(-1) && x.model);
+  const all = inv(), old = inv(m => { item(m, 'BASE').existing = true; }), arm = inv(m => { item(m, 'R1').existing = true; });
+  assert.ok(all.includes('denso-vs068') && all.includes('parallel-gripper')); assert.deepEqual(old, all);
+  assert.deepEqual(arm, all.filter(x => x !== 'denso-vs068'));                                     // 夾爪掛在既有手臂上，還是要買
+});
+test('走到時也看角度：旋轉台還在轉就走過去會報錯', () => {
+  const table = { meta: { states: { angle: { value: 0, min: -180, max: 180 } } }, create() { const root = new THREE.Group(), top = new THREE.Group(); root.add(top); return { root, states: { angle: 0 }, set: s => { top.rotation.y = s.angle * Math.PI / 180; }, ports: [{ id: 'nest', kind: 'place', pos: [0, 800, 0], dir: [0, 1, 0], on: top }] }; } };
+  const edit = after => m => {
+    m.items.push({ id: 'RT', type: 'make', ref: 'local:table', pos: [250, 0, 60] }); m.steps = m.steps.filter(s => s.recipe !== 'x');
+    m.steps.push({ id: 'z10', actor: 'RT', kind: 'axis', to: { state: 'angle', value: 40 }, speed: 10, after: ['r130'] }, { id: 'z20', actor: 'R1', kind: 'ptp', to: { port: 'RT.nest', above: 150 }, after: [after] });
+  };
+  const o = { local: { ...LOCAL, table } }; throws(edit('r130'), /z20 走到時目標已經轉開 [\d.]+°/, o); assert.equal(build(edit('z10'), o).problems.length, 0);
+});
+
 test('手臂轉接：四種手臂都能走回同一個位置，轉過的底座也一樣', () => {
   const models = Object.fromEntries(Object.keys(ARMS).map(id => [id, createRegistry()]));
   for (const [id, reg] of Object.entries(models)) for (const yaw of [0, 90]) {
