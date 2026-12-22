@@ -215,6 +215,21 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-22：core 1.29.0 手臂最高速度與規劃速度分開、設計資料的格式
+
+平台升級第一批（W01、W02、W07；拍板在 `core/DECISIONS.md`）。各站的畫面與節拍不變。
+
+- **手臂速度（W01）**：以前只有 `RATING.speed`，內容其實是排程用的較低速度（多半是最高速度的 50%），`motion` 檢查卻把它當成額定速度，誤報了 MotorBodyAOI-1st、MilitaryGradePC、PlumbingFixtureInspection 與 TeflonWelding 的 A、A2、B 案。
+  - `robot/motion.js` 新增 `armRating({ max, plan, basis, source })`。六支手臂的 `RATING` 改有 `max`（最高速度）、`plan`（規劃速度）、`basis`（`catalog` 型錄、`assumed` 假設）、`source`；`RATING.speed` 仍等於 `plan`，各站排程結果不變。
+  - 依據是型錄的有 VS-068、VM-60B1；HSR065、COBOTTA PRO 900、兩支 FANUC 仍是假設或概略值。
+  - `tagArm` 改收 `rating`；仍可只給 `speed`，那時當成最高速度。
+- **`verify/motion.mjs`**：改用最高速度判定。快的地方加密 10 倍取樣，0.1 s 左右的短動作不再低估。「跳動」改成「姿態跳換」：把間隔縮到約 0.02 ms 位移仍不縮小才算，超速很多倍的連續動作一律列為超速。原本的 `verify.motion.jump` 取消（沒有站使用）。
+  - `review/motion-checks.json` 的 `ratio` 改成對最高速度的比例，各手臂多了 `basis`。
+  - 目前還有警告的站：StatorHeightMeasurement、RecycleSorter、TeflonWelding C 案（W03～W05 處理）。
+- **DRAM-Inspection（W02）**：直線段播放時才逆解，讀到的肘向是排程結束後的值，部分直線段以鏡像姿態播放（J2 −120.7°→+120.7°）。改成每段記住排程當下的肘向；節拍不變，掃描與擦拭時的手臂姿態會和以前不同。
+- **設計資料（W07）**：新增 `core/machine/`（`schema.js`、`patch.js`、說明 `README.md`）。還沒有站使用。
+- 測試：`core/verify/test/motion.test.mjs`、`core/machine/test/machine.test.mjs`，已加進 `engineering`。
+
 ## 2026-12-20：core 1.28.3 無頭 Chrome 的暫存設定檔確實刪除
 
 - `tools/cdp.mjs`：`close()` 原本 `kill` 後等 300 ms 就刪設定檔，Windows 上 Chrome 的子行程還鎖著檔案，刪除失敗又被吞掉，暫存資料夾累積了 42 個 `core-cdp-*`（262 MB）。改成等行程結束（最多 3 s）再刪，刪除帶重試；啟動失敗（含 `--no-sandbox` 重試前那一次）的設定檔也刪掉；`openBrowser` 啟動時順便清掉 12 小時以前、已經沒人用的舊設定檔。截圖與參數都不變。
@@ -532,6 +547,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.29.0 | 2026-12-22 | 手臂 `RATING` 分成 `max`／`plan`（`armRating`）、`motion` 改用最高速度判定並加密取樣、設計資料 `core/machine/`（格式與修改紀錄）；DRAM-Inspection 的鏡像姿態修正 |
 | 1.28.3 | 2026-12-20 | `cdp.mjs` 關閉時等 Chrome 結束再刪暫存設定檔（重試）、啟動時清掉 12 小時以前的舊設定檔 |
 | 1.28.2 | 2026-12-20 | `cdp.mjs` 在沙箱裡用 `--no-sandbox`（`CDP_NO_SANDBOX=1`，或啟動後立刻結束時重試） |
 | 1.28.1 | 2026-12-20 | `check.mjs` 彙總檔寫不出來時改寫到站的 `TEMP/` 或只警告，不影響結束碼 |

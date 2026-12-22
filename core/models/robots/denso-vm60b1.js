@@ -3,7 +3,7 @@
 // 關節軸：j1 繞 Y、j2／j3／j5 繞 Z、j4／j6 繞 X（與 core/robot/kinematics.js 相同）。
 // 工具安裝座 arm.tool：在法蘭面上，局部 +Z 為工具前進方向；末端工具、TCP、立座／滑軌與流程規劃由各專案自行處理。
 import * as THREE from 'three';
-import { tagArm, sixAxisReader } from '../../robot/motion.js';
+import { armRating, tagArm, sixAxisReader } from '../../robot/motion.js';
 import { armDress } from '../../electrical/cable-routing.js';
 import { createIK } from '../../robot/kinematics.js';
 import { cylinder } from '../../geom/shapes.js';
@@ -19,8 +19,8 @@ export const LINKS = Object.freeze({ base: 160, shoulderY: 210, shoulderX: 180, 
 export const LIMITS = Object.freeze({ j1: [-170, 170], j2: [-135, 90], j3: [-78, 170], j4: [-185, 185], j5: [-120, 120], j6: [-360, 360] });
 // 關節速度上限（rad/s）：各軸統一 1.8 rad/s（約 103°/s），為 MilitaryGradePC 動作規劃採用的保守值，低於型錄最高速度
 export const JOINT_SPEED = Object.freeze({ j1: 1.8, j2: 1.8, j3: 1.8, j4: 1.8, j5: 1.8, j6: 1.8 });
-// 型錄速度的統一名稱（core 1.24.0）：RATING.speed 一律 rad/s，給 @core/robot/motion.js 的 ptpTime 與 motion 檢查用
-export const RATING = Object.freeze({ speed: JOINT_SPEED });
+// 速度的統一名稱（core 1.29.0 起分兩種，寫法見 @core/robot/motion.js 的 armRating）：RATING.max 最高速度、RATING.plan 規劃速度；RATING.speed＝plan（舊名稱）
+export const RATING = armRating({ max: { j1: 225, j2: 168, j3: 187, j4: 375, j5: 375, j6: 600 }, deg: true, plan: JOINT_SPEED, basis: 'catalog', source: 'DENSO VM 系列型錄（VM-6083G／VM-60B1G 共用一列；經銷商刊載版）' });
 // 預設姿態（度）：上臂後仰 30°、前臂水平、手腕下彎
 export const READY = Object.freeze({ j1: 0, j2: -30, j3: 0, j4: 0, j5: -50, j6: 0 });
 // IK 參數（core/robot/kinematics.js 的 DENSO 調校值，明確寫出以免預設值變動影響既有專案）
@@ -131,7 +131,7 @@ export function createVM60B1({ q: pose = READY, ik: ikOptions = {}, dress = true
     return out;
   }
 
-  tagArm(root, { model: 'denso-vm60b1', joints: JOINTS, limits: limits, speed: RATING.speed, read: sixAxisReader(j) });   // motion 檢查用
+  tagArm(root, { model: 'denso-vm60b1', joints: JOINTS, limits: limits, rating: RATING, read: sixAxisReader(j) });   // motion 檢查用
   return { root, j, L, q, limits, tool, parts, apply, set, ik, seeds };
 }
 

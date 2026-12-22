@@ -2,7 +2,7 @@
 // 原用於 shutter assembly。工具頭（吸嘴、夾爪、相機）、TCP 與作業姿態留在各專案，裝在 arm.flange 底下（法蘭本地 −y 朝下）。
 // 局部座標：原點在底座底面中心，y 向上；J1＝J2＝0 時手臂伸向 +z。角度 rad、長度 mm。
 import * as THREE from 'three';
-import { tagArm } from '../../robot/motion.js';
+import { armRating, tagArm } from '../../robot/motion.js';
 import { cable, carrier, support, CABLE } from '../../electrical/cable-routing.js';
 import { bevelBox, block, cylinder, decal, screw, tube } from '../../geom/shapes.js';
 
@@ -28,8 +28,9 @@ export function useLegacyHSR065() {
   Object.assign(HSR065, { L1: 350, L2: 300 });
   HSR065.limits.j1 = [-170, 170]; HSR065.limits.j2 = [-145, 145];
 }
-// 型錄速度的統一名稱（core 1.24.0）：RATING.speed（j1、j2、j4 rad/s，d3 mm/s）就是 HSR065.speed
-export const RATING = { get speed() { return HSR065.speed; } };
+// 速度的統一名稱（core 1.29.0 起分兩種，寫法見 @core/robot/motion.js 的 armRating；j1、j2、j4 rad/s，d3 mm/s）：
+// RATING.max 最高速度（假設值，待 DENSO 資料）、RATING.plan 規劃速度（＝HSR065.speed，最高速度的 50%）；RATING.speed＝plan（舊名稱）
+export const RATING = armRating({ max: { j1: 6.6, j2: 12.2, d3: 1700, j4: 42 }, plan: HSR065.speed, basis: 'assumed', source: '假設值，待 DENSO 資料' });
 /** 關節名稱：j1、j2、j4 為 rad，d3 為 Z 下降量 mm（0＝最上） */
 export const JOINTS = ['j1', 'j2', 'd3', 'j4'];
 export const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -158,7 +159,7 @@ export function createHSR065({ zCarrier = true } = {}) {
   setJoints({ j1: 0, j2: 0, d3: 0, j4: 0 });
 
   // motion 檢查用：從實際的關節群組讀回（d3 由花鍵軸高度換算）
-  tagArm(root, { model: 'denso-hsr065', joints: JOINTS, limits: HSR065.limits, speed: HSR065.speed, linear: ['d3'],
+  tagArm(root, { model: 'denso-hsr065', joints: JOINTS, limits: HSR065.limits, rating: RATING, linear: ['d3'],
     read: () => ({ j1: j1.rotation.y, j2: j2.rotation.y, d3: shaft0 - shaft.position.y, j4: flange.rotation.y }) });
   return { root, j1, j2, shaft, flange, zHarness, armParts, setJoints };
 }

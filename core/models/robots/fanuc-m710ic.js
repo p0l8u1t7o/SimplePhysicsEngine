@@ -7,7 +7,7 @@
 // 關節：j1 繞 Y，j2／j3／j5 繞 Z，j4／j6 繞 X（與 core/robot/kinematics.js 一致）。
 // 工具掛在 arm.flange（法蘭面中心，軸向 +X）；IK 解算器見 arm.createSolver（介面與 fanuc-r2000ic.js 相同）。
 import * as THREE from 'three';
-import { tagArm, sixAxisReader } from '../../robot/motion.js';
+import { armRating, tagArm, sixAxisReader } from '../../robot/motion.js';
 import { createIK } from '../../robot/kinematics.js';
 import { D2R, block, cylinder } from '../../geom/shapes.js';
 import { MAT } from '../../geom/materials.js';
@@ -21,9 +21,9 @@ export const JOINTS = ['j1', 'j2', 'j3', 'j4', 'j5', 'j6'];
 // 中大型手臂：沿用 R-2000 模型的姿態權重與阻尼
 export const IK_OPTIONS = { weight: 400, iterations: 30, lambda: [20, 4], step: .2, tol: [.05, .0005] };
 // 型錄的負載能力（選型評估用）
-// 型錄速度的統一名稱（core 1.24.0）：RATING.speed 一律 rad/s，給 @core/robot/motion.js 的 ptpTime 與 motion 檢查用
+// 速度的統一名稱（core 1.29.0 起分兩種，寫法見 @core/robot/motion.js 的 armRating）：RATING.max 最高速度、RATING.plan 規劃速度；RATING.speed＝plan（舊名稱）
 export const RATING = { payload: 45, reach: 2606, weight: 570, moment: { j4: 206, j5: 206, j6: 127 }, inertia: { j4: 28, j5: 28, j6: 20 },
-  speed: Object.fromEntries(Object.entries(SPEED).map(([k, v]) => [k, v * Math.PI / 180])) };
+  ...armRating({ max: SPEED, deg: true, basis: 'assumed', source: '型錄概略值，待核對' }) };
 
 // 建立手臂本體。root 可平移，也可繞 Y 旋轉（底座水平；幾何初始解在底座座標計算）。
 // 旋轉底座可以把 J1 的 ±180° 分界轉到不需要經過的方向（例如圍籬側）。
@@ -152,7 +152,7 @@ export function createArm({ name = 'robot' } = {}) {
     return { ik, seeds, solve, track, error };
   }
 
-  tagArm(root, { model: 'fanuc-m710ic', joints: JOINTS, limits: LIMITS, speed: RATING.speed, read: sixAxisReader(j) });   // motion 檢查用
+  tagArm(root, { model: 'fanuc-m710ic', joints: JOINTS, limits: LIMITS, rating: RATING, read: sixAxisReader(j) });   // motion 檢查用
   return { root, j, flange, q, apply, setJoints, links, createSolver };
 }
 

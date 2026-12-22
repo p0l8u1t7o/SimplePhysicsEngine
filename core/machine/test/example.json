@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "example-cell",
+  "rev": 3,
+  "title": "範例單機",
+  "items": [
+    {"id":"BASE","type":"make","ref":"local:frame","name":"機架","pos":[0,0,0]},
+    {"id":"R1","type":"model","ref":"denso-vs068","part":"P-00012","attach":{"to":"BASE.top","port":"mount"},"offset":[0,0,-200],"rot":[0,90,0]},
+    {"id":"CV1","type":"model","ref":"conveyor","pos":[600,0,300],"params":{"length":1600,"width":360}},
+    {"id":"CAM1","type":"model","ref":"camera","pos":[600,1100,300]},
+    {"id":"LGT1","type":"model","ref":"ring-light","attach":{"to":"CAM1.lens","port":"mount"}}
+  ],
+  "optics": [
+    {"id":"OPT1","camera":"CAM1","light":"LGT1","wd":110,"target":{"w":60,"h":45},"defect":0.05,"material":"turned-aluminium"}
+  ],
+  "io": [
+    {"id":"DI00","dir":"DI","function":"輸送帶到位","item":"CV1"},
+    {"id":"DO00","dir":"DO","function":"相機觸發","item":"CAM1"}
+  ],
+  "steps": [
+    {"id":"s10","actor":"CV1","kind":"wait","confirm":["DI00"],"label":"等工件到位"},
+    {"id":"s20","actor":"CAM1","kind":"process","dur":0.2,"basis":"曝光與傳輸","after":["s10"]},
+    {"id":"s30","actor":"R1","kind":"ptp","to":{"port":"CV1.pick","above":80},"posture":{"elbow":1},"use":0.7,"payload":1.8,"after":["s20"]},
+    {"id":"s40","actor":"R1","kind":"lin","to":{"port":"CV1.pick"}}
+  ]
+}

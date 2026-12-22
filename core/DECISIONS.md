@@ -75,6 +75,9 @@
   - 光學加入 Mitsuba 3 光線追蹤，中央主機選用；沒裝時用現有的 L1＋L2（**延伸**第一版只做 L1＋L2）。
   - 重開由站匯出資料給 AutoSequence，但只有骨架：設備、I/O、動作順序；AutoSequence 擁有的欄位一律不輸出（**取代** 2026-11-11「不做由站產生 MD（S4）」）。
   - 機構 CAD 以 SOLIDWORKS 為正式主本，build123d 只產生草稿；沒經工程師審核的圖面標「草稿，未發行」。
-  - 製造輸出的試點是 MotorBodyAOI-1st 的 4 組相機支架，實際加工、量測、裝機。
+  - 製造輸出的試點原定 MotorBodyAOI-1st 的 4 組相機支架；同日確認支架**已發包，試點先不做**，不重複下單。
   - 順序：先修動作問題，再並行設計資料、渲染與提示詞光學。
+  - 第一批只做 W01 速度基準、W02 DRAM-Inspection 姿態、W07 設計資料格式；做完給使用者看過再進下一批。
+  - 重排超速站時，規劃速度用**最高速度的 70%**（和 MotorBodyAOI-1st 相同）。
+  - HSR065 先用假設的速度並標「估」；三站（DRAM-Inspection、RecycleSorter、StatorHeightMeasurement）在重排時間時一起換成官方尺寸，有位置到不了先回報。
 - 各站的拍板紀錄在各站的 `AGENTS.md`。

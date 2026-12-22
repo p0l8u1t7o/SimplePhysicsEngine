@@ -1,0 +1,181 @@
+// 設計資料 machine.json 的格式與檢查（平台升級 W07，2026-12-22 拍板）：一台機器由什麼組成、怎麼動、怎麼接。
+// 網頁、Node 檢查與 3D工作室共用，不依賴 three。說明與完整範例見 ./README.md。
+//
+// 檔案放在站的 web/machine.json，會隨網站發布：不能放成本、圖號、公差（不認得的欄位一律當成錯誤，擋下順手加進去的資料）。
+// 單位 mm、度、秒、kg；座標和場景相同（X 往東、Y 往上、Z 往南）。
+import { PART_CODE } from '../modules/contract.js';
+
+export const FORMAT = 1;
+export const ITEM_TYPES = { model: '市購元件', module: '機構模組', make: '加工件' };
+export const STEP_KINDS = {
+  ptp: '手臂點到點', lin: '手臂直線', axis: '伺服軸或滑台', action: '模組的命名動作', process: '製程（時間另有依據）', wait: '等訊號',
+};
+/** 可以用 id 指認的四個清單；id 在整份資料裡不重複 */
+export const LISTS = ['items', 'optics', 'io', 'steps'];
+const MOVES = new Set(['ptp', 'lin', 'axis']);
+
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const num = v => typeof v === 'number' && Number.isFinite(v);
+const text = v => typeof v === 'string' && v.trim() !== '';
+const ID = /^[A-Za-z][A-Za-z0-9_-]*$/, SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/, SIGNAL = /^(DI|DO|AI|AO)\d{2,3}$/;
+
+// 欄位的型別：[說明, 判斷]
+const T = {
+  text: ['要是文字', text],
+  num: ['要是數字', num],
+  pos: ['要是大於 0 的數字', v => num(v) && v > 0],
+  nonneg: ['要是 0 以上的數字', v => num(v) && v >= 0],
+  use: ['要大於 0、不超過 1', v => num(v) && v > 0 && v <= 1],
+  vec3: ['要是 [x, y, z]', v => Array.isArray(v) && v.length === 3 && v.every(num)],
+  ids: ['要是 id 陣列，不能重複', v => Array.isArray(v) && v.every(x => typeof x === 'string') && new Set(v).size === v.length],
+  numbers: ['要是 { 名稱: 數字 }', v => isObj(v) && Object.keys(v).length > 0 && Object.values(v).every(num)],
+  params: ['要是 { 參數: 數字 }', v => isObj(v) && Object.values(v).every(num)],
+  sign: ['要是 1 或 −1', v => v === 1 || v === -1],
+  one: list => [`要是 ${list.join('／')}`, v => list.includes(v)],
+  match: (re, why) => [why, v => typeof v === 'string' && re.test(v)],
+  obj: fields => ['要是物件', isObj, fields],
+};
+// 欄位表：{ 名稱: 型別 }，名稱後面加 ! 是必填。順序就是存檔的欄位順序（formatMachine）
+const ITEM = {
+  'id!': T.match(ID, '要用英文字母開頭，只能有英數、_、-'), 'type!': T.one(Object.keys(ITEM_TYPES)), 'ref!': T.match(/^(local:)?[a-z0-9]+(-[a-z0-9]+)*$/, '要是模型或模組的 id，站內自有的用 local: 開頭'),
+  name: T.text, part: T.match(PART_CODE, '要是元件編號（P-00000）'),
+  pos: T.vec3, attach: T.obj({ 'to!': T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), 'port!': T.text }), offset: T.vec3, rot: T.vec3, params: T.params, note: T.text,
+};
+const OPTICS = {
+  'id!': ITEM['id!'], name: T.text, 'camera!': T.text, lens: T.text, 'light!': T.text, 'wd!': T.pos, 'target!': T.obj({ 'w!': T.pos, 'h!': T.pos, heightRange: T.nonneg }), 'defect!': T.pos, material: T.text, note: T.text,
+};
+const IO = { 'id!': T.match(SIGNAL, '要是 DI00、DO01、AI00 這種格式'), 'dir!': T.one(['DI', 'DO', 'AI', 'AO']), 'function!': T.text, item: T.text, note: T.text };
+const STEP = {
+  'id!': ITEM['id!'], 'actor!': T.text, 'kind!': T.one(Object.keys(STEP_KINDS)), name: T.text,
+  to: T.obj({ port: T.match(/^[^.]+\.[^.]+$/, '要是「項目.介面埠」'), above: T.num, pos: T.vec3, rot: T.vec3, joints: T.numbers, value: T.num }),
+  posture: T.obj({ elbow: T.sign, wrist: T.sign }), use: T.use, payload: T.nonneg, dur: T.pos, basis: T.text, after: T.ids, confirm: T.ids, label: T.text, sub: T.text, note: T.text,
+};
+const TOP = {
+  'format!': T.one([FORMAT]), 'id!': T.match(SLUG, '要用小寫英數與連字號'), 'rev!': ['要是 0 以上的整數', v => Number.isInteger(v) && v >= 0], title: T.text,
+  'items!': ['要是陣列', Array.isArray], optics: ['要是陣列', Array.isArray], io: ['要是陣列', Array.isArray], steps: ['要是陣列', Array.isArray],
+  ext: T.match(/^\.\/js\/(?!.*\.\.)[\w./-]+\.js$/, '要是 ./js/ 底下的 .js 檔'),
+};
+const FIELDS = { items: ITEM, optics: OPTICS, io: IO, steps: STEP };
+
+function checkFields(o, fields, where, err) {
+  if (!isObj(o)) { err(where, '要是物件'); return false; }
+  const known = new Map(Object.keys(fields).map(k => [k.replace('!', ''), k]));
+  for (const k of Object.keys(o)) if (!known.has(k)) err(where, `不認得的欄位 ${k}（可用：${[...known.keys()].join('、')}）`);
+  for (const [k, key] of known) {
+    if (o[k] === undefined) { if (key.endsWith('!')) err(where, `缺 ${k}`); continue; }
+    const [why, ok, sub] = fields[key];
+    if (!ok(o[k])) err(where, `${k} ${why}`); else if (sub) checkFields(o[k], sub, `${where}.${k}`, err);
+  }
+  return true;
+}
+
+// 找循環：next(id) → 相鄰的 id；回傳第一個循環的 id 清單（頭尾相同），沒有就是 null。用堆疊，不怕很長的步驟鏈
+export function findCycle(ids, next) {
+  const state = new Map();                              // 1＝在目前路徑上、2＝已查完
+  for (const root of ids) {
+    if (state.has(root)) continue;
+    const path = [root], iters = [next(root)[Symbol.iterator]()]; state.set(root, 1);
+    while (path.length) {
+      const n = iters[iters.length - 1].next();
+      if (n.done) { state.set(path.pop(), 2); iters.pop(); continue; }
+      const s = state.get(n.value);
+      if (s === 1) return [...path.slice(path.indexOf(n.value)), n.value];
+      if (!s) { state.set(n.value, 1); path.push(n.value); iters.push(next(n.value)[Symbol.iterator]()); }
+    }
+  }
+  return null;
+}
+
+/**
+ * 檢查一份設計資料
+ * @param m          machine.json 的內容
+ * @param o.metaOf   選填 (項目) => meta | null | undefined：查得到 meta 時連同參數名稱與範圍一起檢查；null＝找不到這個 ref；undefined＝不檢查
+ * @returns {{ ok, errors: [{ where, message }] }}  where 是項目的 id（或欄位位置）
+ */
+export function validateMachine(m, { metaOf = () => undefined } = {}) {
+  const errors = [], err = (where, message) => errors.push({ where, message });
+  if (!checkFields(m, TOP, 'machine', err)) return { ok: false, errors };
+  const lists = Object.fromEntries(LISTS.map(k => [k, Array.isArray(m[k]) ? m[k] : []])), seen = new Map(), by = {};
+  for (const k of LISTS) {
+    by[k] = new Map();
+    lists[k].forEach((o, i) => {
+      const where = isObj(o) && typeof o.id === 'string' ? o.id : `${k}[${i}]`;
+      if (!checkFields(o, FIELDS[k], where, err) || typeof o.id !== 'string') return;
+      if (seen.has(o.id)) err(where, `id 重複（${seen.get(o.id)} 與 ${k}）`); else { seen.set(o.id, k); by[k].set(o.id, o); }
+    });
+  }
+  const item = id => by.items.has(id), ofPort = p => typeof p === 'string' ? p.split('.')[0] : '';
+
+  for (const it of by.items.values()) {
+    if ((it.pos === undefined) === (it.attach === undefined)) err(it.id, 'pos 與 attach 要剛好填一個');
+    if (it.offset !== undefined && it.attach === undefined) err(it.id, 'offset 只能和 attach 一起用');
+    if (it.attach && !item(ofPort(it.attach.to))) err(it.id, `attach.to 的項目不存在（${it.attach.to}）`);
+    const meta = metaOf(it);
+    if (meta === null) err(it.id, `找不到 ${ITEM_TYPES[it.type] || '項目'} ${it.ref}`);
+    else if (meta && isObj(it.params)) for (const [k, v] of Object.entries(it.params)) {
+      const p = meta.params?.[k];
+      if (!p) err(it.id, `${it.ref} 沒有參數 ${k}（可用：${Object.keys(meta.params || {}).join('、') || '無'}）`);
+      else if (num(v) && (v < p.min || v > p.max)) err(it.id, `參數 ${k} ＝ ${v} 超出範圍 ${p.min}～${p.max}`);
+    }
+  }
+  const hung = findCycle(by.items.keys(), id => { const to = ofPort(by.items.get(id).attach?.to); return item(to) ? [to] : []; });
+  if (hung) err(hung[0], `互相依附成循環：${hung.join(' → ')}`);
+
+  for (const o of by.optics.values()) for (const k of ['camera', 'lens', 'light']) if (o[k] !== undefined && !item(o[k])) err(o.id, `${k} 的項目不存在（${o[k]}）`);
+  for (const o of by.io.values()) {
+    if (typeof o.dir === 'string' && !o.id.startsWith(o.dir)) err(o.id, `dir ${o.dir} 和編號不符`);
+    if (o.item !== undefined && !item(o.item)) err(o.id, `item 的項目不存在（${o.item}）`);
+  }
+
+  // 步驟：同一個 actor 依清單順序執行，加上 after 的先後；兩者合起來不能成循環
+  const before = new Map(), last = new Map();
+  for (const s of by.steps.values()) {
+    const e = why => err(s.id, why), to = isObj(s.to) ? s.to : null, deps = [];
+    if (!item(s.actor)) e(`actor 的項目不存在（${s.actor}）`);
+    if (MOVES.has(s.kind)) {
+      if (!to) e(`${s.kind} 要有 to（目標）`);
+      else {
+        const goal = ['port', 'pos', 'joints', 'value'].filter(k => to[k] !== undefined);
+        if (goal.length !== 1) e('to 要剛好填一種目標：port、pos、joints、value');
+        if (s.kind === 'axis' ? goal[0] !== 'value' : goal[0] === 'value') e(s.kind === 'axis' ? 'axis 的目標要用 value' : 'value 只能用在 axis');
+        if (to.above !== undefined && to.port === undefined) e('above 只能和 port 一起用');
+        if (to.port !== undefined && !item(ofPort(to.port))) e(`to.port 的項目不存在（${to.port}）`);
+      }
+    } else for (const k of ['to', 'use', 'payload', 'posture']) if (s[k] !== undefined) e(`${s.kind} 不能填 ${k}`);
+    if ((s.kind === 'action') !== (s.name !== undefined)) e(s.kind === 'action' ? 'action 要有 name（模組的動作名稱）' : 'name 只能用在 action');
+    if (s.kind === 'process') { if (s.dur === undefined || s.basis === undefined) e('process 要有 dur 與 basis（時間的依據）'); }
+    else if (s.dur !== undefined || s.basis !== undefined) e('只有 process 能填 dur 與 basis；其他步驟的時間由行程與速度算');
+    if (s.kind === 'wait' && !(s.confirm?.length || s.after?.length)) e('wait 要有 confirm 或 after');
+    if (Array.isArray(s.after)) for (const a of s.after) { if (by.steps.has(a)) deps.push(a); else e(`after 的步驟不存在（${a}）`); }
+    if (Array.isArray(s.confirm)) for (const c of s.confirm) { const o = by.io.get(c); if (!o) e(`confirm 的訊號不存在（${c}）`); else if (o.dir !== 'DI' && o.dir !== 'AI') e(`confirm 要用輸入訊號（${c} 是 ${o.dir}）`); }
+    if (last.has(s.actor)) deps.push(last.get(s.actor)); last.set(s.actor, s.id);
+    before.set(s.id, deps);
+  }
+  const loop = findCycle(before.keys(), id => before.get(id));
+  if (loop) err(loop[0], `步驟互相等待成循環：${loop.join(' → ')}（同一個 actor 依清單順序執行）`);
+  return { ok: !errors.length, errors };
+}
+
+// ---------------------------------------------------------------- 存檔
+const order = (o, fields) => {
+  const out = {};
+  for (const key of Object.keys(fields)) { const k = key.replace('!', ''); if (o[k] === undefined) continue; const sub = fields[key][2]; out[k] = sub && isObj(o[k]) ? order(o[k], sub) : o[k]; }
+  for (const k of Object.keys(o)) if (!(k in out) && o[k] !== undefined) out[k] = o[k];      // 不認得的欄位留著，交給 validateMachine 報錯，不默默丟掉
+  return out;
+};
+const sorted = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
+/** 固定欄位順序、每個項目一行的 JSON：內容相同就逐字相同，git 的差異也只有改到的項目 */
+export function formatMachine(m) {
+  const top = order(m, TOP), lines = [];
+  for (const [k, v] of Object.entries(top)) {
+    if (k !== 'items' && Array.isArray(v) && !v.length) continue;            // 空清單等於沒有這個清單：加一筆再復原後逐字相同
+    if (!LISTS.includes(k) || !Array.isArray(v)) { lines.push(`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`); continue; }
+    const rows = v.map(o => {
+      if (!isObj(o)) return `    ${JSON.stringify(o)}`;
+      const x = order(o, FIELDS[k]); if (isObj(x.params)) x.params = sorted(x.params); if (isObj(x.to?.joints)) x.to = { ...x.to, joints: sorted(x.to.joints) };
+      return `    ${JSON.stringify(x)}`;
+    });
+    lines.push(`  ${JSON.stringify(k)}: [${rows.length ? `\n${rows.join(',\n')}\n  ` : ''}]`);
+  }
+  return `{\n${lines.join(',\n')}\n}\n`;
+}
