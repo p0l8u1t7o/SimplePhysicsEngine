@@ -22,6 +22,8 @@ export const MATERIALS = {
   透明: { kd: 0.03, ks: 0.08, lobe: 1, transmit: 0.9 },
   'PCB 綠漆': { kd: 0.22, ks: 0.35, lobe: 6 },
   銅箔: { kd: 0.35, ks: 0.75, lobe: 4 },
+  車削鋁: { kd: 0.3, ks: 0.6, lobe: 8 },
+  噴砂面: { kd: 0.55, ks: 0.25, lobe: 20 },
 };
 export const DEFECT_KINDS = ['刮傷', '凹痕', '髒污', '缺件'];
 const FIELD_LABEL = { bright: '明場（平整表面的反光進鏡頭）', dark: '暗場（平整表面的反光不進鏡頭，凸顯刮傷與邊緣）', mixed: '明暗混合（視野內有的地方反光進鏡頭）', diffuse: '漫射（穹頂，抑制反光）', back: '背光（輪廓與透光）' };

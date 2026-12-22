@@ -413,6 +413,11 @@ td.ops button { min-height: 28px; padding: 0 11px; margin-left: 4px; font-size: 
 .optics .tfields { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 table.compare td, table.compare th { white-space: nowrap; }
 tr.on td { background: var(--accent-soft); }
+.rt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.rt-item { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-width: 0; } .rt-item figcaption { margin-bottom: 8px; } .rt-item figcaption .chip { margin-left: 6px; }
+.rt-item > img { width: 100%; display: block; border-radius: 6px; } .rt-item .warn { margin: 6px 0; }
+.rt-empty { display: grid; place-items: center; min-height: 160px; border: 1px dashed var(--line); border-radius: 6px; padding: 12px; }
+.rt-crops { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0; } .rt-crops div { display: grid; font-size: 12px; text-align: center; } .rt-crops img { width: 100%; image-rendering: pixelated; border-radius: 4px; } .rt-crops b { font-variant-numeric: tabular-nums; }
 @media (max-width: 1180px) { .optics-layout { grid-template-columns: minmax(0, 1fr); } .optics-side { position: static; } }
 /* 元件補全（AI 查規格） */
 .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }

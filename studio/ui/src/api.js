@@ -89,6 +89,9 @@ export const api = {
   bomCompare: (id, sid) => call('GET', `/api/projects/${encodeURIComponent(id)}/bom/compare/${sid}`),
   // 光學計算與 AOI 方案
   opticsEval: setup => call('POST', '/api/optics/eval', { setup }),
+  opticsRender: v => call('POST', '/api/optics/render', v),
+  opticsRenderGet: id => call('GET', `/api/optics/render/${id}`),
+  opticsRenderCancel: id => call('DELETE', `/api/optics/render/${id}`),
   // 評估資料（評估平台 Q6）：最新版、某一版、在介面上修改（存一版）、平台檢查、專案組成
   assessment: (id, q) => call('GET', `/api/projects/${encodeURIComponent(id)}/assessment${q ? '?' + new URLSearchParams(q) : ''}`),
   saveAssessment: (id, v) => call('PUT', `/api/projects/${encodeURIComponent(id)}/assessment`, v),

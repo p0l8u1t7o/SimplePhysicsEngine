@@ -1,0 +1,4 @@
+# 光學光線追蹤（選用）：只裝在 tools/optics-rt/.venv，不進網站與 studio 的必要環境
+# 安裝：node tools/optics-rt/optics-rt.mjs install（要有 Python 3.12）
+mitsuba==3.9.1
+numpy>=2,<3

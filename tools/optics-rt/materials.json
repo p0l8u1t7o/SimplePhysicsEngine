@@ -1,0 +1,15 @@
+{
+  "version": "2026-12-23.1",
+  "note": "光線追蹤的材質參數。calibrated 只有在實拍校正通過（正負方向全對、對比誤差 20% 以內，見 README「校正」）才能改成 true。alpha 是 GGX 粗糙度 [沿 x, 沿 y]；reflect 是各色光的鏡面反射率；mix 是漫射佔的比例；grooves 是刀紋（沿 x 方向，pitch mm、slope 度）；scratch 是刮傷溝壁。",
+  "materials": {
+    "鏡面金屬": { "model": "metal", "alpha": [0.012, 0.012], "reflect": { "white": 0.88, "blue": 0.86, "green": 0.88, "red": 0.9 }, "mix": 0.01, "diffuse": 0.4, "scratch": { "alpha": 0.4, "mix": 0.3 }, "calibrated": false },
+    "霧面金屬": { "model": "metal", "alpha": [0.28, 0.28], "reflect": { "white": 0.8, "blue": 0.78, "green": 0.8, "red": 0.82 }, "mix": 0.15, "diffuse": 0.5, "scratch": { "alpha": 0.45, "mix": 0.3 }, "calibrated": false },
+    "車削鋁": { "model": "metal", "alpha": [0.06, 0.1], "reflect": { "white": 0.86, "blue": 0.85, "green": 0.86, "red": 0.87 }, "mix": 0.05, "diffuse": 0.5, "grooves": { "pitch": 0.12, "slope": 5 }, "scratch": { "alpha": 0.4, "mix": 0.3 }, "calibrated": false },
+    "噴砂面": { "model": "metal", "alpha": [0.45, 0.45], "reflect": { "white": 0.72, "blue": 0.7, "green": 0.72, "red": 0.74 }, "mix": 0.35, "diffuse": 0.55, "scratch": { "alpha": 0.2, "mix": 0.1 }, "calibrated": false },
+    "黑色塑膠": { "model": "plastic", "alpha": 0.18, "ior": 1.5, "diffuse": { "white": 0.045, "blue": 0.045, "green": 0.045, "red": 0.05 }, "scratch": { "alpha": 0.5, "diffuse": 0.25 }, "calibrated": false },
+    "白色塑膠": { "model": "plastic", "alpha": 0.25, "ior": 1.5, "diffuse": { "white": 0.8, "blue": 0.76, "green": 0.8, "red": 0.82 }, "scratch": { "alpha": 0.5, "diffuse": 0.7 }, "calibrated": false },
+    "PCB 綠漆": { "model": "plastic", "alpha": 0.1, "ior": 1.55, "diffuse": { "white": 0.14, "blue": 0.06, "green": 0.25, "red": 0.06 }, "scratch": { "alpha": 0.5, "diffuse": 0.45 }, "calibrated": false },
+    "銅箔": { "model": "metal", "alpha": [0.12, 0.12], "reflect": { "white": 0.72, "blue": 0.5, "green": 0.6, "red": 0.93 }, "mix": 0.1, "diffuse": 0.4, "scratch": { "alpha": 0.4, "mix": 0.3 }, "calibrated": false },
+    "透明": { "model": "glass", "ior": 1.5, "scratch": { "alpha": 0.5, "diffuse": 0.6 }, "calibrated": false }
+  }
+}

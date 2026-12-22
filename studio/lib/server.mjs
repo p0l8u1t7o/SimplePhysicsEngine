@@ -55,6 +55,7 @@ import { importHandoff } from './handoff.mjs';
 import { stationChanges } from './repo.mjs';
 import { readRounds, agentStats, checkStats } from './dashboard.mjs';
 import { createAuth, denied, AuthError, ROLE_LABEL, MEMBER_LABEL, canEditProject, canManageProject } from './auth.mjs';
+import { createRenderQueue } from './optics-render.mjs';
 import { coreModels, withThumbs, renderThumbs, thumbFile } from './thumbs.mjs';
 import { authStatus, authMode, AUTH_MODES } from './agent-auth.mjs';
 import { setKey, keyInfo, PROVIDERS } from './secrets.mjs';
@@ -192,6 +193,7 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
     },
     onQueue: () => broadcast('queue', { running: runner.running, queue: runner.queue, parallel: runner.parallel }),
   });
+  const renders = createRenderQueue();      // 光線追蹤影像，一次一件（和代理佇列分開）
   // 這個專案在不在佇列裡（執行中或排隊中）
   const busyWith = id => runner.isRunning(id) || runner.queue.some(q => q.id === id);
   // 介面寫入工作區的專案（回答、改組成）：前後各換一次活動記號，同時在跑的其他專案這輪結束時就不會把它當成越界還原（lib/isolation.mjs）
@@ -500,6 +502,22 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
         if (a === 'optics' && id === 'eval' && req.method === 'POST') {
           const st = await store(); if (!st) return json(500, { error: '元件資料庫開不了（需要 Node.js 22.13 以上）' });
           try { return json(200, st.aoi.evaluate((await jbody()).setup || {})); } catch (e) { if (e.status) return json(e.status, { error: e.message }); throw e; }
+        }
+        // 光線追蹤影像（lib/optics-render.mjs，開發書 W20）：POST /api/optics/render { setup, material?, defect?, size?, spp?, seed?, name? } 排入；
+        // GET …/render 看佇列、…/render/:id 看狀態與量測值、…/render/:id/image.png 取影像；DELETE …/render/:id 取消。只看得到自己排的（管理者全部）
+        if (a === 'optics' && id === 'render') {
+          const by = user?.name || '', mine = j => j && (!user || user.role === 'admin' || j.by === by) ? j : null;
+          if (!b && req.method === 'POST') {
+            const st = await store(), v = await jbody();
+            try { return json(200, renders.start({ ...v, setup: st ? st.aoi.evaluate(v?.setup || {}).setup : v?.setup }, { by, name: v?.name || '' })); } catch (e) { if (e.status) return json(e.status, { error: e.message }); throw e; }
+          }
+          if (!b && req.method === 'GET') { const l = renders.list(), only = j => mine(j) || (j && { status: j.status, position: j.position }); return json(200, { running: only(l.running), queue: l.queue.map(only) }); }
+          const j = mine(renders.get(b)); if (!j) return json(404, { error: '找不到這個算圖工作（介面重新啟動後會清掉，重新算一次即可）' });
+          if (req.method === 'DELETE') return json(200, renders.cancel(b));
+          if (req.method !== 'GET') return json(405, { error: '不支援的方法' });
+          if (!seg[4]) return json(200, j);
+          const f = renders.file(b, seg[4]); if (!f) return json(404, { error: '找不到影像' });
+          return sendFile(f, { 'Content-Type': MIME['.png'], 'Cache-Control': 'private, max-age=3600' });
         }
         if (a === 'stop' && req.method === 'POST') {
           // 同時可能有好幾筆在跑：帶 { id } 停那一筆；沒帶而且只有一筆在跑時停那一筆
@@ -835,6 +853,6 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
   const backupTimer = setInterval(autoBackup, 3600e3); backupTimer.unref(); setTimeout(autoBackup, 60e3).unref();
   if (!LOCAL.has(host) && !tls) log('⚠ 介面用沒有加密的 HTTP 開放給其他電腦（--insecure-http），只適合測試。');
   log(`vs3d 介面：${tls ? 'https' : 'http'}://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}/（${auth.enabled() ? '需要登入；' : ''}工作區 ${ws}${repo ? `；本庫 ${repo}（預覽 port ${repoPort}）` : ''}；預覽 port ${previewPort}；ffmpeg ${ffmpeg ? '可用' : '找不到，影片不會擷取影格'}）`);
-  const close = () => { closed = true; clearInterval(purgeTimer); clearInterval(backupTimer); preview.kill(); repoPreview?.kill(); runner.stop(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
+  const close = () => { closed = true; clearInterval(purgeTimer); clearInterval(backupTimer); preview.kill(); repoPreview?.kill(); runner.stop(); renders.close(); partsApi?.close(); for (const c of clients) c.end(); server.close(); previewServer.close(); repoServer?.close(); };
   return { server, port, previewPort, close, runner };
 }

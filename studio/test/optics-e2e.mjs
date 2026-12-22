@@ -82,6 +82,15 @@ try {
   }
   await run(`[...t.card('工件與場景').querySelectorAll('label.check')].find(x => x.textContent.includes('刮傷')).querySelector('input').click(); return true;`);
   await waitFor(`t.card('結果').innerText.includes('明暗場') && t.card('結果').innerText.includes('缺陷可見度：刮傷')`, 'L2 結果：明暗場與刮傷的對比');
+  // 光線追蹤影像（開發書 W20）：平台檢查符合的方案才算；有裝 Mitsuba 是光線追蹤，沒裝是近似影像並寫明
+  await run(`t.type(t.field('工件與場景 工件寬', t.card('工件與場景')), '30'); t.type(t.field('光源類型', t.card('光源')), '同軸'); return true;`);
+  await waitFor(`!t.button('產生影像').disabled || t.card('結果').innerText.includes('✗ 不符合')`, '方案重新計算');
+  await run(`[...t.card('工件與場景').querySelectorAll('label.check')].find(x => x.textContent.includes('刮傷')).querySelector('input').click(); t.type(t.field('工件與場景 最小缺陷', t.card('工件與場景')), '0.2'); return true;`);
+  await waitFor(`!t.button('產生影像').disabled`, '符合的方案可以產生影像');
+  await run(`t.button('產生影像').click(); return true;`);
+  await waitFor(`!!document.querySelector('.rt-item > img')?.naturalWidth && document.querySelectorAll('.rt-crops img').length === 4`, '模擬影像與四種缺陷特寫', 60000);
+  check(await browser.evaluate(`/材質未校正/.test(document.querySelector('.rt-item').innerText) && /光線追蹤|近似影像/.test(document.querySelector('.rt-item figcaption').innerText)`), '標示算法與「材質未校正」');
+  await run(`document.querySelector('.optics-rt').scrollIntoView(); return true;`); await shot('raytrace');
   // 光學代理（假代理，走真正的代理佇列）：提 2 個方案、1 個被退回後修正，存進方案清單
   await call('PUT', '/api/settings', { defaultCli: 'fake', roles: {} });
   await run(`t.type(document.querySelector('textarea[aria-label="光學需求"]'), '鏡面工件，刮傷與髒污都要檢出'); t.button('送出', t.card('方案')).click(); return true;`);

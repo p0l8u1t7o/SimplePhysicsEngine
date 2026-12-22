@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, sameHost } from './api.js';
 import { Select, ConfirmButton } from './fields.jsx';
 import { flatten } from './PartsCategories.jsx';
+import { OpticsRender } from './OpticsRender.jsx';
 
 const MOUNTS = ['', 'C', 'CS', 'F', 'M42', 'M58', 'M72'];
-const MATS = ['', '鏡面金屬', '霧面金屬', '黑色塑膠', '白色塑膠', '透明', 'PCB 綠漆', '銅箔'];
+const MATS = ['', '鏡面金屬', '霧面金屬', '車削鋁', '噴砂面', '黑色塑膠', '白色塑膠', '透明', 'PCB 綠漆', '銅箔'];
 const DEFECTS = ['刮傷', '凹痕', '髒污', '缺件'];
 const F = {
   camera: [['sensorW', '感光元件寬', 'mm'], ['sensorH', '感光元件高', 'mm'], ['pixel', '像素尺寸', 'µm'], ['hPx', '水平像素', 'px'], ['vPx', '垂直像素', 'px'], ['fps', '幀率', 'fps'],
@@ -63,6 +64,10 @@ export function Optics({ projects, catalogPort }) {
   const save = asNew => act(async () => { const r = await (cur.id && !asNew ? api.aoiSave(project, cur.id, cur) : api.aoiSave(project, null, cur)); setCur({ id: r.id, name: r.name, data: r.data }); }, '已儲存方案');
   const metric = (s, key) => s.result.results?.find(x => x.key === key);
   const shown = setups.filter(s => cmp.has(s.id));
+  // 模擬影像：目前的方案＋勾選比較的方案；平台檢查不符合的不算（要先修到符合）
+  const canRender = r => r && r.status !== 'fail' && r.setup?.scene?.material && r.setup?.light?.type && r.derived?.fov;
+  const renderItems = [...(canRender(res) && !shown.some(s => s.id === cur.id && JSON.stringify(s.data) === JSON.stringify(cur.data)) ? [{ key: 'cur', name: cur.id ? `${cur.name}（修改中）` : cur.name || '目前的設定', setup: res.setup }] : []),
+    ...shown.filter(s => canRender(s.result)).map(s => ({ key: `s${s.id}`, name: s.name, setup: s.result.setup }))];
 
   const section = kind => <section className="card form optics-sec" key={kind}><h3>{TITLE[kind]}{res?.parts?.[kind] && <span className="chip">{res.parts[kind].code}</span>}</h3>
     {kind !== 'scene' && <div className="row">
@@ -84,7 +89,7 @@ export function Optics({ projects, catalogPort }) {
   </section>;
 
   return <div className="page wide optics">
-    <div className="head"><div><h2>光學工作台</h2><div className="sub" style={{ marginBottom: 0 }}>評估 AOI 架構：相機、鏡頭、光源的選用與配置。公式在 core/optics（L1 計算，薄透鏡近似；L2 幾何打光：明暗場、缺陷對比、近似模擬影像，在 3D 配置按「模擬影像」）；結果是選型估算，不能取代實際打樣。</div></div>
+    <div className="head"><div><h2>光學工作台</h2><div className="sub" style={{ marginBottom: 0 }}>評估 AOI 架構：相機、鏡頭、光源的選用與配置。公式在 core/optics（L1 計算，薄透鏡近似；L2 幾何打光：明暗場、缺陷對比）；最下面的「模擬影像」用光線追蹤算。結果是選型估算，不能取代實際打樣。</div></div>
       <label className="inline">專案 <Select value={project} onChange={v => { setProject(v); setCur({ id: null, name: '', data: BLANK }); }} options={projects.map(p => [p.id, `${p.title}${p.repo ? '（本庫）' : ''}`])} /></label></div>
     {msg && <div className={`notice ${msg.startsWith('✗') ? 'bad' : 'ok'}`}>{msg}</div>}
     <div className="optics-layout">
@@ -129,5 +134,6 @@ export function Optics({ projects, catalogPort }) {
         </section>
       </div>
     </div>
+    <OpticsRender items={renderItems} />
   </div>;
 }
