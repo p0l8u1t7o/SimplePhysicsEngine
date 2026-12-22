@@ -1,19 +1,21 @@
 // 由 core/template 建立新專案：
-//   node core/tools/new-project.mjs <資料夾名稱> "<中文標題>" ["首頁一句說明"]
+//   node core/tools/new-project.mjs <資料夾名稱> "<中文標題>" ["首頁一句說明"] [--machine]
+// --machine：設備、位置、動作寫在 web/machine.json 的站（core/machine），一開始是空的，在 3D工作室的「編輯」分頁擺設備；沒有加就是手寫 project.js 的範例
 // 建好後就能用 serve.mjs 開啟、check.mjs 檢查，推送後自動出現在 GitHub Pages 首頁。
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync, statSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { CORE, ROOT, PROJECTS_DIR } from './projects.mjs';
 import { slug } from './check-scope.mjs';
 
-const [id, title, summary = ''] = process.argv.slice(2);
-if (!id || !title) { console.log('用法：node core/tools/new-project.mjs <資料夾名稱> "<中文標題>" ["首頁一句說明"]'); process.exit(2); }
+const args = process.argv.slice(2), machine = args.includes('--machine'), [id, title, summary = ''] = args.filter(a => a !== '--machine');
+if (!id || !title) { console.log('用法：node core/tools/new-project.mjs <資料夾名稱> "<中文標題>" ["首頁一句說明"] [--machine]'); process.exit(2); }
 // Windows 會自動去掉資料夾名稱結尾的空白和點，實際名稱就和 project.json 等檔案裡的 id 對不上
 if (!/^[\w][\w .-]*$/.test(id) || /[ .]$/.test(id)) throw new Error('資料夾名稱請用英數、空白、- 或 _，而且不能以空白或 . 結尾');
 const dest = join(ROOT, id);
 if (existsSync(dest)) throw new Error(`已存在：${dest}`);
 
 cpSync(join(CORE, 'template'), dest, { recursive: true });
+if (machine) cpSync(join(CORE, 'template-machine'), dest, { recursive: true, force: true });
 const vars = { __ID__: id, __TITLE__: title, __SUMMARY__: summary || title, __URL__: encodeURIComponent(id), __SLUG__: slug(id),
   __CORE_VERSION__: readFileSync(join(CORE, 'VERSION'), 'utf8').trim() };
 // 依檔案類型跳脫：JSON 字串（引號、反斜線）、HTML 文字（< > &）；範本的 index.html 版面骨架（#topbar／#side／#bottombar）只代換標題與說明

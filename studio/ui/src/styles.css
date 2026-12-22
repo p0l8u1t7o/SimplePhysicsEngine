@@ -431,12 +431,25 @@ textarea.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px;
 .chat .msg .grid { margin-top: 8px; }
 
 /* 「編輯」分頁：設備清單｜3D｜數值 */
-.medit-cols { display: grid; grid-template-columns: 210px minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+.medit-cols { display: grid; grid-template-columns: 236px minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
 .medit .bar input { min-width: 200px; }
 .medit-list { display: grid; gap: 2px; max-height: 72vh; overflow: auto; scrollbar-width: thin; }
 .medit-list button { display: grid; gap: 0; text-align: left; border: 1px solid transparent; border-radius: 10px; padding: 6px 10px; white-space: normal; min-height: 0; justify-content: stretch; }
 .medit-list button b { font-weight: 500; font-size: 13.5px; }
 .medit-list button.on { background: var(--accent-soft); border-color: var(--accent); }
+.medit-side { display: grid; gap: 8px; min-width: 0; }
+.medit .seg { display: flex; gap: 4px; background: var(--panel2); border-radius: 999px; padding: 4px; }
+.medit .seg button { flex: 1; justify-content: center; border: none; background: none; min-height: 30px; padding: 0 8px; }
+.medit .seg button.on { background: var(--accent); color: var(--accent-fg); }
+.medit-list h4 { margin: 10px 0 4px; font-size: 12px; color: var(--ink); }
+.medit-list p { margin: 4px 0; }
+.medit-list input { width: 100%; }
+.medit-list .lib { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; border: 1px solid transparent; border-radius: 10px; cursor: grab; }
+.medit-list .lib:hover { background: var(--panel2); }
+.medit-list .lib.on { background: var(--accent-soft); border-color: var(--accent); }
+.medit-list .lib button:first-child { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: center; padding: 4px 6px; background: none; font-size: 13px; }
+.medit-list .lib img, .medit-list .lib i { width: 40px; height: 32px; object-fit: contain; background: var(--panel2); border-radius: 6px; }
+.medit-list .lib button.ghost { display: block; font-size: 12px; padding: 0 6px; }
 .medit-props { margin: 0; padding: 14px 16px; max-height: 72vh; overflow: auto; scrollbar-width: thin; }
 .medit-props p { margin: 0 0 10px; }
 .medit-props fieldset { border: none; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }

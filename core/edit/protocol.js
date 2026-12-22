@@ -2,6 +2,7 @@
 //   load     父 → 站  { rev, readOnly, reload }          目前是第幾版；reload：設計資料換版了，重新載入（時間、視角、選取由站自己記住）
 //   select   雙向     { rev, id }                        選了哪個項目（null＝沒選）
 //   preview  雙向     { rev, id, field, value }          還沒存檔的位置（站 → 父另外帶 gap：外框間隙）
+//                     { rev, add: { ref, type, name }, now }｜{ rev, add: null }   父 → 站：開始放新設備（now：直接放到畫面中央）；null＝取消（雙向）
 //   commit   站 → 父  { rev, note, ops }｜{ rev, step }   放開滑鼠：一筆修改紀錄；step 是 'undo'／'redo'
 //   report   站 → 父  { rev, state: 'ready'|'error'|'clash', … }   載入結果、做不到的步驟、精確干涉
 // 不認得的訊息、版本不合的訊息、不是對方視窗送來的訊息一律忽略。
@@ -15,6 +16,7 @@ export const pack = (kind, rev, body = {}) => ({ ...body, tag: TAG, kind, rev })
 export function unpack(d) {
   if (!d || typeof d !== 'object' || d.tag !== TAG || !KINDS.includes(d.kind) || !Number.isInteger(d.rev) || d.rev < 0) return null;
   if (d.kind === 'select' && !id(d.id)) return null;
+  if (d.kind === 'preview' && 'add' in d) return d.add === null || (typeof d.add?.ref === 'string' && /^[a-z0-9-]{1,60}$/.test(d.add.ref) && ['model', 'module'].includes(d.add.type) && typeof d.add.name === 'string' && d.add.name.length <= 80) ? d : null;
   if (d.kind === 'preview' && !(typeof d.id === 'string' && ['pos', 'offset', 'rot'].includes(d.field) && vec(d.value))) return null;
   if (d.kind === 'commit' && !(d.step === 'undo' || d.step === 'redo' || (Array.isArray(d.ops) && d.ops.length > 0 && d.ops.length <= 200))) return null;
   if (d.kind === 'report' && !['ready', 'error', 'clash'].includes(d.state)) return null;

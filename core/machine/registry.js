@@ -10,17 +10,21 @@ import { MODULES } from '../modules/index.js';
 import { ARMS, armAdapter } from './arms.js';
 
 const MOUNT = { id: 'mount', kind: 'mount', pos: [0, 0, 0], dir: [0, -1, 0] };
+// 輸送出入口：在機身兩端外 5 mm（over 是滾筒超出 length 的量），兩段對接時中間留 10 mm 縫，不會疊在一起
+const flow = (i, top, over = 0) => { const x = i.params.length / 2 + over + 5, up = [0, 1, 0]; return [{ id: 'in', kind: 'flow-in', pos: [-x, top, 0], dir: up }, { id: 'out', kind: 'flow-out', pos: [x, top, 0], dir: up }]; };
 // 輸送面：隨輸送距離 s 前進的埠，工件掛上去就跟著走
-function belt(inst, top) {
+function belt(inst, top, over) {
   const on = new THREE.Object3D(); on.name = 'belt port'; inst.root.add(on);
   const set = inst.set; inst.set = st => { set(st); on.position.x = st.s; };
-  const P = inst.params, up = [0, 1, 0], x = P.length / 2;
+  const up = [0, 1, 0];
   return [MOUNT, { id: 'belt', kind: 'belt', pos: [0, top, 0], dir: up, on },
-    { id: 'in', kind: 'flow-in', pos: [-x, top, 0], dir: up }, { id: 'pick', kind: 'pick', pos: [0, top, 0], dir: up }, { id: 'out', kind: 'flow-out', pos: [x, top, 0], dir: up }];
+    { id: 'pick', kind: 'pick', pos: [0, top, 0], dir: up }, ...flow(inst, top, over)];
 }
 const PORTS = {
   conveyor: i => belt(i, i.params.height),
-  'belt-conveyor': i => belt(i, i.params.top),
+  'belt-conveyor': i => belt(i, i.params.top, i.params.rollerR),
+  'edge-belt-conveyor': i => [MOUNT, ...flow(i, i.params.top, 5)],
+  'v-roller-conveyor': i => [MOUNT, ...flow(i, i.params.axisY + i.params.waist)],
   // 相機：安裝面在機身側面（−Z；上面是接頭）
   camera: i => [{ ...MOUNT, pos: [0, i.params.lensL + i.params.body * .65, -i.params.body / 2], dir: [0, 0, -1] }, { id: 'lens', kind: 'mount', pos: [0, 0, 0], dir: [0, -1, 0] }],
   'vision-camera': i => [{ ...MOUNT, pos: [0, i.params.lensL + i.params.bodyL / 2, -i.params.bodyD / 2], dir: [0, 0, -1] }, { id: 'lens', kind: 'mount', pos: [0, 0, 0], dir: [0, -1, 0] }],
@@ -49,7 +53,7 @@ export function createRegistry(local = {}) {
       const ports = new Map(list.map(p => [p.id, { ...p, dir: p.dir || [0, 1, 0], on: p.on || inst.root }]));
       const states = arm ? { ...arm.ready } : Object.fromEntries(Object.entries(m.meta?.states || {}).map(([k, s]) => [k, s.value]));
       if (!own) inst.root.name = it.id;                    // 站內零件保留自己的名稱（檢查的放行規則會用）
-      return { inst, root: inst.root, set: arm ? arm.set : inst.set ? s => inst.set(s) : null, states, ports, actions: inst.actions || {}, arm };
+      return { inst, meta: m.meta || null, root: inst.root, set: arm ? arm.set : inst.set ? s => inst.set(s) : null, states, ports, actions: inst.actions || {}, arm };
     },
   };
 }

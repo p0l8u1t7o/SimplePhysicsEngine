@@ -215,6 +215,12 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.36.0 元件庫拖曳與吸附、設計資料的新站範本（平台升級 W33）
+
+- `core/edit`：新增設備（預覽物件跟著指標走，放下時寫成一筆 `add`）、轉 90°、刪除；吸附依序是輸送出入口 → 台面、法蘭或地面 → 對齊線 → 10 mm 格線，Alt 暫停。
+- `core/machine/registry.js`：`belt-conveyor`、`conveyor` 的 `in`／`out` 埠改在機身兩端外 5 mm（之前在滾筒中心，兩段對接會重疊 84 mm）；`edge-belt-conveyor`、`v-roller-conveyor` 補上出入口。現有的站沒有用到這些埠，場景不變。
+- 新增 `core/template-machine/`：`node core/tools/new-project.mjs <資料夾> "<標題>" --machine` 建立設備寫在 `machine.json` 的空站。不加 `--machine` 和以前相同。
+
 ## 2026-12-23：core 1.35.0 網頁編輯器（平台升級 W32）
 
 - 新增 `core/edit/`：`editor.js`（網頁裡點選、拖曳、方向鍵移動設備）、`placement.js`（位置計算與吸附）、`protocol.js`（和 3D工作室之間的訊息）。說明在 `core/machine/README.md`「在網頁上編輯」。
@@ -614,6 +620,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 |---|---|---|
 | 1.34.0 | 2026-12-23 | 離線主圖 `core/tools/hero.mjs`（光線追蹤） |
 | 1.35.0 | 2026-12-23 | 網頁編輯器 `core/edit`（不隨網站發布） |
+| 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.33.0 | 2026-12-23 | 外觀加工 `dressScene`（`core/ui/dress.js`）與 `look: 'workshop'`（選用） |
 | 1.32.0 | 2026-12-23 | 接觸陰影與畫質分級 `createStage({ quality, ao })`（`core/ui/post.js`，選用），`renderOverview` 可指定主畫面的畫法 |
 | 1.31.0 | 2026-12-22 | 設計資料 `machine.json` 編譯成場景與動作（`compileMachine`）、範例與 core 的 `machine` 檢查 |

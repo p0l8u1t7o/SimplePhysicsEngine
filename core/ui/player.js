@@ -47,7 +47,7 @@ export function createPlayer({
   ui.restart?.addEventListener('click', () => { seekTo(0); play(); });
   ui.speed?.addEventListener(isSelect ? 'change' : 'input', () => { speed = +ui.speed.value; show(); });
   ui.timeline?.addEventListener('input', () => { playing = false; seekTo(+ui.timeline.value); });
-  ui.steps?.addEventListener('change', () => { playing = false; seekTo(events[+ui.steps.value].time); });
+  ui.steps?.addEventListener('change', () => { const e = events[+ui.steps.value]; if (!e) return; playing = false; seekTo(e.time); });
   // 上一步：已播過目前步驟 0.5 s 以上時回到目前步驟開頭，否則回到前一個時刻的步驟（短步驟逐一經過，同一時刻多筆事件也不會卡住）
   ui.prev?.addEventListener('click', () => {
     playing = false;

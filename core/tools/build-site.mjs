@@ -11,7 +11,7 @@ const OUT = resolve(process.argv[2] || '_site');
 if (existsSync(OUT) && readdirSync(OUT).length) throw new Error(`輸出資料夾不是空的：${OUT}`);
 mkdirSync(OUT, { recursive: true });
 
-const SKIP_CORE = new Set(['tools', 'template', 'verify', 'review', ...DEV_ONLY]);   // 只在 Node 端用的檢查與報告、網頁編輯器不發布
+const SKIP_CORE = new Set(['tools', 'template', 'template-machine', 'verify', 'review', ...DEV_ONLY]);   // 只在 Node 端用的檢查與報告、網頁編輯器不發布
 cpSync(CORE, join(OUT, 'core'), {
   recursive: true,
   filter: src => { const rel = relative(CORE, src).split(sep); return !(SKIP_CORE.has(rel[0]) || rel.includes('test') || /\.md$/i.test(src)); },   // 各模組的 test/（測試與測試資料）也不發布

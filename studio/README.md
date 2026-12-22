@@ -401,7 +401,7 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - `base` 是修改所依據的版本。依據舊版時，中間的修改沒碰到同一個欄位就自動移到新版；碰到同一個欄位回 409，不會覆蓋別人的修改。
 - 代理正在執行這個專案時回 423，只能看。內容含客戶名稱會擋下（`machine.json` 會隨網站發布）。
 - 每次修改記在 `<專案>/.studio/machine/history.jsonl`（不進版控）；檔案在外面被改過之後，之前的修改不能再復原。
-- 「編輯」分頁（W32）：左邊設備清單、中間 3D（站的網頁加 `?edit=1`）、右邊數值。拖曳或改數值都送成一筆修改紀錄；端對端測試 `node studio/test/machine-e2e.mjs`（複製到暫存庫執行，不動到真正的站）。
+- 「編輯」分頁（W32）：左邊設備清單、中間 3D（站的網頁加 `?edit=1`）、右邊數值。拖曳或改數值都送成一筆修改紀錄；左邊的「元件庫」可以拖設備進 3D 並自動吸附（W33）。端對端測試 `node studio/test/machine-e2e.mjs`、`machine-line-e2e.mjs`（複製到暫存庫執行，不動到真正的站）。
 - 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
 
 ### 方案資料一致性（C1 第一步）

@@ -1,4 +1,4 @@
-// 拖曳的位置計算（平台升級 W32）：改 machine.json 的哪個欄位、吸附後的值、寫成哪一筆修改紀錄。不依賴 DOM，Node 測試用同一份。
+// 拖曳的位置計算與吸附（平台升級 W32、W33）：改 machine.json 的哪個欄位、吸附後的值、寫成哪一筆修改紀錄。不依賴 DOM，Node 測試用同一份。
 import * as THREE from 'three';
 
 export const GRID = 10;                                        // 拖曳吸附的格線（mm）；按住 Alt 不吸附（取整到 1 mm）
@@ -31,9 +31,9 @@ export function moveOps(it, field, was, value) {
 }
 
 /** 屬於這個項目自己的網格（不含掛在它上面的其他項目） */
-export function meshesOf(it, { nested = false } = {}) {
+export function meshesOf(it, { nested = false, all = false } = {}) {
   const out = [];
-  const walk = o => { if (o !== it.root && o.userData.machineItem && !nested) return; if (o.userData.fx || o.userData.nonSolid || !o.visible) return; if (o.isMesh && o.geometry && !o.isInstancedMesh) out.push(o); o.children.forEach(walk); };
+  const walk = o => { if (o !== it.root && o.userData.machineItem && !nested) return; if (!all && (o.userData.fx || o.userData.nonSolid || !o.visible)) return; if (o.isMesh && o.geometry && !o.isInstancedMesh) out.push(o); o.children.forEach(walk); };
   walk(it.root); return out;
 }
 export const boxesOf = meshes => meshes.map(m => new THREE.Box3().setFromObject(m)).filter(b => !b.isEmpty());
@@ -56,3 +56,51 @@ export function nearest(boxes, delta, others) {
   return best;
 }
 export const boundOf = boxes => boxes.reduce((u, b) => u.union(b), new THREE.Box3());
+
+// ---------------------------------------------------------------- 吸附（W33）：輸送出入口 → 台面或地面 → 對齊線 → 格線
+const UP = new THREE.Vector3(0, 1, 0);
+/** 這個項目上不會動的介面埠（世界座標）：[{ id, kind, pos, dir }] */
+export function portsOf(it) {
+  return [...it.ports.values()].filter(p => p.on === it.root).map(p => ({ id: p.id, kind: p.kind, pos: new THREE.Vector3(...p.pos).applyMatrix4(it.root.matrixWorld), dir: new THREE.Vector3(...(p.dir || [0, 1, 0])).transformDirection(it.root.matrixWorld) }));
+}
+const PAIR = { 'flow-in': 'flow-out', 'flow-out': 'flow-in' };
+/**
+ * 位移 d（世界座標，相對 ports／bound 量測時的位置）附近有沒有可以吸的地方。只算水平方向，高度不動
+ * @returns { x?, z?, kind?: 'port'|'line', name?, lines: [{ axis, at }] }；x、z 是吸附後的位移，沒吸到就沒有
+ */
+export function snapDelta(d, { ports, bound }, others, reach) {
+  let best = null;
+  for (const a of ports) if (PAIR[a.kind]) for (const o of others) for (const b of o.ports || []) {
+    if (b.kind !== PAIR[a.kind]) continue; const x = b.pos.x - a.pos.x, z = b.pos.z - a.pos.z, gap = Math.hypot(x - d.x, z - d.z);
+    if (gap <= reach && (!best || gap < best.gap)) best = { gap, x, z, name: o.name };
+  }
+  if (best) return { x: best.x, z: best.z, kind: 'port', name: best.name, lines: [] };
+  const out = { lines: [] };
+  for (const k of ['x', 'z']) {
+    const mine = [(bound.min[k] + bound.max[k]) / 2, bound.min[k], bound.max[k]]; let near = null;
+    for (const o of others) [(o.bound.min[k] + o.bound.max[k]) / 2, o.bound.min[k], o.bound.max[k]].forEach((at, i) => {
+      const v = at - mine[i], gap = Math.abs(v - d[k]); if (gap <= reach / 2 && (!near || gap < near.gap - 1e-6)) near = { gap, v, at, name: o.name };
+    });
+    if (near) { out[k] = near.v; out.kind = 'line'; out.name = near.name; out.lines.push({ axis: k, at: near.at }); }
+  }
+  return out;
+}
+/**
+ * 新設備放在哪：打到手臂而且它是工具 → 裝在法蘭；打到台面 → 裝在那個安裝面，offset 是相對位置；其他 → 放在地上
+ * @param made  registry.create 的結果（id、root、ports）；hit { it, point, normal }｜null；ground 視線和地面的交點｜null
+ * @returns { attach, offset? }｜{ pos }｜null（不知道放哪）
+ */
+export function seat(made, hit, ground, step = GRID) {
+  const mount = made.ports.get('mount'), down = mount && new THREE.Vector3(...mount.dir).dot(UP) < -.9, tool = [...made.ports.values()].some(p => p.kind === 'tcp');
+  if (hit && tool && hit.it.arm && hit.it.ports.has('flange')) return { attach: { to: `${hit.it.id}.flange`, port: 'mount' } };
+  if (hit && down && hit.normal.y > .9) {
+    const on = portsOf(hit.it).find(p => p.kind === 'mount' && p.id !== 'mount' && p.dir.y > .9 && Math.abs(p.pos.y - hit.point.y) < 30);
+    if (on) { const q = hit.it.root.getWorldQuaternion(new THREE.Quaternion()).invert(), d = hit.point.clone().sub(on.pos).setY(0).applyQuaternion(q); return { attach: { to: `${hit.it.id}.${on.id}`, port: 'mount' }, offset: snapTo(d.toArray().map(v => Math.abs(v) < 1e-6 ? 0 : v), step) }; }
+  }
+  return ground ? { pos: snapTo([ground.x, 0, ground.z], step) } : null;
+}
+/** 新的 id：模型名稱的字首＋流水號（belt-conveyor → BC1），和整份資料裡其他的 id 不重複 */
+export function newId(ref, used) {
+  const head = ref.replace(/^local:/, '').split('-').map(w => w[0]).join('').toUpperCase().replace(/^[^A-Z]+/, '') || 'X';
+  for (let n = 1; ; n++) if (!used.has(head + n)) return head + n;
+}

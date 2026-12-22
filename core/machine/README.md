@@ -114,6 +114,8 @@ editor?.attach({ stage, project, player, canvas });                             
 ```
 
 - 點選設備後拖曳：沿水平面移動，吸附 10 mm 格線（Alt 暫停）；方向鍵 1 mm、Shift 10 mm；PageUp／PageDown 上下；Esc 取消；Ctrl+Z／Ctrl+Y 復原與重做。
+- 新增設備：在 3D工作室的元件庫拖進 3D，或點一下再到 3D 點位置。放在朝上的安裝面會寫成 `attach`＋`offset`，夾爪、吸盤點到手臂會裝在法蘭，其他放在地面。
+- 吸附依序是輸送出入口 → 台面或地面 → 對齊線（其他設備的中心與兩側）→ 格線；R 轉 90°、Delete 刪除（還有別人裝在上面或步驟用到時擋下）。
 - 改的是 `pos`；有 `attach` 的項目改 `offset`。會換手的項目、裝在會動零件上的項目只能看。
 - 拖曳中顯示的是外框間隙。放開後寫成一筆修改紀錄，重新載入並用 `verifyScene` 比對目前這個時刻的干涉；整段動作要跑 `check.mjs`。
 - 這樣擺做不到的動作（`strict: false` 的 `project.problems`）會列出來，不擋存檔。

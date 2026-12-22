@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { pack, unpack, hostOrigin } from '@core/edit/protocol.js';
-import { snapTo, movable, toParent, place, moveOps, boxesOf, meshesOf, boundOf, nearest } from '@core/edit/placement.js';
+import { snapTo, movable, toParent, place, moveOps, boxesOf, meshesOf, boundOf, nearest, snapDelta, seat, newId } from '@core/edit/placement.js';
 import { stripDevOnly } from '@core/tools/dev-only.mjs';
 
 test('訊息：只收這套格式、五種訊息、有版本號', () => {
@@ -44,4 +44,30 @@ test('發布：動態載入換成沒有；靜態載入直接擋下', () => {
   assert.equal(stripDevOnly(src), "const e = qp.has('edit') ? (await Promise.resolve(null))?.createEditor({ qp }) : null;");
   assert.throws(() => stripDevOnly("import { createEditor } from '@core/edit/editor.js';", 'main.js'), /main\.js/);
   assert.equal(stripDevOnly("import x from '@core/ui/stage.js'"), "import x from '@core/ui/stage.js'");
+});
+test('吸附：輸送出入口優先，其次對齊線，都沒有就不動', () => {
+  const P = (id, kind, x) => ({ id, kind, pos: new THREE.Vector3(x, 800, 0), dir: new THREE.Vector3(0, 1, 0) }), bound = (a, b, z = 200) => new THREE.Box3(new THREE.Vector3(a, 0, -z), new THREE.Vector3(b, 800, z));
+  const me = { ports: [P('in', 'flow-in', -500), P('out', 'flow-out', 500)], bound: bound(-500, 500) }, others = [{ name: 'CV1', bound: bound(-2000, -1000, 150), ports: [P('in', 'flow-in', -2000), P('out', 'flow-out', -1000)] }];
+  const s = snapDelta(new THREE.Vector3(-470, 0, 40), me, others, 100); assert.equal(s.kind, 'port'); assert.equal(s.x, -500); assert.equal(s.z, 0);
+  const l = snapDelta(new THREE.Vector3(900, 0, 20), me, others, 100); assert.equal(l.kind, 'line'); assert.equal(l.x, undefined); assert.equal(l.z, 0); assert.deepEqual(l.lines, [{ axis: 'z', at: 0 }]);
+  assert.equal(snapDelta(new THREE.Vector3(900, 0, 400), me, others, 100).kind, undefined);
+});
+test('新設備：工具裝到法蘭、其他裝到台面或放在地上；id 不重複', () => {
+  const root = new THREE.Group(); root.position.set(100, 0, 0); root.updateMatrixWorld(true);
+  const port = (id, kind, pos, dir, on = root) => [id, { id, kind, pos, dir, on }];
+  const table = { id: 'T', root, ports: new Map([port('mount', 'mount', [0, 0, 0], [0, -1, 0]), port('top', 'mount', [0, 800, 0], [0, 1, 0])]) }, arm = { id: 'R1', root, arm: {}, ports: new Map([port('flange', 'tool', [0, 0, 0], [0, 0, 1])]) };
+  const made = { ports: new Map([port('mount', 'mount', [0, 0, 0], [0, -1, 0])]) }, grip = { ports: new Map([port('mount', 'mount', [0, 0, 0], [0, 0, -1]), port('tcp', 'tcp', [0, 0, 100], [0, 0, 1])]) };
+  const top = { it: table, point: new THREE.Vector3(153, 800, 27), normal: new THREE.Vector3(0, 1, 0) }, ground = new THREE.Vector3(153, 0, 27);
+  assert.deepEqual(seat(made, top, ground), { attach: { to: 'T.top', port: 'mount' }, offset: [50, 0, 30] });
+  assert.deepEqual(seat(made, { ...top, normal: new THREE.Vector3(1, 0, 0) }, ground), { pos: [150, 0, 30] });
+  assert.deepEqual(seat(grip, { ...top, it: arm }, ground), { attach: { to: 'R1.flange', port: 'mount' } });
+  assert.deepEqual(seat(grip, top, ground), { pos: [150, 0, 30] }); assert.equal(seat(made, null, null), null);
+  assert.equal(newId('belt-conveyor', new Set(['BC1', 'BC2'])), 'BC3'); assert.match(newId('200-x', new Set()), /^[A-Z][A-Z0-9]*$/);
+});
+test('輸送類模型：對接後兩段機身中間有縫，不重疊', async () => {
+  const { createRegistry } = await import('@core/machine/registry.js'), R = createRegistry();
+  for (const ref of ['conveyor', 'belt-conveyor', 'edge-belt-conveyor', 'v-roller-conveyor']) {
+    const it = R.create({ id: 'A', type: 'model', ref }); it.root.updateMatrixWorld(true); const b = boundOf(boxesOf(meshesOf({ ...it, def: {} }))), x = id => it.ports.get(id).pos[0];
+    assert.ok(x('out') - b.max.x >= 0 && x('out') - b.max.x < 10, `${ref} 出口 ${x('out')}、機身 ${b.max.x}`); assert.ok(b.min.x - x('in') >= 0 && b.min.x - x('in') < 10, `${ref} 入口`);
+  }
 });
