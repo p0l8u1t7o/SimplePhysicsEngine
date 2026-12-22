@@ -150,8 +150,8 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
   }
   // 沿直線移動（掃描、擦拭）：每個取樣點即時逆解，路徑 fn(e) → 世界座標
   function line(key, fn, yaw, dur, o = {}, extra = {}) {
-    const q0 = { ...q };
-    const solveAt = e => { const p = fn(e), qn = ikWorld(key, p, yaw, q0, elbow); if (!qn) throw new Error('直線段到不了 ' + p.toArray().map(Math.round)); return qn; };
+    const q0 = { ...q }, side = elbow;                 // 播放時才逆解：記住排程當下的肘向（elbow 之後會換）
+    const solveAt = e => { const p = fn(e), qn = ikWorld(key, p, yaw, q0, side); if (!qn) throw new Error('直線段到不了 ' + p.toArray().map(Math.round)); return qn; };
     const qEnd = solveAt(1);
     reach.push({ label: o.label || o.action || '直線段', key, p: fn(.5).toArray().map(v => +v.toFixed(1)), ok: true, j2: solveAt(.5).j2 / D2R });
     const s = rb.add(dur, { ...qEnd, ...extra }, { ...o, ease: t => t, motion: e => { const qe = solveAt(e); return { j1: qe.j1, j2: qe.j2, d3: qe.d3, j4: qe.j4 }; } });
