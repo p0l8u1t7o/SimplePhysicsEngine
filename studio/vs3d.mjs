@@ -21,7 +21,7 @@
 //   node studio/vs3d.mjs stage2 <名稱>                            開始第二段（電控、電盤、配線、相機）；第一段完成時也會出卡片詢問
 //   node studio/vs3d.mjs export <名稱> [--zip] [--html] [--mp4]   匯出成品到專案 TEMP/exports/（不指定時輸出網站壓縮檔＋單一 HTML）
 //   node studio/vs3d.mjs chat <名稱> --text "要改的內容" [--keep-timing]   對話式修改：續接同一個開發工作階段，每句只跑快速檢查（紀錄在 .studio/chat.jsonl）
-//   node studio/vs3d.mjs extract <名稱> [檔名…]                    重新抽取 docs/ 的 Office、DXF、STEP 到 docs/<檔名>.extract/
+//   node studio/vs3d.mjs extract <名稱> [檔名…]                    重新抽取 docs/ 的 Office、DXF、STEP、PDF、影片到 docs/<檔名>.extract/
 //   node studio/vs3d.mjs handoff <名稱> [--out 檔案]              匯出交接包（git 歷史、上傳檔、提問與紀錄、不得顯示的名稱）
 //   node studio/vs3d.mjs import <交接包.zip> [--name 新名稱]       匯入交接包，之後用 resume 續跑
 //   node studio/vs3d.mjs change <名稱> --text "要改的內容" [--keep-timing]   修改指令：開發角色照做 → 檢查 → 審查（--keep-timing 不能改節拍與動作）
@@ -230,14 +230,14 @@ switch (cmd) {
     process.exitCode = await new Promise(r => child.on('close', r));
     break;
   }
-  // 重新抽取 docs/ 的 Office、DXF、STEP（上傳檔補進 docs/ 之後、或裝了 occt-import-js 之後）：vs3d extract <名稱> [檔名…]
+  // 重新抽取 docs/ 的 Office、DXF、STEP、PDF、影片（上傳檔補進 docs/ 之後、或裝了 occt-import-js 之後）：vs3d extract <名稱> [檔名…]
   case 'extract': {
-    const J = needProject(), { extractUploads } = await import('./lib/office.mjs'), { extractCadUploads } = await import('./lib/cad.mjs');
+    const J = needProject(), { extractUploads } = await import('./lib/office.mjs'), { extractCadUploads } = await import('./lib/cad.mjs'), { extractMediaUploads } = await import('./lib/media.mjs');
     const all = existsSync(J.docs) ? readdirSync(J.docs).filter(f => !f.endsWith('.extract')) : [], files = rest.length ? rest : all;
     for (const f of files) if (!all.includes(f)) fail(`docs/ 裡沒有 ${f}`);
-    const r1 = extractUploads(J.docs, files), r2 = await extractCadUploads(J.docs, files);
-    const notes = [...r1.notes, ...r2.notes];
-    console.log(notes.length ? notes.join('\n') : '沒有可以抽取的檔案（Office：pptx／docx／xlsx；CAD：dxf／step／stp）');
+    const r1 = extractUploads(J.docs, files), r2 = await extractCadUploads(J.docs, files), r3 = await extractMediaUploads(J.docs, files);
+    const notes = [...r1.notes, ...r2.notes, ...r3.notes];
+    console.log(notes.length ? notes.join('\n') : '沒有可以抽取的檔案（Office：pptx／docx／xlsx；CAD：dxf／step／stp；PDF；影片）');
     break;
   }
   case 'handoff': {

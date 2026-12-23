@@ -11,6 +11,7 @@ import { basename, join, dirname } from 'node:path';
 import { SOURCE_CORE, STUDIO, git, readJson, writeJson, writeText, walk, now, run } from './util.mjs';
 import { DEFAULT_STUDIO_JSON } from './roles.mjs';
 import { extractUploads } from './office.mjs';
+import { extractMediaUploads } from './media.mjs';
 import { extractCadUploads } from './cad.mjs';
 import { beginNewSiteBranch, commitProject } from './repo.mjs';
 
@@ -204,7 +205,7 @@ export function writeProvisionalSpec(J, { title = '', summary = '', prompt = '',
   return true;
 }
 
-// 由 core 範本建立專案，換成 studio 用的規則檔，複製上傳檔（Office 檔抽出文字與圖片），git init
+// 由 core 範本建立專案，換成 studio 用的規則檔，複製上傳檔（Office、CAD、PDF、影片抽出代理看得懂的文字與圖片），git init
 //   本庫模式（開發機）：建在 project-site/，保留範本的規則檔與寫檔關卡、不另建 git 庫，在本機分支上只提交這一站
 //   J.notes：給使用者看的訊息（抽取結果、舊格式提示、失敗警告）
 //   clientNames：不得顯示的用戶名稱；加進工作區名單，標題、說明與需求原文裡的名稱換成「（用戶）」
@@ -232,8 +233,9 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
   for (const f of files) { const dest = join(J.docs, basename(f)); copyFileSync(f, dest); copied.push(basename(f)); }
   const office = extractUploads(J.docs, copied);      // 代理讀不了 Office 檔：抽到 docs/<檔名>.extract/
   const cad = await extractCadUploads(J.docs, copied);    // DXF、STEP 一樣抽成文字與預覽圖（lib/cad.mjs）
-  Object.assign(office.info, cad.info);
-  J.notes = [...office.notes, ...cad.notes];
+  const media = await extractMediaUploads(J.docs, copied);      // PDF 的頁面圖片、影片的影格（lib/media.mjs）
+  Object.assign(office.info, cad.info, media.info);
+  J.notes = [...office.notes, ...cad.notes, ...media.notes];
   const quote = prompt.trim() ? prompt.trim().split('\n').map(l => '> ' + l).join('\n') : '（未提供）';
   const request = ['## 需求', '', '使用者的原始需求：', '', quote, '', '使用者提供的資料（在 `docs/`，只留本機）：', '',
     copied.length ? copied.map(f => `- \`docs/${f}\`${office.info[f] ? `（${office.info[f]}）` : ''}`).join('\n') : '- （沒有）', '',

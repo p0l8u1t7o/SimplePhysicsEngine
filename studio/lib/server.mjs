@@ -8,7 +8,7 @@
 //   GET  /api/projects              專案清單與狀態
 //   GET  /api/dashboard             儀表板首頁：專案、代理執行統計、各站檢查與審查結果、元件資料庫統計
 //   GET  /api/projects/:id          單一專案：狀態、每輪紀錄、問題、提案、審查、補強、截圖、最近輸出
-//   POST /api/uploads?token=&name=  原始位元組上傳到暫存（影片會自動每 5 秒擷取一張影格；Office 檔在建立時抽出文字與圖片）
+//   POST /api/uploads?token=&name=  原始位元組上傳到暫存（影片會自動擷取影格，最多 30 張；Office 檔、PDF 在建立時抽出文字與圖片）
 //   POST /api/projects              新建並開始（{ id, title, prompt, token, cli, model, effort, autoApprove, pick }）
 //   POST /api/projects/:id/answer   回答問題（{ qid, choices, text, note }）；全部回答完就自動續跑
 //   POST /api/projects/:id/run      { cmd: resume｜review｜render, pick, focus }
@@ -49,6 +49,7 @@ import { ADAPTERS } from './adapters/index.mjs';
 import { ROLES, resolveRole, loadRoleContext } from './roles.mjs';
 import { createRunner } from './runner.mjs';
 import { OFFICE, OLD_OFFICE } from './office.mjs';
+import { PDF, VIDEO, captureFrames } from './media.mjs';
 import { CAD } from './cad.mjs';
 import { coreRequestCount } from './core-requests.mjs';
 import { importHandoff } from './handoff.mjs';
@@ -69,18 +70,10 @@ import { getMachine, patchMachine, stepMachine, saveVersion, hasMachine } from '
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf', '.mp4': 'video/mp4', '.ico': 'image/x-icon' };
-const VIDEO = /\.(mp4|mov|avi|mkv|m4v|webm)$/i;
 const FILE_AREAS = /^(TEMP|docs|\.studio\/(plan|reviews|render))(\/|$)/;
 
 const LOCAL = new Set(['127.0.0.1', 'localhost', '::1']);
 const listen = (server, port, host) => new Promise((ok, fail) => server.listen(port, host, ok).on('error', fail));
-// 非同步執行外部程式（ffmpeg）：回傳結束代碼；超過 timeoutMs 就結束它（回 null）。同步執行會卡住整台伺服器
-const runAsync = (cmd, args, timeoutMs) => new Promise(done => {
-  let child; try { child = spawn(cmd, args, { windowsHide: true, stdio: 'ignore' }); } catch { return done(null); }
-  const timer = setTimeout(() => { try { child.kill(); } catch { /* 已結束 */ } done(null); }, timeoutMs);
-  child.on('error', () => { clearTimeout(timer); done(null); });
-  child.on('close', code => { clearTimeout(timer); done(code); });
-});
 
 // 行程內呼叫自己的處理函式（MCP 的工具、下載連結）：假的請求只帶 Host 與 Authorization（沒有 Origin、cookie），
 //   回應收進記憶體（fakeRes）或直接寫到真的回應（下載連結）
@@ -550,14 +543,13 @@ export async function startUi(ws, { port = 8780, log = console.log, repo = null,
           const dir = join(P.app, 'uploads', token); mkdirSync(dir, { recursive: true });
           const file = join(dir, name); writeFileSync(file, data);
           const files = [name];
-          if (VIDEO.test(name) && ffmpeg) {     // 代理看不了影片：每 5 秒擷取一張影格，最多 30 張（非同步，不卡住其他請求；最多 5 分鐘）
+          if (VIDEO.test(name) && ffmpeg) {     // 代理看不了影片：先擷取影格（短片每秒一張、最多 30 張；非同步，不卡住其他請求；最多 5 分鐘）
             const stem = name.replace(/\.[^.]+$/, '');
-            const code = await runAsync(ffmpeg, ['-loglevel', 'error', '-y', '-i', file, '-vf', 'fps=1/5', '-frames:v', '30', '-q:v', '3', join(dir, `${stem}-影格-%02d.jpg`)], 5 * 60e3);
-            if (code === 0) files.push(...readdirSync(dir).filter(f => f.startsWith(`${stem}-影格-`)).sort());
+            try { files.push(...(await captureFrames(file, dir, `${stem}-影格-`, { ffmpeg })).files); } catch { /* 影片壞掉：只留原檔 */ }
           }
           // Office 檔在建立專案時才抽取（createProject）；舊格式先提示
           const notice = OLD_OFFICE.test(name) ? '舊版格式：代理讀不了，請另存成新格式（.pptx／.docx／.xlsx）後重新上傳'
-            : OFFICE.test(name) ? '建立專案時會自動抽出文字與圖片' : CAD.test(name) ? '建立專案時會自動抽出尺寸與預覽圖' : '';
+            : OFFICE.test(name) ? '建立專案時會自動抽出文字與圖片' : CAD.test(name) ? '建立專案時會自動抽出尺寸與預覽圖' : PDF.test(name) ? '建立專案時會自動抽出頁面圖片' : '';
           return json(200, { token, files, notice });
         }
         // 匯入交接包：先用 /api/uploads 上傳 zip，再帶 token 呼叫

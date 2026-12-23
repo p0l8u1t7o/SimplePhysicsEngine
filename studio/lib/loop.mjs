@@ -43,13 +43,20 @@ import { buildLayout, listSketches, LAYOUT_PROMPT } from './layout2d.mjs';
 
 const REVIEW_LIMIT = 3, RENDER_TRIES = 3;
 const pngs = dir => dir && existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.png') && !f.endsWith('.diff.png')).sort().map(f => join(dir, f)) : [];
-// 審查的參考圖：docs/ 第一層的圖優先，再補 Office 檔抽出的圖（docs/<檔名>.extract/），最多 12 張
+// 審查的參考圖，最多 12 張：docs/ 第一層的圖優先，剩下的名額由各個抽出資料夾（docs/<檔名>.extract/：Office、CAD、PDF 頁面、影格）
+//   與網頁上傳影片的影格（<檔名>-影格-NN.jpg）輪流分配，同一來源等距取樣，不讓一支影片或一份 PDF 占滿
 const IMG = /\.(png|jpe?g|webp)$/i;
-const refImages = J => {
+export const refImages = (J, max = 12) => {
   if (!existsSync(J.docs)) return [];
-  const top = readdirSync(J.docs).filter(f => IMG.test(f)).sort().map(f => join(J.docs, f));
-  const ext = readdirSync(J.docs).filter(f => f.endsWith('.extract')).sort().flatMap(d => readdirSync(join(J.docs, d)).filter(f => IMG.test(f)).sort().map(f => join(J.docs, d, f)));
-  return [...top, ...ext].slice(0, 12);
+  const top = [], groups = new Map(), add = (k, f) => groups.set(k, [...(groups.get(k) || []), f]);
+  for (const f of readdirSync(J.docs).sort()) {
+    if (f.endsWith('.extract')) { for (const g of readdirSync(join(J.docs, f)).filter(g => IMG.test(g)).sort()) add(f, join(J.docs, f, g)); continue; }
+    if (!IMG.test(f)) continue;
+    const m = /^(.+)-影格-\d+\.jpg$/.exec(f); if (m) add(m[1], join(J.docs, f)); else top.push(join(J.docs, f));
+  }
+  const list = [...groups.values()], quota = list.map(() => 0);
+  for (let left = max - top.length, k = 0; left > 0 && list.some((l, i) => quota[i] < l.length); k = (k + 1) % list.length) if (quota[k] < list[k].length) { quota[k]++; left--; }
+  return [...top, ...list.flatMap((l, i) => Array.from({ length: quota[i] }, (_, j) => l[Math.floor(j * l.length / quota[i])]))].slice(0, max);
 };
 
 const STREAK_LIMIT = 3;

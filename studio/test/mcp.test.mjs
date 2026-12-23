@@ -24,11 +24,13 @@ test('C2 權杖：建立只回一次、只存雜湊、Bearer 驗證、到期、�
   auth.create({ name: 'boss', password: 'correct-horse' }); auth.create({ name: 'amy', role: 'editor', password: 'password-123' });
   const k = auth.createToken('amy', { label: '我的 Claude Code', days: 30 });
   assert.match(k.token, /^vs3d_[a-f0-9]{12}_[\w-]{32}$/);
-  assert.ok(!readFileSync(file, 'utf8').includes(k.token.split('_')[2]), '檔案裡沒有權杖明碼');
+  // 密碼是 base64url，可能含「_」：不能用 split('_') 取（切出空字串或一兩個字會誤判）
+  const secret = /^vs3d_[a-f0-9]{12}_(.+)$/.exec(k.token)[1];
+  assert.ok(!readFileSync(file, 'utf8').includes(secret), '檔案裡沒有權杖明碼');
   assert.equal(auth.tokens('amy')[0].label, '我的 Claude Code'); assert.equal(auth.tokens('amy')[0].hash, undefined, '清單不回雜湊');
   const u = auth.fromRequest({ headers: { authorization: `Bearer ${k.token}` } });
   assert.deepEqual([u.name, u.role, u.via, u.tokenId], ['amy', 'editor', 'token', k.id]);
-  assert.equal(auth.fromRequest({ headers: { authorization: `Bearer ${k.token.slice(0, -1)}x` } }), null, '密碼不對');
+  assert.equal(auth.fromRequest({ headers: { authorization: `Bearer ${k.token.slice(0, -1)}${k.token.endsWith('x') ? 'y' : 'x'}` } }), null, '密碼不對');
   assert.equal(auth.fromRequest({ headers: { authorization: 'Bearer nope', cookie: `vs3d_session=${auth.login('amy', 'password-123').token}` } }), null, '帶了 Bearer 就不看 cookie');
   assert.ok(auth.tokens('amy')[0].lastUsedAt, '記最後使用時間');
   auth.update('amy', { role: 'viewer' });

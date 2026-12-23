@@ -156,7 +156,7 @@ const ASSESS_REVIEW ='- 這個專案有評估＋成本：另外讀 `.studio/plan
 export const TASK = {
   plan: ({ components = ['3d'] } = {}) => `## 任務：配置提案
 
-讀 \`AGENTS.md\` 的需求與 \`docs/\` 裡的資料（圖片、PDF 也要看；Office 檔看 app 抽出的 \`docs/<檔名>.extract/text.md\` 與同資料夾的圖片），寫出配置提案到 \`.studio/plan/proposal.md\`，章節如下。${PATTERN_PROMPT}
+讀 \`AGENTS.md\` 的需求與 \`docs/\` 裡的資料（圖片、PDF 也要看；Office 檔、整頁是圖的 PDF 與影片看 app 抽出的 \`docs/<檔名>.extract/text.md\` 與同資料夾的圖片），寫出配置提案到 \`.studio/plan/proposal.md\`，章節如下。${PATTERN_PROMPT}
 
 1. 製程流程：工站與順序
 2. 站位配置：各設備的位置與尺寸範圍（mm）
