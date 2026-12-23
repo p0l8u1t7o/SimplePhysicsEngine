@@ -60,13 +60,7 @@
 - [ ] 舊站（手寫 `project.js`）頂層移動件的 `scene` 放行漏洞：兩個直接放在場景頂層、都會移動的物件互相穿插時不會列出來。設計資料的站已在 core 1.43.0 修正；舊站改了會多出要逐站判斷的項目，另開一輪做。
 - [ ] MotorBodyAOI-1st 本機設計文件與評估簡報（`docs/`）的節拍還是 13.9 s／8.8 s，下次改版時換成 13.3 s／6.8 s（2026-12-23 試點轉換後的值）。
 - [x] W10 畫質分級：2026-12-23 在規格最低的展示電腦（RTX 5070 Ti 筆電、2048 × 1280）量過，高畫質 SolarDismantling 44.4 fps、DRAM-Inspection 60.1、WorkpieceMeasurement 59.8、MotorBodyAOI-1st 60.1，都超過 30 fps，驗收通過。
-- [ ] W10／W11／W37 新外觀推廣（2026-12-23 決定：其他 16 站分批換，新站範本也換；每批給使用者看前後對照圖再做下一批）：
-  - 已換：SolarDismantling、DRAM-Inspection、WorkpieceMeasurement、MotorBodyAOI-1st、兩種新站範本。
-  - 第一批（2026-12-23）：WheelHangingAutomaticLine、PlumbingFixtureInspection、StatorHeightMeasurement、RecycleSorter，使用者看過對照圖，可以。
-  - 第二批（2026-12-23）：AluminumHydrogen、AutomaticAcid-BaseTitration、BarrelLidProcessing、ChemicalTankWashing。
-  - 第三批（2026-12-23）：MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS。
-  - 第四批（2026-12-23）：RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly，待使用者看對照圖。16 站都已換完。
-  - 全部換完後推送 `main`（使用者 2026-12-23 決定）。
+- [x] W10／W11／W37 新外觀推廣：20 站與兩種新站範本都換完，使用者逐批看過對照圖，2026-12-23 推送並發布。發布後逐站打開公開網站，MilitaryGradePC 打不開（2026-10-22 起，網頁引用了不隨網站發布的檢查程式），core 1.45.1 修正。
 - [ ] SolarDismantling 的繪製次數（約 9,000 次 draw call）是幀率瓶頸，高、中、低畫質只差約 5 fps；目前 44 fps 夠用。要在更低階的電腦展示時，可套用 `core/ui/draw-batch.js`（core 1.44.2）合併繪製。
 - [ ] W13 離線主圖已完成（core 1.34.0，2026-12-23）；待決定：評估簡報的封面要不要改用它產生。
 - [ ] W32 網頁編輯已完成（core 1.35.0，2026-12-23）；待使用者試用「編輯」分頁：拖曳手感、數值欄、復原。目前只有 MotorBodyAOI-1st 有 `machine.json` 可以編輯。
