@@ -186,6 +186,11 @@ test('本庫模式：new 建在 project-site/、保留規則檔與寫檔關卡�
   assert.equal(r.status, 2, r.stdout + r.stderr); assert.match(r.stderr, /未提交的追蹤檔改動[\s\S]*AGENTS\.md/);
   assert.ok(!existsSync(join(root, 'project-site', 'NewSite')), '停下時還沒建站');
   writeFileSync(join(root, 'AGENTS.md'), git(root, ['show', 'HEAD:AGENTS.md']));      // 當成使用者處理好了
+  // 使用者先建好資料夾：有 docs/ 以外的內容就拒絕；只有 docs/ 時沿用裡面的檔案
+  const early = join(root, 'project-site', 'NewSite'); mkdirSync(join(early, 'docs'), { recursive: true });
+  writeFileSync(join(early, 'docs', 'spec-note.txt'), '節拍 10 秒'); writeFileSync(join(early, 'other.txt'), 'x');
+  r = vs3d('new', 'NewSite', '--prompt', '輸送帶＋龍門取放', '--title', '新站', '--create-only');
+  assert.equal(r.status, 2); assert.match(r.stderr, /專案已存在/); rmSync(join(early, 'other.txt'));
   r = vs3d('new', 'NewSite', '--prompt', '輸送帶＋龍門取放', '--title', '新站', '--create-only');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(git(root, ['rev-parse', 'HEAD~2']).trim(), git(root, ['rev-parse', 'main']).trim(), '新站的分支從 main 開，不含 Demo 的流程 commit');
@@ -194,6 +199,7 @@ test('本庫模式：new 建在 project-site/、保留規則檔與寫檔關卡�
   assert.ok(existsSync(join(J.dir, '.claude', 'settings.json')), '寫檔關卡要保留');
   assert.ok(!existsSync(join(J.dir, '.git')), '不能在本庫裡另建 git 庫');
   const agents = readFileSync(J.agents, 'utf8');
+  assert.equal(readFileSync(join(J.docs, 'spec-note.txt'), 'utf8'), '節拍 10 秒'); assert.match(agents, /- `docs\/spec-note\.txt`/);
   assert.match(agents, /## 範圍/); assert.match(agents, /## 需求[\s\S]*> 輸送帶＋龍門取放[\s\S]*## 規格摘要/);
   // 暫定的規格摘要（pre-commit 的結構檢查要求不得為空），提案確認後由 spec-summary.md 取代
   assert.match(agents, /## 規格摘要\n\n- 狀態：規劃中[\s\S]*- 需求摘錄：輸送帶＋龍門取放/);

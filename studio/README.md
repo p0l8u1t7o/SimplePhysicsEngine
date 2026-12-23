@@ -192,6 +192,7 @@ CAD 與圖面（2026-11-14，`lib/cad.mjs`，純 Node，預覽圖用軟體光柵
 
 **新建（2026-11-14）**：開發機從本庫啟動介面（或命令列沒給 `--workspace`）時，「新建專案」直接建在 `project-site/<名稱>/`：
 - 先從目前的 HEAD 開本機分支 `<站>/vs3d-new-<月日-時分>`（目前停在別站的 vs3d 分支時改從 `main` 開，見下方「分支」），再用 `core/tools/new-project.mjs` 建站。
+- 資料夾已經存在、但只有 `docs/`（先把規格與圖面放進去）時沿用那些檔案；有其他內容就拒絕（2026-12-23）。
 - 保留範本帶出的 `AGENTS.md`、`CLAUDE.md`、`.claude/settings.json`（寫檔關卡）；`project.json` 帶 `"strict": true`。
 - 在 `AGENTS.md` 的「規格摘要」前插入需求。不另建 git 庫，只提交這一站。專案組成預設「評估＋成本」＋「3D 動畫」。
 - 規劃角色另外寫 `.studio/plan/spec-summary.md`，提案確認後 app 把它填進 `AGENTS.md` 的「規格摘要」。

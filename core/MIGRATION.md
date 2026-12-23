@@ -222,6 +222,7 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
 - 新增 `models/robots/nachi-sra166.js`：臂長、關節範圍、最高速度、手腕容許力矩與慣量取自型錄 R7201E-3（2024-04）；模型算出的最大伸展、最高、最低與背側範圍和型錄外形圖相差 1.5 mm 以內（`models/test/nachi-sra166.test.mjs`）。型錄的 J3 是前臂對水平面的角度，模型的 `j3` 是相對上臂，連動限位用 `limitHits(q)` 檢查。`j3` 相對上臂的下限（−75°）是假設，外形是示意。
 - 新增 `robot/offset-solver.js`：大型六軸手臂的逆解，由 M-710iC 的解算器抽出，加上連動限位。兩支 FANUC 模型暫時沿用自己的一份，換用登記在 `core/REQUESTS.md`。
 - `eng.mjs` 支援 `nachi-sra166` 的 `reach`、`motion`、`payload`；`payload` 只算手腕靜態力矩與慣量（可加 `dynamicFactor`），沒有關節扭矩。大型手臂 `reach` 輸出的 `method` 由 `fanuc-solver` 改名 `model-solver`。
+- `new-project.mjs`：資料夾已經存在、但裡面只有 `docs/` 時照樣建站，不動使用者先放好的檔案。
 - 只有新增：既有站沒有用到新模組，沒有重拍全站截圖。
 
 ## 2026-12-23：core 1.44.2 合併繪製 `ui/draw-batch.js`

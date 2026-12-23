@@ -213,7 +213,11 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
   addClientNames(ws, clientNames);
   const names = readClientNames(ws);
   [title, summary, prompt] = [title, summary, prompt].map(s => redactNames(s, names));
-  if (existsSync(J.dir)) throw new Error(`專案已存在：${J.dir}`);
+  // 本庫：使用者先建好資料夾、把資料放進 docs/ 的情形，沿用那些檔案（不搬、不改名），一起抽取並列進需求
+  const given = existsSync(J.dir) && P.repo && readdirSync(J.dir).every(n => n === 'docs') ? (existsSync(J.docs) ? readdirSync(J.docs, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name) : []) : null;
+  if (existsSync(J.dir) && !given) throw new Error(`專案已存在：${J.dir}`);
+  const clash = files.map(f => basename(f)).find(n => given?.includes(n));
+  if (clash) throw new Error(`docs/ 已經有同名的檔案：${clash}`);
   // 本庫模式（開發機，2026-11-14）：先開本機分支 <站>/vs3d-new-…，建好的站只提交在這個分支上
   const branch = P.repo ? beginNewSiteBranch(ws, id) : null;
   const r = await run(process.execPath, [join(P.core, 'tools', 'new-project.mjs'), id, title, summary || title], { cwd: ws });
@@ -224,7 +228,7 @@ export async function createProject(ws, { id, title, summary = '', prompt = '', 
   addProjectNames(J, clientNames);
 
   mkdirSync(J.docs, { recursive: true });
-  const copied = [];
+  const copied = [...(given || [])];
   for (const f of files) { const dest = join(J.docs, basename(f)); copyFileSync(f, dest); copied.push(basename(f)); }
   const office = extractUploads(J.docs, copied);      // 代理讀不了 Office 檔：抽到 docs/<檔名>.extract/
   const cad = await extractCadUploads(J.docs, copied);    // DXF、STEP 一樣抽成文字與預覽圖（lib/cad.mjs）
