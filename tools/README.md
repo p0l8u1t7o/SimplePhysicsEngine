@@ -30,7 +30,7 @@ node tools/verify-interference.mjs MilitaryGradePC RobotArmPressSSD
 node core/tools/check.mjs --only electrical          # 全部專案；結果在各站 review/electrical-checks.json
 ```
 
-檢查內容：外露線路與支架對選定剛體的取樣碰撞（線端 10 mm 可插入接頭）、拖鏈定長與折返半徑、穿板孔真的開孔且有線穿過、背板固定柱接觸櫃壁、元件主體在櫃內且不重疊、櫃內連線不穿過元件。未模擬軟線下垂、疲勞、全線材互撞及支架強度。配置與選型依據見[五站線材研究](docs/cable-routing-review.md)、[支架檢查紀錄](docs/support-routing-review.md)、[穿板與電盤紀錄](docs/electrical-routing-review.md)、[五站電控規劃](docs/electrical-control-plan.md)（這幾份是當時的研究紀錄，裡面提到的根目錄工具已經退役）。
+檢查內容：外露線路與支架對選定剛體的取樣碰撞（線端 10 mm 可插入接頭）、拖鏈定長與折返半徑、穿板孔真的開孔且有線穿過、背板固定柱接觸櫃壁、元件主體在櫃內且不重疊、櫃內連線不穿過元件。未模擬軟線下垂、疲勞、全線材互撞及支架強度。配置與選型依據見[五站線材研究](docs/cable-routing-review.md)（當時的研究紀錄，裡面提到的根目錄工具已經退役）。
 
 ## 各站共用視窗控制
 
