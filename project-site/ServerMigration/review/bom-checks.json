@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@ServerMigration）",
+      "sceneModels": 58,
+      "bomLines": 122,
+      "matched": 58,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "TypeB",
+      "params": {
+        "rack": "B"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@ServerMigration）",
+      "sceneModels": 58,
+      "bomLines": 122,
+      "matched": 58,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "TypeA-1U",
+      "params": {
+        "server": "1U"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@ServerMigration）",
+      "sceneModels": 58,
+      "bomLines": 122,
+      "matched": 58,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    }
+  ]
+}

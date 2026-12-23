@@ -1,0 +1,41 @@
+/* 本站自己的樣式。桌面版面、顏色與淺色／深色主題在 core/ui/shell/shell.css，精簡版面在 core/ui/viewer-workspace.css。
+   這裡只寫站特有的內容，顏色一律用外殼的變數（--panel、--panel2、--fg、--muted、--line、--accent、--ok、--warn、--bad 與 -soft），兩個主題才都看得清楚。 */
+
+/* 機櫃 18 層位：由上往下排，6 欄 × 3 列 */
+.levels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0; }
+.levels .lv { font-size: 11px; text-align: center; padding: 4px 0; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); background: var(--panel2); }
+.lv.done { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); font-weight: 600; }
+.lv.open { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.lv.skip { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); font-weight: 600; }
+.lv.mount { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); font-weight: 600; }
+/* 層位顏色圖例（色塊用和格子同一組 class） */
+.levelLegend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--muted); margin: 0 0 4px; }
+.levelLegend span { display: inline-flex; align-items: center; gap: 4px; }
+.levelLegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); }
+.rackSwitch { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.rackSwitch a { color: var(--fg); text-decoration: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.rackSwitch a.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* 插入力條：門檻 = 長度的 1/1.2 */
+.force { position: relative; height: 10px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line); overflow: hidden; margin: 6px 0 4px; }
+.force::after { content: ''; position: absolute; left: 83.3%; top: 0; bottom: 0; width: 2px; background: var(--bad); }
+#forceBar { height: 100%; width: 0; background: var(--ok); transition: width .1s linear; }
+#forceBar.over { background: var(--bad); }
+
+/* 節拍表 */
+.tact div { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.tact div span { color: var(--muted); }
+.tact div b { color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* 軟墊材質圖例（色塊是 3D 裡的辨識色，不是實際材質顏色） */
+.softLegend { list-style: none; margin: 4px 0 0; padding: 0; }
+.softLegend li { display: grid; grid-template-columns: 14px auto; column-gap: 8px; font-size: 12px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.softLegend i { grid-row: span 2; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); margin-top: 2px; }
+.softLegend b { color: var(--fg); }
+.softLegend span { color: var(--muted); }
+
+/* 頂列：視角按鈕收小間距；桌面版面時標題至少留 9 個字寬（不夠時視角列自己捲動，不截斷標題） */
+body:not(.viewer-compact) .views button { padding: 6px 8px; }
+body:not(.viewer-compact) #topbar .brand { min-width: 160px; }
+
+/* 第二段相機視窗沿用共用 workspace，桌面與手機皆可切換來源。 */

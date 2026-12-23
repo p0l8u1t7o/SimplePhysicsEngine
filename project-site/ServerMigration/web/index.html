@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>伺服器自動上機設備 — 3D 設備模擬</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
+<script type="importmap">
+{ "imports": {
+    "three": "../core/vendor/three.module.js",
+    "three/addons/": "../core/vendor/addons/",
+    "@core/": "../core/"
+} }
+</script>
+</head>
+<body>
+<!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，桌面版面在 core/ui/shell/shell.css -->
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">伺服器自動上機設備</div>
+      <div class="sub">L10 伺服器從層架台車取出、掃碼開把手，由 NACHI 手臂插入 L11 機櫃滑軌；插入異常自動退回排料口</div>
+    </div>
+    <nav id="stations" aria-label="站別"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="a">A 站</button>
+      <button data-view="b">B 站</button>
+      <button data-view="ng">NG 口</button>
+      <button data-view="side" title="插入側視">插入</button>
+      <button data-view="rack" title="機櫃前緣">機櫃</button>
+      <button data-view="gripper" title="夾具特寫">夾具</button>
+      <button data-view="latch" title="拉扣特寫">拉扣</button>
+      <button data-view="top">俯視</button>
+      <button data-view="electrical">電盤配線</button>
+      <button data-view="cable-a">A 站拖鏈</button>
+      <button data-view="cable-rail">地軌拖鏈</button>
+      <button data-view="gripper-io">夾具 I/O</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section class="card">
+      <h3>目前動作 <span class="hint" id="stationName"></span></h3>
+      <div id="action" class="action">待命</div>
+      <div id="substep" class="substep"></div>
+    </section>
+    <section class="card">
+      <h3>機櫃層位 <span class="hint" id="rackType"></span></h3>
+      <div id="levels" class="levels" aria-label="機櫃 18 層位狀態"></div>
+      <div id="levelLegend" class="levelLegend" aria-label="層位顏色說明"></div>
+      <div id="rackInfo" class="substep"></div>
+      <div class="rackSwitch">機櫃：<a data-rack="A">Type A</a><a data-rack="B">Type B</a></div>
+      <div class="rackSwitch">伺服器：<a data-server="2U">2U</a><a data-server="1U">1U</a></div>
+    </section>
+    <section class="card">
+      <h3>插入力 <span class="hint">荷重元左右合計，示意</span></h3>
+      <div class="force"><div id="forceBar"></div></div>
+      <div id="forceText" class="substep"></div>
+    </section>
+    <section class="card">
+      <h3>節拍 <span class="hint">3D 排程計算值（文件無節拍目標）</span></h3>
+      <div id="tact" class="tact"></div>
+    </section>
+    <section class="card">
+      <h3>軟墊材質 <span class="hint">顏色為辨識用，實際 ESD 材質多為黑色</span></h3>
+      <ul id="softLegend" class="softLegend"></ul>
+    </section>
+    <section class="card">
+      <h3>電控與視覺 <span class="hint">第二段 · SIM／示意</span></h3>
+      <p class="substep">220 V 級；三菱 iQ-R 安全 CPU、MR-J5-RJ 與 FR-E800。NACHI FD18／FD20 及 CC-Link IE Field 介面待原廠確認。</p>
+      <p class="substep">CAM1：把手、頂面標籤與方向；CAM2：拉鉤位層號、放開拉鉤後 +Z 中軌。插入中不做相機量測；−Z 側僅雷射伸出量。</p>
+      <p class="substep">藍色氣管分 A1 洩壓、A2 洩壓、B 保壓；安全洩壓閥採認證品，其餘氣動 AirTAC。現場安全迴路與力門檻待驗證。</p>
+      <a href="electrical.html" target="_blank" rel="noopener">元件、263 點 I/O、47 組線路與交握說明 ↗</a>
+    </section>
+    <section class="card">
+      <h3>空間檢核 <span class="hint" id="checkCount"></span></h3>
+      <ul id="checks" class="checks"></ul>
+    </section>
+  </aside>
+
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+
+  <!-- 第二段：相機子畫面由共用 workspace 管理，可由工具列切換。 -->
+  <input type="checkbox" id="showPip" hidden checked>
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -16,6 +16,76 @@
 
 ## 待處理
 
+### 電盤重複小件採用共用幾何或 InstancedMesh
+- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
+- 現象：CB1 背板約有 1177 個網格，duct finger、duct comb、vent slot、terminal plug 各自建立 Mesh；batchScene 可降低繪製次數，但不會減少三角面與模型建置成本。
+- 暫代：web/js/main.js 使用既有 batchScene，關門時僅在網頁端隱藏背板；web/js/electrical-detail.js refineElectricalDetails 關閉小件投影，保留所有電控標記與檢查物件。
+- 期望介面：controlPanel／electricalDevice 內重複細節使用 InstancedMesh 或共用幾何，保留 electricalBody、electrical、controlPanel 與端子座標。
+- 影響：第二段電盤元件與端子數量較多的展示站。
+
+### 固定 cable 依直線與圓角分配管狀分段
+- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
+- 現象：cable() 對兩點直線及短接線一律使用 TubeGeometry(64,8)，每條線 1024 面，線槽內雙色束線亦相同；全長等距降採樣又可能切掉短圓角。
+- 暫代：web/js/electrical-detail.js refineElectricalDetails 沿原 CurvePath 逐段取樣，直線 1 段、圓角 8 段，保持原半徑、端點及 cable 檢查點列；線夾與線套不投射陰影。
+- 期望介面：cable({segments:'adaptive',cornerTolerance}) 依路徑曲率選截面，保留轉角及既有檢查資料；可選小件 castShadow。
+- 影響：含多條外露短線、線槽內束線與電盤接線的第二段展示站。
+
+### batchScene 排除逐格變形幾何或同步其頂點
+- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
+- 現象：batchScene 目前只同步矩陣與可見性，carrier-cable 每格改寫同一份 BufferGeometry，合併後仍是建批次時的頂點。
+- 暫代：web/js/electrical-detail.js preserveDeformingMeshes 只在網頁端替 deforming 網格設定空的 onBeforeRender，利用 core 現有不合併自訂回呼的規則保留原線芯繪製。
+- 期望介面：batchScene 原生略過 userData.deforming／DynamicDrawUsage，或提供 exclude(object)；若要合併變形物件，需同步頂點版本。
+- 影響：有拖鏈線芯、懸垂線或其他逐格更新頂點的站。
+
+### batchScene 提供逐物件視錐剔除選項
+- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
+- 現象：batchScene 預設 perObjectFrustumCulled=false，主畫面近拍及相機子畫面也送出畫面外的整站幾何；本站同一版效能量測啟用剔除後，最大三角面由 982750 降至 572278。
+- 暫代：web/js/main.js 在 batchScene 後對 batch.root.children 設 perObjectFrustumCulled=true；沿用 Three.js 原生剔除，不另外合併網格。
+- 期望介面：batchScene(scene, { perObjectFrustumCulled: true })，保留現有模式供 CPU／GPU 取捨，並覆蓋子畫面與陰影視錐。
+- 影響：大型場景同時顯示近拍主畫面與窄視野相機的展示站。
+
+### controlPanel 支援可設定端子數量
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：core controlPanel 固定建立 12 個端子，本站核准提案有 13 個穿板接頭，不能將第 13 條束線接回第一個入口。
+- 暫代：web/js/electrical.js createElectrical 在既有 DIN rail 加 terminal 13、terminal entry 13，並追加 panel.ports；每個 G 對應獨立 X1 端子。
+- 期望介面：controlPanel({terminalCount,terminalPitch}) 自動產生對應數量的幾何與 ports，原預設維持 12。
+- 影響：進線數量較多、需逐孔對應端子的大型設備。
+
+### carrier 的變形線芯要標記 deforming
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：carrier-cable 每格覆寫 BufferGeometry 頂點，但 scene 的 OBB 與 localSamples 沿用初始快取。CH2 在 50 s 的回報仍使用初始外框，誤指移動固定板穿過線芯。
+- 暫代：web/js/electrical.js 僅為 routingHardware=carrier-cable 加 deforming，依 scene 既有契約交給 verify.cables；鏈節、端座及所有機構仍保留原檢查。
+- 期望介面：carrier() 建立線芯時設定 userData.deforming=true，並提供動態幾何間隙複核。
+- 影響：使用 core carrier 的升降、地軌與夾具拖鏈站。
+
+### NACHI SRA166 的動力學參數（verify.dynamics 內建型號）
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：physics.json 的「手臂扭矩」標 use:true；core/robot/dynamics 只有 denso-vs068，SRA166 沒有連桿質量與慣量，verify.dynamics 只能略過（快速檢查列在「略過的物理與工程計算」）
+- 暫代：layoutChecks 用手腕靜態力矩×動態係數 1.3 檢查 J5／J6（84%／86%），關節扭矩在提案寫「待原廠確認」
+- 期望介面：core/robot/dynamics/nachi-sra166.js（和 denso-vs068 同格式），verify/dynamics.mjs 的 SPECS 加 'nachi-sra166'；站端用 verify.dynamics = { arms: [{ spec: 'nachi-sra166', payload: { mass: 90.6, com: [359, -366.5, 0] }, sample }] }
+- 影響：用 SRA166（與同系列大負載 NACHI）的站
+
+### 機架式伺服器、19 吋機櫃（含三段滑軌）、層架台車的共用模型
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：本站的伺服器（1U／2U、前面板把手、藍色拉扣、內軌）、機櫃（Type A／B、18 層、中軌伸縮與前端勾片）、無動力層架台車都在站內自己畫（web/js/server.js、rack.js、cell.js createCart）
+- 暫代：站內暫代：server.js（createServer）、rack.js（createRack，中軌伸出量 set({ ext })）、cell.js（createCart）
+- 期望介面：core/models：rackServer.create({ u: 1|2, width, length, handle, latch }) 回傳 set({ handle, latch })；rack19.create({ width, depth, height, levels, rails: 'three-stage' }) 回傳 set({ ext: { [層]: mm } })；shelfCart.create({ levels, pitch, first })
+- 影響：資料中心相關的上下架、測試、搬運站
+
+### 重載手臂地軌（第 7 軸）與套疊式伸縮梁的共用模型
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：SRA166 站在 1.3 m 地軌上：底座、導軌、拖鏈、外部軸伺服都在 robot.js 自己畫；夾具的三段套疊支撐梁、A 站兩段伸縮薄拉板也是站內自己畫
+- 暫代：robot.js 的 'robot rail' 群組（導軌標 userData.guide、滑座標 userData.on）；伸縮梁用 guide／on 讓套疊段不互相報干涉
+- 期望介面：core/models：robotTrack.create({ length, carriage: [w, d], cableChain: true }) 回傳 set({ pos })；telescopic.create({ stages: 3, retracted, extended, section }) 回傳 set({ ext: 0～1 })
+- 影響：大型手臂走地軌、夾具或治具有伸縮支撐的站
+
+### core/physics 輸送帶速度可以隨時間變化（分區啟停）
+- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
+- 現象：物料流要模擬「B1 空才送、到止擋後該區滾筒停止」的分區控制；conveyors 的 speed 只能是定值，伺服器停在止擋前會被滾筒一直推著，靜止約 2 s 後 Rapier 讓它休眠，止擋放行也不會再被帶動
+- 暫代：B1 停留時間縮短到 0.9 s（不影響撞擊、間距與輸送時間的結果）；止擋放行時同時下降並往前退開（只往下抽會沿用舊接觸點）
+- 期望介面：conveyors: [{ …, speed: number | t => number }]；速度改變時喚醒接觸到的物體
+- 影響：有分區輸送、累積式輸送線的站
+
 ### FANUC 兩支手臂模型改用共用的 `robot/offset-solver.js`
 - 提出：主 session（2026-12-23，加 NACHI SRA166 時）
 - 暫代：`fanuc-r2000ic.js`、`fanuc-m710ic.js` 各自留一份幾乎相同的 `createSolver`

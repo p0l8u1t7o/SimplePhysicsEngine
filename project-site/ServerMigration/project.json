@@ -1,0 +1,23 @@
+{
+  "title": "伺服器自動上機設備",
+  "summary": "層架台車逐層取出 L10 伺服器（2U／1U）→ 置中、開把手、SN 讀碼 → NACHI SRA166＋地軌持續拉住藍色拉扣、插入 L11 機櫃滑軌（Type A／B 可切換）；過壓立即停止並退回 NG 排料口。節拍是 3D 排程計算值（手臂各軸 50%、TCP 700 mm/s）",
+  "order": 50,
+  "coreVersion": "1.47.1",
+  "strict": true,
+  "gates": [
+    "motion"
+  ],
+  "variants": [
+    { "name": "TypeB", "params": { "rack": "B" } },
+    { "name": "TypeA-1U", "params": { "server": "1U" } }
+  ],
+  "checks": {
+    "quick": [
+      "tools/verify.mjs",
+      "tools/segment2-detail.test.mjs"
+    ],
+    "full": [
+      "tools/levels.mjs"
+    ]
+  }
+}

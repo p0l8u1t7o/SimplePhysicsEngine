@@ -1,0 +1,159 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "bakes": 4,
+      "bodies": 6,
+      "rest": 0.465,
+      "rows": [
+        {
+          "name": "物料流（滾筒線 3 台）",
+          "kind": "rigid",
+          "bodies": 3,
+          "steps": 2400,
+          "rest": 0.465,
+          "peak": 7.718,
+          "hash": "7bdd8bba"
+        },
+        {
+          "name": "夾持滑移（B2 → 插入 1 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 4354,
+          "rest": 0,
+          "peak": 0,
+          "hash": "794f39c0"
+        },
+        {
+          "name": "推墊防竄（推入 4、5 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 5472,
+          "rest": 0.119,
+          "peak": 0.119,
+          "hash": "7b282bc5"
+        },
+        {
+          "name": "閥島→夾具 管線束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 52716,
+          "rest": 0,
+          "peak": 0,
+          "hash": "f0257fa9",
+          "nodes": 25,
+          "stretch": 0.0207
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "TypeB",
+      "params": {
+        "rack": "B"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 4,
+      "bodies": 6,
+      "rest": 0.465,
+      "rows": [
+        {
+          "name": "物料流（滾筒線 3 台）",
+          "kind": "rigid",
+          "bodies": 3,
+          "steps": 2400,
+          "rest": 0.465,
+          "peak": 7.718,
+          "hash": "7bdd8bba"
+        },
+        {
+          "name": "夾持滑移（B2 → 插入 1 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 4351,
+          "rest": 0,
+          "peak": 0,
+          "hash": "324a5dc7"
+        },
+        {
+          "name": "推墊防竄（推入 4、5 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 5472,
+          "rest": 0.119,
+          "peak": 0.119,
+          "hash": "7b282bc5"
+        },
+        {
+          "name": "閥島→夾具 管線束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 52631,
+          "rest": 0,
+          "peak": 0,
+          "hash": "2d3c6b1f",
+          "nodes": 25,
+          "stretch": 0.0211
+        }
+      ],
+      "failures": []
+    },
+    {
+      "variant": "TypeA-1U",
+      "params": {
+        "server": "1U"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 4,
+      "bodies": 6,
+      "rest": 0.501,
+      "rows": [
+        {
+          "name": "物料流（滾筒線 3 台）",
+          "kind": "rigid",
+          "bodies": 3,
+          "steps": 2400,
+          "rest": 0.501,
+          "peak": 4.449,
+          "hash": "53170a63"
+        },
+        {
+          "name": "夾持滑移（B2 → 插入 1 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 4356,
+          "rest": 0,
+          "peak": 0,
+          "hash": "4f190f82"
+        },
+        {
+          "name": "推墊防竄（推入 4、5 段）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 5472,
+          "rest": 0.121,
+          "peak": 0.121,
+          "hash": "2446238d"
+        },
+        {
+          "name": "閥島→夾具 管線束",
+          "kind": "rope",
+          "bodies": 1,
+          "steps": 52735,
+          "rest": 0,
+          "peak": 0,
+          "hash": "1b7e45bc",
+          "nodes": 25,
+          "stretch": 0.0209
+        }
+      ],
+      "failures": []
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "failures": [],
+  "groups": {
+    "Type A・1U・L10～L13": {
+      "samples": 923,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・L13～L16": {
+      "samples": 957,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・L15～L18": {
+      "samples": 966,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・L1～L4": {
+      "samples": 1024,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・L4～L7": {
+      "samples": 961,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・L7～L10": {
+      "samples": 914,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・插入 NG 在 L1": {
+      "samples": 1068,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・1U・插入 NG 在 L2": {
+      "samples": 1050,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L10～L13": {
+      "samples": 923,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L13～L16": {
+      "samples": 956,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L15～L18": {
+      "samples": 962,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L1～L4": {
+      "samples": 1030,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L4～L7": {
+      "samples": 964,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・L7～L10": {
+      "samples": 912,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・插入 NG 在 L1": {
+      "samples": 1070,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type A・2U・插入 NG 在 L2": {
+      "samples": 1055,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L10～L13": {
+      "samples": 919,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L13～L16": {
+      "samples": 947,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L15～L18": {
+      "samples": 958,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L1～L4": {
+      "samples": 1032,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L4～L7": {
+      "samples": 965,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・L7～L10": {
+      "samples": 912,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・插入 NG 在 L1": {
+      "samples": 1067,
+      "reach": 0,
+      "hits": 0
+    },
+    "Type B・2U・插入 NG 在 L2": {
+      "samples": 1049,
+      "reach": 0,
+      "hits": 0
+    }
+  }
+}

@@ -1,0 +1,3747 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "devices": 54,
+      "connections": 35,
+      "enclosures": 1,
+      "feedthroughs": {
+        "plates": 1,
+        "glands": 13,
+        "holeRays": 78,
+        "wireCrossings": 39,
+        "mountChecks": 4,
+        "failures": []
+      },
+      "failures": [],
+      "components": [
+        {
+          "id": "RC1",
+          "kind": "robot",
+          "title": "手臂控制器（獨立機櫃，不進電盤）",
+          "size": [
+            600,
+            1300,
+            600
+          ],
+          "role": "motion",
+          "description": "3φ 200～230 V、上游 40 A。FD18 300 × 600 × 960（疊變壓器箱，腳輪另加 90）、FD20 580 × 532 × 490，都放得進現有的 600 × 600 × 1300。帶地軌第 7 軸",
+          "source": "QF4",
+          "category": "ac",
+          "model": "NACHI FD18 或 FD20（實際配哪一台待原廠）",
+          "free": true,
+          "at": [
+            1400,
+            650,
+            1150
+          ],
+          "ref": "P-00370",
+          "optionRef": [
+            "P-00372",
+            "P-00374"
+          ],
+          "doorNote": "門朝 +Z（x 1108～1692、y 130～1270）。單扇門打開時最多掃到 z 約 2040；HMI 底座 x 1715 起、面板下緣 y 1307，都在門的範圍外。櫃前淨空和電控櫃一起規劃。",
+          "useExisting": true
+        },
+        {
+          "id": "TL1",
+          "kind": "light",
+          "title": "主機三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "櫃頂，位置不動",
+          "source": "IO1",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            930,
+            1950,
+            1150
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "HMI1",
+          "kind": "ipc",
+          "title": "操作面板 15 吋",
+          "size": [
+            400,
+            306,
+            132
+          ],
+          "role": "control",
+          "description": "100～240 VAC，最大 51 W（140 VA）；操作、配方、警報、NG 紀錄。模式鑰匙開關（進 SI1）、復歸按鈕裝在旁邊",
+          "source": "SW1",
+          "category": "network",
+          "model": "Mitsubishi GOT2000 15 吋（P-00400）",
+          "free": true,
+          "at": [
+            1865,
+            1460,
+            1450
+          ],
+          "ref": "P-00400",
+          "mount": "立柱 x 1865、z 1420（底座 x 1715～2015、z 1360～1480），面板中心高 1460、下緣約 1307（cell.js 的 HMI_Y，第一段已由 1450 改 1460）：高過手臂控制器櫃頂 1300 與櫃門 1270，門打得開。面板右緣 x 2065，離圍籬轉角柱（x 2075）10 mm；layout2d.json 的 x 1900 會碰柱 25 mm",
+          "useExisting": true
+        },
+        {
+          "id": "JB5",
+          "kind": "io",
+          "title": "夾具 I/O",
+          "size": [
+            130,
+            65,
+            240
+          ],
+          "role": "io",
+          "description": "35 個輸入；把手齊平感測的放大器裝在旁邊（0.1 kg，已算進重量表）。3 台立放並排。重量照同型 0.42 kg × 3＝1.26 kg，在夾具已編列的 1.5 kg 內",
+          "source": "JB4",
+          "category": "network",
+          "model": "NZ2GN12A4-16DE × 3（DI 48、IP67、每台 63 × 238 × 37.5）",
+          "free": true,
+          "at": null,
+          "mount": "第一段已做好（仍叫 gripper remote io），不要再用 electricalDevice 建一個。userData.electrical（free: true）掛在 gripper remote io 上，electricalBody 標在中間那台 remote io module；名稱、父物件、先後順序不變。夾具座標中心 (−170, 283, 0)，X −235～−105，讓開楔形轉接座（X 到 −238）；M12 接頭面朝 +X。頂面 Y 315.5 是懸垂線的線尾，第一段的高度檢核已包含（≤ 2600）",
+          "modules": [
+            {
+              "model": "NZ2GN12A4-16DE",
+              "qty": 3,
+              "DI": 16
+            }
+          ],
+          "local": {
+            "parent": "gripper",
+            "at": [
+              -170,
+              283,
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "useExisting": true
+        },
+        {
+          "id": "LGT2",
+          "kind": "light",
+          "title": "夾具條形光",
+          "size": [
+            100,
+            30,
+            30
+          ],
+          "role": "vision",
+          "description": "DO417 直接點亮",
+          "source": "JB4",
+          "category": "signal",
+          "model": "白光 100 mm（P-00379）",
+          "free": true,
+          "at": null,
+          "mount": "夾具相機旁，位置沿用第一段",
+          "ref": "P-00379",
+          "useExisting": true
+        },
+        {
+          "id": "VI1",
+          "kind": "valve",
+          "title": "夾具閥島（前臂）",
+          "size": [
+            260,
+            60,
+            120
+          ],
+          "role": "vacuum",
+          "description": "沿用第一段位置；多芯線由 JB4 逐點驅動。B 路段 3 站：滑座、支撐梁、側夾；A2 路段 6 站：撥爪 X、撥爪外退、拉鉤、關把手第一段、關把手第二段、浮動鎖定；中間用隔板分開。關把手的兩段閥左右共用，氣管 4 路到夾具本體後用三通分左右",
+          "source": "JB4",
+          "category": "signal",
+          "model": "AirTAC 12 站（用 9 站：雙線圈 8、單線圈 1），分兩段供氣",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3 (640, K.foreOff + 148, 0)，不動",
+          "ref": "P-00378",
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              640,
+              "K.foreOff + 148",
+              0
+            ]
+          },
+          "useExisting": true
+        },
+        {
+          "id": "JB4",
+          "kind": "io",
+          "title": "前臂 I/O（閥島旁）",
+          "size": [
+            230,
+            90,
+            240
+          ],
+          "role": "io",
+          "description": "閥島 17 個線圈（關把手是第一段閥＋第二段閥，左右共用）、夾具條形光、荷重元、中軌雷射、浮動位移、位置雷射。放前臂是為了守住夾具 54 kg 上限",
+          "source": "JB3",
+          "category": "network",
+          "model": "NZ2GN12A2-16TE × 2（DO 32、IP67）＋NZ2GN2S-60AD4 × 2（類比 8 ch，不防水，裝在盒內）＋IO-Link 主站 8 埠（型號待選）＋荷重元放大器 × 2",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3，中心 (390, K.foreOff + 163, 0)：底面在 K.foreOff + 118，和閥島 VI1 底面同高；J3 本地 x 275～505（法蘭環到 270、閥島從 510 開始）。外形是示意；230 mm 放不下全部模組時，兩台 16TE 移到前臂側面。原本的前臂管線改繞側面，前臂附加負載要問原廠",
+          "modules": [
+            {
+              "model": "NZ2GN12A2-16TE",
+              "qty": 2,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 2,
+              "AI": 4
+            },
+            {
+              "model": "IO-Link 主站 8 埠（示意）",
+              "qty": 1,
+              "IOL": 8
+            }
+          ],
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              390,
+              "K.foreOff + 163",
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "note": "P-00380 是裡面的 NZ2GN12A2-16TE × 2；類比、IO-Link 主站與箱體是另外的新元件"
+        },
+        {
+          "id": "JB1B",
+          "kind": "io",
+          "title": "升降台接線盒",
+          "size": [
+            160,
+            200,
+            100
+          ],
+          "role": "io",
+          "description": "跟著升降台走：軟爪（磁簧與氣管走 CH4）、承接台在席與越界、防墜爪的閥、層板雷射。防墜爪的位置感測不進這裡，直接到 SI1",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S-60AD4（類比 4 ch）＋電磁閥 2 個",
+          "free": true,
+          "at": null,
+          "mount": "升降台框 +Z 側、中心 (2085, 台面高 − 100, −575)；全行程和塔防護板、拖鏈 CH1、滾筒線都有 25 mm 以上間隙（用場景逐格算過）",
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "local": {
+            "parent": "lift carriage",
+            "at": [
+              2085,
+              -100,
+              -575
+            ],
+            "note": "y 相對台面"
+          },
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "BCR1",
+          "kind": "gateway",
+          "title": "SN 讀碼器",
+          "size": [
+            60,
+            80,
+            60
+          ],
+          "role": "vision",
+          "description": "位置不動。讀取距離 70～1000 mm，現在約 611 mm 在範圍內；視野約 212 × 132 mm（由 300 mm 時 104 × 65 mm 換算）。24 V 由 CP2 第 6 路供電",
+          "source": "SW1",
+          "category": "network",
+          "model": "Keyence SR-X300（P-00048）",
+          "free": true,
+          "at": [
+            2370,
+            1480,
+            -830
+          ],
+          "ref": "P-00048",
+          "useExisting": true
+        },
+        {
+          "id": "LGT1",
+          "kind": "light",
+          "title": "B1 條形光 × 2",
+          "size": [
+            300,
+            72,
+            76
+          ],
+          "role": "vision",
+          "description": "每支一點輸出直接點亮：DO212（−Z 側）、DO213（+Z 側）",
+          "source": "JB2",
+          "category": "signal",
+          "model": "白光 300 mm、24 V、每支 ≤ 0.45 A（P-00394）",
+          "free": true,
+          "at": [
+            2440,
+            1440,
+            -950
+          ],
+          "ref": "P-00394",
+          "mount": "沿用第一段：x 2440、y 1440、z −950 ± 230，用現有的 b1 bar light hanger 從 x 2340 橫樑垂直吊下，不加 X 向吊桿（會穿過置中缸）。兩支只掛一個代號：包成一個群組，或只掛其中一支，否則檢查會報代號重複",
+          "useExisting": true
+        },
+        {
+          "id": "ION1",
+          "kind": "io",
+          "title": "離子風棒控制",
+          "size": [
+            80,
+            120,
+            60
+          ],
+          "role": "io",
+          "description": "位置不動；運轉與氣源各 1 點輸出、異常 1 點輸入",
+          "source": "JB2",
+          "category": "dc",
+          "model": "P-00323",
+          "free": true,
+          "at": [
+            2920,
+            1460,
+            -950
+          ],
+          "ref": "P-00323",
+          "useExisting": true
+        },
+        {
+          "id": "TL2",
+          "kind": "light",
+          "title": "NG 口三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "NG 口機架頂，位置不動",
+          "source": "JB3",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            5740,
+            1404,
+            1215
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "QS1",
+          "kind": "isolator",
+          "title": "總電源隔離開關",
+          "size": [
+            90,
+            130,
+            70
+          ],
+          "role": "power",
+          "description": "3φ 200～230 V 進線。上限依 NEC 670.4(C)：40＋34.3＝74.3 A，取 70 A。負載上限 28.3 kVA＝74.2 A、估計 23.0 kVA＝60.3 A",
+          "source": null,
+          "category": "ac",
+          "model": "3P 70 A、UL 489、櫃門連動把手、可上鎖（示意；NACHI 給含地軌的 kVA 後定案）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "SPD1",
+          "kind": "breaker",
+          "title": "突波保護器",
+          "size": [
+            54,
+            90,
+            70
+          ],
+          "role": "power",
+          "description": "NFPA 79 要求有安全連鎖回路的設備裝突波保護（條文待核對）",
+          "source": "QS1",
+          "category": "ac",
+          "model": "Type 2、3 相 240 V（示意）",
+          "row": 1
+        },
+        {
+          "id": "QF4",
+          "kind": "breaker",
+          "title": "手臂控制器支路",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FD18／FD20 型錄要求上游 40 A；地軌第 7 軸也由 RC1 供電",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 40 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF2",
+          "kind": "breaker",
+          "title": "動力支路保護（升降伺服 D1）",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D1 10.5 A × 1.25＝13.1 A。三菱 UL 配套表：MR-J5-200（三相）用 15 A；-RJ 是否同表待三菱確認",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF6",
+          "kind": "breaker",
+          "title": "拉板伺服支路 D2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D2 2.6 A × 1.25＝3.3 A；三菱 UL 配套表：MR-J5-40 用 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF5",
+          "kind": "breaker",
+          "title": "變頻器支路 V1",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0015 原廠輸入 3.0 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF7",
+          "kind": "breaker",
+          "title": "變頻器支路 V2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF8",
+          "kind": "breaker",
+          "title": "變頻器支路 V3",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF9",
+          "kind": "breaker",
+          "title": "變頻器支路 V4",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF1",
+          "kind": "breaker",
+          "title": "控制支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "PS1～PS3、PLC 電源、HMI：738 VA → 3.4 A，× 1.25＝4.2 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF3",
+          "kind": "breaker",
+          "title": "輔助支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "IPC1、櫃內風扇、照明：975 VA → 4.4 A，× 1.25＝5.5 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "PS1",
+          "kind": "psu",
+          "title": "24 VDC 電源（控制、感測、安全）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 197.5 W＝8.2 A，用到 82%；3 個門鎖同時解鎖的瞬間（約 0.2 s）9.1 A（91%）。0 V 和 PS2 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS2",
+          "kind": "psu",
+          "title": "24 VDC 電源（閥、燈、離子、讀碼器）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 167.5 W＝7 A，用到 70%；也供 SQ1-1、SQ1-2 的輸出側。0 V 和 PS1 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS3",
+          "kind": "psu",
+          "title": "24 VDC 電源（升降煞車專用）",
+          "size": [
+            40,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "原廠要求電磁煞車用專用電源。負載 35 W＝1.5 A，用到 47%；線圈並接突波吸收",
+          "source": "QF1",
+          "category": "dc",
+          "model": "24 V、75 W 級、導軌式（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP1",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（控制與安全）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；安全感測獨立一路；跳脫輸出併進 DI002",
+          "source": "PS1",
+          "category": "dc",
+          "model": "8 路、每路可調、輸出符合 NEC Class 2、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP2",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（閥與燈）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；跳脫輸出併進 DI002",
+          "source": "PS2",
+          "category": "dc",
+          "model": "8 路、每路可調、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB1",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 A）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 A（DO600）推；和 KB2 的接點串聯切煞車線圈電源。NC 回授進 DI737",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB2",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 B）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 B（DO601）推；和 KB1 的接點串聯。NC 回授進 DI738",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KM1",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（升降）",
+          "size": [
+            63,
+            81,
+            81
+          ],
+          "role": "power",
+          "description": "接在 QF2 和 D1 的 L1／L2／L3 之間；D1 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO006、回授 DI012",
+          "source": "QF2",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KM2",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（拉板）",
+          "size": [
+            43,
+            75,
+            78
+          ],
+          "role": "power",
+          "description": "接在 QF6 和 D2 的 L1／L2／L3 之間；D2 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO007、回授 DI013",
+          "source": "QF6",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KA1",
+          "kind": "contactor",
+          "title": "ALM 介面繼電器 × 2",
+          "size": [
+            20,
+            90,
+            70
+          ],
+          "role": "control",
+          "description": "D1、D2 的 ALM 輸出推繼電器，接點串在 KM1、KM2 的線圈回路",
+          "source": "PS2",
+          "category": "signal",
+          "model": "24 V 薄型繼電器 × 2（示意）",
+          "row": 2
+        },
+        {
+          "id": "SW1",
+          "kind": "switch",
+          "title": "工業乙太網交換器",
+          "size": [
+            95,
+            135,
+            105
+          ],
+          "role": "network",
+          "description": "PLC1、HMI1、BCR1、IPC1、RC1（維護）；相機不經過它",
+          "source": "PS1",
+          "category": "dc",
+          "model": "P-00086",
+          "row": 2,
+          "ref": "P-00086"
+        },
+        {
+          "id": "PLC1",
+          "kind": "plc",
+          "title": "設備 PLC（電源＋安全 CPU＋安全功能模組）",
+          "size": [
+            110.2,
+            106,
+            131
+          ],
+          "role": "control",
+          "description": "標準與安全程式同一台，SIL 3／PL e。寬 54.6＋27.8＋27.8＝110.2；深度含端子台 131、基座另加 32.5。CPU 內建 Ethernet 接 SW1（用途待核對）。網路安全要 R08SFCPU 韌體 20 以上",
+          "source": "QF1",
+          "category": "ac",
+          "model": "Mitsubishi R61P＋R08SFCPU-SET（R08SFCPU＋R6SFM），基座 R312B",
+          "row": 3,
+          "ref": "P-00397"
+        },
+        {
+          "id": "MC1",
+          "kind": "plc",
+          "title": "運動模組（TSN 主站）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "motion",
+          "description": "CC-Link IE TSN 主站，伺服、變頻器、遠端 I/O 同一個網路，不另買主站模組。整網設 100 Mbps（變頻器只有 100 Mbps，這樣才能直接串接）；韌體 20 以上",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RD78G4（4 軸，用 2 軸）",
+          "row": 3,
+          "ref": "P-00398"
+        },
+        {
+          "id": "GF1",
+          "kind": "gateway",
+          "title": "CC-Link IE Field 主站（接手臂控制器）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "network",
+          "description": "只接 RC1。NACHI 書面確認板卡型號與點數之前不採購；換 CC-Link 用 RJ61BT11、換 EtherNet/IP 用 RJ71EIP91，同一槽。RJ71EN71 的 IE Field 功能不能搭安全 CPU，不能代替",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RJ71GF11-T2（新元件）",
+          "row": 3
+        },
+        {
+          "id": "IO1",
+          "kind": "io",
+          "title": "現場 I/O（主櫃）",
+          "size": [
+            55.6,
+            106,
+            131
+          ],
+          "role": "io",
+          "description": "DI 用 11、備 5；DO 用 8、備 8",
+          "source": "PLC1",
+          "category": "signal",
+          "model": "Mitsubishi RX40C7（DI 16）＋RY40PT5P（DO 16、源型 0.5 A）",
+          "row": 3,
+          "ref": "P-00399",
+          "modules": [
+            {
+              "model": "RX40C7",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "RY40PT5P",
+              "qty": 1,
+              "DO": 16
+            }
+          ]
+        },
+        {
+          "id": "SI1",
+          "kind": "safety",
+          "title": "安全輸入模組",
+          "size": [
+            111.2,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 16／雙線 8 點；4 台共 64 點，用 59 點、備 5 點",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RX40NC6S-TS × 4（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RX40NC6S-TS",
+              "qty": 4,
+              "SDI": 16
+            }
+          ]
+        },
+        {
+          "id": "SQ1",
+          "kind": "safety",
+          "title": "安全輸出模組",
+          "size": [
+            83.4,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 8／雙線 4 點。6 組雙通道（V1、V2～V4 的 STO，A1、A2 洩壓，手臂的外部急停與防護停止）佔 2 台，門鎖解鎖 3 點佔 1 台；共 24 點，用 15 點、備 9 點。單線與雙線能不能在同一台混用待三菱確認，確認前維持 3 台",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RY48PT20S-TS × 3（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RY48PT20S-TS",
+              "qty": 3,
+              "SDO": 8
+            }
+          ],
+          "units": [
+            {
+              "id": "SQ1-1",
+              "use": "V2～V4 的 STO、V1 的 STO、手臂外部急停、手臂防護停止",
+              "signals": [
+                "DO704",
+                "DO705",
+                "DO721",
+                "DO722",
+                "DO708",
+                "DO709",
+                "DO710",
+                "DO711"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-2",
+              "use": "A2 與 A1 洩壓閥線圈",
+              "signals": [
+                "DO706",
+                "DO707",
+                "DO719",
+                "DO720"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-3",
+              "use": "門鎖解鎖 1～3",
+              "signals": [
+                "DO716",
+                "DO717",
+                "DO718"
+              ],
+              "supply": "CP1 第 2 路（PS1）"
+            }
+          ]
+        },
+        {
+          "id": "IPC1",
+          "kind": "ipc",
+          "title": "視覺工業電腦",
+          "size": [
+            200,
+            110,
+            180
+          ],
+          "role": "vision",
+          "description": "兩台相機影像、中軌位置判讀、B1 複判；第二張網卡單獨接帳務系統（分網段）",
+          "source": "QF3",
+          "category": "ac",
+          "model": "P-00172＋2 埠 PoE GigE 網卡（新元件）",
+          "row": 3,
+          "ref": "P-00172"
+        },
+        {
+          "id": "D1",
+          "kind": "drive",
+          "title": "升降軸伺服驅動",
+          "size": [
+            90,
+            168,
+            195
+          ],
+          "role": "motion",
+          "description": "2 kW 附煞車馬達；STO／SS1／SOS／SLS／SLT／SBC 全走 TSN 安全通訊（≤ 60 ms），CN8 的輸入不用（啟用網路安全後失效）。控制電源 L11／L21 接在 KM1 之前",
+          "source": "KM1",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-200G-RJ（外形待核對，先用同寬的 200G4／350G4 90 × 168 × 195）",
+          "row": 4,
+          "ref": "P-00385"
+        },
+        {
+          "id": "D2",
+          "kind": "drive",
+          "title": "拉板軸伺服驅動",
+          "size": [
+            40,
+            168,
+            135
+          ],
+          "role": "motion",
+          "description": "400 W；扭矩監看拉力；SLT／SLS 依方向切換兩組限值（伸出、拉回，SF-20），走 TSN 安全通訊。沒有煞車，STO 後要能用手推開拉板。控制電源 L11／L21 接在 KM2 之前",
+          "source": "KM2",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-40G-RJ（40 × 168 × 135）",
+          "row": 4,
+          "ref": "P-00386"
+        },
+        {
+          "id": "V1",
+          "kind": "drive",
+          "title": "承接台滾輪變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；STO 由 SQ1 獨立一組雙通道硬接線。換台車時照常往 B1 送，最後一台離開承接台或逾時才切 STO",
+          "source": "QF5",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0015-E（0.2K，外形先照 0.4K）",
+          "row": 4,
+          "ref": "P-00390"
+        },
+        {
+          "id": "V2",
+          "kind": "drive",
+          "title": "滾筒第 1 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF7",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V3",
+          "kind": "drive",
+          "title": "滾筒第 2 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF8",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V4",
+          "kind": "drive",
+          "title": "滾筒第 3 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF9",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "JB1A",
+          "kind": "io",
+          "title": "A 站固定接線盒",
+          "size": [
+            240,
+            200,
+            120
+          ],
+          "role": "io",
+          "description": "固定在升降塔 +Z 側立柱，在塔防護板外面：台車夾緊、台車在席、狀態燈與復歸燈",
+          "source": "MC1",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋電磁閥 1 個",
+          "free": true,
+          "at": [
+            1700,
+            1100,
+            -420
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB2",
+          "kind": "io",
+          "title": "B 站接線盒",
+          "size": [
+            300,
+            250,
+            120
+          ],
+          "role": "io",
+          "description": "B 站全部 I/O，在減速馬達 1 與 B1 門架柱之間",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32D（DI 32）＋NZ2GN2S1-32DTE（DI 16／DO 16）",
+          "free": true,
+          "at": [
+            2900,
+            620,
+            -1425
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32D",
+              "qty": 1,
+              "DI": 32
+            },
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "mount": "輸送線外側，兩支短柱固定在線體腳上。盒門朝 −Z：從圍籬外打開可拆維修板 SP1（要用工具）才能保養",
+          "face": "-Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 32）× 1、遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB3",
+          "kind": "io",
+          "title": "D 站接線盒",
+          "size": [
+            240,
+            250,
+            100
+          ],
+          "role": "io",
+          "description": "NG 口機架 +X 側立柱外面：機櫃夾緊、在位、型別、NG 口在席、三色燈、機櫃雷射 × 3",
+          "source": "JB2",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S1-16D（DI 16）＋NZ2GN2S-60AD4（類比 4 ch）",
+          "free": true,
+          "at": [
+            5850,
+            700,
+            1150
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S1-16D",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "face": "+X",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端 I/O（盤用、DI 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "VB2",
+          "kind": "valve",
+          "title": "B 站閥組",
+          "size": [
+            270,
+            140,
+            100
+          ],
+          "role": "vacuum",
+          "description": "止擋 2（B1、B2）、置中 1、開把手 2、釋放鈕 1、離子氣源 1 吃 A2 路；B2 頂升 1 吃 B 路，中間用隔板分開。中段止擋那一站裝盲板（預留）。保養同樣從維修板 SP1",
+          "source": "JB2",
+          "category": "signal",
+          "model": "AirTAC 9 站匯流座（用 8 站、1 站盲板），分兩段供氣（新元件）",
+          "free": true,
+          "at": [
+            3365,
+            550,
+            -1435
+          ],
+          "face": "-Z"
+        },
+        {
+          "id": "VB3",
+          "kind": "valve",
+          "title": "D 站閥組",
+          "size": [
+            170,
+            130,
+            100
+          ],
+          "role": "vacuum",
+          "description": "機櫃夾緊 1，只吃 B 路（保壓元件裝在缸口）。機櫃防撞用固定擋塊，不用閥；盒體尺寸還是 2 站的外形，選型後可以縮小",
+          "source": "JB3",
+          "category": "signal",
+          "model": "AirTAC 1 站（新元件）",
+          "free": true,
+          "at": [
+            5850,
+            915,
+            1185
+          ],
+          "face": "+X"
+        },
+        {
+          "id": "FRL1",
+          "kind": "valve",
+          "title": "氣源處理與安全洩壓",
+          "size": [
+            250,
+            300,
+            110
+          ],
+          "role": "vacuum",
+          "description": "圍籬外、RC1 與 HMI 之間，保養不用進圍籬。出口三路：A1（A 站，換台車時洩壓）、A2（B 站與夾具，全線停時洩壓）、B（保壓，附止回閥與低壓開關 DI760）。A1、A2 各要有自己的緩啟動，型式待 SMC 確認（見 pneumatics.softStart）",
+          "source": "SQ1",
+          "category": "safety",
+          "model": "AirTAC：可上鎖關斷閥＋三點組合＋緩啟動＋壓力開關（P-00401）；SMC 雙通道殘壓排放閥 × 2（新元件）",
+          "free": true,
+          "at": [
+            2012,
+            1100,
+            1000
+          ],
+          "ref": "P-00401",
+          "mount": "圍籬 x 2100 線在 z 1000 加一支 50 方管中間柱（x 2075～2125，落地、頂到上框橫桿下緣 y 1960），柱的外側（−X 面）貼 8 mm 安裝板，再鎖氣源組：x 1957～2067、z 875～1125。第一段那一片網板（z 780～1470）要在中間柱處分成兩片",
+          "supports": [
+            {
+              "name": "圍籬中間柱（50 方管，落地，頂到上框橫桿下緣 y 1960）",
+              "at": [
+                2100,
+                980,
+                1000
+              ],
+              "size": [
+                50,
+                1960,
+                50
+              ]
+            },
+            {
+              "name": "安裝板 8 mm",
+              "at": [
+                2071,
+                1100,
+                1000
+              ],
+              "size": [
+                8,
+                300,
+                250
+              ]
+            }
+          ],
+          "face": "-X"
+        },
+        {
+          "id": "SC1",
+          "kind": "safety",
+          "title": "機櫃口區域掃描器（示意）",
+          "size": [
+            150,
+            150,
+            150
+          ],
+          "role": "safety",
+          "description": "",
+          "source": null,
+          "category": "dc",
+          "model": "P-00021，型號與涵蓋待選",
+          "free": true
+        }
+      ],
+      "cables": {
+        "report": [
+          {
+            "scenario": "預設",
+            "samples": 2449,
+            "routes": 131,
+            "supports": 84,
+            "carriers": 5,
+            "feedthroughs": {
+              "plates": 1,
+              "glands": 13,
+              "holeRays": 78,
+              "wireCrossings": 39,
+              "mountChecks": 4,
+              "failures": []
+            }
+          }
+        ],
+        "failures": []
+      }
+    },
+    {
+      "variant": "TypeB",
+      "params": {
+        "rack": "B"
+      },
+      "ok": true,
+      "applicable": true,
+      "devices": 54,
+      "connections": 35,
+      "enclosures": 1,
+      "feedthroughs": {
+        "plates": 1,
+        "glands": 13,
+        "holeRays": 78,
+        "wireCrossings": 39,
+        "mountChecks": 4,
+        "failures": []
+      },
+      "failures": [],
+      "components": [
+        {
+          "id": "RC1",
+          "kind": "robot",
+          "title": "手臂控制器（獨立機櫃，不進電盤）",
+          "size": [
+            600,
+            1300,
+            600
+          ],
+          "role": "motion",
+          "description": "3φ 200～230 V、上游 40 A。FD18 300 × 600 × 960（疊變壓器箱，腳輪另加 90）、FD20 580 × 532 × 490，都放得進現有的 600 × 600 × 1300。帶地軌第 7 軸",
+          "source": "QF4",
+          "category": "ac",
+          "model": "NACHI FD18 或 FD20（實際配哪一台待原廠）",
+          "free": true,
+          "at": [
+            1400,
+            650,
+            1150
+          ],
+          "ref": "P-00370",
+          "optionRef": [
+            "P-00372",
+            "P-00374"
+          ],
+          "doorNote": "門朝 +Z（x 1108～1692、y 130～1270）。單扇門打開時最多掃到 z 約 2040；HMI 底座 x 1715 起、面板下緣 y 1307，都在門的範圍外。櫃前淨空和電控櫃一起規劃。",
+          "useExisting": true
+        },
+        {
+          "id": "TL1",
+          "kind": "light",
+          "title": "主機三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "櫃頂，位置不動",
+          "source": "IO1",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            930,
+            1950,
+            1150
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "HMI1",
+          "kind": "ipc",
+          "title": "操作面板 15 吋",
+          "size": [
+            400,
+            306,
+            132
+          ],
+          "role": "control",
+          "description": "100～240 VAC，最大 51 W（140 VA）；操作、配方、警報、NG 紀錄。模式鑰匙開關（進 SI1）、復歸按鈕裝在旁邊",
+          "source": "SW1",
+          "category": "network",
+          "model": "Mitsubishi GOT2000 15 吋（P-00400）",
+          "free": true,
+          "at": [
+            1865,
+            1460,
+            1450
+          ],
+          "ref": "P-00400",
+          "mount": "立柱 x 1865、z 1420（底座 x 1715～2015、z 1360～1480），面板中心高 1460、下緣約 1307（cell.js 的 HMI_Y，第一段已由 1450 改 1460）：高過手臂控制器櫃頂 1300 與櫃門 1270，門打得開。面板右緣 x 2065，離圍籬轉角柱（x 2075）10 mm；layout2d.json 的 x 1900 會碰柱 25 mm",
+          "useExisting": true
+        },
+        {
+          "id": "JB5",
+          "kind": "io",
+          "title": "夾具 I/O",
+          "size": [
+            130,
+            65,
+            240
+          ],
+          "role": "io",
+          "description": "35 個輸入；把手齊平感測的放大器裝在旁邊（0.1 kg，已算進重量表）。3 台立放並排。重量照同型 0.42 kg × 3＝1.26 kg，在夾具已編列的 1.5 kg 內",
+          "source": "JB4",
+          "category": "network",
+          "model": "NZ2GN12A4-16DE × 3（DI 48、IP67、每台 63 × 238 × 37.5）",
+          "free": true,
+          "at": null,
+          "mount": "第一段已做好（仍叫 gripper remote io），不要再用 electricalDevice 建一個。userData.electrical（free: true）掛在 gripper remote io 上，electricalBody 標在中間那台 remote io module；名稱、父物件、先後順序不變。夾具座標中心 (−170, 283, 0)，X −235～−105，讓開楔形轉接座（X 到 −238）；M12 接頭面朝 +X。頂面 Y 315.5 是懸垂線的線尾，第一段的高度檢核已包含（≤ 2600）",
+          "modules": [
+            {
+              "model": "NZ2GN12A4-16DE",
+              "qty": 3,
+              "DI": 16
+            }
+          ],
+          "local": {
+            "parent": "gripper",
+            "at": [
+              -170,
+              283,
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "useExisting": true
+        },
+        {
+          "id": "LGT2",
+          "kind": "light",
+          "title": "夾具條形光",
+          "size": [
+            100,
+            30,
+            30
+          ],
+          "role": "vision",
+          "description": "DO417 直接點亮",
+          "source": "JB4",
+          "category": "signal",
+          "model": "白光 100 mm（P-00379）",
+          "free": true,
+          "at": null,
+          "mount": "夾具相機旁，位置沿用第一段",
+          "ref": "P-00379",
+          "useExisting": true
+        },
+        {
+          "id": "VI1",
+          "kind": "valve",
+          "title": "夾具閥島（前臂）",
+          "size": [
+            260,
+            60,
+            120
+          ],
+          "role": "vacuum",
+          "description": "沿用第一段位置；多芯線由 JB4 逐點驅動。B 路段 3 站：滑座、支撐梁、側夾；A2 路段 6 站：撥爪 X、撥爪外退、拉鉤、關把手第一段、關把手第二段、浮動鎖定；中間用隔板分開。關把手的兩段閥左右共用，氣管 4 路到夾具本體後用三通分左右",
+          "source": "JB4",
+          "category": "signal",
+          "model": "AirTAC 12 站（用 9 站：雙線圈 8、單線圈 1），分兩段供氣",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3 (640, K.foreOff + 148, 0)，不動",
+          "ref": "P-00378",
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              640,
+              "K.foreOff + 148",
+              0
+            ]
+          },
+          "useExisting": true
+        },
+        {
+          "id": "JB4",
+          "kind": "io",
+          "title": "前臂 I/O（閥島旁）",
+          "size": [
+            230,
+            90,
+            240
+          ],
+          "role": "io",
+          "description": "閥島 17 個線圈（關把手是第一段閥＋第二段閥，左右共用）、夾具條形光、荷重元、中軌雷射、浮動位移、位置雷射。放前臂是為了守住夾具 54 kg 上限",
+          "source": "JB3",
+          "category": "network",
+          "model": "NZ2GN12A2-16TE × 2（DO 32、IP67）＋NZ2GN2S-60AD4 × 2（類比 8 ch，不防水，裝在盒內）＋IO-Link 主站 8 埠（型號待選）＋荷重元放大器 × 2",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3，中心 (390, K.foreOff + 163, 0)：底面在 K.foreOff + 118，和閥島 VI1 底面同高；J3 本地 x 275～505（法蘭環到 270、閥島從 510 開始）。外形是示意；230 mm 放不下全部模組時，兩台 16TE 移到前臂側面。原本的前臂管線改繞側面，前臂附加負載要問原廠",
+          "modules": [
+            {
+              "model": "NZ2GN12A2-16TE",
+              "qty": 2,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 2,
+              "AI": 4
+            },
+            {
+              "model": "IO-Link 主站 8 埠（示意）",
+              "qty": 1,
+              "IOL": 8
+            }
+          ],
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              390,
+              "K.foreOff + 163",
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "note": "P-00380 是裡面的 NZ2GN12A2-16TE × 2；類比、IO-Link 主站與箱體是另外的新元件"
+        },
+        {
+          "id": "JB1B",
+          "kind": "io",
+          "title": "升降台接線盒",
+          "size": [
+            160,
+            200,
+            100
+          ],
+          "role": "io",
+          "description": "跟著升降台走：軟爪（磁簧與氣管走 CH4）、承接台在席與越界、防墜爪的閥、層板雷射。防墜爪的位置感測不進這裡，直接到 SI1",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S-60AD4（類比 4 ch）＋電磁閥 2 個",
+          "free": true,
+          "at": null,
+          "mount": "升降台框 +Z 側、中心 (2085, 台面高 − 100, −575)；全行程和塔防護板、拖鏈 CH1、滾筒線都有 25 mm 以上間隙（用場景逐格算過）",
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "local": {
+            "parent": "lift carriage",
+            "at": [
+              2085,
+              -100,
+              -575
+            ],
+            "note": "y 相對台面"
+          },
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "BCR1",
+          "kind": "gateway",
+          "title": "SN 讀碼器",
+          "size": [
+            60,
+            80,
+            60
+          ],
+          "role": "vision",
+          "description": "位置不動。讀取距離 70～1000 mm，現在約 611 mm 在範圍內；視野約 212 × 132 mm（由 300 mm 時 104 × 65 mm 換算）。24 V 由 CP2 第 6 路供電",
+          "source": "SW1",
+          "category": "network",
+          "model": "Keyence SR-X300（P-00048）",
+          "free": true,
+          "at": [
+            2370,
+            1480,
+            -830
+          ],
+          "ref": "P-00048",
+          "useExisting": true
+        },
+        {
+          "id": "LGT1",
+          "kind": "light",
+          "title": "B1 條形光 × 2",
+          "size": [
+            300,
+            72,
+            76
+          ],
+          "role": "vision",
+          "description": "每支一點輸出直接點亮：DO212（−Z 側）、DO213（+Z 側）",
+          "source": "JB2",
+          "category": "signal",
+          "model": "白光 300 mm、24 V、每支 ≤ 0.45 A（P-00394）",
+          "free": true,
+          "at": [
+            2440,
+            1440,
+            -950
+          ],
+          "ref": "P-00394",
+          "mount": "沿用第一段：x 2440、y 1440、z −950 ± 230，用現有的 b1 bar light hanger 從 x 2340 橫樑垂直吊下，不加 X 向吊桿（會穿過置中缸）。兩支只掛一個代號：包成一個群組，或只掛其中一支，否則檢查會報代號重複",
+          "useExisting": true
+        },
+        {
+          "id": "ION1",
+          "kind": "io",
+          "title": "離子風棒控制",
+          "size": [
+            80,
+            120,
+            60
+          ],
+          "role": "io",
+          "description": "位置不動；運轉與氣源各 1 點輸出、異常 1 點輸入",
+          "source": "JB2",
+          "category": "dc",
+          "model": "P-00323",
+          "free": true,
+          "at": [
+            2920,
+            1460,
+            -950
+          ],
+          "ref": "P-00323",
+          "useExisting": true
+        },
+        {
+          "id": "TL2",
+          "kind": "light",
+          "title": "NG 口三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "NG 口機架頂，位置不動",
+          "source": "JB3",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            5740,
+            1404,
+            1215
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "QS1",
+          "kind": "isolator",
+          "title": "總電源隔離開關",
+          "size": [
+            90,
+            130,
+            70
+          ],
+          "role": "power",
+          "description": "3φ 200～230 V 進線。上限依 NEC 670.4(C)：40＋34.3＝74.3 A，取 70 A。負載上限 28.3 kVA＝74.2 A、估計 23.0 kVA＝60.3 A",
+          "source": null,
+          "category": "ac",
+          "model": "3P 70 A、UL 489、櫃門連動把手、可上鎖（示意；NACHI 給含地軌的 kVA 後定案）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "SPD1",
+          "kind": "breaker",
+          "title": "突波保護器",
+          "size": [
+            54,
+            90,
+            70
+          ],
+          "role": "power",
+          "description": "NFPA 79 要求有安全連鎖回路的設備裝突波保護（條文待核對）",
+          "source": "QS1",
+          "category": "ac",
+          "model": "Type 2、3 相 240 V（示意）",
+          "row": 1
+        },
+        {
+          "id": "QF4",
+          "kind": "breaker",
+          "title": "手臂控制器支路",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FD18／FD20 型錄要求上游 40 A；地軌第 7 軸也由 RC1 供電",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 40 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF2",
+          "kind": "breaker",
+          "title": "動力支路保護（升降伺服 D1）",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D1 10.5 A × 1.25＝13.1 A。三菱 UL 配套表：MR-J5-200（三相）用 15 A；-RJ 是否同表待三菱確認",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF6",
+          "kind": "breaker",
+          "title": "拉板伺服支路 D2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D2 2.6 A × 1.25＝3.3 A；三菱 UL 配套表：MR-J5-40 用 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF5",
+          "kind": "breaker",
+          "title": "變頻器支路 V1",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0015 原廠輸入 3.0 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF7",
+          "kind": "breaker",
+          "title": "變頻器支路 V2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF8",
+          "kind": "breaker",
+          "title": "變頻器支路 V3",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF9",
+          "kind": "breaker",
+          "title": "變頻器支路 V4",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF1",
+          "kind": "breaker",
+          "title": "控制支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "PS1～PS3、PLC 電源、HMI：738 VA → 3.4 A，× 1.25＝4.2 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF3",
+          "kind": "breaker",
+          "title": "輔助支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "IPC1、櫃內風扇、照明：975 VA → 4.4 A，× 1.25＝5.5 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "PS1",
+          "kind": "psu",
+          "title": "24 VDC 電源（控制、感測、安全）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 197.5 W＝8.2 A，用到 82%；3 個門鎖同時解鎖的瞬間（約 0.2 s）9.1 A（91%）。0 V 和 PS2 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS2",
+          "kind": "psu",
+          "title": "24 VDC 電源（閥、燈、離子、讀碼器）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 167.5 W＝7 A，用到 70%；也供 SQ1-1、SQ1-2 的輸出側。0 V 和 PS1 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS3",
+          "kind": "psu",
+          "title": "24 VDC 電源（升降煞車專用）",
+          "size": [
+            40,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "原廠要求電磁煞車用專用電源。負載 35 W＝1.5 A，用到 47%；線圈並接突波吸收",
+          "source": "QF1",
+          "category": "dc",
+          "model": "24 V、75 W 級、導軌式（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP1",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（控制與安全）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；安全感測獨立一路；跳脫輸出併進 DI002",
+          "source": "PS1",
+          "category": "dc",
+          "model": "8 路、每路可調、輸出符合 NEC Class 2、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP2",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（閥與燈）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；跳脫輸出併進 DI002",
+          "source": "PS2",
+          "category": "dc",
+          "model": "8 路、每路可調、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB1",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 A）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 A（DO600）推；和 KB2 的接點串聯切煞車線圈電源。NC 回授進 DI737",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB2",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 B）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 B（DO601）推；和 KB1 的接點串聯。NC 回授進 DI738",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KM1",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（升降）",
+          "size": [
+            63,
+            81,
+            81
+          ],
+          "role": "power",
+          "description": "接在 QF2 和 D1 的 L1／L2／L3 之間；D1 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO006、回授 DI012",
+          "source": "QF2",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KM2",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（拉板）",
+          "size": [
+            43,
+            75,
+            78
+          ],
+          "role": "power",
+          "description": "接在 QF6 和 D2 的 L1／L2／L3 之間；D2 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO007、回授 DI013",
+          "source": "QF6",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KA1",
+          "kind": "contactor",
+          "title": "ALM 介面繼電器 × 2",
+          "size": [
+            20,
+            90,
+            70
+          ],
+          "role": "control",
+          "description": "D1、D2 的 ALM 輸出推繼電器，接點串在 KM1、KM2 的線圈回路",
+          "source": "PS2",
+          "category": "signal",
+          "model": "24 V 薄型繼電器 × 2（示意）",
+          "row": 2
+        },
+        {
+          "id": "SW1",
+          "kind": "switch",
+          "title": "工業乙太網交換器",
+          "size": [
+            95,
+            135,
+            105
+          ],
+          "role": "network",
+          "description": "PLC1、HMI1、BCR1、IPC1、RC1（維護）；相機不經過它",
+          "source": "PS1",
+          "category": "dc",
+          "model": "P-00086",
+          "row": 2,
+          "ref": "P-00086"
+        },
+        {
+          "id": "PLC1",
+          "kind": "plc",
+          "title": "設備 PLC（電源＋安全 CPU＋安全功能模組）",
+          "size": [
+            110.2,
+            106,
+            131
+          ],
+          "role": "control",
+          "description": "標準與安全程式同一台，SIL 3／PL e。寬 54.6＋27.8＋27.8＝110.2；深度含端子台 131、基座另加 32.5。CPU 內建 Ethernet 接 SW1（用途待核對）。網路安全要 R08SFCPU 韌體 20 以上",
+          "source": "QF1",
+          "category": "ac",
+          "model": "Mitsubishi R61P＋R08SFCPU-SET（R08SFCPU＋R6SFM），基座 R312B",
+          "row": 3,
+          "ref": "P-00397"
+        },
+        {
+          "id": "MC1",
+          "kind": "plc",
+          "title": "運動模組（TSN 主站）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "motion",
+          "description": "CC-Link IE TSN 主站，伺服、變頻器、遠端 I/O 同一個網路，不另買主站模組。整網設 100 Mbps（變頻器只有 100 Mbps，這樣才能直接串接）；韌體 20 以上",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RD78G4（4 軸，用 2 軸）",
+          "row": 3,
+          "ref": "P-00398"
+        },
+        {
+          "id": "GF1",
+          "kind": "gateway",
+          "title": "CC-Link IE Field 主站（接手臂控制器）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "network",
+          "description": "只接 RC1。NACHI 書面確認板卡型號與點數之前不採購；換 CC-Link 用 RJ61BT11、換 EtherNet/IP 用 RJ71EIP91，同一槽。RJ71EN71 的 IE Field 功能不能搭安全 CPU，不能代替",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RJ71GF11-T2（新元件）",
+          "row": 3
+        },
+        {
+          "id": "IO1",
+          "kind": "io",
+          "title": "現場 I/O（主櫃）",
+          "size": [
+            55.6,
+            106,
+            131
+          ],
+          "role": "io",
+          "description": "DI 用 11、備 5；DO 用 8、備 8",
+          "source": "PLC1",
+          "category": "signal",
+          "model": "Mitsubishi RX40C7（DI 16）＋RY40PT5P（DO 16、源型 0.5 A）",
+          "row": 3,
+          "ref": "P-00399",
+          "modules": [
+            {
+              "model": "RX40C7",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "RY40PT5P",
+              "qty": 1,
+              "DO": 16
+            }
+          ]
+        },
+        {
+          "id": "SI1",
+          "kind": "safety",
+          "title": "安全輸入模組",
+          "size": [
+            111.2,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 16／雙線 8 點；4 台共 64 點，用 59 點、備 5 點",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RX40NC6S-TS × 4（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RX40NC6S-TS",
+              "qty": 4,
+              "SDI": 16
+            }
+          ]
+        },
+        {
+          "id": "SQ1",
+          "kind": "safety",
+          "title": "安全輸出模組",
+          "size": [
+            83.4,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 8／雙線 4 點。6 組雙通道（V1、V2～V4 的 STO，A1、A2 洩壓，手臂的外部急停與防護停止）佔 2 台，門鎖解鎖 3 點佔 1 台；共 24 點，用 15 點、備 9 點。單線與雙線能不能在同一台混用待三菱確認，確認前維持 3 台",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RY48PT20S-TS × 3（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RY48PT20S-TS",
+              "qty": 3,
+              "SDO": 8
+            }
+          ],
+          "units": [
+            {
+              "id": "SQ1-1",
+              "use": "V2～V4 的 STO、V1 的 STO、手臂外部急停、手臂防護停止",
+              "signals": [
+                "DO704",
+                "DO705",
+                "DO721",
+                "DO722",
+                "DO708",
+                "DO709",
+                "DO710",
+                "DO711"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-2",
+              "use": "A2 與 A1 洩壓閥線圈",
+              "signals": [
+                "DO706",
+                "DO707",
+                "DO719",
+                "DO720"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-3",
+              "use": "門鎖解鎖 1～3",
+              "signals": [
+                "DO716",
+                "DO717",
+                "DO718"
+              ],
+              "supply": "CP1 第 2 路（PS1）"
+            }
+          ]
+        },
+        {
+          "id": "IPC1",
+          "kind": "ipc",
+          "title": "視覺工業電腦",
+          "size": [
+            200,
+            110,
+            180
+          ],
+          "role": "vision",
+          "description": "兩台相機影像、中軌位置判讀、B1 複判；第二張網卡單獨接帳務系統（分網段）",
+          "source": "QF3",
+          "category": "ac",
+          "model": "P-00172＋2 埠 PoE GigE 網卡（新元件）",
+          "row": 3,
+          "ref": "P-00172"
+        },
+        {
+          "id": "D1",
+          "kind": "drive",
+          "title": "升降軸伺服驅動",
+          "size": [
+            90,
+            168,
+            195
+          ],
+          "role": "motion",
+          "description": "2 kW 附煞車馬達；STO／SS1／SOS／SLS／SLT／SBC 全走 TSN 安全通訊（≤ 60 ms），CN8 的輸入不用（啟用網路安全後失效）。控制電源 L11／L21 接在 KM1 之前",
+          "source": "KM1",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-200G-RJ（外形待核對，先用同寬的 200G4／350G4 90 × 168 × 195）",
+          "row": 4,
+          "ref": "P-00385"
+        },
+        {
+          "id": "D2",
+          "kind": "drive",
+          "title": "拉板軸伺服驅動",
+          "size": [
+            40,
+            168,
+            135
+          ],
+          "role": "motion",
+          "description": "400 W；扭矩監看拉力；SLT／SLS 依方向切換兩組限值（伸出、拉回，SF-20），走 TSN 安全通訊。沒有煞車，STO 後要能用手推開拉板。控制電源 L11／L21 接在 KM2 之前",
+          "source": "KM2",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-40G-RJ（40 × 168 × 135）",
+          "row": 4,
+          "ref": "P-00386"
+        },
+        {
+          "id": "V1",
+          "kind": "drive",
+          "title": "承接台滾輪變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；STO 由 SQ1 獨立一組雙通道硬接線。換台車時照常往 B1 送，最後一台離開承接台或逾時才切 STO",
+          "source": "QF5",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0015-E（0.2K，外形先照 0.4K）",
+          "row": 4,
+          "ref": "P-00390"
+        },
+        {
+          "id": "V2",
+          "kind": "drive",
+          "title": "滾筒第 1 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF7",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V3",
+          "kind": "drive",
+          "title": "滾筒第 2 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF8",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V4",
+          "kind": "drive",
+          "title": "滾筒第 3 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF9",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "JB1A",
+          "kind": "io",
+          "title": "A 站固定接線盒",
+          "size": [
+            240,
+            200,
+            120
+          ],
+          "role": "io",
+          "description": "固定在升降塔 +Z 側立柱，在塔防護板外面：台車夾緊、台車在席、狀態燈與復歸燈",
+          "source": "MC1",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋電磁閥 1 個",
+          "free": true,
+          "at": [
+            1700,
+            1100,
+            -420
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB2",
+          "kind": "io",
+          "title": "B 站接線盒",
+          "size": [
+            300,
+            250,
+            120
+          ],
+          "role": "io",
+          "description": "B 站全部 I/O，在減速馬達 1 與 B1 門架柱之間",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32D（DI 32）＋NZ2GN2S1-32DTE（DI 16／DO 16）",
+          "free": true,
+          "at": [
+            2900,
+            620,
+            -1425
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32D",
+              "qty": 1,
+              "DI": 32
+            },
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "mount": "輸送線外側，兩支短柱固定在線體腳上。盒門朝 −Z：從圍籬外打開可拆維修板 SP1（要用工具）才能保養",
+          "face": "-Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 32）× 1、遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB3",
+          "kind": "io",
+          "title": "D 站接線盒",
+          "size": [
+            240,
+            250,
+            100
+          ],
+          "role": "io",
+          "description": "NG 口機架 +X 側立柱外面：機櫃夾緊、在位、型別、NG 口在席、三色燈、機櫃雷射 × 3",
+          "source": "JB2",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S1-16D（DI 16）＋NZ2GN2S-60AD4（類比 4 ch）",
+          "free": true,
+          "at": [
+            5850,
+            700,
+            1150
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S1-16D",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "face": "+X",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端 I/O（盤用、DI 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "VB2",
+          "kind": "valve",
+          "title": "B 站閥組",
+          "size": [
+            270,
+            140,
+            100
+          ],
+          "role": "vacuum",
+          "description": "止擋 2（B1、B2）、置中 1、開把手 2、釋放鈕 1、離子氣源 1 吃 A2 路；B2 頂升 1 吃 B 路，中間用隔板分開。中段止擋那一站裝盲板（預留）。保養同樣從維修板 SP1",
+          "source": "JB2",
+          "category": "signal",
+          "model": "AirTAC 9 站匯流座（用 8 站、1 站盲板），分兩段供氣（新元件）",
+          "free": true,
+          "at": [
+            3365,
+            550,
+            -1435
+          ],
+          "face": "-Z"
+        },
+        {
+          "id": "VB3",
+          "kind": "valve",
+          "title": "D 站閥組",
+          "size": [
+            170,
+            130,
+            100
+          ],
+          "role": "vacuum",
+          "description": "機櫃夾緊 1，只吃 B 路（保壓元件裝在缸口）。機櫃防撞用固定擋塊，不用閥；盒體尺寸還是 2 站的外形，選型後可以縮小",
+          "source": "JB3",
+          "category": "signal",
+          "model": "AirTAC 1 站（新元件）",
+          "free": true,
+          "at": [
+            5850,
+            915,
+            1185
+          ],
+          "face": "+X"
+        },
+        {
+          "id": "FRL1",
+          "kind": "valve",
+          "title": "氣源處理與安全洩壓",
+          "size": [
+            250,
+            300,
+            110
+          ],
+          "role": "vacuum",
+          "description": "圍籬外、RC1 與 HMI 之間，保養不用進圍籬。出口三路：A1（A 站，換台車時洩壓）、A2（B 站與夾具，全線停時洩壓）、B（保壓，附止回閥與低壓開關 DI760）。A1、A2 各要有自己的緩啟動，型式待 SMC 確認（見 pneumatics.softStart）",
+          "source": "SQ1",
+          "category": "safety",
+          "model": "AirTAC：可上鎖關斷閥＋三點組合＋緩啟動＋壓力開關（P-00401）；SMC 雙通道殘壓排放閥 × 2（新元件）",
+          "free": true,
+          "at": [
+            2012,
+            1100,
+            1000
+          ],
+          "ref": "P-00401",
+          "mount": "圍籬 x 2100 線在 z 1000 加一支 50 方管中間柱（x 2075～2125，落地、頂到上框橫桿下緣 y 1960），柱的外側（−X 面）貼 8 mm 安裝板，再鎖氣源組：x 1957～2067、z 875～1125。第一段那一片網板（z 780～1470）要在中間柱處分成兩片",
+          "supports": [
+            {
+              "name": "圍籬中間柱（50 方管，落地，頂到上框橫桿下緣 y 1960）",
+              "at": [
+                2100,
+                980,
+                1000
+              ],
+              "size": [
+                50,
+                1960,
+                50
+              ]
+            },
+            {
+              "name": "安裝板 8 mm",
+              "at": [
+                2071,
+                1100,
+                1000
+              ],
+              "size": [
+                8,
+                300,
+                250
+              ]
+            }
+          ],
+          "face": "-X"
+        },
+        {
+          "id": "SC1",
+          "kind": "safety",
+          "title": "機櫃口區域掃描器（示意）",
+          "size": [
+            150,
+            150,
+            150
+          ],
+          "role": "safety",
+          "description": "",
+          "source": null,
+          "category": "dc",
+          "model": "P-00021，型號與涵蓋待選",
+          "free": true
+        }
+      ],
+      "cables": {
+        "report": [
+          {
+            "scenario": "TypeB",
+            "samples": 2445,
+            "routes": 131,
+            "supports": 84,
+            "carriers": 5,
+            "feedthroughs": {
+              "plates": 1,
+              "glands": 13,
+              "holeRays": 78,
+              "wireCrossings": 39,
+              "mountChecks": 4,
+              "failures": []
+            }
+          }
+        ],
+        "failures": []
+      }
+    },
+    {
+      "variant": "TypeA-1U",
+      "params": {
+        "server": "1U"
+      },
+      "ok": true,
+      "applicable": true,
+      "devices": 54,
+      "connections": 35,
+      "enclosures": 1,
+      "feedthroughs": {
+        "plates": 1,
+        "glands": 13,
+        "holeRays": 78,
+        "wireCrossings": 39,
+        "mountChecks": 4,
+        "failures": []
+      },
+      "failures": [],
+      "components": [
+        {
+          "id": "RC1",
+          "kind": "robot",
+          "title": "手臂控制器（獨立機櫃，不進電盤）",
+          "size": [
+            600,
+            1300,
+            600
+          ],
+          "role": "motion",
+          "description": "3φ 200～230 V、上游 40 A。FD18 300 × 600 × 960（疊變壓器箱，腳輪另加 90）、FD20 580 × 532 × 490，都放得進現有的 600 × 600 × 1300。帶地軌第 7 軸",
+          "source": "QF4",
+          "category": "ac",
+          "model": "NACHI FD18 或 FD20（實際配哪一台待原廠）",
+          "free": true,
+          "at": [
+            1400,
+            650,
+            1150
+          ],
+          "ref": "P-00370",
+          "optionRef": [
+            "P-00372",
+            "P-00374"
+          ],
+          "doorNote": "門朝 +Z（x 1108～1692、y 130～1270）。單扇門打開時最多掃到 z 約 2040；HMI 底座 x 1715 起、面板下緣 y 1307，都在門的範圍外。櫃前淨空和電控櫃一起規劃。",
+          "useExisting": true
+        },
+        {
+          "id": "TL1",
+          "kind": "light",
+          "title": "主機三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "櫃頂，位置不動",
+          "source": "IO1",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            930,
+            1950,
+            1150
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "HMI1",
+          "kind": "ipc",
+          "title": "操作面板 15 吋",
+          "size": [
+            400,
+            306,
+            132
+          ],
+          "role": "control",
+          "description": "100～240 VAC，最大 51 W（140 VA）；操作、配方、警報、NG 紀錄。模式鑰匙開關（進 SI1）、復歸按鈕裝在旁邊",
+          "source": "SW1",
+          "category": "network",
+          "model": "Mitsubishi GOT2000 15 吋（P-00400）",
+          "free": true,
+          "at": [
+            1865,
+            1460,
+            1450
+          ],
+          "ref": "P-00400",
+          "mount": "立柱 x 1865、z 1420（底座 x 1715～2015、z 1360～1480），面板中心高 1460、下緣約 1307（cell.js 的 HMI_Y，第一段已由 1450 改 1460）：高過手臂控制器櫃頂 1300 與櫃門 1270，門打得開。面板右緣 x 2065，離圍籬轉角柱（x 2075）10 mm；layout2d.json 的 x 1900 會碰柱 25 mm",
+          "useExisting": true
+        },
+        {
+          "id": "JB5",
+          "kind": "io",
+          "title": "夾具 I/O",
+          "size": [
+            130,
+            65,
+            240
+          ],
+          "role": "io",
+          "description": "35 個輸入；把手齊平感測的放大器裝在旁邊（0.1 kg，已算進重量表）。3 台立放並排。重量照同型 0.42 kg × 3＝1.26 kg，在夾具已編列的 1.5 kg 內",
+          "source": "JB4",
+          "category": "network",
+          "model": "NZ2GN12A4-16DE × 3（DI 48、IP67、每台 63 × 238 × 37.5）",
+          "free": true,
+          "at": null,
+          "mount": "第一段已做好（仍叫 gripper remote io），不要再用 electricalDevice 建一個。userData.electrical（free: true）掛在 gripper remote io 上，electricalBody 標在中間那台 remote io module；名稱、父物件、先後順序不變。夾具座標中心 (−170, 283, 0)，X −235～−105，讓開楔形轉接座（X 到 −238）；M12 接頭面朝 +X。頂面 Y 315.5 是懸垂線的線尾，第一段的高度檢核已包含（≤ 2600）",
+          "modules": [
+            {
+              "model": "NZ2GN12A4-16DE",
+              "qty": 3,
+              "DI": 16
+            }
+          ],
+          "local": {
+            "parent": "gripper",
+            "at": [
+              -170,
+              283,
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "useExisting": true
+        },
+        {
+          "id": "LGT2",
+          "kind": "light",
+          "title": "夾具條形光",
+          "size": [
+            100,
+            30,
+            30
+          ],
+          "role": "vision",
+          "description": "DO417 直接點亮",
+          "source": "JB4",
+          "category": "signal",
+          "model": "白光 100 mm（P-00379）",
+          "free": true,
+          "at": null,
+          "mount": "夾具相機旁，位置沿用第一段",
+          "ref": "P-00379",
+          "useExisting": true
+        },
+        {
+          "id": "VI1",
+          "kind": "valve",
+          "title": "夾具閥島（前臂）",
+          "size": [
+            260,
+            60,
+            120
+          ],
+          "role": "vacuum",
+          "description": "沿用第一段位置；多芯線由 JB4 逐點驅動。B 路段 3 站：滑座、支撐梁、側夾；A2 路段 6 站：撥爪 X、撥爪外退、拉鉤、關把手第一段、關把手第二段、浮動鎖定；中間用隔板分開。關把手的兩段閥左右共用，氣管 4 路到夾具本體後用三通分左右",
+          "source": "JB4",
+          "category": "signal",
+          "model": "AirTAC 12 站（用 9 站：雙線圈 8、單線圈 1），分兩段供氣",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3 (640, K.foreOff + 148, 0)，不動",
+          "ref": "P-00378",
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              640,
+              "K.foreOff + 148",
+              0
+            ]
+          },
+          "useExisting": true
+        },
+        {
+          "id": "JB4",
+          "kind": "io",
+          "title": "前臂 I/O（閥島旁）",
+          "size": [
+            230,
+            90,
+            240
+          ],
+          "role": "io",
+          "description": "閥島 17 個線圈（關把手是第一段閥＋第二段閥，左右共用）、夾具條形光、荷重元、中軌雷射、浮動位移、位置雷射。放前臂是為了守住夾具 54 kg 上限",
+          "source": "JB3",
+          "category": "network",
+          "model": "NZ2GN12A2-16TE × 2（DO 32、IP67）＋NZ2GN2S-60AD4 × 2（類比 8 ch，不防水，裝在盒內）＋IO-Link 主站 8 埠（型號待選）＋荷重元放大器 × 2",
+          "free": true,
+          "at": null,
+          "mount": "前臂 arm.j.j3，中心 (390, K.foreOff + 163, 0)：底面在 K.foreOff + 118，和閥島 VI1 底面同高；J3 本地 x 275～505（法蘭環到 270、閥島從 510 開始）。外形是示意；230 mm 放不下全部模組時，兩台 16TE 移到前臂側面。原本的前臂管線改繞側面，前臂附加負載要問原廠",
+          "modules": [
+            {
+              "model": "NZ2GN12A2-16TE",
+              "qty": 2,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 2,
+              "AI": 4
+            },
+            {
+              "model": "IO-Link 主站 8 埠（示意）",
+              "qty": 1,
+              "IOL": 8
+            }
+          ],
+          "local": {
+            "parent": "arm.j.j3",
+            "at": [
+              390,
+              "K.foreOff + 163",
+              0
+            ]
+          },
+          "ref": "P-00380",
+          "note": "P-00380 是裡面的 NZ2GN12A2-16TE × 2；類比、IO-Link 主站與箱體是另外的新元件"
+        },
+        {
+          "id": "JB1B",
+          "kind": "io",
+          "title": "升降台接線盒",
+          "size": [
+            160,
+            200,
+            100
+          ],
+          "role": "io",
+          "description": "跟著升降台走：軟爪（磁簧與氣管走 CH4）、承接台在席與越界、防墜爪的閥、層板雷射。防墜爪的位置感測不進這裡，直接到 SI1",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S-60AD4（類比 4 ch）＋電磁閥 2 個",
+          "free": true,
+          "at": null,
+          "mount": "升降台框 +Z 側、中心 (2085, 台面高 − 100, −575)；全行程和塔防護板、拖鏈 CH1、滾筒線都有 25 mm 以上間隙（用場景逐格算過）",
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "local": {
+            "parent": "lift carriage",
+            "at": [
+              2085,
+              -100,
+              -575
+            ],
+            "note": "y 相對台面"
+          },
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "BCR1",
+          "kind": "gateway",
+          "title": "SN 讀碼器",
+          "size": [
+            60,
+            80,
+            60
+          ],
+          "role": "vision",
+          "description": "位置不動。讀取距離 70～1000 mm，現在約 611 mm 在範圍內；視野約 212 × 132 mm（由 300 mm 時 104 × 65 mm 換算）。24 V 由 CP2 第 6 路供電",
+          "source": "SW1",
+          "category": "network",
+          "model": "Keyence SR-X300（P-00048）",
+          "free": true,
+          "at": [
+            2370,
+            1480,
+            -830
+          ],
+          "ref": "P-00048",
+          "useExisting": true
+        },
+        {
+          "id": "LGT1",
+          "kind": "light",
+          "title": "B1 條形光 × 2",
+          "size": [
+            300,
+            72,
+            76
+          ],
+          "role": "vision",
+          "description": "每支一點輸出直接點亮：DO212（−Z 側）、DO213（+Z 側）",
+          "source": "JB2",
+          "category": "signal",
+          "model": "白光 300 mm、24 V、每支 ≤ 0.45 A（P-00394）",
+          "free": true,
+          "at": [
+            2440,
+            1440,
+            -950
+          ],
+          "ref": "P-00394",
+          "mount": "沿用第一段：x 2440、y 1440、z −950 ± 230，用現有的 b1 bar light hanger 從 x 2340 橫樑垂直吊下，不加 X 向吊桿（會穿過置中缸）。兩支只掛一個代號：包成一個群組，或只掛其中一支，否則檢查會報代號重複",
+          "useExisting": true
+        },
+        {
+          "id": "ION1",
+          "kind": "io",
+          "title": "離子風棒控制",
+          "size": [
+            80,
+            120,
+            60
+          ],
+          "role": "io",
+          "description": "位置不動；運轉與氣源各 1 點輸出、異常 1 點輸入",
+          "source": "JB2",
+          "category": "dc",
+          "model": "P-00323",
+          "free": true,
+          "at": [
+            2920,
+            1460,
+            -950
+          ],
+          "ref": "P-00323",
+          "useExisting": true
+        },
+        {
+          "id": "TL2",
+          "kind": "light",
+          "title": "NG 口三色燈",
+          "size": [
+            60,
+            300,
+            60
+          ],
+          "role": "control",
+          "description": "NG 口機架頂，位置不動",
+          "source": "JB3",
+          "category": "signal",
+          "model": "P-00084",
+          "free": true,
+          "at": [
+            5740,
+            1404,
+            1215
+          ],
+          "ref": "P-00084",
+          "useExisting": true
+        },
+        {
+          "id": "QS1",
+          "kind": "isolator",
+          "title": "總電源隔離開關",
+          "size": [
+            90,
+            130,
+            70
+          ],
+          "role": "power",
+          "description": "3φ 200～230 V 進線。上限依 NEC 670.4(C)：40＋34.3＝74.3 A，取 70 A。負載上限 28.3 kVA＝74.2 A、估計 23.0 kVA＝60.3 A",
+          "source": null,
+          "category": "ac",
+          "model": "3P 70 A、UL 489、櫃門連動把手、可上鎖（示意；NACHI 給含地軌的 kVA 後定案）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "SPD1",
+          "kind": "breaker",
+          "title": "突波保護器",
+          "size": [
+            54,
+            90,
+            70
+          ],
+          "role": "power",
+          "description": "NFPA 79 要求有安全連鎖回路的設備裝突波保護（條文待核對）",
+          "source": "QS1",
+          "category": "ac",
+          "model": "Type 2、3 相 240 V（示意）",
+          "row": 1
+        },
+        {
+          "id": "QF4",
+          "kind": "breaker",
+          "title": "手臂控制器支路",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FD18／FD20 型錄要求上游 40 A；地軌第 7 軸也由 RC1 供電",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 40 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF2",
+          "kind": "breaker",
+          "title": "動力支路保護（升降伺服 D1）",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D1 10.5 A × 1.25＝13.1 A。三菱 UL 配套表：MR-J5-200（三相）用 15 A；-RJ 是否同表待三菱確認",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF6",
+          "kind": "breaker",
+          "title": "拉板伺服支路 D2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "D2 2.6 A × 1.25＝3.3 A；三菱 UL 配套表：MR-J5-40 用 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF5",
+          "kind": "breaker",
+          "title": "變頻器支路 V1",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0015 原廠輸入 3.0 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF7",
+          "kind": "breaker",
+          "title": "變頻器支路 V2",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF8",
+          "kind": "breaker",
+          "title": "變頻器支路 V3",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF9",
+          "kind": "breaker",
+          "title": "變頻器支路 V4",
+          "size": [
+            54,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "FR-E820-0030 原廠輸入 5.1 A，斷路器 15 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "3P 15 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF1",
+          "kind": "breaker",
+          "title": "控制支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "PS1～PS3、PLC 電源、HMI：738 VA → 3.4 A，× 1.25＝4.2 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "QF3",
+          "kind": "breaker",
+          "title": "輔助支路保護",
+          "size": [
+            36,
+            90,
+            75
+          ],
+          "role": "power",
+          "description": "IPC1、櫃內風扇、照明：975 VA → 4.4 A，× 1.25＝5.5 A",
+          "source": "QS1",
+          "category": "ac",
+          "model": "2P 10 A、UL 489（示意）",
+          "row": 1,
+          "ref": "P-00076"
+        },
+        {
+          "id": "PS1",
+          "kind": "psu",
+          "title": "24 VDC 電源（控制、感測、安全）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 197.5 W＝8.2 A，用到 82%；3 個門鎖同時解鎖的瞬間（約 0.2 s）9.1 A（91%）。0 V 和 PS2 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS2",
+          "kind": "psu",
+          "title": "24 VDC 電源（閥、燈、離子、讀碼器）",
+          "size": [
+            63,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "負載 167.5 W＝7 A，用到 70%；也供 SQ1-1、SQ1-2 的輸出側。0 V 和 PS1 在主櫃共接",
+          "source": "QF1",
+          "category": "dc",
+          "model": "明緯 NDR-240-24 同級，240 W（P-00237）",
+          "row": 2,
+          "ref": "P-00237"
+        },
+        {
+          "id": "PS3",
+          "kind": "psu",
+          "title": "24 VDC 電源（升降煞車專用）",
+          "size": [
+            40,
+            125,
+            114
+          ],
+          "role": "power",
+          "description": "原廠要求電磁煞車用專用電源。負載 35 W＝1.5 A，用到 47%；線圈並接突波吸收",
+          "source": "QF1",
+          "category": "dc",
+          "model": "24 V、75 W 級、導軌式（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP1",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（控制與安全）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；安全感測獨立一路；跳脫輸出併進 DI002",
+          "source": "PS1",
+          "category": "dc",
+          "model": "8 路、每路可調、輸出符合 NEC Class 2、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "CP2",
+          "kind": "breaker",
+          "title": "24 V 電子式分路保護（閥與燈）",
+          "size": [
+            72,
+            90,
+            80
+          ],
+          "role": "power",
+          "description": "每路負載見 power.dcBranches；跳脫輸出併進 DI002",
+          "source": "PS2",
+          "category": "dc",
+          "model": "8 路、每路可調、有跳脫輸出（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB1",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 A）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 A（DO600）推；和 KB2 的接點串聯切煞車線圈電源。NC 回授進 DI737",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KB2",
+          "kind": "contactor",
+          "title": "升降煞車繼電器（通道 B）",
+          "size": [
+            22.5,
+            99,
+            114
+          ],
+          "role": "safety",
+          "description": "線圈由 D1 的 SBC 輸出 B（DO601）推；和 KB1 的接點串聯。NC 回授進 DI738",
+          "source": "PS3",
+          "category": "safety",
+          "model": "強制導引接點繼電器、24 V 線圈、附突波吸收（示意）",
+          "row": 2
+        },
+        {
+          "id": "KM1",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（升降）",
+          "size": [
+            63,
+            81,
+            81
+          ],
+          "role": "power",
+          "description": "接在 QF2 和 D1 的 L1／L2／L3 之間；D1 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO006、回授 DI012",
+          "source": "QF2",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KM2",
+          "kind": "contactor",
+          "title": "伺服主回路接觸器（拉板）",
+          "size": [
+            43,
+            75,
+            78
+          ],
+          "role": "power",
+          "description": "接在 QF6 和 D2 的 L1／L2／L3 之間；D2 警報（ALM）時立即斷開，安全停止時等 STO 成立後才斷開。線圈 DO007、回授 DI013",
+          "source": "QF6",
+          "category": "ac",
+          "model": "三菱 S-T／SD-T 系列同級、24 V DC 線圈（容量與外形示意）",
+          "row": 2
+        },
+        {
+          "id": "KA1",
+          "kind": "contactor",
+          "title": "ALM 介面繼電器 × 2",
+          "size": [
+            20,
+            90,
+            70
+          ],
+          "role": "control",
+          "description": "D1、D2 的 ALM 輸出推繼電器，接點串在 KM1、KM2 的線圈回路",
+          "source": "PS2",
+          "category": "signal",
+          "model": "24 V 薄型繼電器 × 2（示意）",
+          "row": 2
+        },
+        {
+          "id": "SW1",
+          "kind": "switch",
+          "title": "工業乙太網交換器",
+          "size": [
+            95,
+            135,
+            105
+          ],
+          "role": "network",
+          "description": "PLC1、HMI1、BCR1、IPC1、RC1（維護）；相機不經過它",
+          "source": "PS1",
+          "category": "dc",
+          "model": "P-00086",
+          "row": 2,
+          "ref": "P-00086"
+        },
+        {
+          "id": "PLC1",
+          "kind": "plc",
+          "title": "設備 PLC（電源＋安全 CPU＋安全功能模組）",
+          "size": [
+            110.2,
+            106,
+            131
+          ],
+          "role": "control",
+          "description": "標準與安全程式同一台，SIL 3／PL e。寬 54.6＋27.8＋27.8＝110.2；深度含端子台 131、基座另加 32.5。CPU 內建 Ethernet 接 SW1（用途待核對）。網路安全要 R08SFCPU 韌體 20 以上",
+          "source": "QF1",
+          "category": "ac",
+          "model": "Mitsubishi R61P＋R08SFCPU-SET（R08SFCPU＋R6SFM），基座 R312B",
+          "row": 3,
+          "ref": "P-00397"
+        },
+        {
+          "id": "MC1",
+          "kind": "plc",
+          "title": "運動模組（TSN 主站）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "motion",
+          "description": "CC-Link IE TSN 主站，伺服、變頻器、遠端 I/O 同一個網路，不另買主站模組。整網設 100 Mbps（變頻器只有 100 Mbps，這樣才能直接串接）；韌體 20 以上",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RD78G4（4 軸，用 2 軸）",
+          "row": 3,
+          "ref": "P-00398"
+        },
+        {
+          "id": "GF1",
+          "kind": "gateway",
+          "title": "CC-Link IE Field 主站（接手臂控制器）",
+          "size": [
+            27.8,
+            106,
+            110
+          ],
+          "role": "network",
+          "description": "只接 RC1。NACHI 書面確認板卡型號與點數之前不採購；換 CC-Link 用 RJ61BT11、換 EtherNet/IP 用 RJ71EIP91，同一槽。RJ71EN71 的 IE Field 功能不能搭安全 CPU，不能代替",
+          "source": "PLC1",
+          "category": "network",
+          "model": "Mitsubishi RJ71GF11-T2（新元件）",
+          "row": 3
+        },
+        {
+          "id": "IO1",
+          "kind": "io",
+          "title": "現場 I/O（主櫃）",
+          "size": [
+            55.6,
+            106,
+            131
+          ],
+          "role": "io",
+          "description": "DI 用 11、備 5；DO 用 8、備 8",
+          "source": "PLC1",
+          "category": "signal",
+          "model": "Mitsubishi RX40C7（DI 16）＋RY40PT5P（DO 16、源型 0.5 A）",
+          "row": 3,
+          "ref": "P-00399",
+          "modules": [
+            {
+              "model": "RX40C7",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "RY40PT5P",
+              "qty": 1,
+              "DO": 16
+            }
+          ]
+        },
+        {
+          "id": "SI1",
+          "kind": "safety",
+          "title": "安全輸入模組",
+          "size": [
+            111.2,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 16／雙線 8 點；4 台共 64 點，用 59 點、備 5 點",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RX40NC6S-TS × 4（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RX40NC6S-TS",
+              "qty": 4,
+              "SDI": 16
+            }
+          ]
+        },
+        {
+          "id": "SQ1",
+          "kind": "safety",
+          "title": "安全輸出模組",
+          "size": [
+            83.4,
+            106,
+            131
+          ],
+          "role": "safety",
+          "description": "每台單線 8／雙線 4 點。6 組雙通道（V1、V2～V4 的 STO，A1、A2 洩壓，手臂的外部急停與防護停止）佔 2 台，門鎖解鎖 3 點佔 1 台；共 24 點，用 15 點、備 9 點。單線與雙線能不能在同一台混用待三菱確認，確認前維持 3 台",
+          "source": "PLC1",
+          "category": "safety",
+          "model": "Mitsubishi RY48PT20S-TS × 3（新元件）",
+          "row": 3,
+          "modules": [
+            {
+              "model": "RY48PT20S-TS",
+              "qty": 3,
+              "SDO": 8
+            }
+          ],
+          "units": [
+            {
+              "id": "SQ1-1",
+              "use": "V2～V4 的 STO、V1 的 STO、手臂外部急停、手臂防護停止",
+              "signals": [
+                "DO704",
+                "DO705",
+                "DO721",
+                "DO722",
+                "DO708",
+                "DO709",
+                "DO710",
+                "DO711"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-2",
+              "use": "A2 與 A1 洩壓閥線圈",
+              "signals": [
+                "DO706",
+                "DO707",
+                "DO719",
+                "DO720"
+              ],
+              "supply": "CP2 第 5 路（PS2）"
+            },
+            {
+              "id": "SQ1-3",
+              "use": "門鎖解鎖 1～3",
+              "signals": [
+                "DO716",
+                "DO717",
+                "DO718"
+              ],
+              "supply": "CP1 第 2 路（PS1）"
+            }
+          ]
+        },
+        {
+          "id": "IPC1",
+          "kind": "ipc",
+          "title": "視覺工業電腦",
+          "size": [
+            200,
+            110,
+            180
+          ],
+          "role": "vision",
+          "description": "兩台相機影像、中軌位置判讀、B1 複判；第二張網卡單獨接帳務系統（分網段）",
+          "source": "QF3",
+          "category": "ac",
+          "model": "P-00172＋2 埠 PoE GigE 網卡（新元件）",
+          "row": 3,
+          "ref": "P-00172"
+        },
+        {
+          "id": "D1",
+          "kind": "drive",
+          "title": "升降軸伺服驅動",
+          "size": [
+            90,
+            168,
+            195
+          ],
+          "role": "motion",
+          "description": "2 kW 附煞車馬達；STO／SS1／SOS／SLS／SLT／SBC 全走 TSN 安全通訊（≤ 60 ms），CN8 的輸入不用（啟用網路安全後失效）。控制電源 L11／L21 接在 KM1 之前",
+          "source": "KM1",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-200G-RJ（外形待核對，先用同寬的 200G4／350G4 90 × 168 × 195）",
+          "row": 4,
+          "ref": "P-00385"
+        },
+        {
+          "id": "D2",
+          "kind": "drive",
+          "title": "拉板軸伺服驅動",
+          "size": [
+            40,
+            168,
+            135
+          ],
+          "role": "motion",
+          "description": "400 W；扭矩監看拉力；SLT／SLS 依方向切換兩組限值（伸出、拉回，SF-20），走 TSN 安全通訊。沒有煞車，STO 後要能用手推開拉板。控制電源 L11／L21 接在 KM2 之前",
+          "source": "KM2",
+          "category": "ac",
+          "model": "Mitsubishi MR-J5-40G-RJ（40 × 168 × 135）",
+          "row": 4,
+          "ref": "P-00386"
+        },
+        {
+          "id": "V1",
+          "kind": "drive",
+          "title": "承接台滾輪變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；STO 由 SQ1 獨立一組雙通道硬接線。換台車時照常往 B1 送，最後一台離開承接台或逾時才切 STO",
+          "source": "QF5",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0015-E（0.2K，外形先照 0.4K）",
+          "row": 4,
+          "ref": "P-00390"
+        },
+        {
+          "id": "V2",
+          "kind": "drive",
+          "title": "滾筒第 1 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF7",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V3",
+          "kind": "drive",
+          "title": "滾筒第 2 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF8",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "V4",
+          "kind": "drive",
+          "title": "滾筒第 3 區變頻器",
+          "size": [
+            68,
+            128,
+            140.1
+          ],
+          "role": "motion",
+          "description": "TSN 給速度；V2～V4 共用一組 STO 雙通道硬接線，換台車時不停",
+          "source": "QF9",
+          "category": "ac",
+          "model": "Mitsubishi FR-E820-0030-E（0.4K）",
+          "row": 4,
+          "ref": "P-00392"
+        },
+        {
+          "id": "JB1A",
+          "kind": "io",
+          "title": "A 站固定接線盒",
+          "size": [
+            240,
+            200,
+            120
+          ],
+          "role": "io",
+          "description": "固定在升降塔 +Z 側立柱，在塔防護板外面：台車夾緊、台車在席、狀態燈與復歸燈",
+          "source": "MC1",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋電磁閥 1 個",
+          "free": true,
+          "at": [
+            1700,
+            1100,
+            -420
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "face": "+Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB2",
+          "kind": "io",
+          "title": "B 站接線盒",
+          "size": [
+            300,
+            250,
+            120
+          ],
+          "role": "io",
+          "description": "B 站全部 I/O，在減速馬達 1 與 B1 門架柱之間",
+          "source": "JB1A",
+          "category": "network",
+          "model": "NZ2GN2S1-32D（DI 32）＋NZ2GN2S1-32DTE（DI 16／DO 16）",
+          "free": true,
+          "at": [
+            2900,
+            620,
+            -1425
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32D",
+              "qty": 1,
+              "DI": 32
+            },
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            }
+          ],
+          "mount": "輸送線外側，兩支短柱固定在線體腳上。盒門朝 −Z：從圍籬外打開可拆維修板 SP1（要用工具）才能保養",
+          "face": "-Z",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 32）× 1、遠端 I/O（盤用、DI 16／DO 16）× 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "JB3",
+          "kind": "io",
+          "title": "D 站接線盒",
+          "size": [
+            240,
+            250,
+            100
+          ],
+          "role": "io",
+          "description": "NG 口機架 +X 側立柱外面：機櫃夾緊、在位、型別、NG 口在席、三色燈、機櫃雷射 × 3",
+          "source": "JB2",
+          "category": "network",
+          "model": "NZ2GN2S1-32DTE（DI 16／DO 16）＋NZ2GN2S1-16D（DI 16）＋NZ2GN2S-60AD4（類比 4 ch）",
+          "free": true,
+          "at": [
+            5850,
+            700,
+            1150
+          ],
+          "modules": [
+            {
+              "model": "NZ2GN2S1-32DTE",
+              "qty": 1,
+              "DI": 16,
+              "DO": 16
+            },
+            {
+              "model": "NZ2GN2S1-16D",
+              "qty": 1,
+              "DI": 16
+            },
+            {
+              "model": "NZ2GN2S-60AD4",
+              "qty": 1,
+              "AI": 4
+            }
+          ],
+          "face": "+X",
+          "note": "元件表的新元件：遠端 I/O（盤用、DI 16／DO 16）× 1、遠端 I/O（盤用、DI 16）× 1、遠端類比輸入 4 ch × 1、現場接線盒箱體 × 1（沒有元件編號，匯入元件庫後再填）"
+        },
+        {
+          "id": "VB2",
+          "kind": "valve",
+          "title": "B 站閥組",
+          "size": [
+            270,
+            140,
+            100
+          ],
+          "role": "vacuum",
+          "description": "止擋 2（B1、B2）、置中 1、開把手 2、釋放鈕 1、離子氣源 1 吃 A2 路；B2 頂升 1 吃 B 路，中間用隔板分開。中段止擋那一站裝盲板（預留）。保養同樣從維修板 SP1",
+          "source": "JB2",
+          "category": "signal",
+          "model": "AirTAC 9 站匯流座（用 8 站、1 站盲板），分兩段供氣（新元件）",
+          "free": true,
+          "at": [
+            3365,
+            550,
+            -1435
+          ],
+          "face": "-Z"
+        },
+        {
+          "id": "VB3",
+          "kind": "valve",
+          "title": "D 站閥組",
+          "size": [
+            170,
+            130,
+            100
+          ],
+          "role": "vacuum",
+          "description": "機櫃夾緊 1，只吃 B 路（保壓元件裝在缸口）。機櫃防撞用固定擋塊，不用閥；盒體尺寸還是 2 站的外形，選型後可以縮小",
+          "source": "JB3",
+          "category": "signal",
+          "model": "AirTAC 1 站（新元件）",
+          "free": true,
+          "at": [
+            5850,
+            915,
+            1185
+          ],
+          "face": "+X"
+        },
+        {
+          "id": "FRL1",
+          "kind": "valve",
+          "title": "氣源處理與安全洩壓",
+          "size": [
+            250,
+            300,
+            110
+          ],
+          "role": "vacuum",
+          "description": "圍籬外、RC1 與 HMI 之間，保養不用進圍籬。出口三路：A1（A 站，換台車時洩壓）、A2（B 站與夾具，全線停時洩壓）、B（保壓，附止回閥與低壓開關 DI760）。A1、A2 各要有自己的緩啟動，型式待 SMC 確認（見 pneumatics.softStart）",
+          "source": "SQ1",
+          "category": "safety",
+          "model": "AirTAC：可上鎖關斷閥＋三點組合＋緩啟動＋壓力開關（P-00401）；SMC 雙通道殘壓排放閥 × 2（新元件）",
+          "free": true,
+          "at": [
+            2012,
+            1100,
+            1000
+          ],
+          "ref": "P-00401",
+          "mount": "圍籬 x 2100 線在 z 1000 加一支 50 方管中間柱（x 2075～2125，落地、頂到上框橫桿下緣 y 1960），柱的外側（−X 面）貼 8 mm 安裝板，再鎖氣源組：x 1957～2067、z 875～1125。第一段那一片網板（z 780～1470）要在中間柱處分成兩片",
+          "supports": [
+            {
+              "name": "圍籬中間柱（50 方管，落地，頂到上框橫桿下緣 y 1960）",
+              "at": [
+                2100,
+                980,
+                1000
+              ],
+              "size": [
+                50,
+                1960,
+                50
+              ]
+            },
+            {
+              "name": "安裝板 8 mm",
+              "at": [
+                2071,
+                1100,
+                1000
+              ],
+              "size": [
+                8,
+                300,
+                250
+              ]
+            }
+          ],
+          "face": "-X"
+        },
+        {
+          "id": "SC1",
+          "kind": "safety",
+          "title": "機櫃口區域掃描器（示意）",
+          "size": [
+            150,
+            150,
+            150
+          ],
+          "role": "safety",
+          "description": "",
+          "source": null,
+          "category": "dc",
+          "model": "P-00021，型號與涵蓋待選",
+          "free": true
+        }
+      ],
+      "cables": {
+        "report": [
+          {
+            "scenario": "TypeA-1U",
+            "samples": 2450,
+            "routes": 131,
+            "supports": 84,
+            "carriers": 5,
+            "feedthroughs": {
+              "plates": 1,
+              "glands": 13,
+              "holeRays": 78,
+              "wireCrossings": 39,
+              "mountChecks": 4,
+              "failures": []
+            }
+          }
+        ],
+        "failures": []
+      }
+    }
+  ]
+}

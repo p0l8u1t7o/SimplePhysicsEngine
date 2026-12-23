@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "objects": 5042,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "TypeB",
+      "params": {
+        "rack": "B"
+      },
+      "ok": true,
+      "objects": 5042,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "TypeA-1U",
+      "params": {
+        "server": "1U"
+      },
+      "ok": true,
+      "objects": 4919,
+      "samples": 40,
+      "failures": []
+    }
+  ]
+}
