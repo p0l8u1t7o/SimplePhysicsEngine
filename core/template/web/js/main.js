@@ -6,6 +6,7 @@ import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
 
 const qp = new URLSearchParams(location.search);
@@ -13,15 +14,18 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- 舞台
 // look：配色、曝光與燈光強度；extent：場景中心與半徑（mm），推算太陽／補光位置、陰影範圍與霧
+// quality：畫質分級，依裝置選級、太慢自動降級；ao.radius：接觸陰影的範圍（mm），約取場景裡小零件的大小
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [0, 700, 0], radius: 2200 },
+  canvas, look: 'workshop', extent: { center: [0, 700, 0], radius: 2200 },
   camera: { near: 5, far: 30000 },
   controls: { minDistance: 200, maxDistance: 12000 },
+  quality: 'auto', ao: { radius: 60 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene });
 const { timeline, part, stationStart } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：場景建好之後呼叫一次；只影響畫面，檢查不變
 
 // ---------------------------------------------------------------- 相機視窗（範例：取料位上方的虛擬相機；不需要時連同 render() 裡的 renderCamera 一起刪掉）
 const pickCam = new THREE.PerspectiveCamera(32, 1.5, 50, 8000);
@@ -94,7 +98,7 @@ const player = createPlayer({
 // 每格繪製：相機視窗（畫進離屏目標，不動主畫布）→ 主畫面
 function render() {
   workspace.renderCamera({ renderer, scene, camera: pickCam, title: '取料位相機（虛擬）', result: ui.action.textContent, marks: { time: player.T } });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

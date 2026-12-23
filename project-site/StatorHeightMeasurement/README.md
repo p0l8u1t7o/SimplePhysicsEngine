@@ -112,7 +112,7 @@ node ../../core/tools/check.mjs "StatorHeightMeasurement" --quick  # 部署前�
 | 檔案 | 用途 |
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單、四個方案情境 |
-| `web/index.html`、`web/css/style.css` | 標準版面骨架與桌面版面（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
+| `web/index.html`、`web/css/style.css` | 標準版面骨架與本站自己的樣式（桌面版面與主題由 `core/ui/shell/shell.css`、窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
 | `web/js/spec.js` | 節拍、工件、格位、量測方案、配置與量測值（示意） |
 | `web/js/parts.js` | 工件幾何（定子齒、轉子）與整盒工件（每列一個 InstancedMesh） |
 | `web/js/press.js` | 沖壓機、出料滑道、整列單元、廢料坑蓋板與落料網格（沖壓機、出料滑道與地坑是現場既有，`noBom`；整列單元是新設；滑道與整列機構放在 10° 斜面群組） |

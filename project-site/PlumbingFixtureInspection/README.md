@@ -12,11 +12,11 @@ DENSO VM-60B1：匯入 CAD 自動產生產品檔（A/B 面、遮罩、視角、�
 node ../../core/tools/serve.mjs "PlumbingFixtureInspection"
 ```
 
-開啟 http://127.0.0.1:8770/PlumbingFixtureInspection/。網址參數：`?product=gooseneck`（情境：鵝頸出水管）、`?pause&t=40&view=optics`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
+開啟 http://127.0.0.1:8770/PlumbingFixtureInspection/。網址參數：`?product=gooseneck`（情境：鵝頸出水管）、`?pause&t=40&view=optics`、`?theme=light|dark`（主題，預設跟隨系統）、`?quality=high|medium|low`、`?dress=0`（退回沒有外觀加工的樣子）、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
 視角：`iso`（全景）、`front`、`load`（上料窗）、`scanner`（3D 快掃）、`optics`（光學艙）、`closeup`（特寫）、`twin`（數位空間）、`electrical`（電盤配線）、`rework`（重工站）、`top`。
 
-手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
+手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理。桌面版面、顏色與淺色／深色主題在 `core/ui/shell/`，`css/style.css` 只寫本站自己的樣式。
 
 ## 檢查
 
@@ -30,7 +30,7 @@ node ../../core/tools/check.mjs "PlumbingFixtureInspection" --quick  # 部署前
 | 檔案 | 用途 |
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單、情境（鵝頸出水管） |
-| `web/index.html`、`web/css/style.css` | 標準版面骨架與桌面版面（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
+| `web/index.html`、`web/css/style.css` | 標準版面骨架與本站自己的樣式（桌面版面與主題由 `core/ui/shell/shell.css`、窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
 | `web/js/layout.js` | 配置與尺寸：機台、手臂、光學艙（甜蜜點、條紋屏、相機選型與 `core/optics` 計算）、掃描位、上料抽屜、轉接頭 |
 | `web/js/planner.js`、`raster.js` | 產品檔自動規劃：A/B 面、遮罩、視角集合覆蓋、拍攝順序（Node 與網頁共用） |
 | `web/js/products/*.js` | 產品模組（`tools/import-cad.mjs` 產生，勿手改）：網格＋產品檔 |

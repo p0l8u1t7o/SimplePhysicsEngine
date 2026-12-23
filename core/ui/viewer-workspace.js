@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { withDarkScene } from './scene-theme.js';
 
 /** Shared presentation controls. The simulation remains the only time source. */
 export function createViewerWorkspace({camera, controls, canvas, resize, getFocus, focusOffset, focusNear = 1, onFocus, focusOccluders = []}) {
@@ -185,7 +186,8 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
   const monitor = setInterval(() => { if (popup?.closed) dock(); }, 400);
   /** Render with the existing WebGL context, then copy the sensor frame. A
    * render target avoids scissor clipping when the panel crosses the main view. */
-  function renderCamera({renderer, scene, camera: sensor, vision = null, marks = {}, title: label, result: detail, aspect = 1.5}) {
+  // dark：模擬檢測影像用原本的深色場景畫，不跟著網頁主題變亮
+  function renderCamera({renderer, scene, camera: sensor, vision = null, marks = {}, title: label, result: detail, aspect = 1.5, dark = false}) {
     updateVisibility();
     if (frame.hidden && !(popup && !popup.closed)) { vision?.hide(); return; }
     if (label !== undefined) title.textContent = label;
@@ -201,13 +203,15 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
       hdrTarget = new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,depthBuffer:true});
       target = new THREE.WebGLRenderTarget(width, height, {depthBuffer:false});
       resolveMaterial.uniforms.sensor.value=hdrTarget.texture;
-      pixels = new Uint8Array(width*height*4); imageData = new ImageData(width,height); imageCanvas.width=width; imageCanvas.height=height;
-    }
+      pixels = new Uint8Array(width*height*4); imageData = new ImageData(width,height); }
+    // renderImage 也會改這張畫布的大小，切換來源後要改回來，不然下緣會留著上一張影像
+    if (imageCanvas.width !== width || imageCanvas.height !== height) { imageCanvas.width = width; imageCanvas.height = height; }
     const oldTarget=renderer.getRenderTarget(),viewport=renderer.getViewport(new THREE.Vector4()),scissor=renderer.getScissor(new THREE.Vector4()),test=renderer.getScissorTest();
     try {
       renderer.setRenderTarget(hdrTarget); renderer.setViewport(0,0,width,height); renderer.setScissorTest(false);
       if (sensor.isPerspectiveCamera) { sensor.aspect=aspect; sensor.updateProjectionMatrix(); }
-      renderer.render(scene,sensor); resolveMaterial.uniforms.toneMappingExposure.value=renderer.toneMappingExposure;
+      if (dark) withDarkScene(scene, () => renderer.render(scene, sensor)); else renderer.render(scene,sensor);
+      resolveMaterial.uniforms.toneMappingExposure.value=renderer.toneMappingExposure;
       renderer.setRenderTarget(target);renderer.render(resolveScene,resolveCamera);
       renderer.readRenderTargetPixels(target,0,0,width,height,pixels);
       const stride=width*4; for(let row=0;row<height;row++) imageData.data.set(pixels.subarray((height-1-row)*stride,(height-row)*stride),row*stride);

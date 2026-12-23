@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, LAYOUT, PLANS, PARTS } from './project.js';
 import { QB } from './qc-box.js';
 import { QP } from './qc-piece.js';
@@ -17,12 +19,14 @@ const planKey = PLANS[qp.get('plan')] ? qp.get('plan') : 'box-laser', partKey = 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'plant', extent: { center: [0, 800, 0], radius: 9800 }, declutter: true,
+  canvas, look: qp.get('dress') === '0' ? 'plant' : 'workshop', extent: { center: [0, 800, 0], radius: 9800 }, declutter: true,
   camera: { near: 10, far: 60000 }, controls: { minDistance: 300, maxDistance: 26000 },
+  quality: 'auto', ao: { radius: 60 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = await createProject({ scene, plan: planKey, part: partKey });   // 滑道落料與擺盒先用 core/physics 烘焙（約 1 s）
 const { timeline, stationStart, STATIONS, plan, part, cap } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 const S = LAYOUT.qc.station, U = LAYOUT.unloader;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -32,6 +36,14 @@ const workspace = createViewerWorkspace({
   getFocus: () => project.focus(player.T), focusOffset: [-1400, 1100, 1700],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+
+scene.getObjectByName('walkway marking').userData.sceneLight = { color: 0x9a6b00 };   // 黃色走道標線：淺色地坪上換深一點
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+
+// 只影響畫面（不放進 project.js，檢查與走位都不變）：
+// 廢料坑：坑壁和蓋板之間有開口，從落料網格會看到 3D 背景；淺色主題的背景是亮的，所以在坑的外圍包一層只有內側看得到的深色襯底
+const pit = LAYOUT.pit, pitBack = new THREE.Mesh(new THREE.BoxGeometry(pit.x1 - pit.x0, 949, pit.z1 - pit.z0), new THREE.MeshBasicMaterial({ color: 0x0d1117, side: THREE.BackSide, fog: false, toneMapped: false }));
+pitBack.name = 'pit backdrop'; pitBack.position.set((pit.x0 + pit.x1) / 2, -475.5, (pit.z0 + pit.z1) / 2); scene.add(pitBack);
 
 // ---------------------------------------------------------------- 視角
 const VIEWS = {
@@ -115,20 +127,23 @@ function updatePanels(T) {
   drawResults(T);
 }
 
-// 量測結果格位圖（側欄與相機視窗共用）：灰＝未量、綠＝OK、紅＝NG、亮框＝正在量
+// 量測結果格位圖（側欄、相機視窗、人機共用）：灰＝未量、綠＝OK、紅＝NG、外框＝正在量
+// 側欄的顏色跟著主題（themeColors）；相機視窗、設備上的人機與錄影是模擬畫面，固定深色（SCREEN）
+const SCREEN = { back: '#0f1820', none: '#2a3742', ok: '#3dd68c', ng: '#ff4d4d', now: '#ffffff' };
+const themeColors = () => { const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim(); return { back: C('panel2'), none: C('line'), ok: `color-mix(in srgb, ${C('ok')} 65%, ${C('panel2')})`, ng: C('bad'), now: C('fg') }; };
 const grid = $('grid'), gctx = grid.getContext('2d');
-function drawGrid(ctx, w, h, T, big = false) {
+function drawGrid(ctx, w, h, T, big = false, K = SCREEN) {
   const m = project.measured(T), g = part.grid, pad = big ? 30 : 8, top = big ? 62 : 8;
   const cw = (w - pad * 2) / g.cols, ch = (h - top - pad) / g.rows;
-  ctx.fillStyle = '#0f1820'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = K.back; ctx.fillRect(0, 0, w, h);
   let ok = 0, ng = 0;
   for (let i = 0; i < cap; i++) {
     const r = Math.floor(i / g.cols), c = i % g.cols, x = pad + c * cw, y = top + r * ch, R = project.results[i];
     const has = m.has(i);
     if (has) R.ng ? ng++ : ok++;
-    ctx.fillStyle = !has ? '#2a3742' : R.ng ? '#ff4d4d' : '#3dd68c';
+    ctx.fillStyle = !has ? K.none : R.ng ? K.ng : K.ok;
     ctx.fillRect(x + 1, y + 1, cw - 2, ch - 2);
-    if (i === m.current) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = big ? 3 : 2; ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2); }
+    if (i === m.current) { ctx.strokeStyle = K.now; ctx.lineWidth = big ? 3 : 2; ctx.strokeRect(x + 1, y + 1, cw - 2, ch - 2); }
   }
   if (big) {
     ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 22px "Noto Sans TC","Microsoft JhengHei",sans-serif';
@@ -143,7 +158,7 @@ let lastKey = '';
 function drawResults(T) {
   const m = project.measured(T), key = `${m.count}|${m.current}`;
   if (key === lastKey) return; lastKey = key;
-  const { ok, ng } = drawGrid(gctx, grid.width, grid.height, T);
+  const { ok, ng } = drawGrid(gctx, grid.width, grid.height, T, false, themeColors());
   const cur = m.current >= 0 ? project.results[m.current] : null;
   $('resultLine').innerHTML = `已量 <b>${m.count}</b> / ${cap}　<span class="okc">OK ${ok}</span>　<span class="ngc">NG ${ng}</span>` + (cur ? `<br>目前 ${cur.h.toFixed(3)} mm ${cur.ng ? '<span class="ngc">NG</span>' : '<span class="okc">OK</span>'}` : '');
   // 品檢站人機：同一張格位圖
@@ -165,6 +180,9 @@ const player = createPlayer({
   qp: movie ? new URLSearchParams(qp + '&pause') : qp, speeds: [.25, 4, .25], speed: 1,
 });
 
+// 切換主題時重畫側欄格位圖（暫停中也要）
+new MutationObserver(() => { lastKey = ''; drawResults(player.T); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
 // 相機視窗：量測畫面（格位圖＋目前量值）
 // 相機視窗：定位座相機（下料：確認工件位置與方向）／量測結果格位圖；「自動」時品檢開始前看定位座相機
 let source = 'auto';
@@ -172,9 +190,9 @@ workspace.setSources([{ id: 'nest', label: '定位座相機（下料）' }, { id
 const nestCam = project.press.aligner.cam.camera;
 function render() {
   const show = source === 'auto' ? (player.T < project.t0 ? 'nest' : 'grid') : source;
-  if (show === 'nest') workspace.renderCamera({ renderer, scene, camera: nestCam, title: '定位座相機：確認 6 個定位座的位置與方向', result: '偏差回饋給手臂；光纖到位＋方向感測為主、相機為輔', aspect: 2.4, marks: { time: player.T } });
+  if (show === 'nest') workspace.renderCamera({ renderer, scene, dark: true, camera: nestCam, title: '定位座相機：確認 6 個定位座的位置與方向', result: '偏差回饋給手臂；光纖到位＋方向感測為主、相機為輔', aspect: 2.4, marks: { time: player.T } });
   else workspace.renderImage({ draw: (ctx, w, h) => drawMeasurement(ctx, w, h, player.T, project, drawGrid), title: `${plan.name}・模擬量測`, result: ui.action.textContent, aspect: 1.6, time: player.T });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
@@ -264,7 +282,7 @@ if (movie) {
     sample: t => { movieT = qcOnly ? Math.max(t, q0) : t; project.apply(movieT); updatePanels(movieT); },
     render: () => {
       renderer.shadowMap.needsUpdate = true; renderer.setScissorTest(false);
-      renderer.render(scene, camera);
+      stage.render(camera);   // 和網頁同一套畫法（含接觸陰影）；直接畫到畫布，之後再疊字幕
       drawHud(movieT); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(hudScene, hudCam); renderer.autoClear = ac;
     },
     focus: () => { const s = at(movieT); return s?.aim ? AIM[s.aim][0]() : project.focus(movieT); },

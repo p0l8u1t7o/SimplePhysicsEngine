@@ -10,7 +10,7 @@ import { MACHINE, TABLE_Y, OPTICS, SCAN, DRAWER, HMI_POS, MEASURE, screenRects }
 import { createBaseCabinet } from './electrical.js';
 import { entryPlate } from '@core/electrical/electrical-cabinet.js';
 
-const SHELL = std(0xe4e7ea, .55, .15, { transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide });
+const SHELL = std(0xe4e7ea, .55, .15, { transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide, userData: { sceneLight: { color: 0x9aa6ae, opacity: .2 } } });      // sceneLight：淺色主題的顏色
 const SHELL_EDGE = std(0xd5dadf, .5, .3);
 const TINT = std(0x182028, .15, .1, { transparent: true, opacity: .45, depthWrite: false });   // 觀察窗（深色玻璃）
 const BEZEL = std(0x15181c, .5, .2);
@@ -163,7 +163,7 @@ export function createCell(scene) {
   // ---------------------------------------------------------------- 操作螢幕、三色燈、銘板
   const panelHmi = hmi.create({ display: true }); panelHmi.root.position.set(HMI_POS.x, HMI_POS.y, z1 + 26); scene.add(panelHmi.root);   // 機身 50 mm 深，背面貼鈑金
   const tower = signalTower.create({ poleH: 260 }); tower.root.position.set(x1 - 150, H, z1 - 150); scene.add(tower.root);
-  plate(scene, ['水五金外觀 AOI'], 520, 90, [-575, 2060, z1 + 2], 0, { bg: '#1f3b57' });
+  plate(scene, ['水五金外觀 AOI'], 520, 90, [-575, 2060, z1 + 2], 0, { bg: '#1f3b57', fg: '#e8f2fb' });
 
   // ---------------------------------------------------------------- 狀態設定
   const SCREEN_STATE = { off: 0x1a1d22, white: 0xf2f4f6, dark: 0x0b0d10 };

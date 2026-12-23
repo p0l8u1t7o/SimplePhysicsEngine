@@ -11,6 +11,11 @@ const C = {
   plain: new THREE.Color(0xd9dee4), A: new THREE.Color(0x8cc4ff), B: new THREE.Color(0xc4c9cf), none: new THREE.Color(0x39424d),
   mask: new THREE.Color(0x6c7684), cov: new THREE.Color(0x3dd68c), heatLo: new THREE.Color(0x2d5f9a), heatHi: new THREE.Color(0xff5a2a),
 };
+// 線條、點雲與圖示的顏色依網頁主題換（淺色背景上要深一點才看得清楚）；檢查用預設的深色
+const PALETTE = {
+  dark: { disc: 0x0d2236, ring: 0x2f7fd0, wire: 0x67d4ff, cloud: 0x4db2ff, path: 0xffd25a, idle: 0x9fe3ff, done: 0x3dd68c, now: 0xffffff },
+  light: { disc: 0xb4cbe0, ring: 0x2f7fd0, wire: 0x0a5f96, cloud: 0x0b55a0, path: 0x8a5a00, idle: 0x2f78b8, done: 0x14804a, now: 0xc2410c },
+};
 const VERDICT = { candidate: 0xffc83d, ignore: 0x8b96a3, NG: 0xff4d4d, OK: 0x3dd68c };
 
 export function textPlane(w, h, pxW = 1000, pxH = 620) {
@@ -29,9 +34,9 @@ export function createTwin(scene, prod, cands) {
   const size = m.max.clone().sub(m.min), scale = TWIN.height / Math.max(size.y, size.x * .8);
   // 平台：發光圓盤＋格線環
   const floorY = cy - TWIN.height / 2 - 60;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(720, 64), new THREE.MeshBasicMaterial({ color: 0x0d2236, transparent: true, opacity: .85 }));
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(720, 64), new THREE.MeshBasicMaterial({ color: PALETTE.dark.disc, transparent: true, opacity: .85 }));
   disc.rotation.x = -Math.PI / 2; disc.position.set(cx, floorY, cz); root.add(disc);
-  for (const r of [300, 500, 700]) { const ring = new THREE.Mesh(new THREE.RingGeometry(r - 4, r, 96), new THREE.MeshBasicMaterial({ color: 0x2f7fd0, transparent: true, opacity: .55, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, floorY + 1, cz); root.add(ring); }
+  for (const r of [300, 500, 700]) { const ring = new THREE.Mesh(new THREE.RingGeometry(r - 4, r, 96), new THREE.MeshBasicMaterial({ color: PALETTE.dark.ring, transparent: true, opacity: .55, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, floorY + 1, cz); root.add(ring); }
   // 模型座：產品座標 → 數位空間（放大、置中，緩慢自轉）
   const holder = new THREE.Group(); holder.position.set(cx, cy, cz); root.add(holder);
   const model = new THREE.Group(); model.scale.setScalar(scale); model.position.copy(m.center).multiplyScalar(-scale); holder.add(model);
@@ -39,7 +44,7 @@ export function createTwin(scene, prod, cands) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .15, side: THREE.DoubleSide }));
   mesh.name = 'twin model'; model.add(mesh);
   // CAD 線框（ICP 對位時從偏移位置滑進點雲）
-  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(productGeometry(prod), 28), new THREE.LineBasicMaterial({ color: 0x67d4ff, transparent: true, opacity: .9 }));
+  const wire = new THREE.LineSegments(new THREE.EdgesGeometry(productGeometry(prod), 28), new THREE.LineBasicMaterial({ color: PALETTE.dark.wire, transparent: true, opacity: .9 }));
   model.add(wire);
   // 點雲：從表面取樣（決定性：依三角形面積累計，固定間隔取點）
   const N = 2400, pts = new Float32Array(N * 3), acc = []; let tot = 0;
@@ -50,18 +55,18 @@ export function createTwin(scene, prod, cands) {
     for (let k = 0; k < 3; k++) pts[i * 3 + k] = w0 * m.positions[m.index[t * 3] * 3 + k] + w1 * m.positions[m.index[t * 3 + 1] * 3 + k] + w2 * m.positions[m.index[t * 3 + 2] * 3 + k] + m.nor[t * 3 + k] * .25;
   }
   const cloudGeo = new THREE.BufferGeometry(); cloudGeo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
-  const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ color: 0x4db2ff, size: 2.4 / scale * 2, sizeAttenuation: true }));
+  const cloud = new THREE.Points(cloudGeo, new THREE.PointsMaterial({ color: PALETTE.dark.cloud, size: 2.4 / scale * 2, sizeAttenuation: true }));
   model.add(cloud);
   // 視角圖示（相機方向在產品座標：甜蜜點往上＝相機；逆轉到產品座標）＋拍攝路徑
   const views = prod.file.views, icons = [], R = Math.max(size.x, size.y, size.z) * .55 + 18;
-  const iconMat = new THREE.MeshBasicMaterial({ color: 0x9fe3ff }), pathPts = [];
+  const iconMat = new THREE.MeshBasicMaterial({ color: PALETTE.dark.idle }), pathPts = [];
   for (const v of views) {
     const q = new THREE.Quaternion(...v.quat).invert(), dir = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
     const anchor = new THREE.Vector3(...v.anchor), p = anchor.clone().addScaledVector(dir, R);
     const ic = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7, 4), iconMat.clone()); ic.position.copy(p);
     ic.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().negate()); model.add(ic); icons.push(ic); pathPts.push(p);
   }
-  const path = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts), new THREE.LineBasicMaterial({ color: 0xffd25a })); model.add(path);
+  const path = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pathPts), new THREE.LineBasicMaterial({ color: PALETTE.dark.path })); model.add(path);
   // 候選點標記（球＋法向量方向的細桿）
   const marks = cands.map((c, i) => {
     const g = new THREE.Group(); g.position.copy(c.pos); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), c.nor); model.add(g);
@@ -118,14 +123,20 @@ export function createTwin(scene, prod, cands) {
     cands.slice(0, 3).forEach((c, i) => { const y = 65 + i * 145; g.fillStyle = '#526371'; g.fillRect(16, y, 380, 120); g.strokeStyle = '#f66'; g.lineWidth = 4; g.beginPath(); g.arc(70, y + 55, 25, 0, Math.PI * 2); g.stroke(); g.fillStyle = '#fff'; g.fillText(`${i + 1} ${c.type.slice(0, 5)}`, 112, y + 45); g.fillText(`${c.face} 面 / ${c.verdict === 'ignore' ? '排除' : c.verdict === 'OK' ? '允收' : 'NG'}`, 112, y + 85); }); });
   mini.position.x = -105;
   // 格位與料箱襯墊：不改變既有產品落點。
-  for (const y of [520, 880]) for (let i = 0; i < 3; i++) plate(scene, [`NG-${(y === 520 ? 1 : 4) + i}`], 145, 45, [NG_RACK.x - 180 + i * 180, y - 35, NG_RACK.z + 194], 0, { bg: '#6b2930' });
+  for (const y of [520, 880]) for (let i = 0; i < 3; i++) plate(scene, [`NG-${(y === 520 ? 1 : 4) + i}`], 145, 45, [NG_RACK.x - 180 + i * 180, y - 35, NG_RACK.z + 194], 0, { bg: '#6b2930', fg: '#fdeceb' });
   const bins = new THREE.Group(); bins.name = 'output bin details'; scene.add(bins);
   for (const z of [-163, 163]) block(bins, [500, 45, 8], [OK_BIN.x, 760, OK_BIN.z + z], MAT.green);
   for (const x of [-246, 246]) block(bins, [8, 45, 320], [OK_BIN.x + x, 760, OK_BIN.z], MAT.green);
-  plate(bins, ['OK / 軟墊承接'], 340, 65, [OK_BIN.x, 650, OK_BIN.z + 166], 0, { bg: '#235b42' });
+  plate(bins, ['OK / 軟墊承接'], 340, 65, [OK_BIN.x, 650, OK_BIN.z + 166], 0, { bg: '#235b42', fg: '#e9f7ef' });
 
   // ---------------------------------------------------------------- 狀態
   const tmp = new THREE.Color();
+  let pal = PALETTE.dark;
+  // 換主題後呼叫端要重新 apply 一次（視角圖示的顏色在 set() 裡依狀態決定）
+  function setTheme(name) {
+    pal = PALETTE[name] || PALETTE.dark;
+    disc.material.color.setHex(pal.disc); wire.material.color.setHex(pal.wire); cloud.material.color.setHex(pal.cloud); path.material.color.setHex(pal.path);
+  }
   let paintKey = '';
   function paint(mode, k) {
     const key = mode + '|' + k; if (key === paintKey) return; paintKey = key;
@@ -173,7 +184,7 @@ export function createTwin(scene, prod, cands) {
       mode === 'plan' ? (s.plan < 2 ? 0 : Math.floor(views.length * Math.min(1, s.plan - 2))) : mode === 'scan' ? s.cov : mode === 'judge' ? views.length : mode === 'stats' ? Math.round((s.heat ?? 0) * 20) / 20 : 0);
     // 視角圖示與路徑
     const nIcons = mode === 'plan' ? Math.floor(views.length * Math.min(1, Math.max(0, s.plan - 2))) : mode === 'scan' ? views.length : 0;
-    icons.forEach((ic, k) => { ic.visible = k < nIcons; ic.material.color.setHex(mode === 'scan' && k === s.cov - 1 ? 0xffffff : mode === 'scan' && k < s.cov ? 0x3dd68c : 0x9fe3ff); ic.scale.setScalar(mode === 'scan' && k === s.cov - 1 ? 1.6 : 1); });
+    icons.forEach((ic, k) => { ic.visible = k < nIcons; ic.material.color.setHex(mode === 'scan' && k === s.cov - 1 ? pal.now : mode === 'scan' && k < s.cov ? pal.done : pal.idle); ic.scale.setScalar(mode === 'scan' && k === s.cov - 1 ? 1.6 : 1); });
     path.visible = (mode === 'plan' && s.plan >= 3) || mode === 'scan';
     path.geometry.setDrawRange(0, mode === 'plan' ? Math.ceil(views.length * Math.min(1, s.plan - 3)) : views.length);
     // 候選點：判定 0～1/3 浮現（黃）、1/3～2/3 AI 分類（非瑕疵轉灰後消失）、2/3～1 分級（紅 NG／綠允收）
@@ -187,5 +198,5 @@ export function createTwin(scene, prod, cands) {
     }
   }
   root.traverse(o => { o.userData.fx = true; }); tablet.traverse(o => { o.userData.fx = true; });
-  return { root, model, mesh, cloud, wire, icons, path, marks, card, detail, legend, maskLines, heatCloud, pareto, tablet, scale, set };
+  return { root, model, mesh, cloud, wire, icons, path, marks, card, detail, legend, maskLines, heatCloud, pareto, tablet, scale, set, setTheme };
 }

@@ -28,6 +28,7 @@ const SCHEDULE = [
 export const ENTRIES = [{ x: 1060, z: -860, hole: 20, wire: 5 }, { x: 1000, z: -860, hole: 16, wire: 3 }];
 export function createBaseCabinet(base) {
   const material = MAT.cabinet.clone(); material.transparent = true; material.opacity = .22; material.depthWrite = false;
+  material.userData.sceneLight = { color: 0x7d8a93, opacity: .42 };      // 透明鈑金在淺色主題會融進背景，只有網頁的淺色主題會用到
   const shell = cabinetShell(base, 'lower cabinet', { center: [0, 430, 0], size: [2400, 740, 2000], entries: ENTRIES, thickness: 12, material });
   const table = entryPlate(base, 'work table', [2400, 20, 2000], [0, 810, 0], ENTRIES.map(e => [e.x, e.z, e.hole]), MAT.steelDark);
   return { shell, table };
@@ -38,7 +39,7 @@ export function createElectrical(scene, cell) {
   const root = new THREE.Group(); root.name = 'cabinet electrical'; cell.base.add(root);
   const panel = controlPanel(root, 'CTRL', { center: [-530, 450, -955], width: 1050, height: 600, backZ: -997, schedule: SCHEDULE });
   const controller = robotController(root, { at: [500, 230, -920], id: 'RC1', floor: 65 });
-  plate(root, ['工控 PC + GPU', 'PLC / SAFETY / 24 VDC', 'DENSO RC8A'], 800, 140, [-450, 190, -650], 0, { bg: '#18364a' });
+  plate(root, ['工控 PC + GPU', 'PLC / SAFETY / 24 VDC', 'DENSO RC8A'], 800, 140, [-450, 190, -650], 0, { bg: '#18364a', fg: '#e8f2fb' });
   const wire = (name, pts, power = false, parent = root, clips = 0) => cable(parent, name, pts, { radius: power ? 5 : 2.5, color: power ? CABLE.power : CABLE.signal, clips });
   // 本站兩列背板較高，PE 改由梳齒前方繞行，再由上方進端子。
   panel.group.children.filter(o => o.name.startsWith('PE / chassis bond')).forEach(o => panel.group.remove(o));

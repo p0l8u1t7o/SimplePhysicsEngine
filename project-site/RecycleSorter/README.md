@@ -87,7 +87,7 @@ node ../../core/tools/serve.mjs "RecycleSorter"
 也可用 `?view=` 或 `window.sim.setView()` 指定。手機直向時 `line` 改從上游端順著輸送帶看。
 播放時相機會跟著段落換成該段的預設視角；自己按過視角按鈕或開了焦點追隨（◎）就不會被搶走。
 
-手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
+手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、◎ 追隨工件），由 `createViewerWorkspace` 處理；桌面版面、顏色與淺色／深色主題在 `core/ui/shell/`，`css/style.css` 只寫本站自己的樣式。
 相機子畫面（▣）在桌面預設顯示，手機與觸控裝置由共用版面預設收起。來源可選後段 CAM-L／CAM-R、前段 CAM-L／CAM-R 或自動切換（跟著段落看前段或後段）。
 
 ## 第二段電控與取像
@@ -132,7 +132,7 @@ node ../../core/tools/check.mjs "RecycleSorter" --quick  # 部署前快速檢查
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單 |
 | `web/index.html` | 標準版面骨架：`#topbar`（`.brand`、`#stations`、`.views` 視角按鈕 `data-view`）、`#side`（`.card`）、`#bottombar`（`.ctl`、`.stepRow`、`#timeline`、`#clock`） |
-| `web/css/style.css` | 桌面版面與深色主題（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡不寫） |
+| `web/css/style.css` | 本站自己的樣式（流程、註記、3D 標籤種類、相機子畫面停靠）；桌面版面與淺色／深色主題在 `core/ui/shell/shell.css`，窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡都不寫 |
 | `web/js/layout.js` | 站位配置常數（座標系、設備位置與尺寸，含前段的 `site`／`front`／`abb`）；`project.js`、`main.js` 與 `tools/verify.mjs` 共用 |
 | `web/js/frontline.js` | 前段的固定設備：入料罩、刮料簾、前段導料板、前段立體取像站、ABB 網籠、既有分類帶與收料箱、既有電控櫃（櫃體、ABB 盤、控制器鐵架、OmniCore C30、DSQC 2000、空壓機與儲氣筒）、示意配線與氣管 |
 | `web/js/delta.js` | 並聯（Delta）手臂的薄包裝：本體與閉式逆解用 core 的 `abb-irb360` 模型，這裡加上吸嘴工具與真空軟管 |
@@ -144,7 +144,7 @@ node ../../core/tools/check.mjs "RecycleSorter" --quick  # 部署前快速檢查
 | `web/js/vision.js` | 最近一次取像、左右眼來源、SIM 疊圖與繪製後還原 |
 | `web/js/schedule.js` | 敘事段落、播放速率（慢動作與凍結）、製程時間換算、帶上工件清單（含排給前段 ABB 的目標）、料流通道（兩段導料）、兩支手臂的子動作與軸速上限、整合流程 |
 | `web/js/project.js` | 建立場景（地面用 `floor()`、整條既有皮帶與後段機台）、前段 ABB 的排程、後段取放工單與手臂路徑、`apply(t)`、空間檢核、全場檢查設定 |
-| `web/js/main.js` | 舞台（`look`／`extent`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
+| `web/js/main.js` | 舞台（`look`／`extent`／畫質分級）、外觀加工（`dressScene`）、主題（`installShell`）、`createViewerWorkspace`、視角、站別按鈕、3D 標籤、播放列、面板、`exposeSim` |
 | `tools/verify.mjs` | 本專案的製程規則檢查（節拍、類別與目的地、落料位置、導料板開口、漏抓警報、前段 ABB 的抓取與放行） |
 | `tools/verify-segment2.mjs` | 第二段檢查：雙眼投影（前段、後段）、取像凍結、倒序還原與安全功能連線；結果在 `review/segment2-data.json`、`segment2-fingerprint.json` |
 | `tools/physics-flow.mjs` | 後段混合料流的物理版分析（core/physics）：前段放行的工件照排程放上主帶，算皮帶上的密度、相鄰間隙、碰在一起的比例與到抓取窗口時可以吸的比例，和拍板的混合料流節拍對照；結果在 `review/physics-flow.json`（2026-10-06：2.18 件／m、最小間隙 40 mm、13／13 可以吸） |

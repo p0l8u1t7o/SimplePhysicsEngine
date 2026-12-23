@@ -215,6 +215,19 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.44.1 一般新站範本改用外觀加工與畫質分級，舊站分批換新外觀
+
+規格最低的展示電腦量到四站高畫質 44～60 fps，使用者決定其他 16 站分批換成新外觀，一般新站範本也換。
+
+- **`core/template`**：`look: 'workshop'`、`quality: 'auto'`、`dressScene`，主畫面用 `stage.render`（`--machine` 範本本來就是）。已建立的站不受影響。
+- **第一批**：WheelHangingAutomaticLine、PlumbingFixtureInspection、StatorHeightMeasurement、RecycleSorter 換成新版展示外殼、外觀加工與畫質分級；場景配置、動作與檢查條件都沒有改。
+- **`ui/scene-theme.js`**：給深色地坪設計的淺色標線、文字、透明鈑金，在淺色主題會看不清楚。物件、群組或材質加上 `userData.sceneLight = { color, emissive, opacity }`，淺色主題就換成複製的材質，深色主題不變。`floorText` 沒有底色的文字與 `MAT.mesh` 圍籬網片已內建標記。
+- **淺色主題的地坪**保留 `dressScene` 的表面細節（以前換色時會掉）。
+- **`viewer-workspace.js`**：`renderCamera` 加 `dark: true`，模擬檢測影像固定用深色場景畫，不跟著網頁主題變亮；修正 2D 影像與 3D 相機切換後，下緣留著上一張影像。
+- **`electrical-cabinet.js`**：`setElectricalMode` 只在透視時換外罩材質；以前每次切視角都寫回第一次看到的材質，會蓋掉目前的主題。
+- **`shell.css`**：桌面視窗較窄（約 1300 px 以下）、視角按鈕放不下時，視角列可以左右捲；以前最後幾顆在畫面外點不到。
+- 已換新外觀的站只有淺色主題會變：SolarDismantling 圍籬網片變淡、地坪恢復細節，DRAM-Inspection 地坪恢復細節。還沒換的 12 站截圖都沒有超過門檻。
+
 ## 2026-12-23：core 1.44.0 展示電腦的幀率量測
 
 各站的畫面與檢查結果不變；網址沒有 `?fps` 時不會載入這個功能。
@@ -700,6 +713,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.44.1 | 2026-12-23 | 一般新站範本改用外觀加工與畫質分級；第一批四個舊站換新外觀；淺色主題的 `sceneLight` 標記、`renderCamera` 的 `dark` |
 | 1.44.0 | 2026-12-23 | 展示電腦的幀率量測：網址 `?fps=1`、`export.mjs --measure`；`stage.setQuality` |
 | 1.43.2 | 2026-12-23 | 接觸陰影在遠處與掠射地坪淡出；新外殼補上電控面板的主題顏色；三個舊站試用新外觀 |
 | 1.43.1 | 2026-12-23 | 設計資料建零件出錯時寫明項目；`machine-eval.mjs --models` |

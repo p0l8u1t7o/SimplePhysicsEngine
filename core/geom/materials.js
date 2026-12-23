@@ -21,7 +21,7 @@ export const MAT = {
   roller: std(0xb5bec6, .3, .8), belt: std(0x2a2f35, .9), pu: std(0xd9a441, .9),
   pp: std(0xd8dfe3, .52, 0, { side: THREE.DoubleSide }),
   ppSolid: std(0xc9d3d8, .75), ppDark: std(0x7b8a94, .7),
-  fence: std(0xf2c230, .5, .2), mesh: std(0x2b3036, .7, .2, { transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide }),
+  fence: std(0xf2c230, .5, .2), mesh: std(0x2b3036, .7, .2, { transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide, userData: { sceneLight: { opacity: .1 } } }),      // 淺色主題調淡，不然像一整片煙燻板
   glass: new THREE.MeshPhysicalMaterial({ color: 0x9cc8ff, roughness: .05, transmission: .5, transparent: true, opacity: .55 }),
   water: std(0x6fc4ff, .1, 0, { transparent: true, opacity: .6, depthWrite: false, emissive: 0x0a3a66, emissiveIntensity: .4 }),
   waste: std(0xd88a3c, .3, 0, { transparent: true, opacity: .75 }),

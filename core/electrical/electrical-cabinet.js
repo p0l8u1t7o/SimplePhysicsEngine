@@ -108,8 +108,12 @@ export function setElectricalMode(scene,mode,notify=true){
   scene.traverse(o=>{if(o.userData.electricalCover){
     o.visible=mode!=='cutaway';
     o.traverse(m=>{if(!m.isMesh)return;
-      if(!coverMaterials.has(m)){const original=m.material;const fade=v=>{const c=v.clone();c.transparent=true;c.opacity=.12;c.depthWrite=false;return c;};coverMaterials.set(m,{original,ghost:Array.isArray(original)?original.map(fade):fade(original)});}
-      m.material=coverMaterials.get(m)[mode==='xray'?'ghost':'original'];
+      // 只有透視才換材質，離開透視才還原：主題（core/ui/scene-theme.js）也會換材質，每次都寫回第一次看到的那份會蓋掉目前的主題
+      let c=coverMaterials.get(m);
+      if(mode!=='xray'){if(c&&m.material===c.ghost)m.material=c.original;return;}
+      if(c&&m.material===c.ghost)return;
+      if(c?.original!==m.material){const original=m.material;const fade=v=>{const k=v.clone();k.transparent=true;k.opacity=.12;k.depthWrite=false;return k;};c={original,ghost:Array.isArray(original)?original.map(fade):fade(original)};coverMaterials.set(m,c);}
+      m.material=c.ghost;
     });
   }});
   if(typeof document!=='undefined'&&document.body)document.body.classList.toggle('electrical-cutaway',mode!=='shell');

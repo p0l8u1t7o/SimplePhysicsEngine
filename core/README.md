@@ -228,13 +228,13 @@ exposeSim({ seekTo, setView, views, total, play, pause, get T() { return T; } })
 
 ## 新版展示外殼（`core/ui/shell/`，1.40.0 起）
 
-新站範本與 MotorBodyAOI-1st 使用；SolarDismantling、DRAM-Inspection、WorkpieceMeasurement 從 1.43.2 起試用；其他舊站保留原本的介面。版面骨架（`#topbar`、`#side`、`#bottombar`）、播放列、精簡版面都和原本相同，只換樣式並加上主題。
+新站範本與已換新外觀的站使用（使用者 2026-12-23 決定全部站分批換，進度在 `PENDING.md`）；還沒換的站保留原本的介面。版面骨架（`#topbar`、`#side`、`#bottombar`）、播放列、精簡版面都和原本相同，只換樣式並加上主題。
 
 - `<head>` 依序放 `<script src="../core/ui/shell/boot.js">`、`shell/shell.css`、站自己的 `css/style.css`；`main.js` 在 `createViewerWorkspace` 之後呼叫 `installShell({ stage })`。
 - 主題預設跟隨系統，工具列的按鈕可切換並記住。網址 `?theme=light|dark` 指定（自動截圖固定 `light`）；錄影（`?movie`）固定深色。
 - 站自己的樣式只用外殼的變數：`--bg`、`--panel`、`--panel2`、`--fg`、`--muted`、`--line`、`--accent`（與 `-fg`、`-soft`）、`--ink`、`--ok`／`--warn`／`--bad`（與 `-soft`）。寫死顏色在另一個主題會看不清楚。
-- 3D 的淺色主題由 `core/ui/scene-theme.js` 換背景、霧與 `floor()` 的地坪；站自己畫的地面不會換。
-- 舊站要換時：刪掉 `style.css` 裡和外殼重複的部分，剩下的顏色改成變數，跑 `ui-check.mjs` 並看過兩個主題的截圖。
+- 3D 的淺色主題由 `core/ui/scene-theme.js` 換背景、霧與 `floor()` 的地坪；站自己畫的地面不會換。給深色地坪設計的淺色標線、文字、透明鈑金在淺色主題會看不清楚，在物件、群組或材質上寫 `userData.sceneLight = { color, emissive, opacity }`（都可省略，要在 `installShell` 之前寫）就會跟著換。播放中會變色或變透明度的物件不要標。
+- 舊站要換時（連同外觀加工、畫質分級一起換，寫法參考 SolarDismantling 的 `main.js`）：刪掉 `style.css` 裡和外殼重複的部分，剩下的顏色改成變數，跑 `ui-check.mjs` 並看過兩個主題的截圖。
 
 ## 統一寫法（新專案與既有專案都照這個）
 
@@ -252,7 +252,7 @@ exposeSim({ seekTo, setView, views, total, play, pause, get T() { return T; } })
 | 外觀加工（選用） | `createStage({ look: 'workshop' })`＋場景建好後 `dressScene(scene)`（`@core/ui/dress.js`）：倒角、六種表面細節、廠房環境光。只在 `main.js` 呼叫，不要放進 `project.js`；材質判斷不對時寫 `material.userData.surface = 'paint'`（不加工寫 `'none'`）；`?dress=0` 退回原樣比對 |
 | 離線主圖 | `node core/tools/hero.mjs <站> --view iso --t 20 --studio`：光線追蹤的靜態圖（提案封面用），和網頁同一個場景、視角與時間；看構圖加 `--samples 50`，正式圖 300 以上；偏亮或偏暗用 `--exposure` 調 |
 | 小螢幕與觸控 | 版面骨架固定為 `#topbar`（`.brand`、`#stations`、`.views`）、`#side`／`#left`、`#bottombar`（`#playBtn`、`#timeline`、`#clock`、`.stepRow`），並呼叫 `createViewerWorkspace`：≤900 px、觸控平板 ≤1100 px 與橫向手機自動改精簡版面（☰ 製程與視角、⚙ 播放設定、工具列開側欄，畫布全寬），較大的觸控平板加大點按目標；專案 CSS 不要再寫隱藏或縮小這些區塊的窄螢幕規則 |
-| 相機子畫面與焦點追隨 | `createViewerWorkspace`（`@core/ui/viewer-workspace.js`）：`renderCamera`（3D 相機）、`renderImage`（2D 示意影像）、`setSources`（來源選單＋自動切換）、`startFollowing`／`stopFollowing`，`focusOffset` 可為函式；`getFocus()` 回傳 null（目標離線）時保持視角，目標重新出現時平移回去 |
+| 相機子畫面與焦點追隨 | `createViewerWorkspace`（`@core/ui/viewer-workspace.js`）：`renderCamera`（3D 相機；模擬檢測影像加 `dark: true`，不跟著淺色主題變亮）、`renderImage`（2D 示意影像）、`setSources`（來源選單＋自動切換）、`startFollowing`／`stopFollowing`，`focusOffset` 可為函式；`getFocus()` 回傳 null（目標離線）時保持視角，目標重新出現時平移回去 |
 | window.sim | `exposeSim({ seekTo, setView, views, total, play, pause, … })` |
 | 圖示 | 每頁 `<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">` |
 

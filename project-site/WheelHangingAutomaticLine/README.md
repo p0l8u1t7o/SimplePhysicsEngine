@@ -26,7 +26,7 @@ node ../../core/tools/serve.mjs "WheelHangingAutomaticLine"
 
 以上皆為展示用幾何與數值示意，量測歷史直接從排程回查，倒播與跳播不累積狀態。新增自有檢查涵蓋疊圖時機、左右視差、盲區推算、光源同步、投影點、腕部線束幾何、燈號、吊鉤編號及倒序一致；動態配線由 `verify.cables` 啟用共用 electrical 檢查。
 
-手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
+手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；桌面版面、顏色與淺色／深色主題在 `core/ui/shell/`，`css/style.css` 只寫本站自己的樣式。
 
 ## 檢查
 
@@ -41,7 +41,7 @@ node ../../core/tools/check.mjs "WheelHangingAutomaticLine" --quick  # 部署前
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單 |
 | `web/index.html` | 標準版面骨架：`#topbar`（`.brand`、`#stations`、`.views` 視角按鈕 `data-view`）、`#side`（`.card`）、`#bottombar`（`.ctl`、`.stepRow`、`#timeline`、`#clock`） |
-| `web/css/style.css` | 桌面版面與深色主題（窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡不寫） |
+| `web/css/style.css` | 本站面板的樣式；桌面版面與淺色／深色主題由 `core/ui/shell/` 負責，窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，這裡都不寫 |
 | `web/js/project.js` | 建立場景、`apply(t)`（追蹤段逆解、輪框與隔板換手、感測與 HMI）、空間檢核、全場檢查設定（網頁與檢查共用） |
 | `web/js/layout.js` | 配置與尺寸（DXF 量測值與假設值）、輪框款式、追蹤窗、取像距離、棧板格位 |
 | `web/js/sequence.js` | 排程：追蹤段用相對輪框的位姿，結束時刻的關節角以當下絕對位姿逆解 |

@@ -7,6 +7,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createElectricalInspector } from '@core/electrical/electrical-inspector.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
@@ -24,14 +26,16 @@ const L = LAYOUT, b = L.belt, v = L.vision, a = L.arm, F = L.front, AB = L.abb, 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [-2300, 700, -500], radius: 4200 },   // 含上游的既有分選線
+  canvas, look: 'workshop', extent: { center: [-2300, 700, -500], radius: 4200 },   // 含上游的既有分選線
   declutter: true,
   camera: { near: 5, far: 40000 },
   controls: { minDistance: 300, maxDistance: 18000 },
+  quality: 'auto', ao: { radius: 60 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = await createProject({ scene });
 const { stationStart, metrics, jobs, throughput, abbJobs, passed } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 // ---------------------------------------------------------------- 共用版面：精簡版面（☰ 製程與視角、⚙ 播放設定）、焦點追隨（◎）
 const focusVec = new THREE.Vector3();
@@ -46,6 +50,9 @@ const workspace = createViewerWorkspace({
   focusOffset: [-700, 620, 900],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(x => x.classList.remove('on')); },
 });
+// 地面的動作範圍虛線圓：淺色地坪上換深一點（同一組裡皮帶上的帶寬標示在深色皮帶上，不換）
+for (const o of scene.getObjectByName('dims').children) if (o.position.y < 20) o.userData.sceneLight = { color: 0x9a5b00, emissive: 0x5a3300 };
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // 桌面預設停靠畫布右下，讓開入料端；使用者拖曳後交回共用視窗控制。
 const pip = $('pipFrame'); pip.classList.add('default-dock');
@@ -278,8 +285,8 @@ function render() {
   electrical.update({ time: player.T, playing: player.playing, action: st.action, motion: st.rate > .01, vision: st.electrical.capture || st.electrical.analysis });
   const requested=cameraToggle.getAttribute('aria-pressed')==='true';
   if (!renderVisionFrame(project, scene, workspace.source,
-    data => workspace.renderCamera({ renderer, scene, vision: visionOverlay, ...data }), requested)) visionOverlay.hide();
-  workspace.renderOverview(renderer, scene);
+    data => workspace.renderCamera({ renderer, scene, vision: visionOverlay, dark: true, ...data }), requested)) visionOverlay.hide();
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
 
@@ -349,7 +356,7 @@ if (qp.has('movie')) {
     render: () => {
       const st = project.state;
       electrical.update({ time: movieT, playing: true, action: st.action, motion: st.rate > .01, vision: st.electrical.capture || st.electrical.analysis });
-      workspace.renderOverview(renderer, scene);
+      workspace.renderOverview(renderer, scene, stage.render);
     },
     focus: movieFocus,
     // 從機台背側（電盤走道上方）斜下約 30° 看：抓取區在手臂底座的背側（−Z），從操作面看會被底座擋住，操作面又有

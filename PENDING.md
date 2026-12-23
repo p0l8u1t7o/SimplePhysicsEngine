@@ -59,8 +59,13 @@
   - 成本表 1-01 的規格文字還是舊設計（立柱、連接板、傾斜板的說明），單價 NT$105,000 是估計值，拿到新圖報價後一起更新；設計文件與評估簡報裡的支架圖也要換。
 - [ ] 舊站（手寫 `project.js`）頂層移動件的 `scene` 放行漏洞：兩個直接放在場景頂層、都會移動的物件互相穿插時不會列出來。設計資料的站已在 core 1.43.0 修正；舊站改了會多出要逐站判斷的項目，另開一輪做。
 - [ ] MotorBodyAOI-1st 本機設計文件與評估簡報（`docs/`）的節拍還是 13.9 s／8.8 s，下次改版時換成 13.3 s／6.8 s（2026-12-23 試點轉換後的值）。
-- [ ] W10 畫質分級已完成（core 1.32.0，2026-12-23），**待使用者在展示電腦量幀率**（2026-12-23 決定：先量再決定，30 fps 以上才推廣到其他站與新站範本）：`node core/tools/export.mjs SolarDismantling DRAM-Inspection WorkpieceMeasurement MotorBodyAOI-1st --measure` 出的壓縮檔在那台電腦解壓縮，雙擊 `measure.cmd`，結果貼回來。試用站是 SolarDismantling、DRAM-Inspection、WorkpieceMeasurement。SolarDismantling 的瓶頸是繪製次數（約 9,000 次 draw call），高、中、低三級在開發機都約 50 fps；展示電腦如果太慢，降畫質沒有用，要合併繪製。
-- [ ] W11 外觀加工已完成（core 1.33.0，2026-12-23），待使用者認可：MotorBodyAOI-1st 開與不開（網址加 `?dress=0`）比較；認可後再決定其他站要不要用。三個試用站同 W10，WorkpieceMeasurement 也可用 `?dress=0` 比較。
+- [x] W10 畫質分級：2026-12-23 在規格最低的展示電腦（RTX 5070 Ti 筆電、2048 × 1280）量過，高畫質 SolarDismantling 44.4 fps、DRAM-Inspection 60.1、WorkpieceMeasurement 59.8、MotorBodyAOI-1st 60.1，都超過 30 fps，驗收通過。
+- [ ] W10／W11／W37 新外觀推廣（2026-12-23 決定：其他 16 站分批換，新站範本也換；每批給使用者看前後對照圖再做下一批）：
+  - 已換：SolarDismantling、DRAM-Inspection、WorkpieceMeasurement、MotorBodyAOI-1st、兩種新站範本。
+  - 第一批（2026-12-23）：WheelHangingAutomaticLine、PlumbingFixtureInspection、StatorHeightMeasurement、RecycleSorter，待使用者看對照圖。
+  - 還沒換：AluminumHydrogen、AutomaticAcid-BaseTitration、BarrelLidProcessing、ChemicalTankWashing、MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS、RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly。
+  - 全部換完後推送 `main`（使用者 2026-12-23 決定）。
+- [ ] SolarDismantling 的繪製次數（約 9,000 次 draw call）是幀率瓶頸，高、中、低畫質只差約 5 fps；目前 44 fps 夠用。要在更低階的電腦展示時再合併繪製。
 - [ ] W13 離線主圖已完成（core 1.34.0，2026-12-23）；待決定：評估簡報的封面要不要改用它產生。
 - [ ] W32 網頁編輯已完成（core 1.35.0，2026-12-23）；待使用者試用「編輯」分頁：拖曳手感、數值欄、復原。目前只有 MotorBodyAOI-1st 有 `machine.json` 可以編輯。
 - [ ] W33 元件庫拖曳與吸附已完成（core 1.36.0，2026-12-23）；待使用者實際操作：15 分鐘內能不能排出一條四設備產線（自動測試用 5 個操作排完，但那不是人的操作時間）。
@@ -73,7 +78,6 @@
 - [ ] W23 選用的光學方案放進 3D 設計已完成（2026-12-23）：「光學」頁選用方案後出現「放進 3D 設計」，只有設計寫在 `machine.json` 的專案才有。請使用者試用；一個專案只能有一個選用的方案，多個取像站要逐一選用、放好再選下一個，要不要改成每站各選一個待決定。
 - [ ] W22 需求卡與方案並排已完成（2026-12-23）：「光學」頁最上面用一句話提需求。10 句測試用固定的摘錄與「亂編數字的代理」驗證平台會擋；真的代理還沒試過（會用到代理額度，等使用者同意）。
 - [ ] W30 主題與編輯外殼已完成（core 1.40.0，2026-12-23）；待使用者試用：右上角切換淺色／深色／跟隨系統，「編輯」分頁改成占滿視窗（配置｜動作｜方案、下方時間軸）。
-- [ ] W37 新版展示外殼已完成（core 1.40.0，2026-12-23）：兩種新站範本與 MotorBodyAOI-1st 改用。待使用者看過後決定舊站要不要換。三個試用站同 W10。
 - [ ] W34 首批 2 個模組；W40 製造包已完成（2026-12-23；圖框、公差慣例與審核人待工程師提供，目前只出草稿）；W43 電控審核與安全補齊（W41：2026-12-23 決定用 MotorBodyAOI-1st 支架當試點，流程與待辦見上面支架那一項）；W50～W52 實機對照。
 - [ ] 其他沒有 `motion` 警告的舊站是否也開 `gates: ["motion"]`（目前只有新站範本與這四站：DRAM-Inspection、RecycleSorter、StatorHeightMeasurement、TeflonWelding）。
 - [ ] 待使用者提供：COBOTTA PRO 900 的原廠最高速度（目前是假設值；型錄只有可動範圍），以及各手臂的加速度（HSR065、COBOTTA 用在 StatorHeightMeasurement、RecycleSorter、TeflonWelding 的節拍）；材質樣品與灰階板；工程圖框與審核人；EPLAN 版本；1 台實機的訊號紀錄。

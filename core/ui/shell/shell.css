@@ -40,7 +40,9 @@ html[data-theme] :is(button, select, input, [tabindex]):focus-visible { outline:
 #stations .st.active .idx { background: var(--accent); color: var(--accent-fg); }
 #stations .st.done .idx { background: var(--ok-soft); color: var(--ok); }
 .views { display: flex; gap: 2px; flex: none; border-left: 1px solid var(--line); padding-left: 10px; }
-.views button { background: transparent; border-color: transparent; color: var(--muted); font-size: 13px; padding: 6px 10px; }
+/* 視窗窄、視角按鈕多時可以左右捲，最後幾顆才點得到（精簡版面另有選單） */
+body:not(.viewer-compact) .views { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+.views button { flex: none; background: transparent; border-color: transparent; color: var(--muted); font-size: 13px; padding: 6px 10px; }
 .views button:hover { color: var(--fg); background: var(--panel2); }
 .views button.on { color: var(--ink); background: var(--accent-soft); font-weight: 600; }
 

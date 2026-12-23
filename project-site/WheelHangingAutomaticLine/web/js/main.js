@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, STATIONS } from './project.js';
 import { createCaptureOverlay, isCapture } from './capture-overlay.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
@@ -17,9 +19,10 @@ const $ = id => document.getElementById(id);
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [500, 1200, 0], radius: 6000 },
+  canvas, look: 'workshop', extent: { center: [500, 1200, 0], radius: 6000 },
   camera: { near: 10, far: 60000 },
   controls: { minDistance: 400, maxDistance: 30000 },
+  quality: 'auto', ao: { radius: 30 },
 });
 const { renderer, scene, camera, controls } = stage;
 camera.layers.enable(1);
@@ -27,6 +30,10 @@ const project = createProject({ scene });
 const { sequence: seq, robot, stationStart } = project;
 const leftCam = robot.cameras[0].camera;
 const captureOverlay = createCaptureOverlay(project);
+// 自動判斷會改掉這三種材質的特性，先指定：切削亮面保持鏡面反光（抗反光設計的重點）、背板保持消光；輪圈內筒是銀色烤漆，不是裸鋁
+const SURFACE = { 'wheel front lip': 'none', 'wheel hub': 'none', 'wheel spoke face': 'none', 'matte backdrop': 'none', 'wheel barrel': 'paint', 'wheel spoke': 'paint' };
+scene.traverse(o => { if (o.isMesh && SURFACE[o.name]) o.material.userData.surface = SURFACE[o.name]; });
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 const tcpWorld = () => robot.tcp.getWorldPosition(new THREE.Vector3());
 const workspace = createViewerWorkspace({
@@ -34,6 +41,7 @@ const workspace = createViewerWorkspace({
   getFocus: tcpWorld, focusOffset: [1800, 1300, 2600],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角（照桌面寫；窄畫布由 stage 自動拉遠）
 const VIEWS = {
@@ -117,10 +125,10 @@ const player = createPlayer({
 
 function render() {
   const t = project.presentation.time;
-  workspace.renderCamera({ renderer, scene, camera: leftCam, vision: captureOverlay, aspect: 6.71 / 5.61, title: '手臂左相機（模擬，525 nm＋偏光）', result: ui.action.textContent, marks: { time: t } });
+  workspace.renderCamera({ renderer, scene, camera: leftCam, vision: captureOverlay, dark: true, aspect: 6.71 / 5.61, title: '手臂左相機（模擬，525 nm＋偏光）', result: ui.action.textContent, marks: { time: t } });
   const smp = seq.sample(t);
   electricalInspector.update({ time: t, playing: player.playing, action: smp.step.action, vision: isCapture(smp.step) && smp.state.strobe > .5, motion: !!smp.step.robot });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

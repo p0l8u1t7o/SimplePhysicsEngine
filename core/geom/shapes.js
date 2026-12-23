@@ -133,7 +133,9 @@ export function floorText(parent, lines, x, z, w, h, opts = {}) {
   const px = Math.floor(Math.min(ch / n * .62, 120));
   const tex = textTexture(lines, { w: cw, h: ch, font: `bold ${px}px "Noto Sans TC","Microsoft JhengHei",sans-serif`, ...opts }); if (!tex) return null;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; if (opts.rot) m.rotation.z = opts.rot; m.position.set(x, opts.y ?? 6, z); m.renderOrder = 2; parent.add(m); return m;
+  m.rotation.x = -Math.PI / 2; if (opts.rot) m.rotation.z = opts.rot; m.position.set(x, opts.y ?? 6, z); m.renderOrder = 2;
+  if (!opts.bg) m.userData.sceneLight = { color: opts.fg ? 0x6a6a6a : 0x2f3d36 };      // 預設是給深色地坪的淺色字，淺色主題（core/ui/scene-theme.js）壓深
+  parent.add(m); return m;
 }
 // 面板文字（直立）
 export function plate(parent, lines, w, h, pos, rotY = 0, opts = {}) {

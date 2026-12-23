@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { capturePresentation, createCaptureOverlay } from './capture-overlay.js';
 import { OPTICS_VIEW } from './effects.js';
@@ -20,7 +22,8 @@ const pid = PRODUCTS[qp.get('product')] ? qp.get('product') : 'sleeve';
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [-400, 1100, 400], radius: 4300 },
+  canvas, look: 'workshop', extent: { center: [-400, 1100, 400], radius: 4300 },
+  quality: 'auto', ao: { radius: 30 },
   camera: { near: 5, far: 40000 },
   controls: { minDistance: 150, maxDistance: 16000 },
 });
@@ -29,6 +32,8 @@ const project = createProject({ scene, product: pid });
 const { sequence: seq, robot, cell, stationStart, prod, products } = project;
 const captureOverlay = createCaptureOverlay(project);
 let renderTime = 0;
+CHROME.userData.surface = 'none';   // 鏡面鉻要清楚反射條紋屏，不加拉絲細紋
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 // ---------------------------------------------------------------- 條紋反射（環境貼圖）
 const S = new THREE.Vector3(...OPTICS.S);
@@ -36,6 +41,7 @@ const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType 
 const cubeCam = new THREE.CubeCamera(20, 6000, cubeRT); cubeCam.position.copy(S); scene.add(cubeCam);
 CHROME.envMap = cubeRT.texture; CHROME.needsUpdate = true;
 let envKey = '';
+const CABIN = scene.background, fogColor = new THREE.Color();   // 遮光艙內是暗的：鏡面反射固定用深色背景，不隨淺色主題變
 // CubeCamera 一次要渲染 6 面，不逐幀重拍：只在條紋模式／相位或步驟改變時重拍。
 // key 含步驟起點，跳轉到同模式、同相位的另一個取像姿態時也會重拍（手臂姿態不同，反射才不會留著舊場景）；
 // 同一步驟內手臂移動造成的反射差異刻意忽略（取像步驟裡手臂是靜止的）。
@@ -43,7 +49,10 @@ function updateEnv() {
   const o = project.presentation.optics || {}, key = `${o.mode}|${o.phase}|${project.presentation.stepStart}`;
   if (key === envKey) return; envKey = key;
   const vis = Object.values(products).map(g => g.visible); Object.values(products).forEach(g => { g.visible = false; });
+  const bg = scene.background; if (scene.fog) fogColor.copy(scene.fog.color);
+  scene.background = CABIN; if (scene.fog) scene.fog.color.copy(CABIN);
   cubeCam.update(renderer, scene);
+  scene.background = bg; if (scene.fog) scene.fog.color.copy(fogColor);
   Object.values(products).forEach((g, i) => { g.visible = vis[i]; });
 }
 
@@ -54,6 +63,7 @@ const workspace = createViewerWorkspace({
   getFocus: tcpWorld, focusOffset: [900, 450, 900],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角（照桌面寫；窄畫布由 stage 自動拉遠）
 const T = TWIN.center;
@@ -148,9 +158,14 @@ function render() {
   updateEnv();
   const info = capturePresentation(project, renderTime), o = project.presentation.optics;
   if (info) workspace.renderImage({ draw: (ctx, w, h) => captureOverlay.draw(ctx, w, h, info), title: '主相機 / 檢測疊圖 SIM', result: '相位圖 → 曲率圖 → 候選（示意）', aspect: 1.37, time: renderTime });
-  else workspace.renderCamera({ renderer, scene, camera: cell.cam.camera, title: '主相機（12 MP，對焦在甜蜜點）', result: o.settle ? '穩定中 / 等待殘振衰減' : o.trigger ? '硬體觸發 / 曝光' : ui.action.textContent, aspect: 1.37, marks: { time: renderTime } });
-  workspace.renderOverview(renderer, scene);
+  else workspace.renderCamera({ renderer, scene, dark: true, camera: cell.cam.camera, title: '主相機（12 MP，對焦在甜蜜點）', result: o.settle ? '穩定中 / 等待殘振衰減' : o.trigger ? '硬體觸發 / 曝光' : ui.action.textContent, aspect: 1.37, marks: { time: renderTime } });
+  workspace.renderOverview(renderer, scene, stage.render);
 }
+
+// 數位空間的線條、點雲與圖示跟著主題換色
+function syncTwinTheme() { project.twin.setTheme(document.documentElement.dataset.theme); project.apply(renderTime); stage.invalidate(true); }
+new MutationObserver(syncTwinTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+syncTwinTheme();
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
 if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
