@@ -166,7 +166,12 @@ export async function exportHtml(projectId, outFile, { log = console.log } = {})
   });
   if (/\ssrcset="/i.test(html)) warn('index.html：srcset 未內嵌');
   html = html.replace(/\sstyle="([^"]*url\([^"]*)"/gi, (m, s) => ` style="${attr(inlineCss(s.replace(/&quot;/g, '"'), base))}"`);
-  for (const m of html.matchAll(/<a\b[^>]*\shref="([^"#][^"]*)"/gi)) if (!isExternal(m[1])) warn(`index.html：連結 ${m[1]} 離線版本沒有這一頁`);
+  // 連到站內其他頁的連結：單一檔案裡沒有那一頁，留著會是死連結，改成純文字並註明
+  html = html.replace(/<a\b[^>]*\shref="([^"#][^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (m, href, text) => {
+    if (isExternal(href)) return m;
+    warn(`index.html：連結 ${href} 離線版本沒有這一頁，改成純文字`);
+    return `<span data-offline-link="${attr(href)}">${text.replace(/\s*↗\s*$/, '')}（線上版才有）</span>`;
+  });
 
   // 組合：模組文字＋開機程式放在 </body> 前
   const entry = entries.map(u => `import ${JSON.stringify(keyOf(u))};`).join('\n');

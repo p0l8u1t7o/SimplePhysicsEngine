@@ -35,6 +35,9 @@ test('pickShots：iso 優先、每個視角一張（時間最晚）、圖說拿�
   assert.equal(r[0].path, 'd/iso@116.4.png');
 });
 
+test('pickShots：有電盤配線視角時排在全景後面', () => {
+  assert.deepEqual(pickShots(['d/a@1.png', 'd/b@1.png', 'd/electrical@5.png', 'd/iso@0.png'], 3).map(x => x.caption), ['iso', 'electrical', 'a']);
+});
 test('pickShots：有視角名稱時圖說用中文名稱', () => {
   assert.deepEqual(pickShots(['d/iso@0.png', 'd/load@3.png'], 4, { iso: '全景', load: '上下料' }).map(x => x.caption), ['全景', '上下料']);
 });

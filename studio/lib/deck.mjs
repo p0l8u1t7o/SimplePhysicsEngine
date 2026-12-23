@@ -71,14 +71,15 @@ export const noRef = s => String(s).replace(/（(?:見)?第? ?[\d.]+ ?節）/g, 
 const pick = (secs, re, n = 6) => (Object.entries(secs).find(([k]) => re.test(k) && !/提案$|可行性分析$|評估報告$/.test(k))?.[1] || []).map(outward).filter(Boolean).slice(0, n);
 const clip = (s, n = 70) => (s = String(s ?? '')).length > n ? s.slice(0, n - 1) + '…' : s;
 
-// 簡報放 4 張截圖：shots.mjs 的檔名是 <視角>@<秒>.png；全景 iso 優先（取最後一張，設備都在動作中），每個視角一張
+// 簡報放 4 張截圖：shots.mjs 的檔名是 <視角>@<秒>.png；全景 iso 優先（取最後一張，設備都在動作中），其次是電盤配線 electrical（有第二段的站），每個視角一張
 //   map- 開頭的視角是「取像對照」的配圖（mapShots），不算在這 4 張
 const viewOf = p => basename(p, '.png').replace(/@[\d.]+$/, '');
 //   labels：視角 id → 中文名稱（站的 web/index.html 的視角按鈕，見 viewLabels）；沒有的照 id
 export function pickShots(paths, n = 4, labels = {}) {
   const byView = new Map();
   for (const p of [...paths].sort()) if (!viewOf(p).startsWith('map-')) byView.set(viewOf(p), p);      // 同一個視角留時間最晚的（依檔名排序）
-  const views = [...byView.keys()].sort((a, b) => (b === 'iso') - (a === 'iso') || a.localeCompare(b));
+  const rank = v => (i => i < 0 ? 9 : i)(['iso', 'electrical'].indexOf(v));
+  const views = [...byView.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   return views.slice(0, n).map(v => ({ path: byView.get(v), caption: labels[v] || v }));
 }
 // 站的視角名稱：web/index.html 的 <button data-view="iso">全景</button>
