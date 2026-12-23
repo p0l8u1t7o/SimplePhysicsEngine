@@ -370,6 +370,16 @@ test('noRef：需求條列不留文件的章節編號', () => {
   assert.equal(outward('看滑移量（analysis.slip）與最低點（rope.js，看伸長率）'), '看滑移量與最低點');
 });
 
+test('physicsResult：只留這一項的情境；沒有對應的模擬時不放平台內部訊息', async () => {
+  const { physicsResult } = await import('../lib/deck.mjs');
+  const all = '剛體烘焙 [預設] 物料流（3 台）：穿透 0.4 mm；[預設] 夾持滑移（B2）：穿透 0 mm；[TypeB] 物料流（3 台）：穿透 0.5 mm';
+  assert.equal(physicsResult('物料流', all), '剛體模擬：[預設] 物料流（3 台）：穿透 0.4 mm；[TypeB] 物料流（3 台）：穿透 0.5 mm');
+  assert.equal(physicsResult('夾持滑移', all), '剛體模擬：[預設] 夾持滑移（B2）：穿透 0 mm');
+  assert.equal(physicsResult('物料流', '剛體烘焙 情境一：穿透 0 mm'), '剛體模擬：情境一：穿透 0 mm');
+  assert.equal(physicsResult('手臂扭矩', '宣告要用，但 3D 沒有對應的烘焙或檢查宣告'), '');
+  assert.equal(physicsResult('懸垂線', '最大伸長 2.1%'), '最大伸長 2.1%');
+});
+
 test('brandModel：型號已經以廠牌開頭就不重複', async () => {
   const { brandModel } = await import('../lib/bom.mjs');
   assert.equal(brandModel('Keyence', 'Keyence SR-X 系列'), 'Keyence SR-X 系列');

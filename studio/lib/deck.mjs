@@ -55,6 +55,14 @@ export function mdSections(md) {
 // 給客戶的簡報不放內部檔名與開發用語（layout2d.json、.studio/…、core/…、「core 模型盤點」）：eng.mjs 指令改寫成「工程計算」，拿掉提到內部檔名的括號；括號外還有的整句不要（回傳空字串）
 const INTERNAL = /[\w-]+\.(?:md|json|svg|mjs|js)\b|\banalysis\.\w+|\.studio\b|\b(?:core|sketches|evidence)\/|core 模型/;
 export const outward = s => { const t = String(s ?? '').replace(/\s*(?:node\s+)?(?:core\/tools\/)?eng\.mjs(?:\s+[a-z]+)?\s*/g, '工程計算').replace(/（[^（）]*）/g, m => INTERNAL.test(m) ? '' : m).trim(); return INTERNAL.test(t) ? '' : t; };
+// 物理表的結果只留這一項自己的情境（平台把全部剛體情境寫進每一項）；沒有對應的模擬時回傳空字串，表格改放原因，不放平台內部的訊息
+const PHYS_NAME = { 物料流: /物料流|輸送/, 掉落: /掉落|落料|滑槽/, 堆積: /堆/, 夾持滑移: /夾持|滑移|防竄/ };
+export function physicsResult(item, result) {
+  const s = String(result ?? ''); if (/^宣告要用/.test(s)) return '';
+  const re = PHYS_NAME[item], head = '剛體烘焙 '; if (!re || !s.startsWith(head)) return s;
+  const parts = s.slice(head.length).split('；'), own = parts.filter(x => re.test(x));
+  return '剛體模擬：' + (own.length ? own : parts).join('；');
+}
 // 「需要拍板」只放還沒決定的事：規劃角色有時把已拍板、已定案的紀錄也寫進 decisions，不放給客戶看
 export const openDecisions = list => (list || []).filter(s => !/^\s*(?:已(?:拍板|決定|定案|確認)|設計決定)/.test(String(s ?? '')));
 // 需求表最後一欄是文件裡的章節（「3.5 節」「3D 排程（第 4 節）」「—」），離開文件看不懂，不放進簡報
@@ -222,7 +230,7 @@ export function techData(data, feas, d, red = s => s) {
     estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: bottleneck ? red(clip(bottleneck, 70)) : '',
     notes: motion ? [] : pick(feas, /節拍/, 8).map(x => red(clip(x, 80))),
   };
-  const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(outward(x.reason), 300)), result: red(clip(outward(x.result), 300)) }));
+  const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(outward(x.reason), 300)), result: red(clip(outward(physicsResult(x.item, x.result)), 300)) }));
   const evidence = ev.filter(e => e?.topic).map(e => ({ topic: red(clip(e.topic, 60)), tool: TOOL_LABEL[e.tool] || red(e.tool || ''), summary: red(clip(e.summary || '', 300)), ok: e.result ? e.result.ok !== false : null }));
   const chosen = (d.aoi || []).filter(a => a.status === 'chosen');
   const optics = chosen.map(a => { const rs = a.result?.results || [], n = k => rs.filter(r => r.status === k).length; return red(`${clip(a.name, 30)}：通過 ${n('ok')} 項、注意 ${n('warn')} 項、不通過 ${n('fail')} 項`); });
