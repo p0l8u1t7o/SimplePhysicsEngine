@@ -34,10 +34,12 @@ export function sceneInventory(scene) {
 }
 
 export function compareBom(inv, lines) {
-  const withModel = lines.filter(l => l.model_id || l.code), used = new Set(), matchedScene = new Set();
+  const withModel = lines.filter(l => l.model_id || l.code), used = new Map(), matchedScene = new Set();
   for (const s of inv) {
-    const hit = s.partRef ? withModel.find(l => l.code === s.partRef) : withModel.find(l => l.model_id === s.model);
-    if (hit) { used.add(hit); matchedScene.add(s); }
+    // 同一元件可以分列多行（不同站別或用途）：先補滿前一行的數量，再對到下一行；都滿了就記在第一行
+    const same = withModel.filter(l => s.partRef ? l.code === s.partRef : l.model_id === s.model);
+    const hit = same.find(l => (used.get(l) || 0) < (l.qty ?? 1)) || same[0];
+    if (hit) { used.set(hit, (used.get(hit) || 0) + 1); matchedScene.add(s); }
   }
   const group = list => Object.values(list.reduce((m, s) => { const k = s.partRef || s.model; (m[k] ||= { model: s.model, partRef: s.partRef, count: 0, paths: [] }).count++; m[k].paths.length < 3 && m[k].paths.push(s.path); return m; }, {}));
   const sceneOnly = group(inv.filter(s => !matchedScene.has(s)));
