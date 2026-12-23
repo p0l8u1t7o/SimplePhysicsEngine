@@ -28,7 +28,7 @@ export function checkElectricalPlan(scene) {
     if (o.userData.electricalEnclosure) { const e = o.userData.electricalEnclosure; enclosures.push(new THREE.Box3(new THREE.Vector3(...e.min), new THREE.Vector3(...e.max)).applyMatrix4(o.matrixWorld)); }
   });
   const failures = [], ids = new Set();
-  const bodies = devices.map(d => { const m = d.children.find(c => c.userData.electricalBody); return { d, m, b: new THREE.Box3().setFromObject(m || d) }; });
+  const bodies = devices.map(d => { const m = d.children.find(c => c.userData.electricalBody); return { d, m: m || (d.isMesh && !d.children.length ? d : undefined), b: new THREE.Box3().setFromObject(m || d) }; });
   for (const { d, b } of bodies) {
     if (ids.has(d.userData.electrical.id)) failures.push('Duplicate ID ' + d.name);
     ids.add(d.userData.electrical.id);

@@ -223,7 +223,7 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
 - **拖鏈用實際截面**：原本把拖鏈當成半徑等於半寬的圓管，薄的方向放大太多。現在沿每一段用寬 `width`＋6、高 16 的有向包圍盒判定。
 - **斜裝的電控元件**：機身的世界軸向外框相交後，再用有向包圍盒確認真的有交疊，跟著手臂轉的接線盒、閥島不再誤報。
 
-測試 `core/verify/test/electrical.test.mjs` 三項都帶「真的撞到仍要報」的對照。有電控的站重跑 `electrical` 全部通過，取樣次數與線路數不變。
+測試 `core/verify/test/electrical.test.mjs` 四項都帶「真的撞到仍要報」的對照。有電控的站重跑 `electrical` 全部通過，取樣次數與線路數不變。
 
 ## 2026-12-23：core 1.47.0 直接掛在場景底下的移動件不再放行
 

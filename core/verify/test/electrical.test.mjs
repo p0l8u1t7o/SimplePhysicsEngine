@@ -18,6 +18,15 @@ test('機身重疊：斜裝的元件相隔 5 mm 不算；真的交疊 1 mm 仍�
   assert.deepEqual(overlaps(5), []);
   assert.equal(overlaps(-1).length, 1);
 });
+test('機身重疊：元件本身就是一塊網格（沒有子網格）時一樣用有向包圍盒判定', () => {
+  const a = Math.PI / 4, run = gap => {
+    const s = new THREE.Scene(), d = 20 + gap, solo = box(100, 20, 50, [0, 0, 0], a); solo.name = 'A'; solo.userData.electrical = { id: 'A' };
+    s.add(solo, device('B', box(100, 20, 50, [0, 0, 0]), [-Math.sin(a) * d, Math.cos(a) * d, 0], a));
+    return checkElectricalPlan(s).failures.filter(f => f.startsWith('Body overlap')).length;
+  };
+  assert.equal(run(5), 0);
+  assert.equal(run(-1), 1);
+});
 
 const sweep = (obstacle, setup = () => { }) => {
   const s = new THREE.Scene(), c = carrier(s, 'chain', { fixed: 0, min: -100, max: 100, radius: 45, width: 60 });
