@@ -474,7 +474,7 @@ export function openPartsDb(file = defaultPartsDb()) {
     },
     // 合併重複的元件：drop 的價格與使用紀錄移到 keep，keep 空白的欄位用 drop 補上，再刪掉 drop
     mergeParts(keepId, dropId) {
-      const keep = need('parts', keepId, '元件'), drop = need('parts', dropId, '元件');
+      const pick = id => findPart(id) || fail(`找不到元件（${id}）`, 404), keep = pick(keepId), drop = pick(dropId);      // 流水 id 或 P- 編號都可以
       if (keep.id === drop.id) bad('不能和自己合併');
       const used = bomUse(drop.id);
       if (used.length) bad(`${drop.code} 被 ${used.join('、')} 的 BOM 引用，不能併掉（請改併到它身上）`);

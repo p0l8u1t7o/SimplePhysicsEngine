@@ -125,6 +125,15 @@ test('合併重複的元件', () => {
   db.close();
 });
 
+test('合併元件可以用 P- 編號（命令列的寫法）', () => {
+  const db = openPartsDb(':memory:'), { cam, lens } = sample(db);
+  assert.equal(db.mergeParts(cam.code, lens.code.toLowerCase()).id, cam.id);
+  assert.equal(db.stats().parts, 1);
+  assert.throws(() => db.mergeParts(cam.code, lens.code), /找不到元件（P-/);
+  assert.throws(() => db.mergeParts(cam.code, cam.id), /自己/);
+  db.close();
+});
+
 test('資料庫檔可以重新開啟；版本較新時拒絕', () => {
   const dir = mkdtempSync(join(tmpdir(), 'vs3d-parts-')), file = join(dir, 'sub', 'parts.db');
   try {
