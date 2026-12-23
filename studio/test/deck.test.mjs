@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, w
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { mdSections, pickShots, deckData, findDeckKit, techData, siteSteps, stepsData, prepareSteps, renderScript, renderDeck, buildProjectDeck, outward, openDecisions } from '../lib/deck.mjs';
+import { mdSections, pickShots, deckData, findDeckKit, techData, siteSteps, stepsData, prepareSteps, renderScript, renderDeck, buildProjectDeck, outward, openDecisions, noRef } from '../lib/deck.mjs';
 import { availableSkills } from '../lib/skills.mjs';
 import { REPO, STUDIO } from '../lib/util.mjs';
 
@@ -360,6 +360,14 @@ test('公司樣板的步驟頁：頁序、頁數、字級、邊界、可編輯�
   assert.deepEqual(p6[0].names.filter(n => n.startsWith('箭頭')), ['箭頭 1', '箭頭 2', '箭頭 3']); assert.match(p6[0].text, /步驟 1～4 是一台的循環。3D 動畫截圖（示意）；時間是/);
   const core = py('import json, sys; from pptx import Presentation; c = Presentation(sys.argv[1]).core_properties; print(json.dumps([c.title, c.author, c.last_modified_by, str(c.created)[:10]], ensure_ascii=False))', [join(dir, 'd.pptx')]);
   const [title, author, by, created] = JSON.parse(core.stdout); assert.match(title, /站/); assert.deepEqual([author, by, created], ['', '', '2026-12-23'], '不留樣板作者的帳號');
+});
+
+test('noRef：需求條列不留文件的章節編號', () => {
+  assert.equal(noRef('良率：99.5%：要試產統計：3.5 節'), '良率：99.5%：要試產統計');
+  assert.equal(noRef('機櫃：Type A：兩型都相容：—'), '機櫃：Type A：兩型都相容');
+  assert.equal(noRef('節拍：74.8 s：3D 排程（第 4 節）'), '節拍：74.8 s：3D 排程');
+  assert.equal(noRef('分 3 節伸縮：600 mm'), '分 3 節伸縮：600 mm');
+  assert.equal(outward('看滑移量（analysis.slip）與最低點（rope.js，看伸長率）'), '看滑移量與最低點');
 });
 
 test('brandModel：型號已經以廠牌開頭就不重複', async () => {
