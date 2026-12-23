@@ -1,3 +1,32 @@
 # 預設
-
+UNHOSTED -30.3 34.64-34.64s p0 frame x+/frame body:Box@(2390,439,549) 1650×25×35 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -27.2 34.64-34.64s p0 frame x-/frame body:Box@(2390,437,-521) 1650×26×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -24.2 47.68-47.68s p0 laminate/panel backsheet:Box@(957,1347,1477) 1600×2×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
+UNHOSTED -24.2 47.68-47.68s p0 laminate/panel glass:Box@(957,1349,1477) 1600×3×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
+UNHOSTED -13.6 34.64-34.64s p0 frame x-/frame lip:Box@(2387,429,-539) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -12.9 30.88-30.88s p0 frame z-/frame lip:Box@(-814,152,0) 35×3×922 <> dismantler/bin side:Box@(-803,355,0) 6×490×988
+UNHOSTED -12.5 30.88-30.88s p0 frame z-/frame body:Box@(-815,131,0) 35×26×922 <> dismantler/bin side:Box@(-803,355,0) 6×490×988
+UNHOSTED -12.4 86.56-86.56s p1 frame x-/frame lip:Box@(2388,463,-538) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -12.2 86.56-86.56s p1 frame x-/frame wall:Box@(2386,458,-533) 1650×7×24 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -12 86.56-86.56s p1 frame x-/frame body:Box@(2388,463,-517) 1650×26×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -11.4 86.56-86.56s p1 frame x+/frame lip:Box@(2383,459,550) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -9 82.72-83.12s p1 frame x-/frame body:Box@(103,759,-516) 1650×25×35 <> dismantler/funnel plate:Box@(-600,700,-482) 132×6×300
+UNHOSTED -9 30.72-31.2s p0 frame x-/frame body:Box@(73,760,-517) 1650×25×35 <> dismantler/funnel plate:Box@(-600,700,-482) 132×6×300
+UNHOSTED -6 99.68-99.68s p1 laminate/panel backsheet:Box@(745,1439,1495) 1600×2×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
+UNHOSTED -6 99.68-99.68s p1 laminate/panel glass:Box@(745,1441,1495) 1600×3×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
 # 拆框機故障
+UNHOSTED -31.8 94.48-94.48s p1 frame x-/frame lip:Box@(2387,440,-539) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -31.5 94.48-94.48s p1 frame x-/frame wall:Box@(2386,436,-533) 1650×7×24 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -30.3 34.64-34.64s p0 frame x+/frame body:Box@(2390,439,549) 1650×25×35 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -29.1 94.48-94.48s p1 frame x-/frame body:Box@(2390,446,-519) 1650×26×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -27.2 34.64-34.64s p0 frame x-/frame body:Box@(2390,437,-521) 1650×26×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -24.2 47.68-47.68s p0 laminate/panel backsheet:Box@(957,1347,1477) 1600×2×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
+UNHOSTED -24.2 47.68-47.68s p0 laminate/panel glass:Box@(957,1349,1477) 1600×3×942 <> fence/fence post:Box@(1450,1000,1000) 60×2000×60
+UNHOSTED -20.5 94.48-94.48s p1 frame x+/frame lip:Box@(2392,449,553) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -19.2 94.48-94.48s p1 frame x+/frame wall:Box@(2394,454,547) 1650×7×24 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -17.5 94.48-94.48s p1 frame x+/frame body:Box@(2399,469,554) 1650×26×35 <> dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60
+UNHOSTED -13.6 34.64-34.64s p0 frame x-/frame lip:Box@(2387,429,-539) 1650×3×35 <> dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60
+UNHOSTED -12.9 30.88-30.88s p0 frame z-/frame lip:Box@(-814,152,0) 35×3×922 <> dismantler/bin side:Box@(-803,355,0) 6×490×988
+UNHOSTED -12.5 30.88-30.88s p0 frame z-/frame body:Box@(-815,131,0) 35×26×922 <> dismantler/bin side:Box@(-803,355,0) 6×490×988
+UNHOSTED -9 90.64-91.04s p1 frame x-/frame body:Box@(115,759,-516) 1650×25×35 <> dismantler/funnel plate:Box@(-600,700,-482) 132×6×300
+UNHOSTED -9 30.72-31.2s p0 frame x-/frame body:Box@(73,760,-517) 1650×25×35 <> dismantler/funnel plate:Box@(-600,700,-482) 132×6×300

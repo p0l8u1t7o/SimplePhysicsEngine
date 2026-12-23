@@ -12,6 +12,280 @@
       "dt": 0.19,
       "total": 76.09999999999997,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 3.99,
+          "last": 4.75,
+          "worst": -107,
+          "a": "box A/Box@(-4712,1151,1528) 440×2×280",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 5
+        },
+        {
+          "first": 3.99,
+          "last": 4.75,
+          "worst": -95,
+          "a": "box A/Box@(-4712,1151,1528) 440×2×280",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 5
+        },
+        {
+          "first": 4.37,
+          "last": 4.75,
+          "worst": -80.1,
+          "a": "box A/Box@(-4643,1151,1592) 440×2×280",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 3
+        },
+        {
+          "first": 4.56,
+          "last": 4.75,
+          "worst": -65.1,
+          "a": "box A/Box@(-4580,1206,1513) 440×109×4",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.56,
+          "last": 4.75,
+          "worst": -51.5,
+          "a": "box A/Box@(-4580,1151,1651) 440×2×280",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.37,
+          "last": 4.37,
+          "worst": -22,
+          "a": "box A/Tube@(-4421,1257,1592) 267×6×6",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 4.94,
+          "last": 5.32,
+          "worst": -20,
+          "a": "box A/Box@(-4197,1206,1806) 4×109×278",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 3
+        },
+        {
+          "first": 4.94,
+          "last": 5.32,
+          "worst": -20,
+          "a": "box A/Tube@(-4192,1257,1806) 267×6×6",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 7
+        },
+        {
+          "first": 0,
+          "last": 8.93,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 48
+        },
+        {
+          "first": 9.88,
+          "last": 10.07,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3557,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.26,
+          "last": 10.45,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3951,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.83,
+          "last": 10.83,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3558,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 1
+        },
+        {
+          "first": 4.37,
+          "last": 4.37,
+          "worst": -16.5,
+          "a": "box A/Box@(-4426,1206,1592) 4×109×278",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 3.23,
+          "last": 4.75,
+          "worst": -13.6,
+          "a": "box A/Tube@(-4498,1166,1597) 3×6×6",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 10
+        },
+        {
+          "first": 0,
+          "last": 9.69,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 52
+        },
+        {
+          "first": 0,
+          "last": 9.69,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 52
+        },
+        {
+          "first": 0,
+          "last": 10.45,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 56
+        },
+        {
+          "first": 0,
+          "last": 10.45,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 56
+        },
+        {
+          "first": 9.69,
+          "last": 11.21,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4208,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 9.69,
+          "last": 11.21,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4208,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 3.99,
+          "last": 4.18,
+          "worst": -12,
+          "a": "box A/Box@(-4494,1206,1528) 4×109×278",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 2
+        },
+        {
+          "first": 23.37,
+          "last": 72.39,
+          "worst": -7.4,
+          "a": "box A/Box@(4947,1001,632) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(5000,995,525) 40×20×30",
+          "count": 8
+        },
+        {
+          "first": 4.37,
+          "last": 4.37,
+          "worst": -7,
+          "a": "box A/Tube@(-4424,1257,1452) 3×6×6",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 4
+        },
+        {
+          "first": 4.75,
+          "last": 4.75,
+          "worst": -6.7,
+          "a": "box A/Box@(-4501,1206,1587) 440×109×4",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 1
+        },
+        {
+          "first": 4.94,
+          "last": 5.32,
+          "worst": -5,
+          "a": "box A/Box@(-4197,1206,1806) 4×109×278",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 3
+        },
+        {
+          "first": 4.94,
+          "last": 5.32,
+          "worst": -5,
+          "a": "box A/Tube@(-4192,1257,1806) 267×6×6",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 5
+        },
+        {
+          "first": 2.85,
+          "last": 2.85,
+          "worst": -4.1,
+          "a": "box A/Box@(-4720,895,1359) 440×2×280",
+          "b": "unloader/Box@(-5200,879,1482) 2440×40×6",
+          "count": 1
+        },
+        {
+          "first": 23.37,
+          "last": 72.39,
+          "worst": -4,
+          "a": "box A/Box@(4947,1001,632) 440×2×280",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 3
+        },
+        {
+          "first": 5.32,
+          "last": 5.32,
+          "worst": -3.2,
+          "a": "box A/Box@(-4248,1206,1824) 440×109×4",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 1
+        },
+        {
+          "first": 5.32,
+          "last": 5.32,
+          "worst": -3,
+          "a": "box A/Box@(-4248,1206,1824) 440×109×4",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 1
+        },
+        {
+          "first": 2.85,
+          "last": 2.85,
+          "worst": -2.6,
+          "a": "box A/Box@(-4938,950,1359) 4×109×278",
+          "b": "unloader/Box@(-5200,879,1482) 2440×40×6",
+          "count": 1
+        },
+        {
+          "first": 2.85,
+          "last": 2.85,
+          "worst": -2.6,
+          "a": "box A/Box@(-4502,950,1359) 4×109×278",
+          "b": "unloader/Box@(-5200,879,1482) 2440×40×6",
+          "count": 1
+        },
+        {
+          "first": 23.37,
+          "last": 72.39,
+          "worst": -2.5,
+          "a": "box A/Box@(4947,1056,494) 440×109×4",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 2
+        },
+        {
+          "first": 23.56,
+          "last": 23.56,
+          "worst": -2.5,
+          "a": "box A/Box@(4766,1056,589) 4×109×278",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {
@@ -48,6 +322,264 @@
       "dt": 0.22,
       "total": 86.80000000000001,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 4.4,
+          "last": 4.84,
+          "worst": -103.5,
+          "a": "box A/Box@(-4635,1151,1600) 440×2×280",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 3
+        },
+        {
+          "first": 4.4,
+          "last": 4.62,
+          "worst": -87,
+          "a": "box A/Box@(-4635,1206,1462) 440×109×4",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 3.96,
+          "last": 4.62,
+          "worst": -86.3,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 4
+        },
+        {
+          "first": 3.96,
+          "last": 4.62,
+          "worst": -85.3,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 4
+        },
+        {
+          "first": 4.62,
+          "last": 4.84,
+          "worst": -82,
+          "a": "box A/Tube@(-4556,1257,1530) 427×6×6",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.4,
+          "last": 4.62,
+          "worst": -51.5,
+          "a": "box A/Box@(-4635,1151,1600) 440×2×280",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 5.06,
+          "last": 5.28,
+          "worst": -20,
+          "a": "box A/Box@(-4141,1206,1858) 4×109×278",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 2
+        },
+        {
+          "first": 5.06,
+          "last": 5.28,
+          "worst": -20,
+          "a": "box A/Tube@(-4137,1257,1858) 267×6×6",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 8
+        },
+        {
+          "first": 0,
+          "last": 8.8,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 41
+        },
+        {
+          "first": 9.9,
+          "last": 10.12,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3549,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.34,
+          "last": 10.34,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3904,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 1
+        },
+        {
+          "first": 10.78,
+          "last": 10.78,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3598,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 1
+        },
+        {
+          "first": 4.4,
+          "last": 4.4,
+          "worst": -18.9,
+          "a": "box A/Box@(-4417,1206,1600) 4×109×278",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 5.28,
+          "last": 5.28,
+          "worst": -18,
+          "a": "box A/Box@(-4264,1206,1809) 440×109×4",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 1
+        },
+        {
+          "first": 4.4,
+          "last": 4.84,
+          "worst": -15.2,
+          "a": "box A/Tube@(-4412,1257,1600) 267×6×6",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 2
+        },
+        {
+          "first": 0,
+          "last": 9.68,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 45
+        },
+        {
+          "first": 0,
+          "last": 9.68,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 45
+        },
+        {
+          "first": 0,
+          "last": 10.56,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 49
+        },
+        {
+          "first": 0,
+          "last": 10.56,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 49
+        },
+        {
+          "first": 9.68,
+          "last": 11.22,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4212,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 8
+        },
+        {
+          "first": 9.68,
+          "last": 11.22,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4212,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 8
+        },
+        {
+          "first": 3.96,
+          "last": 4.18,
+          "worst": -12,
+          "a": "box A/Box@(-4496,1206,1526) 4×109×278",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 2
+        },
+        {
+          "first": 3.3,
+          "last": 4.18,
+          "worst": -11.4,
+          "a": "box A/Tube@(-4498,1194,1615) 3×6×6",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 7
+        },
+        {
+          "first": 23.32,
+          "last": 83.16,
+          "worst": -10.2,
+          "a": "box A/Box@(4934,1001,649) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(5000,995,525) 40×20×30",
+          "count": 7
+        },
+        {
+          "first": 4.84,
+          "last": 4.84,
+          "worst": -6.6,
+          "a": "box A/Box@(-4461,1206,1624) 440×109×4",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 23.32,
+          "last": 82.28,
+          "worst": -5.2,
+          "a": "box A/Box@(4934,1056,511) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(5000,995,525) 40×20×30",
+          "count": 3
+        },
+        {
+          "first": 5.06,
+          "last": 5.28,
+          "worst": -5,
+          "a": "box A/Box@(-4141,1206,1858) 4×109×278",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 2
+        },
+        {
+          "first": 5.06,
+          "last": 5.28,
+          "worst": -5,
+          "a": "box A/Tube@(-4137,1257,1858) 267×6×6",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 2
+        },
+        {
+          "first": 23.54,
+          "last": 83.16,
+          "worst": -4,
+          "a": "box A/Box@(4981,1001,592) 440×2×280",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 2
+        },
+        {
+          "first": 4.4,
+          "last": 4.4,
+          "worst": -3.9,
+          "a": "box A/Box@(-4417,1206,1600) 4×109×278",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 1
+        },
+        {
+          "first": 23.54,
+          "last": 23.54,
+          "worst": -2.5,
+          "a": "box A/Box@(4763,1056,592) 4×109×278",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 1
+        },
+        {
+          "first": 83.16,
+          "last": 83.16,
+          "worst": -2.5,
+          "a": "box A/Box@(4945,1056,498) 440×109×4",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {
@@ -84,6 +616,280 @@
       "dt": 0.18,
       "total": 71.6210202494075,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 3.96,
+          "last": 4.68,
+          "worst": -118.1,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 5
+        },
+        {
+          "first": 65.88,
+          "last": 65.88,
+          "worst": -116,
+          "a": "box E/Box@(5891,1001,660) 440×2×280",
+          "b": "qc station/Box@(6010,725,675) 60×1450×60",
+          "count": 1
+        },
+        {
+          "first": 3.96,
+          "last": 4.68,
+          "worst": -115.5,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 5
+        },
+        {
+          "first": 4.32,
+          "last": 4.86,
+          "worst": -103.8,
+          "a": "box A/Box@(-4657,1151,1579) 440×2×280",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 4
+        },
+        {
+          "first": 4.5,
+          "last": 4.68,
+          "worst": -63.8,
+          "a": "box A/Box@(-4602,1206,1493) 440×109×4",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.5,
+          "last": 4.68,
+          "worst": -51.5,
+          "a": "box A/Box@(-4602,1151,1631) 440×2×280",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 65.88,
+          "last": 65.88,
+          "worst": -49.9,
+          "a": "box E/Box@(5891,1001,660) 440×2×280",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -20,
+          "a": "box A/Box@(-4150,1206,1849) 4×109×278",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 2
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -20,
+          "a": "box A/Tube@(-4146,1257,1849) 267×6×6",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 8
+        },
+        {
+          "first": 0,
+          "last": 8.82,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 50
+        },
+        {
+          "first": 9.72,
+          "last": 10.08,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3618,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 3
+        },
+        {
+          "first": 10.26,
+          "last": 10.44,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3951,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.8,
+          "last": 10.98,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3582,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 3.96,
+          "last": 4.14,
+          "worst": -18.7,
+          "a": "box A/Box@(-4496,1206,1526) 4×109×278",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 2
+        },
+        {
+          "first": 4.86,
+          "last": 4.86,
+          "worst": -15.2,
+          "a": "box A/Box@(-4452,1206,1633) 440×109×4",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 3.24,
+          "last": 4.14,
+          "worst": -15,
+          "a": "box A/Tube@(-4498,1170,1600) 3×6×6",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 9
+        },
+        {
+          "first": 5.22,
+          "last": 5.22,
+          "worst": -13,
+          "a": "box A/Box@(-4288,1206,1786) 440×109×4",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 1
+        },
+        {
+          "first": 0,
+          "last": 9.72,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 55
+        },
+        {
+          "first": 0,
+          "last": 9.72,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 55
+        },
+        {
+          "first": 0,
+          "last": 10.44,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 59
+        },
+        {
+          "first": 0,
+          "last": 10.44,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 59
+        },
+        {
+          "first": 9.72,
+          "last": 11.16,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4198,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 9.72,
+          "last": 11.16,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4198,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 4.32,
+          "last": 4.86,
+          "worst": -11.5,
+          "a": "box A/Tube@(-4435,1257,1579) 267×6×6",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 2
+        },
+        {
+          "first": 65.88,
+          "last": 65.88,
+          "worst": -10.8,
+          "a": "box E/Box@(5801,1056,764) 440×109×4",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 25.56,
+          "last": 25.56,
+          "worst": -10.7,
+          "a": "box A/Box@(4498,935,-340) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(4375,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -9.7,
+          "a": "box E/Box@(5498,934,-340) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(5625,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 65.88,
+          "last": 65.88,
+          "worst": -8.5,
+          "a": "box E/Box@(5891,1001,660) 440×2×280",
+          "b": "qc station/Box@(5780,1400,741) 6×1330×2",
+          "count": 1
+        },
+        {
+          "first": 65.88,
+          "last": 65.88,
+          "worst": -7.1,
+          "a": "box E/Tube@(5798,1107,768) 427×6×6",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -5.9,
+          "a": "box E/Box@(5636,989,-340) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(5625,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -5,
+          "a": "box A/Box@(-4150,1206,1849) 4×109×278",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 2
+        },
+        {
+          "first": 3.24,
+          "last": 3.24,
+          "worst": -2.9,
+          "a": "box A/Tube@(-4499,1170,1603) 3×6×6",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 2
+        },
+        {
+          "first": 4.32,
+          "last": 4.32,
+          "worst": -2.9,
+          "a": "box A/Box@(-4439,1206,1579) 4×109×278",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 25.56,
+          "last": 25.56,
+          "worst": -2,
+          "a": "box A/Box@(4360,990,-340) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(4375,935,-340) 30×20×40",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {
@@ -120,6 +926,296 @@
       "dt": 0.18,
       "total": 70.5710202494075,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 3.96,
+          "last": 4.68,
+          "worst": -118.1,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 5
+        },
+        {
+          "first": 3.96,
+          "last": 4.68,
+          "worst": -115.5,
+          "a": "box A/Box@(-4714,1151,1526) 440×2×280",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 5
+        },
+        {
+          "first": 4.32,
+          "last": 4.86,
+          "worst": -103.8,
+          "a": "box A/Box@(-4657,1151,1579) 440×2×280",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 4
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -77.9,
+          "a": "box E/Box@(5857,1001,566) 440×2×280",
+          "b": "qc station/Box@(6010,725,675) 60×1450×60",
+          "count": 1
+        },
+        {
+          "first": 4.5,
+          "last": 4.68,
+          "worst": -63.8,
+          "a": "box A/Box@(-4602,1206,1493) 440×109×4",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.5,
+          "last": 4.68,
+          "worst": -51.5,
+          "a": "box A/Box@(-4602,1151,1631) 440×2×280",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -20,
+          "a": "box A/Box@(-4150,1206,1849) 4×109×278",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 2
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -20,
+          "a": "box A/Tube@(-4146,1257,1849) 267×6×6",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 8
+        },
+        {
+          "first": 0,
+          "last": 8.82,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 50
+        },
+        {
+          "first": 9.72,
+          "last": 10.08,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3618,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 3
+        },
+        {
+          "first": 10.26,
+          "last": 10.44,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3951,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.8,
+          "last": 10.98,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3582,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 3.96,
+          "last": 4.14,
+          "worst": -18.7,
+          "a": "box A/Box@(-4496,1206,1526) 4×109×278",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 2
+        },
+        {
+          "first": 4.86,
+          "last": 4.86,
+          "worst": -15.2,
+          "a": "box A/Box@(-4452,1206,1633) 440×109×4",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 3.24,
+          "last": 4.14,
+          "worst": -15,
+          "a": "box A/Tube@(-4498,1170,1600) 3×6×6",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 9
+        },
+        {
+          "first": 63.72,
+          "last": 63.72,
+          "worst": -13.5,
+          "a": "box E/Box@(5624,986,-340) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(5625,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 5.22,
+          "last": 5.22,
+          "worst": -13,
+          "a": "box A/Box@(-4288,1206,1786) 440×109×4",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 1
+        },
+        {
+          "first": 0,
+          "last": 9.72,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 55
+        },
+        {
+          "first": 0,
+          "last": 9.72,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 55
+        },
+        {
+          "first": 0,
+          "last": 10.44,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 59
+        },
+        {
+          "first": 0,
+          "last": 10.44,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 59
+        },
+        {
+          "first": 9.72,
+          "last": 11.16,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4198,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 9.72,
+          "last": 11.16,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4198,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 9
+        },
+        {
+          "first": 4.32,
+          "last": 4.86,
+          "worst": -11.5,
+          "a": "box A/Tube@(-4435,1257,1579) 267×6×6",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 2
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -11.2,
+          "a": "box E/Box@(6009,1056,722) 4×109×278",
+          "b": "qc station/Box@(6010,725,675) 60×1450×60",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -11.1,
+          "a": "box E/Tube@(5755,1107,665) 427×6×6",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 25.56,
+          "last": 25.56,
+          "worst": -10.7,
+          "a": "box A/Box@(4498,935,-340) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(4375,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -7.5,
+          "a": "box E/Tube@(6012,1107,726) 267×6×6",
+          "b": "qc station/Box@(6010,725,675) 60×1450×60",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -6.6,
+          "a": "box E/Plane@(5756,1072,664) 120×40×0",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 63.72,
+          "last": 63.72,
+          "worst": -6.5,
+          "a": "box E/Box@(5487,931,-340) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(5625,935,-340) 30×20×40",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -5.6,
+          "a": "box E/Box@(5758,1056,662) 440×109×4",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 64.8,
+          "last": 64.8,
+          "worst": -5.6,
+          "a": "box E/Box@(5857,1001,566) 440×2×280",
+          "b": "qc station/Box@(5780,1400,720) 40×1400×40",
+          "count": 1
+        },
+        {
+          "first": 5.04,
+          "last": 5.22,
+          "worst": -5,
+          "a": "box A/Box@(-4150,1206,1849) 4×109×278",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 2
+        },
+        {
+          "first": 3.24,
+          "last": 3.24,
+          "worst": -2.9,
+          "a": "box A/Tube@(-4499,1170,1603) 3×6×6",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 2
+        },
+        {
+          "first": 4.32,
+          "last": 4.32,
+          "worst": -2.9,
+          "a": "box A/Box@(-4439,1206,1579) 4×109×278",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 25.56,
+          "last": 25.56,
+          "worst": -2,
+          "a": "box A/Box@(4360,990,-340) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(4375,935,-340) 30×20×40",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {
@@ -157,6 +1253,248 @@
       "dt": 0.17,
       "total": 69.49999999999996,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 3.91,
+          "last": 4.76,
+          "worst": -96.2,
+          "a": "box A/Box@(-4717,1151,1523) 440×2×280",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 6
+        },
+        {
+          "first": 3.91,
+          "last": 4.76,
+          "worst": -92.5,
+          "a": "box A/Box@(-4717,1151,1523) 440×2×280",
+          "b": "unloader/curtain window:Box@(-4500,1090,1600) 2×870×12",
+          "count": 6
+        },
+        {
+          "first": 4.42,
+          "last": 4.76,
+          "worst": -91.6,
+          "a": "box A/Box@(-4629,1151,1606) 440×2×280",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 3
+        },
+        {
+          "first": 4.42,
+          "last": 4.76,
+          "worst": -76.6,
+          "a": "box A/Box@(-4629,1206,1468) 440×109×4",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 3
+        },
+        {
+          "first": 4.42,
+          "last": 4.59,
+          "worst": -70.1,
+          "a": "box A/Tube@(-4629,1257,1463) 427×6×6",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 2
+        },
+        {
+          "first": 4.42,
+          "last": 4.76,
+          "worst": -51.5,
+          "a": "box A/Box@(-4629,1151,1606) 440×2×280",
+          "b": "unloader/Box@(-4420,1620,1360) 10×1040×520",
+          "count": 3
+        },
+        {
+          "first": 3.23,
+          "last": 4.76,
+          "worst": -22.6,
+          "a": "box A/Tube@(-4498,1166,1597) 3×6×6",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 10
+        },
+        {
+          "first": 4.93,
+          "last": 5.27,
+          "worst": -20,
+          "a": "box A/Box@(-4201,1206,1801) 4×109×278",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 3
+        },
+        {
+          "first": 4.93,
+          "last": 5.27,
+          "worst": -20,
+          "a": "box A/Tube@(-4197,1257,1801) 267×6×6",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 9
+        },
+        {
+          "first": 5.27,
+          "last": 5.27,
+          "worst": -20,
+          "a": "box A/Box@(-4268,1206,1805) 440×109×4",
+          "b": "unloader/hmi body:Extrude@(-4060,1360,1800) 320×240×50",
+          "count": 1
+        },
+        {
+          "first": 0,
+          "last": 8.84,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 53
+        },
+        {
+          "first": 9.86,
+          "last": 10.03,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3565,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 2
+        },
+        {
+          "first": 10.37,
+          "last": 10.37,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3886,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3880,13,2280) 12×120×12",
+          "count": 1
+        },
+        {
+          "first": 10.88,
+          "last": 10.88,
+          "worst": -19,
+          "a": "cart/Cylinder@(-3516,50,2280) 98×32×100",
+          "b": "scrap pit/Cylinder@(-3520,13,2280) 12×120×12",
+          "count": 1
+        },
+        {
+          "first": 3.91,
+          "last": 4.08,
+          "worst": -17.1,
+          "a": "box A/Box@(-4499,1206,1523) 4×109×278",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 2
+        },
+        {
+          "first": 23.29,
+          "last": 64.94,
+          "worst": -15.9,
+          "a": "box A/Box@(4924,1056,522) 440×109×4",
+          "b": "qc station/box wall sensor:Box@(5000,995,525) 40×20×30",
+          "count": 3
+        },
+        {
+          "first": 4.42,
+          "last": 4.42,
+          "worst": -12.7,
+          "a": "box A/Box@(-4411,1206,1606) 4×109×278",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 1
+        },
+        {
+          "first": 0,
+          "last": 9.69,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 58
+        },
+        {
+          "first": 0,
+          "last": 9.69,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4390,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-4700,6,2050) 996×12×696",
+          "count": 58
+        },
+        {
+          "first": 0,
+          "last": 10.54,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 63
+        },
+        {
+          "first": 0,
+          "last": 10.54,
+          "worst": -12,
+          "a": "cart/Cylinder@(-3810,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 63
+        },
+        {
+          "first": 9.69,
+          "last": 11.22,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4208,50,1920) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 10
+        },
+        {
+          "first": 9.69,
+          "last": 11.22,
+          "worst": -12,
+          "a": "cart/Cylinder@(-4208,50,2280) 98×32×100",
+          "b": "scrap pit/Box@(-3700,6,2050) 996×12×696",
+          "count": 10
+        },
+        {
+          "first": 4.76,
+          "last": 4.76,
+          "worst": -10.8,
+          "a": "box A/Box@(-4497,1206,1591) 440×109×4",
+          "b": "unloader/curtain unit:Box@(-4480,1090,1600) 40×900×36",
+          "count": 1
+        },
+        {
+          "first": 4.42,
+          "last": 4.93,
+          "worst": -9,
+          "a": "box A/Tube@(-4406,1257,1606) 267×6×6",
+          "b": "unloader/Box@(-4420,1390,1640) 40×1500×40",
+          "count": 2
+        },
+        {
+          "first": 23.29,
+          "last": 65.79,
+          "worst": -8.3,
+          "a": "box A/Box@(4924,1001,660) 440×2×280",
+          "b": "qc station/box wall sensor:Box@(5000,995,525) 40×20×30",
+          "count": 9
+        },
+        {
+          "first": 4.93,
+          "last": 5.27,
+          "worst": -5,
+          "a": "box A/Box@(-4201,1206,1801) 4×109×278",
+          "b": "unloader/hmi screen:Box@(-4060,1360,1826) 300×210×6",
+          "count": 3
+        },
+        {
+          "first": 23.46,
+          "last": 65.79,
+          "worst": -4,
+          "a": "box A/Box@(4968,1001,608) 440×2×280",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 3
+        },
+        {
+          "first": 23.46,
+          "last": 65.79,
+          "worst": -2.5,
+          "a": "box A/Box@(4968,1056,470) 440×109×4",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 2
+        },
+        {
+          "first": 23.63,
+          "last": 23.63,
+          "worst": -2.5,
+          "a": "box A/Box@(4774,1056,580) 4×109×278",
+          "b": "qc station/Box@(4768,992,480) 16×24×40",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {

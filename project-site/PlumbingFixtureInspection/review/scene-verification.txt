@@ -1,3 +1,5 @@
 # 預設
 
 # 鵝頸出水管
+UNHOSTED -56.7 13.32-100.14s product L/product body:Buffer@(-286,1346,232) 199×356×32 <> optics/screen bezel:Box@(-676,1399,199) 547×957×55
+UNHOSTED -34.5 114.12-121.02s product L/product body:Buffer@(1696,783,2057) 199×356×32 <> output bin details/Box@(1650,760,2063) 500×45×8

@@ -1,0 +1,4 @@
+UNHOSTED -103 62.7-62.7s wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510 <> stack A/wheel front lip:Lathe@(1700,842,550) 560×26×560
+UNHOSTED -90.2 62.7-62.7s wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510 <> stack A/wheel barrel:Lathe@(1700,732,550) 560×214×560
+UNHOSTED -35.1 62.7-62.7s wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510 <> stack A/wheel spoke:Box@(1549,805,627) 134×62×24
+UNHOSTED -33.1 62.7-62.7s wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510 <> stack A/wheel spoke face:Box@(1552,818,626) 128×54×4

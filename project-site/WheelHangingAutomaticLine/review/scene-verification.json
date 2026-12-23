@@ -9,6 +9,40 @@
   "dt": 0.1,
   "total": 67.82000000000001,
   "dynamic": [],
+  "unhosted": [
+    {
+      "first": 62.7,
+      "last": 62.7,
+      "worst": -103,
+      "a": "wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510",
+      "b": "stack A/wheel front lip:Lathe@(1700,842,550) 560×26×560",
+      "count": 1
+    },
+    {
+      "first": 62.7,
+      "last": 62.7,
+      "worst": -90.2,
+      "a": "wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510",
+      "b": "stack A/wheel barrel:Lathe@(1700,732,550) 560×214×560",
+      "count": 1
+    },
+    {
+      "first": 62.7,
+      "last": 62.7,
+      "worst": -35.1,
+      "a": "wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510",
+      "b": "stack A/wheel spoke:Box@(1549,805,627) 134×62×24",
+      "count": 1
+    },
+    {
+      "first": 62.7,
+      "last": 62.7,
+      "worst": -33.1,
+      "a": "wheel 2/wheel barrel:Lathe@(1418,996,479) 510×194×510",
+      "b": "stack A/wheel spoke face:Box@(1552,818,626) 128×54×4",
+      "count": 1
+    }
+  ],
   "static": [],
   "zfight": [],
   "envelope": {

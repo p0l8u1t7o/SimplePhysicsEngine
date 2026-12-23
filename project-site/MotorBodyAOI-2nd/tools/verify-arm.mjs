@@ -38,7 +38,7 @@ const det = verifyDeterminism(project, scene);
 if (!det.ok) failures.push(`決定性：${(det.failures || []).slice(0, 3).map(f => JSON.stringify(f)).join('；')}`);
 
 // 4. 全場干涉
-const sc = verifyScene(project, scene, { dt: .1, report: s => notes.push(s) });
+const sc = verifyScene(project, scene, { strict: true, dt: .1, report: s => notes.push(s) });
 mkdirSync(join(SITE, 'review'), { recursive: true });
 writeFileSync(join(SITE, 'review/arm-scene.txt'), sceneText(sc) + '\n');
 if (!sc.ok) failures.push(`全場干涉：動態 ${sc.dynamic.length}、靜態 ${sc.static.length}、重合面 ${sc.zfight.length}（見 review/arm-scene.txt）`);

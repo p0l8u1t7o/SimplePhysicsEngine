@@ -12,6 +12,128 @@
       "dt": 0.08,
       "total": 104.80000000000004,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -30.3,
+          "a": "p0 frame x+/frame body:Box@(2390,439,549) 1650×25×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -27.2,
+          "a": "p0 frame x-/frame body:Box@(2390,437,-521) 1650×26×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 47.68,
+          "last": 47.68,
+          "worst": -24.2,
+          "a": "p0 laminate/panel backsheet:Box@(957,1347,1477) 1600×2×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        },
+        {
+          "first": 47.68,
+          "last": 47.68,
+          "worst": -24.2,
+          "a": "p0 laminate/panel glass:Box@(957,1349,1477) 1600×3×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        },
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -13.6,
+          "a": "p0 frame x-/frame lip:Box@(2387,429,-539) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 30.88,
+          "last": 30.88,
+          "worst": -12.9,
+          "a": "p0 frame z-/frame lip:Box@(-814,152,0) 35×3×922",
+          "b": "dismantler/bin side:Box@(-803,355,0) 6×490×988",
+          "count": 1
+        },
+        {
+          "first": 30.88,
+          "last": 30.88,
+          "worst": -12.5,
+          "a": "p0 frame z-/frame body:Box@(-815,131,0) 35×26×922",
+          "b": "dismantler/bin side:Box@(-803,355,0) 6×490×988",
+          "count": 1
+        },
+        {
+          "first": 86.56,
+          "last": 86.56,
+          "worst": -12.4,
+          "a": "p1 frame x-/frame lip:Box@(2388,463,-538) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 86.56,
+          "last": 86.56,
+          "worst": -12.2,
+          "a": "p1 frame x-/frame wall:Box@(2386,458,-533) 1650×7×24",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 86.56,
+          "last": 86.56,
+          "worst": -12,
+          "a": "p1 frame x-/frame body:Box@(2388,463,-517) 1650×26×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 86.56,
+          "last": 86.56,
+          "worst": -11.4,
+          "a": "p1 frame x+/frame lip:Box@(2383,459,550) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 82.72,
+          "last": 83.12,
+          "worst": -9,
+          "a": "p1 frame x-/frame body:Box@(103,759,-516) 1650×25×35",
+          "b": "dismantler/funnel plate:Box@(-600,700,-482) 132×6×300",
+          "count": 6
+        },
+        {
+          "first": 30.72,
+          "last": 31.2,
+          "worst": -9,
+          "a": "p0 frame x-/frame body:Box@(73,760,-517) 1650×25×35",
+          "b": "dismantler/funnel plate:Box@(-600,700,-482) 132×6×300",
+          "count": 7
+        },
+        {
+          "first": 99.68,
+          "last": 99.68,
+          "worst": -6,
+          "a": "p1 laminate/panel backsheet:Box@(745,1439,1495) 1600×2×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        },
+        {
+          "first": 99.68,
+          "last": 99.68,
+          "worst": -6,
+          "a": "p1 laminate/panel glass:Box@(745,1441,1495) 1600×3×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {
@@ -63,6 +185,128 @@
       "dt": 0.08,
       "total": 112.70000000000005,
       "dynamic": [],
+      "unhosted": [
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -31.8,
+          "a": "p1 frame x-/frame lip:Box@(2387,440,-539) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -31.5,
+          "a": "p1 frame x-/frame wall:Box@(2386,436,-533) 1650×7×24",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -30.3,
+          "a": "p0 frame x+/frame body:Box@(2390,439,549) 1650×25×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -29.1,
+          "a": "p1 frame x-/frame body:Box@(2390,446,-519) 1650×26×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -27.2,
+          "a": "p0 frame x-/frame body:Box@(2390,437,-521) 1650×26×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 47.68,
+          "last": 47.68,
+          "worst": -24.2,
+          "a": "p0 laminate/panel backsheet:Box@(957,1347,1477) 1600×2×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        },
+        {
+          "first": 47.68,
+          "last": 47.68,
+          "worst": -24.2,
+          "a": "p0 laminate/panel glass:Box@(957,1349,1477) 1600×3×942",
+          "b": "fence/fence post:Box@(1450,1000,1000) 60×2000×60",
+          "count": 1
+        },
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -20.5,
+          "a": "p1 frame x+/frame lip:Box@(2392,449,553) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -19.2,
+          "a": "p1 frame x+/frame wall:Box@(2394,454,547) 1650×7×24",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 94.48,
+          "last": 94.48,
+          "worst": -17.5,
+          "a": "p1 frame x+/frame body:Box@(2399,469,554) 1650×26×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,574) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 34.64,
+          "last": 34.64,
+          "worst": -13.6,
+          "a": "p0 frame x-/frame lip:Box@(2387,429,-539) 1650×3×35",
+          "b": "dismantler/belt roller:Cylinder@(1600,702,-573) 60×154×60",
+          "count": 1
+        },
+        {
+          "first": 30.88,
+          "last": 30.88,
+          "worst": -12.9,
+          "a": "p0 frame z-/frame lip:Box@(-814,152,0) 35×3×922",
+          "b": "dismantler/bin side:Box@(-803,355,0) 6×490×988",
+          "count": 1
+        },
+        {
+          "first": 30.88,
+          "last": 30.88,
+          "worst": -12.5,
+          "a": "p0 frame z-/frame body:Box@(-815,131,0) 35×26×922",
+          "b": "dismantler/bin side:Box@(-803,355,0) 6×490×988",
+          "count": 1
+        },
+        {
+          "first": 90.64,
+          "last": 91.04,
+          "worst": -9,
+          "a": "p1 frame x-/frame body:Box@(115,759,-516) 1650×25×35",
+          "b": "dismantler/funnel plate:Box@(-600,700,-482) 132×6×300",
+          "count": 6
+        },
+        {
+          "first": 30.72,
+          "last": 31.2,
+          "worst": -9,
+          "a": "p0 frame x-/frame body:Box@(73,760,-517) 1650×25×35",
+          "b": "dismantler/funnel plate:Box@(-600,700,-482) 132×6×300",
+          "count": 7
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {

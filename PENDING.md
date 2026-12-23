@@ -6,6 +6,12 @@
 
 ### 1. core 與各站的後續
 
+- [ ] 5 個舊站的移動路徑穿過固定件（core 1.47.0 的 `scene` 檢查查出，列在各站 `review/scene-verification.txt` 的 `UNHOSTED`；目前只警告、不擋發布）：
+  - StatorHeightMeasurement：料盒進下料機穿過光柵柱、立柱與 HMI（約 4～5 s，最深 118 mm），逐顆檢測時穿過檢測站立柱 116 mm，台車輪子擦過廢料坑邊緣 19 mm。要改料盒的搬運路徑。
+  - WheelHangingAutomaticLine：62.7 s 手上的輪框穿過旁邊疊好的輪框 103 mm。要改放料的進入路徑。
+  - ChemicalTankWashing：AGV 車架與棧板底座互穿 40 mm（38.5～136 s）；車輪壓過 9 mm 高的地面標線（可把標線降到 1～2 mm）。
+  - SolarDismantling：面板掃過圍籬柱 24 mm；拆下的長框擦過輸送滾筒 32 mm、收集箱側板與導板。
+  - PlumbingFixtureInspection 鵝頸出水管情境：工件對螢幕框 57 mm、對出料盒薄板 35 mm；先用實際外形複核是不是外框偏大造成的誤報。
 - [ ] 第二批沒換的市購品：
   - 軍規的載具側夾氣缸、S3 翻轉治具的滑台與馬達（對照文件沒有涵蓋）。
   - 杯體量測站的相機、光源與運動元件（`spec.js` 的資料驅動幾何，和碰撞包絡同源，要一起處理）。

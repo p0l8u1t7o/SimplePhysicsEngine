@@ -20,7 +20,7 @@ export const ZF = { dist: .6, area: 25 };    // 預設重合面：距離 mm、�
 //   物件 userData.nested = 另一個關節物件：套筒式伸縮（內外管）
 //   verify.compareFixed(a, b, ctx) → true：同一模組、同一工位的兩個固定件也要比（預設不比；例如同一區的鄰槽、外掛件對鄰設備）
 export function verifyScene(project, scene, {
-  dt, probes: nProbes = 60, zfightTimes = 11, report = () => { },
+  dt, probes: nProbes = 60, zfightTimes = 11, strict = false, report = () => { },
 } = {}) {
   const cfg = project.verify || {}, total = project.total;
   const DT = dt ?? cfg.dt ?? Math.max(.05, +(total / 400).toPrecision(2));
@@ -118,10 +118,15 @@ export function verifyScene(project, scene, {
   const hostOf = A => { let p = A.parent; while (p && p.userData.coreModel && !p.userData.machineItem && p.parent && p.parent !== scene) p = p.parent; return p; };
   // 會改 scale 的關節（液面、視管、伸縮件；液面通常連 position 一起改，讓底部固定）只對直接父群組（同一個模型實例）放行：
   // 之前一律跳過模型根群組往上找，儲槽的視管會對整個儲槽區（鄰槽）都放行（2026-11-08）
-  // 設計資料裡會換手的項目（工件、快換工具）直接掛在場景底下：場景不是「裝著它的設備」，不能因此對所有固定件放行（1.43.0）
-  const loose = A => !!A.userData.machineItem && hostOf(A) === scene;
+  // 移動件直接掛在場景底下：場景不是「裝著它的設備」，不能因此對所有固定件放行。
+  // 1.43.0 只處理設計資料的項目（machineItem）；1.47.0 起涵蓋所有移動件（手臂底座、工件、台車直接 scene.add 的寫法）。
+  // 舊規則才放行的組合另外記在結果的 unhosted：舊站只警告，新站（project.json 的 strict）算干涉
+  const loose = A => hostOf(A) === scene;
   const mountedOn = (A, m) => !loose(A) && bodyOf(m) === parentBody(A) && inside(m, stretch.has(A) ? A.parent : hostOf(A));
   const sameMount = (A, B) => !loose(A) && !loose(B) && parentBody(A) === parentBody(B) && (parentBody(A) !== null || hostOf(A) === hostOf(B));
+  // 1.47.0 之前會放行：A 直接掛在場景底下（不是設計資料的項目），對方是固定件；伸縮件（stretch）另外對同樣掛在場景底下的移動件放行
+  const wasFree = A => loose(A) && !A.userData.machineItem;
+  const oldFree = (a, b) => { const A = bodyOf(a), B = bodyOf(b); return !!((A && wasFree(A) && !B) || (B && wasFree(B) && !A) || (A && B && wasFree(A) && wasFree(B) && (stretch.has(A) || stretch.has(B)))); };
   // 機構模組（core/modules，根群組 userData.coreModule）：模組 meta.verify.allow 是模組內部已驗證的接觸，
   // 只在兩個零件屬於同一個模組實例時套用（最近的模組根群組相同）。模組根群組不是包裝：模組是一台設備，
   // 安裝關係（hostOf）不跳過它。場景裡沒有模組時不加這條，放行清單與原本相同。
@@ -146,7 +151,7 @@ export function verifyScene(project, scene, {
 
   // ---------------------------------------------------------------- 1. 動態
   report(`動態：${meshes.length} 個零件、${moving.length} 個會動、${joints.size} 個關節，每 ${DT} s 取樣`);
-  const dyn = new Map(); let samples = 0;
+  const dyn = new Map(), free = new Map(); let samples = 0;
   // 固定件不會動，外框只算一次；但可見性會隨時間變（後來才出現的工件、治具、蓋板），所以每個取樣時刻各自判斷（2026-12-19：
   // 之前只收 t=0 看得到的固定件，之後才出現的固定件從來不和移動件比，t=0 之後被隱藏的反而照樣比）
   sample(0); const fixedObbs = fixed.flatMap(toObbs), fixedGrid = grid(fixedObbs);
@@ -163,7 +168,7 @@ export function verifyScene(project, scene, {
     const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
     if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;
     if (lateAllowed(a.m, b.m, P.tol)) continue;
-    statCand.push({ a, b, g, seen: false });
+    statCand.push({ a, b, g, seen: false, free: !strict && oldFree(a.m, b.m) });   // 自轉件（轉盤）算固定件，但所屬群組會動，也要分流
   }
   const markStat = () => { for (const c of statCand) if (!c.seen && visible(c.a.m) && visible(c.b.m)) c.seen = true; };
 
@@ -178,14 +183,15 @@ export function verifyScene(project, scene, {
       const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
       if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
       if (lateAllowed(a.m, b.m, P.tol)) continue;
-      const key = a.m.id + '|' + b.m.id, cur = dyn.get(key);
-      if (!cur) dyn.set(key, { first: +t.toFixed(2), last: +t.toFixed(2), worst: g, a: desc(a), b: desc(b), count: 1 });
+      const list = oldFree(a.m, b.m) && !strict ? free : dyn, key = a.m.id + '|' + b.m.id, cur = list.get(key);
+      if (!cur) list.set(key, { first: +t.toFixed(2), last: +t.toFixed(2), worst: g, a: desc(a), b: desc(b), count: 1 });
       else { cur.last = +t.toFixed(2); cur.count++; if (g < cur.worst) cur.worst = g; }
     }
   }
 
   // ---------------------------------------------------------------- 2. 靜態（不同模組或同模組不同工位）：曾經同時顯示的候選
-  const stat = statCand.filter(c => c.seen).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
+  const stat = statCand.filter(c => c.seen && !c.free).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
+  for (const c of statCand) if (c.seen && c.free) free.set(c.a.m.id + '|' + c.b.m.id, { first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
 
   // ---------------------------------------------------------------- 3. 重合面（閃爍）
   const zf = new Map();
@@ -222,10 +228,12 @@ export function verifyScene(project, scene, {
     envelope[mod] = Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.round(v)]));
   }
 
+  const worstFirst = list => [...list.values()].sort((a, b) => a.worst - b.worst).map(d => ({ ...d, worst: +d.worst.toFixed(1) }));
   return {
     ok: dyn.size === 0 && stat.length === 0 && zf.size === 0,
     meshes: meshes.length, ...(deforming ? { deforming } : {}), moving: moving.length, joints: joints.size, samples, dt: DT, total,
-    dynamic: [...dyn.values()].sort((a, b) => a.worst - b.worst).map(d => ({ ...d, worst: +d.worst.toFixed(1) })),
+    dynamic: worstFirst(dyn),
+    ...(free.size ? { unhosted: worstFirst(free) } : {}),
     static: stat.sort((a, b) => a.worst - b.worst),
     zfight: [...zf.values()],
     envelope,
@@ -236,7 +244,8 @@ export function verifyScene(project, scene, {
 }
 
 export function sceneText(r) {
-  return [...r.dynamic.map(d => `DYN ${d.worst} ${d.first}-${d.last}s ${d.a} <> ${d.b}`), ...r.static.map(d => `STA ${d.worst} ${d.a} <> ${d.b}`), ...r.zfight.map(z => `ZF ${z.area}mm2 t=${z.t} ${z.a} <> ${z.b}`)].join('\n');
+  const dyn = tag => d => `${tag} ${d.worst} ${d.first}-${d.last}s ${d.a} <> ${d.b}`;
+  return [...r.dynamic.map(dyn('DYN')), ...(r.unhosted || []).map(dyn('UNHOSTED')), ...r.static.map(d => `STA ${d.worst} ${d.a} <> ${d.b}`), ...r.zfight.map(z => `ZF ${z.area}mm2 t=${z.t} ${z.a} <> ${z.b}`)].join('\n');
 }
 
 // ---------------------------------------------------------------- 幾何工具

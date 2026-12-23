@@ -215,6 +215,26 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.47.0 直接掛在場景底下的移動件不再放行
+
+新站的手臂底座直接 `scene.add`，地軌馬達穿進升降塔封板 27 mm，`scene` 檢查卻是 0 筆。原因：移動件對「承載它的設備」放行，而直接掛著時承載它的就是整個場景，等於對所有固定件放行。1.43.0 只補了設計資料的項目（`machineItem`），這次補齊所有移動件。
+
+- **新站（`project.json` 的 `strict`）**：算干涉，會擋。6 個新站加範本重跑都是 0 筆。
+- **舊站**：列在結果的 `unhosted`，只警告。`review/scene-verification.txt` 以 `UNHOSTED` 開頭，終端機以「!」列出。原本的干涉、架設、重合面結果 20 站都沒有改變，耗時也相同。
+- 只自轉的件（轉盤）碰到固定件、伸縮件碰到同樣直接掛著的移動件，也照同一條規則分流。
+- 怎麼修：先確認是不是真的穿插。承載關係就把移動件掛到**直接承載它的那一段**底下（例如手臂底座掛在地軌群組），不要掛到整台設備的大群組；合理的接觸寫窄的 `allow`。
+- 站的工具自己呼叫 `verifyScene` 時要自己傳 `strict: true`（MotorBodyAOI-2nd 的 `verify-arm.mjs` 已補）。
+
+5 個舊站查出來的項目（待修，記在 `PENDING.md`）：
+
+| 站 | 筆數 | 內容 |
+|---|---|---|
+| ChemicalTankWashing | 46 | AGV 車架與棧板底座互穿 40 mm（38.5～136 s）；其餘是車輪壓過 9 mm 高的地面標線 |
+| StatorHeightMeasurement | 30～36（五種情境） | 料盒進下料機時穿過光柵柱、立柱與 HMI，最深 118 mm；逐顆檢測時穿過檢測站立柱 116 mm；台車輪子擦過廢料坑邊緣 19 mm |
+| SolarDismantling | 15（兩種情境各 15） | 面板掃過圍籬柱 24 mm；拆下的長框擦過輸送滾筒 32 mm、收集箱側板與導板 |
+| WheelHangingAutomaticLine | 4 | 62.7 s 手上的輪框穿過旁邊疊好的輪框 103 mm |
+| PlumbingFixtureInspection | 2（鵝頸出水管） | 工件對螢幕框 57 mm、對出料盒薄板 35 mm；鵝頸是彎的，外框偏大，要用實際外形複核 |
+
 ## 2026-12-23：core 1.46.0 步驟特寫截圖 `tools/steps.mjs`
 
 評估簡報要有步驟流程與動畫裡的特寫圖。時間、視角與標註位置都從站的排程和場景算，排程改了重跑就好。
@@ -751,6 +771,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.47.0 | 2026-12-23 | `scene` 檢查：直接掛在場景底下的移動件撞到固定件也要報（新站擋、舊站警告 `unhosted`） |
 | 1.46.0 | 2026-12-23 | 步驟特寫截圖 `core/tools/steps.mjs`（簡報的步驟流程用）；`ui/stage.js` 的 `currentStage` |
 | 1.45.1 | 2026-12-23 | `obb`、`gap` 搬到 `geom/obb.js`，修正公開網站的軍規站；`imports` 檢查擋下不發布的 core 資料夾 |
 | 1.45.0 | 2026-12-23 | NACHI SRA166 手臂模型、大型六軸手臂共用逆解 `robot/offset-solver.js`、`eng.mjs` 支援 |
