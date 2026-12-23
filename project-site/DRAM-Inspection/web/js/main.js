@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createElectricalInspector } from '@core/electrical/electrical-inspector.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
@@ -19,13 +21,15 @@ const scenario = qp.get('scenario') in SCENARIOS ? qp.get('scenario') : 'clean';
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [0, 1000, 150], radius: 1500 },
+  canvas, look: 'workshop', extent: { center: [0, 1000, 150], radius: 1500 },
   camera: { near: 2, far: 30000 },
   controls: { minDistance: 30, maxDistance: 9000 },
+  quality: 'auto', ao: { radius: 40 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, scenario });
 const { timeline, stationStart, robot, locker, lanes, st } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 // ---------------------------------------------------------------- 相機視窗：上視相機 I／S、Tray 上面檢查、SCARA 下視、鎖附近照（觀察用虛擬相機）
 const lockCam = new THREE.PerspectiveCamera(34, 1.5, 5, 3000);
@@ -56,6 +60,7 @@ const workspace = createViewerWorkspace({
   focusOffset: [-260, 260, 380],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 workspace.setSources([
   { id: 'upI', label: '上視相機 I（interposer）' }, { id: 'upS', label: '上視相機 S（SOCAMM）' },
   { id: 'trayI', label: 'Tray 上面 2D（interposer）' }, { id: 'trayS', label: 'Tray 上面 2D（SOCAMM）' },
@@ -136,24 +141,25 @@ function drawTorque(T) {
   const log = project.screwLog, cur = [...log].filter(s => s.pre[0] <= T).sort((a, b) => b.pre[0] - a.pre[0] || (b.fin[0] - a.fin[0]))
     .reduce((best, s) => { const t0 = s.fin[0] <= T ? s.fin[0] : s.pre[0]; return !best || t0 > best.t0 ? { s, t0 } : best; }, null)?.s;
   const W = 560, H = 200, ctx = tctx; ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#0f1a24'; ctx.fillRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim();   // 跟著主題換色
+  ctx.fillStyle = C('panel2'); ctx.fillRect(0, 0, W, H);
   const pane = [[40, 300, '預鎖（600 rpm）', preDeg, preTq], [330, 540, '終鎖（60 rpm）', finDeg, finTq]];
   const ymax = .25, py = v => H - 26 - v / ymax * (H - 50);
   ctx.font = '12px "Noto Sans TC","Microsoft JhengHei",sans-serif';
   for (const [x0, x1, name, amax, f] of pane) {
-    ctx.strokeStyle = '#2a3948'; ctx.strokeRect(x0, 20, x1 - x0, H - 46);
-    ctx.fillStyle = '#8b98a8'; ctx.fillText(name, x0 + 4, 14); ctx.fillText(`${Math.round(amax)}°`, x1 - 34, H - 8); ctx.fillText('0', x0, H - 8);
-    ctx.strokeStyle = '#ffb020'; ctx.setLineDash([4, 4]); ctx.beginPath(); const yl = py(name.startsWith('預') ? TORQUE.preNm : TORQUE.finNm); ctx.moveTo(x0, yl); ctx.lineTo(x1, yl); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = '#33465a'; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const a = amax * i / 80, x = x0 + (x1 - x0) * i / 80; i ? ctx.lineTo(x, py(f(a))) : ctx.moveTo(x, py(f(a))); } ctx.stroke();
+    ctx.strokeStyle = C('line'); ctx.strokeRect(x0, 20, x1 - x0, H - 46);
+    ctx.fillStyle = C('muted'); ctx.fillText(name, x0 + 4, 14); ctx.fillText(`${Math.round(amax)}°`, x1 - 34, H - 8); ctx.fillText('0', x0, H - 8);
+    ctx.strokeStyle = C('warn'); ctx.setLineDash([4, 4]); ctx.beginPath(); const yl = py(name.startsWith('預') ? TORQUE.preNm : TORQUE.finNm); ctx.moveTo(x0, yl); ctx.lineTo(x1, yl); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = C('line'); ctx.beginPath(); for (let i = 0; i <= 80; i++) { const a = amax * i / 80, x = x0 + (x1 - x0) * i / 80; i ? ctx.lineTo(x, py(f(a))) : ctx.moveTo(x, py(f(a))); } ctx.stroke();
     if (!cur) continue;
     const [t0, t1] = name.startsWith('預') ? cur.pre : cur.fin;
     const u = Math.max(0, Math.min(1, (T - t0) / (t1 - t0))), ue = name.startsWith('預') ? u : Math.min(1, u * 1.25);
     if (T < t0) continue;
-    ctx.strokeStyle = '#4aa8ff'; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.strokeStyle = C('accent'); ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i <= 80 * ue; i++) { const a = amax * i / 80, x = x0 + (x1 - x0) * i / 80; i ? ctx.lineTo(x, py(f(a))) : ctx.moveTo(x, py(f(a))); }
     ctx.stroke(); ctx.lineWidth = 1;
   }
-  ctx.fillStyle = '#8b98a8'; ctx.fillText('N·m', 4, 30); ctx.fillText(ymax.toFixed(2), 4, 44);
+  ctx.fillStyle = C('muted'); ctx.fillText('N·m', 4, 30); ctx.fillText(ymax.toFixed(2), 4, 44);
   $('screwName').textContent = cur ? `槽 ${cur.slot + 1} 孔 ${cur.hole + 1}${cur.hole === 1 ? '（中間孔，先鎖）' : ''}` : '尚未開始';
   for (const c of cells) {
     const s = project.screwLog.find(x => x.n === +c.dataset.n);
@@ -227,7 +233,7 @@ function render() {
   }
   const act = timeline.activity(T);
   electrical.update({ time: T, playing: player.playing, action: ui.action.textContent, motion: act.some(s => /robot|lock|tray|elev|conv/.test(s.track)), vision: timeline.tracks.robot.sample(T).flash > .5 || act.some(s => /掃描|檢查/.test(s.action)) });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

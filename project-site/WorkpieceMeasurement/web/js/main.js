@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { SPECS, SCENARIOS, TRAYS, DEMO, X1, X2, Y0, YA, YM, YS, YT, DIR_A, occupied, inTol } from './spec.js';
 import { STATIONS } from './sequence.js';
 import { createProject } from './project.js';
@@ -17,7 +19,8 @@ const canvas = document.getElementById('c');
 // 共用舞台：外觀用 look 'studio'（曝光、灰藍背景、主光／補光／輪廓光的顏色與強度，輪廓光位置即預設 [700, 2100, -500]）；
 // 此處只傳與預設不同的值（霧、相機與控制範圍、主光位置與陰影、補光位置）。燈位與陰影範圍沿用原本手調值，不用 extent 推算
 const stage = createStage({
-  canvas, qp, look: 'studio', fog: [4500, 16000],
+  canvas, qp, look: qp.get('dress') === '0' ? 'studio' : 'workshop', fog: [4500, 16000],
+  quality: 'auto', ao: { radius: 30 },
   camera: { fov: 38, near: 2, far: 20000 },
   controls: { minDistance: 8, maxDistance: 6000, maxPolarAngle: Math.PI },   // 維持原本不限仰角（共用預設為 0.49π）
   sun: {
@@ -32,6 +35,7 @@ const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, spec: specId, scenario: scenarioId });
 const { machine, sequence, spec: s, scenario: sc, measurement: m } = project;
 project.grid.visible = qp.has('grid');
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 const sim = createCameraSim(s, m, scenarioId);
 const ids = ['action', 'substep', 'zoneDot', 'zoneTxt', 'checklist', 'chkCount', 'progBar', 'signals', 'poseError', 'phase', 'result', 'specSel', 'exportBtn', 'showGuards', 'showLabels', 'showBeams', 'showPip', 'cycleTime', 'pipFrame', 'stations', 'meas', 'verdict', 'trayMap', 'trayNote', 'specName', 'specNote', 'detailNote'];
 const ui = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
@@ -203,6 +207,7 @@ const workspace = createViewerWorkspace({
     document.querySelectorAll('.views button').forEach(b => b.classList.remove('selected'));
   },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 if (qp.get('pip') === '1' && !ui.showPip.checked) { ui.showPip.checked = true; ui.showPip.dispatchEvent(new Event('change')); }   // 手機版預設收合，?pip=1 仍顯示
 // 完整一格：介面與場景顯示狀態（drawHud）＋渲染；seekTo 與錄影都用這個
 function render() { drawHud(); stage.render(); }
@@ -228,7 +233,7 @@ if (qp.get('hood') === '0') ui.showGuards.checked = false;
 // 自訂相機：之後縮放不再以全景重新取景
 if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) { stage.goTo(a.slice(0, 3), a.slice(3), true); selectedView = 'cam'; document.querySelectorAll('.views button').forEach(b => b.classList.remove('selected')); } }
 document.getElementById('loading').classList.add('hide'); render();
-stage.loop(tick, { render: () => workspace.renderOverview(renderer, scene) });   // 跟隨產品焦點時隱藏外罩；?movie 時舞台不啟動迴圈
+stage.loop(tick, { render: () => workspace.renderOverview(renderer, scene, stage.render) });   // 跟隨產品焦點時隱藏外罩；?movie 時舞台不啟動迴圈
 
 // ---------------------------------------------------------------- 錄影（?movie）：由 core/movie 以絕對時間逐格驅動
 if (movie) {

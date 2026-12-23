@@ -40,7 +40,7 @@ export function gtaoFragment() {
 }
 // GTAO 的方向雜訊是 5 × 5 像素一塊重複的磚：在同一個面上平均剛好一塊，雜訊就會消掉。
 // 同一個面＝深度落在中心點斜率延伸出去的平面上；半解析度時也在全解析度做，邊緣不會溢出
-const BLUR = `varying vec2 vUv; uniform sampler2D tAO; uniform highp sampler2D tDepth; uniform vec2 texel; uniform float tolerance; ${DISTANCE}
+const BLUR = `varying vec2 vUv; uniform sampler2D tAO; uniform highp sampler2D tDepth; uniform vec2 texel; uniform float tolerance, reach, radius; ${DISTANCE}
   float at( ivec2 p ) { return distanceOf( texelFetch( tDepth, clamp( p, ivec2( 0 ), textureSize( tDepth, 0 ) - 1 ), 0 ).r ); }
   void main() {
     ivec2 full = textureSize( tDepth, 0 ), p = ivec2( vUv * vec2( full ) );
@@ -53,7 +53,8 @@ const BLUR = `varying vec2 vUv; uniform sampler2D tAO; uniform highp sampler2D t
       float w = max( 1e-4, 1.0 - abs( distanceOf( textureLod( tDepth, uv, 0.0 ).r ) - c - dot( slope, off ) ) / tolerance );
       sum += w * textureLod( tAO, uv, 0.0 ).r; weight += w;
     }
-    gl_FragColor = vec4( vec3( sum / weight ), 1.0 );
+    // 陰影半徑在畫面上只剩幾個像素時（太遠，或地坪掠射被壓扁），取樣落在同一格會算出假的暗帶：6 像素以下淡出、2 像素以下不畫
+    gl_FragColor = vec4( vec3( mix( 1.0, sum / weight, smoothstep( 2.0, 6.0, reach / c / length( vec2( 1.0, length( slope ) * reach / ( c * radius ) ) ) ) ) ), 1.0 );
   }`;
 
 /** auto 的起始級別：觸控為主的裝置（手機、平板）用 low */
@@ -96,7 +97,7 @@ export function createPost({ renderer, scene, useLog, suns = [], quality = 'auto
   const lens = { near: { value: 1 }, far: { value: 1 }, tDepth: { value: null } }, defines = { LOG_DEPTH: useLog ? 1 : 0 };
   const gtao = material('post-gtao', { ...THREE.UniformsUtils.clone(GTAOShader.uniforms), ...lens }, gtaoFragment(), { defines: { ...GTAOShader.defines, ...defines, NORMAL_VECTOR_TYPE: 0, SAMPLES: 30 } });   // 法線由深度推，不必把整個場景再畫一次
   const g = gtao.uniforms; g.tNoise.value = generateMagicSquareNoise(); g.radius.value = radius; g.thickness.value = thickness; g.distanceExponent.value = 1.5;
-  const blur = material('post-blur', { ...lens, tAO: { value: null }, texel: { value: new THREE.Vector2() }, tolerance: { value: radius / 6 } }, BLUR, { defines });
+  const blur = material('post-blur', { ...lens, tAO: { value: null }, texel: { value: new THREE.Vector2() }, tolerance: { value: radius / 6 }, reach: { value: 1 }, radius: { value: radius } }, BLUR, { defines });
   const multiply = material('post-multiply', { tDiffuse: { value: null }, k: { value: strength } }, 'varying vec2 vUv; uniform sampler2D tDiffuse; uniform float k; void main() { gl_FragColor = vec4( vec3( mix( 1.0, texture2D( tDiffuse, vUv ).r, k ) ), 1.0 ); }', { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.DstAlphaFactor, blendDstAlpha: THREE.ZeroFactor });
   const output = material('post-output', { tDiffuse: { value: null } }, 'varying vec2 vUv; uniform sampler2D tDiffuse; void main() { gl_FragColor = vec4( texture2D( tDiffuse, vUv ).rgb, 1.0 ); }');
 
@@ -150,6 +151,7 @@ export function createPost({ renderer, scene, useLog, suns = [], quality = 'auto
       renderer.autoClear = false;
       if (strength > 0) {
         lens.near.value = camera.near; lens.far.value = camera.far; g.cameraProjectionMatrix.value.copy(camera.projectionMatrix); g.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+        blur.uniforms.reach.value = radius * camera.projectionMatrix.elements[5] * size.y / 2;      // 除以距離＝半徑在畫面上的像素數
         paint(gtao, ao1); paint(blur, ao2); paint(multiply, target);
       }
       scene.background = null; renderer.setRenderTarget(target); renderer.render(scene, camera);

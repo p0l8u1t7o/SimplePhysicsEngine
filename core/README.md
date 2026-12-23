@@ -228,7 +228,7 @@ exposeSim({ seekTo, setView, views, total, play, pause, get T() { return T; } })
 
 ## 新版展示外殼（`core/ui/shell/`，1.40.0 起）
 
-新站範本與 MotorBodyAOI-1st 使用；其他舊站保留原本的介面。版面骨架（`#topbar`、`#side`、`#bottombar`）、播放列、精簡版面都和原本相同，只換樣式並加上主題。
+新站範本與 MotorBodyAOI-1st 使用；SolarDismantling、DRAM-Inspection、WorkpieceMeasurement 從 1.43.2 起試用；其他舊站保留原本的介面。版面骨架（`#topbar`、`#side`、`#bottombar`）、播放列、精簡版面都和原本相同，只換樣式並加上主題。
 
 - `<head>` 依序放 `<script src="../core/ui/shell/boot.js">`、`shell/shell.css`、站自己的 `css/style.css`；`main.js` 在 `createViewerWorkspace` 之後呼叫 `installShell({ stage })`。
 - 主題預設跟隨系統，工具列的按鈕可切換並記住。網址 `?theme=light|dark` 指定（自動截圖固定 `light`）；錄影（`?movie`）固定深色。

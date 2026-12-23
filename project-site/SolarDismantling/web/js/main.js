@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createElectricalInspector } from '@core/electrical/electrical-inspector.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
@@ -18,13 +20,15 @@ const fault = qp.has('fault');
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [0, 900, 2000], radius: 5600 },
+  canvas, look: 'workshop', extent: { center: [0, 900, 2000], radius: 5600 },
   camera: { near: 10, far: 60000 },
   controls: { minDistance: 400, maxDistance: 28000 },
+  quality: 'auto', ao: { radius: 120 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = await createProject({ scene, fault });          // 載入時烘焙鋁框落料（core/physics，約 0.x s）
 const { sequence: seq, robot, cell, stationStart } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 // ---------------------------------------------------------------- 相機視窗：拆框機內部的監看相機（虛擬），看拆框與剝線盒
 const machineCam = new THREE.PerspectiveCamera(46, 1.5, 50, 12000);
@@ -36,6 +40,7 @@ const workspace = createViewerWorkspace({
   getFocus: tcpWorld, focusOffset: [-1800, 1500, 2400],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角（照桌面寫；窄畫布由 stage 自動拉遠）
 const VIEWS = {
@@ -132,7 +137,7 @@ function render() {
   const { step, state } = seq.sample(player.T);
   electrical.update({ time: player.T, playing: player.playing, action: step.action, motion: !!(step.robot || step.loader) && !state.fault });
   workspace.renderCamera({ renderer, scene, camera: machineCam, title: '拆框機內部（虛擬監看相機）', result: ui.action.textContent, marks: { time: player.T } });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

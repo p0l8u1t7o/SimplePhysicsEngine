@@ -90,4 +90,19 @@ html[data-theme] .viewer-compact :is(#mobileNavToggle, #mobilePlaybackToggle, .m
 html[data-theme] .viewer-workspace.viewer-compact :is(#side, #left, #bottombar) { background: var(--panel); border: 1px solid var(--line); }
 html[data-theme] .viewer-workspace.viewer-compact :is(#side, #left) .card { border-width: 0 0 1px; border-radius: 0; }
 html[data-theme] .viewer-compact #bottombar #timeline { accent-color: var(--accent); }
+html[data-theme] .camera-source { color: var(--muted); }
+html[data-theme] .camera-source select { background: var(--panel); color: var(--fg); border-color: var(--line); }
+
+/* 電控規劃面板（core/electrical）與線材說明：站有用電控才會出現；線材說明的顏色寫在元素上，要用 !important 蓋過 */
+html[data-theme] #electrical-inspector { background: var(--panel); border-color: var(--line); box-shadow: var(--pop); color: var(--fg); font-family: var(--font); }
+html[data-theme] #electrical-inspector :is(h2, small) { color: var(--ink); }
+html[data-theme] #electrical-inspector :is(button, select) { background: var(--panel2); border-color: var(--line); color: var(--fg); }
+html[data-theme] #electrical-inspector :is(button:hover, button[aria-pressed=true]) { background: var(--accent-soft); border-color: var(--accent); }
+html[data-theme] #electrical-inspector article { background: var(--panel2); border-left-color: var(--accent); }
+html[data-theme] #electrical-inspector .ep-category { color: var(--ink); font-size: 12px; }
+html[data-theme] #electrical-inspector :is(label, dt, details, .ep-state p) { color: var(--muted); font-size: 12px; }
+html[data-theme] #electrical-inspector .ep-state { border-bottom-color: var(--line); }
+html[data-theme] #electrical-inspector output { color: var(--ok); }
+html[data-theme] .electrical-callout { background: var(--panel); border-color: var(--accent); color: var(--fg); }
+html[data-theme] #routing-legend { background: var(--panel) !important; color: var(--fg) !important; border-color: var(--line) !important; box-shadow: var(--pop) !important; }
 @media (prefers-reduced-motion: no-preference) { button { transition: background .12s, border-color .12s, color .12s; } }
