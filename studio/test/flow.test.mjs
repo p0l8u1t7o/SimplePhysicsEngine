@@ -204,11 +204,12 @@ test('審查必修分派：target plan 交給規劃角色、其他交給修正�
 test('「要開始第二段嗎？」還沒回答就開始修改指令：卡片收進 cancelled/，流程照常跑完', async () => {
   await createProject(ws, { id: 'Stage2Card', title: '測試 S2C', prompt: '輸送帶＋龍門' });
   const J = projectPaths(ws, 'Stage2Card'), logs = [];
-  const opts = { override: { cli: 'fake', roles: {}, autoApprove: true }, full: false, shots: false, perf: false, review: false, render: false, log: s => logs.push(s) };
+  const opts = { override: { cli: 'fake', roles: { 'build@2': { model: 'seg2-builder' } }, autoApprove: true }, full: false, shots: false, perf: false, review: false, render: false, log: s => logs.push(s) };
   await runProject(ws, 'Stage2Card', opts);
   recordAnswer(J, loadQuestions(J).list[0], { choices: [0] });
   let r = await runProject(ws, 'Stage2Card', opts);
   assert.equal(r.status, 'waiting', logs.join('\n')); assert.match(r.questions[0], /^vs3d-stage2/);
+  assert.match(JSON.stringify(loadQuestions(J).list.find(q => !q.answered)), /再由 fake seg2-builder 開發/);      // 卡片寫的是第二段的開發角色
   // 和 vs3d change 一樣設定狀態後續跑
   const s = loadState(J);
   Object.assign(s, { stage: 'change', flow: 'change', changeRequest: '加一個檔', waiting: null });

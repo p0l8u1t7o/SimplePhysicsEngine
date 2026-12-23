@@ -956,7 +956,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           if (J.repo && state.flowActive) { state.flowActive = false; log(`\n本庫：成果在本機分支 ${state.branch}（只提交了 ${id} 的路徑）；要推送與開 PR 用 vs3d push "${id}" 或介面的按鈕`); }
           if (seg() === 1 && wantStage2 && !state.stage2Asked && (!J.repo || state.newSite) && has('3d')) {
             state.stage2Asked = true;
-            const qid = `vs3d-stage2-r${state.round}`, b = resolve('build');
+            const qid = `vs3d-stage2-r${state.round}`, b = resolveRole('build', roleCtx(), 2);      // 第二段的開發角色（這時 seg() 還是 1）
             writeAppQuestion(J, { id: qid, header: '第二段', question: '第一段完成了，要開始第二段（電控、電盤、配線、相機子畫面、視覺疊圖）嗎？',
               options: [{ label: '開始第二段', description: `先由規劃角色整理電控與相機提案給你確認，再由 ${b.cli}${b.model ? ' ' + b.model : ''} 開發；不會改第一段的節拍與動作` },
                 { label: '先不要', description: '停在第一段；之後可以用 vs3d stage2 或介面的「開始第二段」按鈕' }], recommended: 0 });
