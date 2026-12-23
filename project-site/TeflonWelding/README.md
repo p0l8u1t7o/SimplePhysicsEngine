@@ -12,9 +12,9 @@
 node ../../core/tools/serve.mjs "TeflonWelding"
 ```
 
-開啟 http://127.0.0.1:8770/TeflonWelding/。網址參數：`?plan=roll|turntable|cobot`（三個方案）、`?c1=420&c2=870&nl=1`（焊道排版：下／上環縫高度、縱縫條數，側欄可調）、`?look=xray|cut|solid`（透視（預設，完整桶半透明）／剖切示意／不透明）、`?pause&t=5&view=inside`（視角 `iso`、`inside`、`weld`、`rack`、`top`）、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
+開啟 http://127.0.0.1:8770/TeflonWelding/。網址參數：`?plan=roll|turntable|cobot`（三個方案）、`?c1=420&c2=870&nl=1`（焊道排版：下／上環縫高度、縱縫條數，側欄可調）、`?look=xray|cut|solid`（透視（預設，完整桶半透明）／剖切示意／不透明）、`?pause&t=5&view=inside`（視角 `iso`、`inside`、`weld`、`rack`、`top`）、`?theme=light|dark`（主題，預設跟隨系統）、`?quality=high|medium|low`、`?dress=0`（退回沒有外觀加工的樣子）、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
-手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；`css/style.css` 只寫桌面版面。
+手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理。桌面版面、顏色與淺色／深色主題在 `core/ui/shell/`，`css/style.css` 只寫本站自己的樣式。
 
 ## 檢查
 
@@ -32,7 +32,7 @@ node ../../core/tools/check.mjs "TeflonWelding" --quick  # 部署前快速檢查
 |---|---|
 | `project.json` | 標題、首頁說明、檢查清單、`variants`（B、C 方案也跑統一檢查） |
 | `web/index.html` | 標準版面骨架；側欄：設備方案（切換、優缺點、顯示方式）、目前動作、焊道狀態、工時估算、空間檢核 |
-| `web/css/style.css` | 桌面版面與深色主題 |
+| `web/css/style.css` | 本站自己的樣式：方案切換、表格、進度條、甘特圖（桌面版面與主題由 `core/ui/shell/shell.css`、窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
 | `web/js/spec.js` | 桶尺寸（STEP 量得）、焊道排版（`makeSeams`、可調範圍）、方案比較表、製程與速度、工具、三個方案的說明、動畫節奏、工時估算 |
 | `web/js/tank.js` | 桶身與封頭（LatheGeometry）、人孔、出口、管腳、PTFE 襯裡、焊道分層（規劃軌跡→間隙→V 槽→焊條→削平→焊帶→檢測綠）、模擬缺陷、剖切平面、透視、`wallAt`（間隙檢查用） |
 | `web/js/tools.js` | 6 支末端工具（3D 相機、開槽刀＋雷射循縫、LHS 21S 外形的焊條／焊帶焊槍、拖嘴、壓輪、削平刀（刮刀）、兆赫波探頭）、快換盤、工具架托叉 |
@@ -40,8 +40,8 @@ node ../../core/tools/check.mjs "TeflonWelding" --quick  # 部署前快速檢查
 | `web/js/plans.js` | 三個方案的機構：迴轉架／轉台／移動門架、伸臂／立柱懸臂／Z 伸縮柱、上料吊鉤、周邊（電控、熱風控制、兆赫波主機） |
 | `web/js/details.js` | 三案機構細節、拖鏈、手腕段固定線（上臂、前臂的氣管／電源／光纖改由 `hose.js` 烘焙）、旋轉接頭、側吸罩與排氣管、送風機、護網、HMI 焊道狀態；新增外觀不修改排程 |
 | `web/js/project.js` | 組場景、取放工具姿態與工具架格位、時間軸（上料 → 6 道製程 × 各焊道（相機定位後插入軌跡規劃）→ 卸料）、`apply(t)`、空間檢核、全場檢查設定 |
-| `web/js/thz-view.js` | 兆赫波畫面：A-scan 回波波形（菲涅耳反射係數＋時間差模型）、沿焊道 B-scan、各焊道判定（NG／補焊／複檢 OK） |
-| `web/js/main.js` | 舞台、方案切換、剖切開關、視角、標籤、焊道狀態表、焊點特寫相機、`exposeSim`、錄影 |
+| `web/js/thz-view.js` | 兆赫波畫面：A-scan 回波波形（菲涅耳反射係數＋時間差模型）、沿焊道 B-scan、各焊道判定（NG／補焊／複檢 OK）；底、文字與 A-scan 跟著網頁主題，B-scan 是模擬影像、固定深色；畫面窄於 366 px 時畫字級 12 px 的精簡版，放大相機視窗才有刻度與圖例 |
+| `web/js/main.js` | 舞台、方案切換、剖切開關、視角、標籤、焊道狀態表、手腕相機與焊點特寫（固定用深色場景畫）、淺色主題的透視桶身顏色、`exposeSim`、錄影 |
 | `tools/verify.mjs` | 三方案各跑預設排版：TCP 跟隨焊道、桶內間隙（逐頂點對 `wallAt`）、兆赫波 NG 處補焊、製程順序；結果寫 `review/verification.json`（快速檢查） |
 | `tools/verify-extreme.mjs` | 三方案改用極端排版（環縫夾到可調範圍兩端、兩道縱縫）再跑一次 `verify.mjs` 的全部項目；結果寫 `review/verification-extreme.json`（只在完整檢查，避免 CI 超時） |
 | `web/js/hose.js` | 手臂焊接管束（熱風氣管＋電源＋光纖合成一束，半徑 11 mm）：取樣手臂姿態建錨點表、`bakeRope` 烘焙、`createRopeView` 顯示、管夾與 J5 入口接頭；同一排版的烘焙結果快取在模組裡 |
@@ -91,6 +91,6 @@ node ../../core/tools/check.mjs "TeflonWelding" --quick  # 部署前快速檢查
 
 捲盤、壓輪與開槽刀依累積加工距離設定角度，倒序播放與跳播可重現；短熱區、規劃線、切屑及 THz 色帶是製程示意，不能作為實際溫度或檢測數據。新增氣路、光纖、排氣系統及機構細節是配置示意，未代表設備選型、現場安全驗證或排氣處理設計已完成。
 
-第二輪細節補強：開槽／削平工具有後側吸屑罩、沿臂吸屑管及獨立集屑機；焊條／焊帶焊槍停放格有向上開口隔熱槽、待機送風與警示牌。C 案熱風及光纖改沿上臂中性側，環縫上限為 875 mm，預設仍是 870 mm。補焊段以較寬的圓潤 PFA 帶與冷卻色表現，紅／橘／綠判定圈維持原流程。THz 畫面加大字級、ps 時間刻度、按各層折射率換算的 mm 深度刻度及正負回波圖例，波形與判定數值維持原模型。
+第二輪細節補強：開槽／削平工具有後側吸屑罩、沿臂吸屑管及獨立集屑機；焊條／焊帶焊槍停放格有向上開口隔熱槽、待機送風與警示牌。C 案熱風及光纖改沿上臂中性側，環縫上限為 875 mm，預設仍是 870 mm。補焊段以較寬的圓潤 PFA 帶與冷卻色表現，紅／橘／綠判定圈維持原流程。THz 畫面（放大相機視窗時）有 ps 時間刻度、按各層折射率換算的 mm 深度刻度及正負回波圖例，波形與判定數值維持原模型。
 
 管路關節內通道、旋轉接頭、抽氣能力與隔熱效能仍是配置示意；幾何檢查與排程回歸不代表實機驗收。第二輪檢查紀錄及瀏覽器限制見 `review/detail-pass-2.md`。

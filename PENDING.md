@@ -63,9 +63,9 @@
 - [ ] W10／W11／W37 新外觀推廣（2026-12-23 決定：其他 16 站分批換，新站範本也換；每批給使用者看前後對照圖再做下一批）：
   - 已換：SolarDismantling、DRAM-Inspection、WorkpieceMeasurement、MotorBodyAOI-1st、兩種新站範本。
   - 第一批（2026-12-23）：WheelHangingAutomaticLine、PlumbingFixtureInspection、StatorHeightMeasurement、RecycleSorter，使用者看過對照圖，可以。
-  - 第二批（2026-12-23）：AluminumHydrogen、AutomaticAcid-BaseTitration、BarrelLidProcessing、ChemicalTankWashing，待使用者看對照圖。
-  - 第三批（2026-12-23）：MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS，待使用者看對照圖。
-  - 還沒換：RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly。
+  - 第二批（2026-12-23）：AluminumHydrogen、AutomaticAcid-BaseTitration、BarrelLidProcessing、ChemicalTankWashing。
+  - 第三批（2026-12-23）：MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS。
+  - 第四批（2026-12-23）：RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly，待使用者看對照圖。16 站都已換完。
   - 全部換完後推送 `main`（使用者 2026-12-23 決定）。
 - [ ] SolarDismantling 的繪製次數（約 9,000 次 draw call）是幀率瓶頸，高、中、低畫質只差約 5 fps；目前 44 fps 夠用。要在更低階的電腦展示時，可套用 `core/ui/draw-batch.js`（core 1.44.2）合併繪製。
 - [ ] W13 離線主圖已完成（core 1.34.0，2026-12-23）；待決定：評估簡報的封面要不要改用它產生。

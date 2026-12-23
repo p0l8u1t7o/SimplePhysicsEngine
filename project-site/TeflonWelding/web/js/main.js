@@ -5,9 +5,11 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, STATIONS, PLANS } from './project.js';
 import { PROCESS, HOT_AIR, TANK, NECK_CLEAR, FIELD, TOOLS, COMPARE, THZ, CNC, ROD_WELD, NG_HANDLING, INSPECTION, DUAL, cycleEstimate, dualEstimate, seamLength } from './spec.js';
-import { drawThz, seamVerdicts } from './thz-view.js';
+import { drawThz, seamVerdicts, THZ_DARK } from './thz-view.js';
 
 const qp = new URLSearchParams(location.search), movie = qp.has('movie');
 const $ = id => document.getElementById(id);
@@ -17,17 +19,29 @@ const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [-1000, 1200, 0], radius: 5200 }, declutter: true,
+  canvas, look: 'workshop', extent: { center: [-1000, 1200, 0], radius: 5200 }, declutter: true,
   camera: { near: 10, far: 60000 }, controls: { minDistance: 300, maxDistance: 22000 },
+  quality: 'auto', ao: { radius: 40, thickness: 15 },
 });
 const { renderer, scene, camera, controls } = stage;
 renderer.localClippingEnabled = true;
+if (qp.get('dress') !== '0') scene.environmentRotation.y = Math.PI / 2;   // 環境光的大門天光轉到操作側：原本正對桶底，手腕相機往桶內看會整片泛白
 const project = createProject({ scene, plan: planKey, c1: qp.get('c1'), c2: qp.get('c2'), nl: qp.get('nl'), handoff: qp.get('handoff') });
 const SEAMS = project.seams;
 const { timeline, stationStart, meta, plan } = project;
 const LOOKS = { xray: '透視（完整桶）', cut: '剖切（示意）', solid: '不透明' };
 let look = LOOKS[qp.get('look')] ? qp.get('look') : 'xray';
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變；在換成透視之前做，桶身才會當成金屬件加工
 project.setLook(look);
+
+// 透視的桶身是淺色半透明：淺色主題會融進背景，改用深一點的顏色（只有透視模式；剖切與不透明維持原色）
+const GHOST_LIGHT = { shell: [0x84959f, .13], liner: [0xb4ab92, .11], manway: [0x74848e, .2], leg: [0x74848e, .32] };
+const ghosts = project.cells.flatMap(c => Object.entries(GHOST_LIGHT).map(([name, [color, opacity]]) => { const m = c.tank.spin.getObjectByName(name).material; return { m, own: m.color.getHex(), color, opacity, was: 1 }; }));
+let tinted = false;
+function tintGhost(on = look === 'xray' && document.documentElement.dataset.theme === 'light') {
+  if (on === tinted) return; tinted = on;
+  for (const g of ghosts) { if (on) g.was = g.m.opacity; g.m.color.setHex(on ? g.color : g.own); g.m.opacity = on ? g.opacity : g.was; }
+}
 
 // ---------------------------------------------------------------- 共用版面
 const workspace = createViewerWorkspace({
@@ -35,6 +49,18 @@ const workspace = createViewerWorkspace({
   getFocus: () => project.focus(), focusOffset: [700, 900, 1300],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+
+// 兆赫波畫面的底、文字與波形跟著主題（B-scan 是模擬影像，固定深色）
+let thzColors;
+function syncTheme() {
+  const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim();
+  thzColors = Object.fromEntries(Object.keys(THZ_DARK).map(k => [k, C(k === 'bg' ? 'panel' : k)]));
+  tintGhost(); stage.invalidate(true);
+}
+new MutationObserver(syncTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+syncTheme();
 
 // ---------------------------------------------------------------- 視角
 const VIEWS = plan.views;
@@ -99,7 +125,7 @@ $('ngTable').innerHTML = `<table><tr><th>工序</th><th>偵測</th><th>自動處
 $('inspect').innerHTML = `<table><tr><th>方式</th><th>看得到</th><th>看不到</th><th>成本</th><th>建議用途</th></tr>${INSPECTION.map(r => `<tr><td>${r.k}</td><td>${esc(r.sees)}</td><td>${esc(r.misses)}</td><td>${esc(r.cost)}</td><td>${esc(r.use)}</td></tr>`).join('')}</table>`;
 const lookBox = $('looks');
 lookBox.innerHTML = Object.entries(LOOKS).map(([k, n]) => `<button data-look="${k}">${n}</button>`).join('');
-const setLook = k => { look = k; project.setLook(k); project.apply(player.T); stage.invalidate(true); syncLook(); };
+const setLook = k => { tintGhost(false); look = k; project.setLook(k); tintGhost(); project.apply(player.T); stage.invalidate(true); syncLook(); };
 const syncLook = () => lookBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.look === look));
 lookBox.querySelectorAll('button').forEach(b => b.onclick = () => setLook(b.dataset.look));
 syncLook();
@@ -175,7 +201,7 @@ function updatePanels(T) {
   const def = !(st['seam-' + THZ.defect.seam].i >= THZ.defect.u);
   if (defectEl.hidden !== def) defectEl.hidden = def;
   // 兆赫波判定（文字有變才更新）
-  const vt = seamVerdicts(project.thzAt(T), SEAMS).map(v => `<li><span>${v.s.name}</span><b style="color:${v.color}">${v.text}</b></li>`).join('');
+  const vt = seamVerdicts(project.thzAt(T), SEAMS).map(v => `<li><span>${v.s.name}</span><b class="${v.tone}">${v.text}</b></li>`).join('');
   if (vt !== verdictHtml) { verdictHtml = vt; verdictEl.innerHTML = vt; }
 }
 
@@ -220,8 +246,8 @@ const thzOverlay = (() => {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
       if (!z) return;
       const x0 = Math.round(w * THZ_SPLIT);
-      ctx.translate(x0, 0); drawThz(ctx, w - x0, h, z, SEAMS); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = '#e6edf3'; ctx.fillRect(x0 - 1, 0, 2, h);
+      ctx.translate(x0, 0); drawThz(ctx, w - x0, h, z, SEAMS, thzColors, k); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = thzColors.line; ctx.fillRect(x0 - 1, 0, 2, h);
     },
   };
 })();
@@ -229,21 +255,23 @@ const thzOverlay = (() => {
 let source = 'auto';
 workspace.setSources([{ id: 'live', label: '桶內即時影像（手腕相機）' }, { id: 'thz', label: '即時影像＋兆赫波波形' }, { id: 'close', label: '焊點特寫（觀察視角，示意）' }], { onChange: v => { source = v; } });
 const thzStart = stationStart[STATIONS.indexOf('兆赫波檢測')], thzEnd = stationStart[STATIONS.indexOf('卸料')];
+// 相機影像固定用深色場景畫（桶身也換回原色），不跟著網頁主題變亮
+function shoot(o) { const was = tinted; tintGhost(false); try { workspace.renderCamera({ renderer, scene, dark: true, vision: thzOverlay, marks: { time: player.T }, ...o }); } finally { tintGhost(was); } }
 function render() {
   const show = source === 'auto' ? (player.T >= thzStart && player.T < thzEnd ? 'thz' : 'live') : source;
   if (show === 'thz') {
     // 波形區的比例沿用原畫面（1.45）：整個視窗寬高比 = 1.45／右側比例
     const aspect = 1.45 / (1 - THZ_SPLIT);
     thzOverlay.set(project.thzAt(player.T)); aimLiveCam(.5 - THZ_SPLIT / 2, aspect);
-    workspace.renderCamera({ renderer, scene, camera: liveCam, vision: thzOverlay, title: '桶內即時影像＋兆赫波（反射式時域）', result: ui.action.textContent, aspect, marks: { time: player.T } });
+    shoot({ camera: liveCam, title: '桶內即時影像＋兆赫波（反射式時域）', result: ui.action.textContent, aspect });
   } else if (show === 'close') {
     thzOverlay.set(null); aimWeldCam();
-    workspace.renderCamera({ renderer, scene, camera: weldCam, vision: thzOverlay, title: '焊點特寫（觀察視角，示意）', result: ui.action.textContent, marks: { time: player.T } });
+    shoot({ camera: weldCam, title: '焊點特寫（觀察視角，示意）', result: ui.action.textContent });
   } else {
     thzOverlay.set(null); aimLiveCam();
-    workspace.renderCamera({ renderer, scene, camera: liveCam, vision: thzOverlay, title: '桶內即時影像（手腕相機）', result: ui.action.textContent, marks: { time: player.T } });
+    shoot({ camera: liveCam, title: '桶內即時影像（手腕相機）', result: ui.action.textContent });
   }
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
@@ -263,5 +291,6 @@ if (movie) {
     sample: t => { project.apply(t); updatePanels(t); },
     focus: () => project.focus(),
     offset: [900, 1100, 1500],
+    far: 60000,                                                 // 片頭全景距離超過預設的 16 m，設備會被遠裁切面切掉
   });
 }

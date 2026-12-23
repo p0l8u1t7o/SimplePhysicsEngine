@@ -59,7 +59,7 @@ node ../../core/tools/serve.mjs RobotArmPressSSD --no-open
 - **視覺標記**：相機畫面可開關檢測框、中心標記與結果（全局相機的 USB 編號與接頭定位框；手臂相機的銀腳區、間隙線、模型間隙與 OK／NG，`web/js/vision-results.js`），數值都是模擬；見 [相機視覺標記](../../tools/docs/vision-review.md)。
 - 右側「USB 接頭」格依配方排列，顯示每顆狀態（翹起、壓合中、已壓合、貼合 OK、補壓中、NG）與模擬間隙。
 - 「示意 NG」會讓回彈的那一顆補壓後仍未貼合，播放停在複檢並亮紅燈。
-- **相機面板與視窗**：面板標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◧／◨ 收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨。獨立視窗共用主時間軸與檢測標記。共通說明見 [視窗操作](../../tools/docs/viewer-controls.md)，畫面見 [review/viewer-workspace.png](review/viewer-workspace.png)。
+- **相機面板與視窗**：面板標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◧／◨ 收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨，◐／☀／☾ 切換主題（跟隨系統、淺色、深色）。獨立視窗共用主時間軸與檢測標記。共通說明見 [視窗操作](../../tools/docs/viewer-controls.md)，畫面見 [review/viewer-workspace.png](review/viewer-workspace.png)。
 - **⚡ 電控規劃**：查看元件用途、功能連接及配置外形；支援剖視、透視、點選與特寫，顯示狀態共用主時間軸。
 - 「匯出紀錄」產生 JSON：配方、壓墊、每顆的模擬間隙與狀態、取像事件。**無實拍影像、無實測力值、未接 MES。**
 
@@ -68,6 +68,7 @@ node ../../core/tools/serve.mjs RobotArmPressSSD --no-open
 - `?pause&st=3&view=inspect`（直接看取像）；加 `t` 時以站別起點加秒數精確定位；`?step=` 指定步驟。
 - `?pause&st=2&view=leads&focus=A1`、`?pause&st=2&view=product`
 - `?cameraSize=large`（相機子畫面放大，例如 [放大相機預覽](http://127.0.0.1:8770/RobotArmPressSSD/?pause&st=3&view=inspect&cameraSize=large)）
+- `?theme=light|dark`（指定主題）、`?quality=high|medium|low`（畫質）、`?dress=0`（原本的外觀）、`?batch=0`（不合併繪製）：比對用
 - `?shadow=0`、`cam=x,y,z,tx,ty,tz`、`speed=2`（播放速度）、`t=秒`（未給 `st`／`step` 時為絕對時間）
 - `?pause&movie`：展示影片模式。不跑一般畫面迴圈，改由 `core/movie/movie.js` 的 `installMovie` 依絕對時間逐格取樣（與 `project.apply` 同一路徑），提供預覽、鏡頭檢查與「輸出完整影片」。全自動輸出 MP4 用根目錄的 `node core/tools/export.mjs RobotArmPressSSD --mp4`。
 
@@ -113,8 +114,8 @@ node ../../core/tools/serve.mjs RobotArmPressSSD --no-open
 | `web/js/project.js` | 專案介面 `createProject`：依配方／壓墊建整站、ROI 框與流程；`apply(t)` 把流程狀態、手臂姿態、燈號與 ROI 放到時間 t；`layoutChecks` 與配線情境 `verify.cables`（全部配方 × 可用壓墊）。`main.js` 與 core 統一檢查共用 |
 | `web/js/camera-view.js` | 相機子畫面的來源判斷（手臂相機只在取像姿態使用） |
 | `web/js/vision-results.js` | 相機畫面的模擬檢測結果（`ssdResults`） |
-| `web/js/main.js` | 配方選單、接頭狀態、相機子畫面、紀錄匯出、`?movie` 錄影掛勾（物件與時間狀態取自 `project.js`）。renderer、相機、軌道控制、環境光與燈光、畫面迴圈用共用舞台 `core/ui/stage.js` 的 `createStage({ look: 'cell' })`：配色、曝光、半球光與燈光強度取 look，只寫差異（環境光 220、霧 5000～11000 mm、不用對數深度、太陽／補光位置與陰影範圍沿用原值，不用 `extent` 推算）；作業區局部光（暖白、含小範圍陰影）放在 `extraLights`。播放列用 `core/ui/player.js` 的 `createPlayer`（時間、播放／暫停、速度、時間軸、步驟選單、上一步／下一步）：`advance` 交給 core 的到位閘門 `createArrivalGate`（`core/anim/arrival.js`，規則 `ARRIVAL`：每格切成 ≤ 10 ms 子步、手臂未到位就停在步驟終點等、等超過 8 s 判故障、手臂限速追蹤；與 `tools/verify.mjs` 的連續播放用同一個閘門），本檔只加示意 NG 複檢後停線的故障判斷、`apply(T, { seek })`（跳播手臂直接到位、清除等待、故障與軌跡）與按播放時從故障處重新到位的 `resume`。3D 標籤用 `stage.addLabel(…, { anchor: 'above', priority })`（小畫面重疊時先留手臂 3、壓墊 2、兩台相機 1，其餘 0）、視角轉場用 `stage.goTo`／`stage.cancelTween`、載盤近看跟著輸送用 `stage.shiftView`；手機直向等窄畫布由 stage 自動拉遠，壓合特寫在窄畫布且用整排壓墊時改看第一排中點（桌面仍看第一顆）；常用材質（框架、黑件、烤漆、工具鋼、PU、鏡頭玻璃）取 `core/geom/materials.js` 的 `MAT` |
-| `web/css/style.css` | 桌面版面與本站面板樣式。≤ 900 px、觸控平板與橫向手機由 `core/ui/viewer-workspace` 的精簡版面接手（☰ 製程與視角、⚙ 播放設定、工具列開側欄、畫布全寬），本檔只保留 900～1100 px 非觸控視窗的 `@media(max-width:1100px)` 規則，以及精簡版面時把近看說明移到畫布頂端 |
+| `web/js/main.js` | 配方選單、接頭狀態、相機子畫面、紀錄匯出、`?movie` 錄影掛勾（物件與時間狀態取自 `project.js`）。renderer、相機、軌道控制、環境光與燈光、畫面迴圈用共用舞台 `core/ui/stage.js` 的 `createStage({ look: 'workshop', quality: 'auto' })`：配色、曝光、環境光、半球光與燈光強度取 look，只寫差異（霧 5000～11000 mm、不用對數深度、接觸陰影 20 mm、太陽／補光位置與陰影範圍沿用原值，不用 `extent` 推算；`?dress=0` 退回原本的 `cell` 外觀與環境光 220）；倒角與表面細節用 `core/ui/dress.js` 的 `dressScene`，主題切換用 `core/ui/shell/shell.js` 的 `installShell`，同材質零件用 `core/ui/draw-batch.js` 的 `batchScene` 合併繪製（每格約 6,700 次降到 440 次；`?batch=0` 關閉比對），相機子畫面固定用深色場景畫（`dark: true`），不跟著淺色主題變亮；作業區局部光（暖白、含小範圍陰影）放在 `extraLights`。播放列用 `core/ui/player.js` 的 `createPlayer`（時間、播放／暫停、速度、時間軸、步驟選單、上一步／下一步）：`advance` 交給 core 的到位閘門 `createArrivalGate`（`core/anim/arrival.js`，規則 `ARRIVAL`：每格切成 ≤ 10 ms 子步、手臂未到位就停在步驟終點等、等超過 8 s 判故障、手臂限速追蹤；與 `tools/verify.mjs` 的連續播放用同一個閘門），本檔只加示意 NG 複檢後停線的故障判斷、`apply(T, { seek })`（跳播手臂直接到位、清除等待、故障與軌跡）與按播放時從故障處重新到位的 `resume`。3D 標籤用 `stage.addLabel(…, { anchor: 'above', priority })`（重疊時先留手臂 3、壓墊 2、兩台相機 1，其餘 0）、視角轉場用 `stage.goTo`／`stage.cancelTween`、載盤近看跟著輸送用 `stage.shiftView`；手機直向等窄畫布由 stage 自動拉遠，壓合特寫在窄畫布且用整排壓墊時改看第一排中點（桌面仍看第一顆）；常用材質（框架、黑件、烤漆、工具鋼、PU、鏡頭玻璃）取 `core/geom/materials.js` 的 `MAT` |
+| `web/css/style.css` | 本站自己的樣式：頂部列分兩排（標題＋站別、視角＋配方與壓墊選單）、接頭狀態格、力覺條、設備訊號、近看說明。桌面版面、顏色與淺色／深色主題由 `core/ui/shell/shell.css`（新版展示外殼）負責；≤ 900 px、觸控平板與橫向手機由 `core/ui/viewer-workspace` 的精簡版面接手（☰ 製程與視角、⚙ 播放設定、工具列開側欄、畫布全寬），本檔只留 1300 px、1100 px 以下非觸控視窗的收窄規則，以及精簡版面時把近看說明移到畫布頂端 |
 | `tools/verify.mjs` | 全配方驗證（快速檢查） |
 | `tools/verify-camera.mjs` | 相機取像幾何、站別捷徑、移動時畫面來源、面板比例（完整檢查） |
 | `tools/verify-clearance.mjs` | 壓頭彈簧與導桿在 0～3 mm 全行程的配合（完整檢查） |

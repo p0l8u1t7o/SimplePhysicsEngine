@@ -2,7 +2,7 @@
   "title": "晶圓表面 AOI 檢測評估",
   "summary": "單片晶圓＋XYθ 平台＋固定上視相機，同軸明場／低角度暗場停拍掃描的方案評估（參數為展示假設，結果為 SIM）。",
   "order": 15,
-  "coreVersion": "1.24.0",
+  "coreVersion": "1.44.2",
   "strict": true,
   "checks": {
     "quick": ["tools/verify.mjs"],

@@ -5,6 +5,9 @@
 <link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SSD USB 接頭壓合站 — 3D 設備模擬</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">
 { "imports": {
@@ -79,9 +82,9 @@
       <label class="displayOption"><input id="showGuards" type="checkbox" checked>顯示外罩／護欄／底櫃</label>
       <label class="displayOption"><input id="showLabels" type="checkbox">顯示設備標籤</label>
       <div class="legend">
-        <span><i style="background:#3dd68c"></i>相機取像・OK</span>
-        <span><i style="background:#ff4d4d"></i>間隙超標</span>
-        <span><i style="background:#ffb020"></i>接觸中</span>
+        <span><i class="ok"></i>相機取像・OK</span>
+        <span><i class="ng"></i>間隙超標</span>
+        <span><i class="press"></i>接觸中</span>
       </div>
     </section>
   </aside>

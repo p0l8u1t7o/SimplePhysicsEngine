@@ -9,12 +9,16 @@ import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { ssdResults } from './vision-results.js';
 const vision = createVisionOverlay();
 import { createStage, exposeSim } from '@core/ui/stage.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
+import { batchScene } from '@core/ui/draw-batch.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createArrivalGate } from '@core/anim/arrival.js';
 import { createProject, resolveRecipe } from './project.js';
 import { STATIONS, SPEC, ARRIVAL } from './sequence.js';
 import { RECIPES } from './recipes.js';
 import { LAYOUT } from './cell.js';
+import { matEdge, matHole, matPocket } from './product.js';
 import { cameraSource, stationPreviewTime, SENSOR_ASPECT } from './camera-view.js';
 
 const qp = new URLSearchParams(location.search);
@@ -22,11 +26,12 @@ const qp = new URLSearchParams(location.search);
 const { key: RECIPE_KEY, recipe, insert: INSERT } = resolveRecipe(qp.get('recipe'), qp.get('insert'));
 
 // ---------------------------------------------------------------- 場景（共用舞台 core/ui/stage.js）
-// 配色、曝光、半球光與燈光強度取 look 'cell'，只列出差異；本站場景約 2 m、銀腳特寫近裁切面 0.15 mm，不用對數深度（?movie 時 stage 一律開啟）。
+// 配色、曝光、半球光與燈光強度取 look 'workshop'，只列出差異（環境點光 220 只有 ?dress=0 退回 cell 時有效）；本站場景約 2 m、銀腳特寫近裁切面 0.15 mm，不用對數深度（?movie 時 stage 一律開啟）。
 // 太陽／補光位置與陰影範圍沿用原值（extent 推算的燈位與 normalBias 會改變桌面畫面），霧也照舊明確給
 const canvas = document.getElementById('c');
 const stage = createStage({
-  canvas, qp, look: 'cell', envLight: 220, fog: [5000, 11000], logDepth: false,
+  canvas, qp, look: 'workshop', envLight: 220, fog: [5000, 11000], logDepth: false,
+  declutter: true, quality: 'auto', ao: { radius: 20, thickness: 4 },   // 接觸陰影範圍配合壓墊、接頭這些小零件；厚度加大時護欄門縫會出現斷續黑線、銀腳下方的焊墊會髒
   controls: { minDistance: 8, maxDistance: 7000 },
   sun: { position: [-1500, 3200, 1800], target: [0, 0, 0], shadow: { mapSize: 2048, camera: { left: -1800, right: 1800, top: 1800, bottom: -1800, near: 500, far: 8000 }, bias: -.0003 } },
   fill: { position: [1800, 1500, -1800] },
@@ -39,6 +44,12 @@ const { renderer, scene, camera, controls } = stage;
 // ---------------------------------------------------------------- 物件（與 core 統一檢查共用 project.js：整站、ROI 框、流程）
 const project = createProject({ scene, recipe: RECIPE_KEY, insert: INSERT, ngHold: qp.get('result') === 'NG' });
 const st = project.station, { cell, robot, product, sequence } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
+if (qp.get('dress') !== '0') scene.traverse(o => { if (o.material?.transmission > 0) o.material.transmission = 0; });   // 外罩透明板關掉透射：透射材質會讓整個場景每格多畫一次，看起來幾乎沒有差別
+// 接頭後端與載盤凹槽是窄縫，接觸陰影會把它們壓成全黑；補一點自發光，維持深灰
+if (qp.get('dress') !== '0') for (const m of [matHole, matPocket]) { m.emissive.copy(m.color); m.emissiveIntensity = 1.5; }
+// PCB 印刷面只比板材上緣高 0.006 mm，載盤近看時深度精度不夠會閃；板材在深度上往後推一點（只影響畫面，尺寸不變）
+Object.assign(matEdge, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 const ui =Object.fromEntries(['action', 'substep', 'forceBar', 'forceVal', 'forceLim', 'zoneDot', 'zoneTxt', 'checklist', 'chkCount', 'playBtn', 'restartBtn', 'speed', 'speedVal', 'showPath', 'progBar', 'clock', 'timeline', 'stepSelect', 'previous', 'next', 'signals', 'poseError', 'phase', 'result', 'exportBtn', 'showGuards', 'showLabels', 'showPip', 'cycleTime', 'units', 'okCount', 'pipFrame', 'pipResult', 'pipTitle', 'stations', 'recipe', 'insert', 'recipeNote'].map(id => [id, document.getElementById(id)]));
 ui.result.value = st.opts.ngHold ? 'NG' : 'OK';
 
@@ -59,10 +70,10 @@ const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7f
 function pushTrail(p) { if (trailCount >= trailN) { trailPos.copyWithin(0, 3); trailCount = trailN - 1; } trailPos.set([p.x, p.y, p.z], trailCount * 3); trailCount++; trailGeo.attributes.position.needsUpdate = true; trailGeo.setDrawRange(0, trailCount); }
 
 // 3D 標籤（共用舞台的標籤層；畫布在頁面中的偏移由 stage 處理），標籤放在點的上方；
-// priority：小畫面標籤重疊時先留下手臂、壓墊與兩台相機，輸送與電控的說明其次
+// 重疊的標籤自動避讓（declutter）；priority：重疊時先留下手臂、壓墊與兩台相機，輸送與電控的說明其次
 const addLabel = (html, getPos, priority = 0) => stage.addLabel(html, getPos, '', { anchor: 'above', priority });
 const top = LAYOUT.conveyorTop;
-addLabel('<b>DENSO</b> VS-068', () => new THREE.Vector3(...LAYOUT.robot).add(new THREE.Vector3(0, 120, -110)), 3);
+addLabel('<b>DENSO</b> VS-068', () => new THREE.Vector3(...LAYOUT.robot).add(new THREE.Vector3(0, 290, -110)), 3);   // 高度錯開：全景時不和壓墊、斜視相機的標籤重疊
 addLabel(INSERT === 'bar' ? '8 頭整排壓墊（獨立彈簧）' : '單點彈簧壓頭（快拆）', () => robot.getTcpWorld('press').add(new THREE.Vector3(0, 50, 0)), 2);
 addLabel('20MP 斜視相機 45°', () => robot.tcps.cam.parent.localToWorld(new THREE.Vector3(0, 150, 10)).add(new THREE.Vector3(0, 50, 0)), 1);
 addLabel('固定全局相機 20MP', () => new THREE.Vector3(...LAYOUT.globalCam).add(new THREE.Vector3(0, 120, 0)), 1);
@@ -126,7 +137,7 @@ function setView(name, instant = false) {
   camera.near=name==='leads' ? .15 : 2; camera.updateProjectionMatrix();
   const [p, t, fit] = views[name]();
   stage.goTo(p, t, instant, 1 / 1.4, fit);
-  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
 document.querySelectorAll('.views button').forEach(b => b.onclick = () => setView(b.dataset.view));
 // player 的 apply：seek（播放列、站別按鈕、sim.seekTo）→ 流程取樣＋手臂直接到位，清除到位等待、故障與軌跡；
@@ -181,6 +192,8 @@ const signals = [['載盤到位', () => S.located], ['止擋伸出', () => S.sto
 signals.forEach(([name]) => { const row = document.createElement('div'); row.innerHTML = `<i></i><span>${name}</span>`; ui.signals.appendChild(row); });
 const useGlobalView = () => cameraSource(S, current.step, arrived()) === 'global';
 
+// 播放中每格都會呼叫：內容沒變就不寫，避免每格重排整個側欄
+const put = (el, html) => { if (el.put !== html) { el.put = html; el.innerHTML = html; } };
 function drawHud() {
   const e = robot.error(), ps = st.state, force = ps.force;
   // 取像閃光、力值顏色、ROI 框、三色燈（與 project.apply 同一份）
@@ -188,55 +201,65 @@ function drawHud() {
   const ids = S.flashTool > 0 ? shotIds() : [];
   const last = shotIds();
   const globalView = useGlobalView();
-  ui.pipTitle.textContent = globalView ? '全局相機 · 載盤預覽（模擬）' : '手臂相機 · USB 貼合檢查（模擬）';
+  put(ui.pipTitle, globalView ? '全局相機 · 載盤預覽（模擬）' : '手臂相機 · USB 貼合檢查（模擬）');
   ui.pipTitle.title = globalView ? '20MP · 20 mm · 距離約 800 mm' : '20MP · 25 mm · 45° 斜視 · WD 175 mm';
-  ui.pipResult.innerHTML = globalView ? (S.station === 1 ? (S.detected > 0 ? `<span class="ok">${recipe.pallet.code}・找到 ${product.ids.length} 顆</span>` : '<span>全局取像中…</span>') : !S.located ? '<span>等待載盤到站</span>' : '<span>手臂未在取像位 · 顯示整盤 USB</span>')
-    : last.length ? (S.flashTool > 0 ? '取像中　' : '最近取像　') + last.map(id => { const g = ps.gap[id], ok = g <= recipe.gapLimit; return `<span class="${ok ? 'ok' : 'ng'}">${id} ${g.toFixed(2)} mm ${ok ? 'OK' : 'NG'}</span>`; }).join('　') : '<span>—</span>';
+  put(ui.pipResult, globalView ? (S.station === 1 ? (S.detected > 0 ? `<span class="ok">${recipe.pallet.code}・找到 ${product.ids.length} 顆</span>` : '<span>全局取像中…</span>') : !S.located ? '<span>等待載盤到站</span>' : '<span>手臂未在取像位 · 顯示整盤 USB</span>')
+    : last.length ? (S.flashTool > 0 ? '取像中　' : '最近取像　') + last.map(id => { const g = ps.gap[id], ok = g <= recipe.gapLimit; return `<span class="${ok ? 'ok' : 'ng'}">${id} ${g.toFixed(2)} mm ${ok ? 'OK' : 'NG'}</span>`; }).join('　') : '<span>—</span>');
   cell.occluders.visible = ui.showGuards.checked; trail.visible = ui.showPath.checked;
   // 外圍護欄只在全景顯示：其他視角的相機在護欄外或貼近網片，特寫會被擋住（勾選「顯示外罩／護欄」時才有效）
   cell.fence.visible = selectedView === 'iso';
-  ui.action.textContent = S.action; ui.substep.textContent = S.sub;
-  ui.phase.textContent = gate.fault || (T >= total ? 'COMPLETE · 本盤完成' : gate.waiting > 0 ? '等待手臂到位' : player.playing ? 'AUTO · 執行中' : 'HOLD · 暫停'); ui.phase.classList.toggle('fault', !!gate.fault);
-  ui.forceBar.style.width = Math.min(100, force / SPEC.forceLimit * 100) + '%'; ui.forceVal.textContent = force.toFixed(1) + ' N';
-  ui.zoneTxt.textContent = S.zone === 'contact' ? '接觸 · ≤ 40 mm/s・模擬力值' : S.zone === 'slow' ? '減速接近 · ≤ 120 mm/s' : '自由移動 / 工位保持';
+  put(ui.action, S.action); put(ui.substep, S.sub);
+  put(ui.phase, gate.fault || (T >= total ? 'COMPLETE · 本盤完成' : gate.waiting > 0 ? '等待手臂到位' : player.playing ? 'AUTO · 執行中' : 'HOLD · 暫停')); ui.phase.classList.toggle('fault', !!gate.fault);
+  ui.forceBar.style.width = Math.min(100, force / SPEC.forceLimit * 100) + '%'; put(ui.forceVal, force.toFixed(1) + ' N');
+  put(ui.zoneTxt, S.zone === 'contact' ? '接觸 · ≤ 40 mm/s・模擬力值' : S.zone === 'slow' ? '減速接近 · ≤ 120 mm/s' : '自由移動 / 工位保持');
   ui.zoneDot.className = 'dot ' + (S.zone === 'contact' ? 'contact' : S.zone === 'slow' ? 'slow' : '');
-  ui.poseError.textContent = `TCP ${e.position.toFixed(2)} mm · ${e.angle.toFixed(1)}° · ${robot.goal.tcp === 'cam' ? '相機' : INSERT === 'bar' ? '8 頭壓墊' : '單點壓頭'} TCP`;
+  put(ui.poseError, `TCP ${e.position.toFixed(2)} mm · ${e.angle.toFixed(1)}° · ${robot.goal.tcp === 'cam' ? '相機' : INSERT === 'bar' ? '8 頭壓墊' : '單點壓頭'} TCP`);
   [...ui.signals.children].forEach((el, i) => el.classList.toggle('on', !!signals[i][1]()));
   let ok = 0; const shotSet = new Set(ids);
-  for (const id of product.ids) { const [cls, txt] = unitStatus(id), el = unitEls[id]; if (cls === 'ok') ok++; el.className = 'u ' + cls + (shotSet.has(id) ? ' shot' : ''); el.lastChild.textContent = ps.gap[id].toFixed(2); el.title = `${id}：${txt}，模擬間隙 ${ps.gap[id].toFixed(3)} mm`; }
-  ui.okCount.textContent = `${ok} / ${product.ids.length} OK`;
+  for (const id of product.ids) { const [cls, txt] = unitStatus(id), el = unitEls[id]; if (cls === 'ok') ok++; const look = 'u ' + cls + (shotSet.has(id) ? ' shot' : ''), title = `${id}：${txt}，模擬間隙 ${ps.gap[id].toFixed(3)} mm`; if (el.className !== look) el.className = look; if (el.title !== title) { el.title = title; el.lastChild.textContent = ps.gap[id].toFixed(2); } }
+  put(ui.okCount, `${ok} / ${product.ids.length} OK`);
   const detailNote=document.getElementById('detailNote');
   detailNote.hidden=selectedView!=='leads' && selectedView!=='product';
-  detailNote.textContent=selectedView==='leads' ? `${focusId} 銀腳特寫 · 模擬間隙 ${ps.gap[focusId].toFixed(3)} mm · ${unitStatus(focusId)[1]}\n銀腳／錫膏／PCB 焊墊 · 幾何示意，非實拍量測` : '載盤近看 · 依現場照片重建外觀\n點選右側接頭編號，可近看該顆銀腳';
-  document.body.classList.toggle('detail-view',selectedView==='leads'||selectedView==='product');
+  put(detailNote,selectedView==='leads' ? `${focusId} 銀腳特寫 · 模擬間隙 ${ps.gap[focusId].toFixed(3)} mm · ${unitStatus(focusId)[1]}\n銀腳／錫膏／PCB 焊墊 · 幾何示意，非實拍量測` : '載盤近看 · 依現場照片重建外觀\n點選右側接頭編號，可近看該顆銀腳');
   if (curStation !== S.station) { curStation = S.station; ui.checklist.innerHTML = ''; checklist[curStation].forEach(([txt]) => { const li = document.createElement('li'); li.innerHTML = `<span class="box"></span><span>${txt}</span>`; ui.checklist.appendChild(li); }); }
-  let done = 0; [...ui.checklist.children].forEach((li, i) => { const d = checklist[S.station][i][1](current.completed); li.classList.toggle('done', d); li.querySelector('.box').textContent = d ? '✓' : ''; if (d) done++; });
-  ui.chkCount.textContent = done + ' / ' + checklist[S.station].length;
+  let done = 0; [...ui.checklist.children].forEach((li, i) => { const d = checklist[S.station][i][1](current.completed); li.classList.toggle('done', d); put(li.firstChild, d ? '✓' : ''); if (d) done++; });
+  put(ui.chkCount, done + ' / ' + checklist[S.station].length);
   ui.stations.querySelectorAll('.st').forEach(b => { const i = +b.dataset.st; b.classList.toggle('active', i === S.station); b.classList.toggle('done', i < S.station || T >= total); });
   ui.progBar.style.width = T / total * 100 + '%';   // 時間軸、時鐘、步驟選單由 player 更新
   stage.updateLabels(ui.showLabels.checked);
   document.getElementById('diagnostics').textContent = JSON.stringify({ recipe: RECIPE_KEY, insert: INSERT, time: T, total, step: current.index, station: S.station, action: S.action, poseError: e, force, playing: player.playing, waiting: gate.waiting, fault: gate.fault, gaps: ps.gap, lift: S.lift, stop: S.stop });
 }
-// 主畫面以外的每格工作：面板、產品追隨、電控狀態、相機子畫面（子畫面畫進離屏目標，不動主畫布）
+// 一格分兩段：面板、產品追隨、電控狀態 → 繪製（相機子畫面畫進離屏目標，不動主畫布；接著畫主畫面）
 function prepareFrame() {
   drawHud(); workspace.follow();electrical.update({time:T,playing:player.playing,action:S.action,motion:true,vision:!!(S.flashTool||S.flashTop||S.flashUp||S.flashDown||S.flashSn)});
+}
+function renderPip() {
   renderer.setScissorTest(false); renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);
   const hidden=[cell.occluders,trail,...project.roiBoxes],visible=hidden.map(o=>o.visible); hidden.forEach(o=>o.visible=false);
   const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.88;
   const global=useGlobalView(),shotReady=S.flashTool>0&&arrived();
-  workspace.renderCamera({renderer,scene,camera:global?cell.globalCam:robot.pipCam,vision,aspect:SENSOR_ASPECT,
+  // dark：模擬檢測影像不跟著網頁主題變亮
+  workspace.renderCamera({renderer,scene,dark:true,camera:global?cell.globalCam:robot.pipCam,vision,aspect:SENSOR_ASPECT,
     marks:{title:global?'USB 定位':'銀腳貼合',state:global?(S.station===1&&S.detected>0?'定位示意':'預覽'):shotReady?`本幀取像 · ≤ ${recipe.gapLimit} mm`:'待取像',time:T,marks:ssdResults(product,recipe,{global,detected:S.station===1&&S.detected>0,exposure:shotReady,ids:shotIds(),gaps:st.state.gap})}});
   renderer.toneMappingExposure=exposure;hidden.forEach((o,i)=>o.visible=visible[i]);
 }
+// 子畫面與主畫面包在同一次合併繪製；產品追隨（◎）時 renderOverview 暫時隱藏外罩
+function drawViews() { renderPip(); workspace.renderOverview(renderer, scene, stage.render); }
+const draw = () => { if (batch) batch.draw(drawViews); else drawViews(); };
 // 完整一格（跳播、截圖、錄影直接呼叫）
-function render() { prepareFrame(); workspace.renderOverview(renderer,scene); }
+function render() { prepareFrame(); draw(); }
 const workspace=createViewerWorkspace({camera,controls,canvas,resize:stage.resize,focusOccluders:[cell.occluders],
   getFocus:()=>product.root.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,recipe.pallet.t+5,0)),
   focusOffset:[-recipe.pallet.w*.55,recipe.pallet.w*.85,recipe.pallet.d*.95],
-  onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('selected'));}});
+  onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('on'));}});
+// 淺色主題換色（只影響網頁）：黃色地面標線、TCP 軌跡在淺色地坪上換深一點
+for (const o of cell.group.children) if (o.isMesh && o.position.y === 1) o.userData.sceneLight = { color: 0x9a6b00 };
+trail.userData.sceneLight = { color: 0x0a5f9c, opacity: .9 };
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+const batch = qp.get('batch') === '0' ? null : batchScene(scene);   // 同材質的零件合併繪製（?batch=0 關閉，比對用）
 const electrical=createElectricalInspector({scene,camera,controls,canvas,onEnter:()=>setView('electrical',true),onExit:()=>setView('iso',true),title:'RobotArmPressSSD'});
 const lastProductPosition = product.root.position.clone();
-// stage.loop 每格：視角轉場 → frameTick(dt) → controls.update() → 主畫面 renderer.render(scene, camera)
+// stage.loop 每格：視角轉場 → frameTick(dt) → controls.update() → draw()
 function frameTick(dt) {
   player.update(dt);   // 推進時間（gate.advance：到位等待、故障停住、手臂限速追蹤）→ apply
   // 載盤近看／銀腳特寫時視角跟著輸送中的載盤（含進行中的轉場）
@@ -244,8 +267,6 @@ function frameTick(dt) {
   lastProductPosition.copy(product.root.position);
   if (player.playing && ui.showPath.checked) pushTrail(robot.getTcpWorld(robot.goal.tcp));
   prepareFrame();
-  // 主畫面接著由 stage 繪製；產品追隨（◎）時與 workspace.renderOverview 相同，暫時隱藏外罩（下一格 drawHud 依勾選還原）
-  if (workspace.following) cell.occluders.visible = false;
 }
 // 播放列（共用 createPlayer）：時間、播放／暫停、重播、速度、時間軸、時鐘、步驟選單與上一步／下一步；
 // 跳播走 applyTime（手臂直接到位）並立即重畫一格（截圖與檢查直接呼叫 sim.seekTo）；連續播放由 frameTick 繪製
@@ -257,7 +278,7 @@ if (qp.has('st')) { player.pause(); const station = THREE.MathUtils.clamp(+qp.ge
 if (qp.has('step')) { player.pause(); player.seekTo(sequence.steps[THREE.MathUtils.clamp(+qp.get('step') || 0, 0, sequence.steps.length - 1)].start + (+qp.get('t') || 0)); }
 if (qp.has('view')) setView(qp.get('view'), true);
 if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6 && a.every(Number.isFinite)) stage.goTo(a.slice(0, 3), a.slice(3), true); }
-document.getElementById('loading').classList.add('hide'); render(); stage.loop(frameTick);   // ?movie 時 stage 不啟動迴圈
+document.getElementById('loading').classList.add('hide'); render(); stage.loop(frameTick, { render: draw });   // ?movie 時 stage 不啟動迴圈
 
 // ---------------------------------------------------------------- 展示影片（?movie）：依絕對時間逐格取樣，與 project.apply 同一路徑
 if (qp.has('movie')) {

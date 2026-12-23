@@ -2,9 +2,12 @@
 // 場景與每個時間點的狀態全部來自 project.js（與 core 統一檢查同一份）。參數、情境、模式改了就帶網址參數重新載入，不保留舊結果。
 // 網址參數：?mode=full、?sc=particle、?hood=solid|glass|off、?truth=1、?view=top、?src=photo，以及 spec.js PARAMS 的任一鍵（例如 &mag=2&camIf=10GigE）。
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer, fmtTime } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, STATIONS, SCENARIOS, PARAMS, MODES } from './project.js';
 import { srcLabel } from './spec.js';
 import { CELL_COLORS, CELL_LABEL } from './wafer.js';
@@ -21,15 +24,25 @@ for (const [k, d] of Object.entries(PARAMS)) if (qp.has(k)) params[k] = d.option
 
 // ---------------------------------------------------------------- 舞台與專案
 const canvas = $('c');
-const stage = createStage({ canvas, look: 'cell', extent: { center: [0, 1150, 0], radius: 1600 }, camera: { near: 2, far: 30000 }, controls: { minDistance: 60, maxDistance: 9000 } });
+const stage = createStage({ canvas, look: 'workshop', extent: { center: [0, 1150, 0], radius: 1600 }, camera: { near: 2, far: 30000 }, controls: { minDistance: 60, maxDistance: 9000 },
+  quality: 'auto', ao: { radius: 30 } });
 const { renderer, scene, camera, controls } = stage;
 const textureSize = Math.min(renderer.capabilities.maxTextureSize, matchMedia('(max-width: 800px)').matches ? 2048 : 4096);
 const project = createProject({ scene, mode: qp.get('mode') || 'compact', scenario: qp.get('sc') || 'line', params, textureSize });
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變（晶圓標 surface: 'none'，不加工）
 const { machine, wafer } = project;
 const view = { A: qp.get('truth') === '1', B: true, C: true, path: true, fov: true };
 let hoodMode = ['glass', 'solid', 'off'].includes(qp.get('hood')) ? qp.get('hood') : 'glass';
 let selected = null;           // { at, k, label }
 let photo = null, manualMarks = [];
+
+// 晶圓的反射另用原本展示的室內環境光（廠房長條燈會讓斜看時的圖樣發白、俯視時變暗），強度補回兩種外觀的曝光差；?dress=0 時舞台本來就是這一種
+if (qp.get('dress') !== '0') {
+  const room = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(renderer);
+  room.position.y = 0; room.updateMatrixWorld(true); room.traverse(o => { if (o.isPointLight) o.intensity = 230; });
+  const envMap = pmrem.fromScene(room, .04).texture; pmrem.dispose(); room.dispose();
+  for (const m of wafer.disc.material) { m.envMap = envMap; m.envMapIntensity = 1.05 / renderer.toneMappingExposure; }
+}
 
 // ---------------------------------------------------------------- 共用版面與影像視窗（2D 影像：SIM 檢測影像或本機參考照片）
 const waferCenter = () => new THREE.Vector3().setFromMatrixPosition(wafer.group.matrixWorld);
@@ -38,6 +51,7 @@ const workspace = createViewerWorkspace({
   camera, controls, canvas, resize: stage.resize, getFocus: () => waferCenter().add(new THREE.Vector3(0, 2, 0)), focusOffset: () => topMode ? [0, 620, 1] : [0, 520, 380],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 workspace.setSources([{ id: 'current', label: '目前取像位置（SIM）' }, { id: 'selected', label: '選取的位置或候選（SIM）' }, { id: 'photo', label: '本機參考照片（客戶提供）' }], { auto: false, onChange: () => stage.invalidate(true) });
 if (qp.get('src') === 'photo') workspace.source = 'photo';
 
@@ -60,7 +74,8 @@ document.querySelectorAll('.views [data-view]').forEach(b => b.onclick = () => s
 
 // ---------------------------------------------------------------- 3D 標籤
 const label = (html, getPos, priority = 0) => stage.addLabel(html, getPos, '', { anchor: 'above', priority });
-label('真空吸盤＋晶圓（示意）', () => waferCenter().add(new THREE.Vector3(-110, 6, 150)), 3);
+// 遠看（全機、正面）時標籤放在吸盤前緣，才不會躲在影像視窗與環形光標籤後面；近看、俯視放左側，不擋圖樣
+label('真空吸盤＋晶圓（示意）', () => { const c = waferCenter(); return c.add(camera.position.distanceTo(c) > 900 ? new THREE.Vector3(130, -110, 150) : new THREE.Vector3(-110, 6, 150)); }, 3);
 const opt = v => () => topMode ? null : v;                // 俯視時光學頭隱藏，標籤也不顯示
 label('同軸明場（示意）', opt(new THREE.Vector3(110, machine.lensFront + 150, 0)), 2);
 label('低角度暗場環形光（示意）', opt(new THREE.Vector3(machine.rOut + 20, machine.ringY + 12, 30)), 2);
@@ -257,13 +272,13 @@ function refresh() { project.apply(player.T, { hood: hoodMode, view }); listKey 
 
 // ---------------------------------------------------------------- 每格繪製：wafer map、時序、影像視窗、主畫面
 const mapCtx = mapCanvas.getContext('2d'), timingCtx = $('timing').getContext('2d');
-let drawnKey = '';
+let drawnKey = '';   // 含主題：切換主題時 wafer map 與時序也要重畫
 function render() {
   const T = player.T, cur = project.sequence.sample(T).state;
   // 影像視窗：選取的位置；複檢中看複檢的位置；掃描中看最後一個已曝光的位置（移動到下一位置時還沒有新影像）
   const lastShot = () => { let k = -1; for (const x of project.list) { if (project.schedule.posTime.get(x).exp[1] <= T) k = x; else break; } return k; };
   const k = workspace.source === 'selected' ? selected?.k : cur.phase === '複檢' && project.review[cur.rev] ? project.review[cur.rev].k : lastShot();
-  const key = `${T.toFixed(3)}|${JSON.stringify(view)}|${selected?.label}|${workspace.source}|${$('channel').value}|${$('overlay').value}|${photo?.name}|${manualMarks.length}`;
+  const key = `${document.documentElement.dataset.theme}|${T.toFixed(3)}|${JSON.stringify(view)}|${selected?.label}|${workspace.source}|${$('channel').value}|${$('overlay').value}|${photo?.name}|${manualMarks.length}`;
   if (key !== drawnKey) {
     drawnKey = key;
     mapGeo = drawWaferMap(mapCtx, mapCanvas.width, mapCanvas.height, project, T, view, selected?.at);
@@ -273,7 +288,7 @@ function render() {
   else workspace.renderImage({ draw: (c, w, h) => drawSimImage(c, w, h, project, T, k, { channel: $('channel').value, overlay: $('overlay').value, A: view.A }),
     title: `檢測影像 SIM・${$('channel').value === 'BF' ? '明場' : '暗場'}${k >= 0 && k != null ? `・P${k + 1}` : ''}`, result: k >= 0 && k != null && project.per[k] ? `演算結果：${{ ok: '無候選', candidate: '有候選', recheck: '待複檢', missing: '缺圖' }[project.per[k].status]}${T < (project.schedule.posTime.get(k)?.result ?? Infinity) ? '（處理中）' : ''}` : '—',
     aspect: project.valid ? project.plan.fov[0] / project.plan.fov[1] : 1.5, time: T });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

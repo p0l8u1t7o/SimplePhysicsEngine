@@ -109,7 +109,7 @@ const matPOM = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.6 
 const matTray = new THREE.MeshPhysicalMaterial({ color: 0xcfe6f2, roughness: 0.15, transmission: 0.2, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
 const matTrayEdge = new THREE.MeshStandardMaterial({ color: 0x9fc4d6, roughness: 0.3, transparent: true, opacity: 0.55 });
 const matNgEdge = new THREE.MeshStandardMaterial({ color: 0xc8463c, roughness: 0.4, transparent: true, opacity: 0.7 });
-const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide, userData: { sceneLight: { color: 0x9aa6ae, opacity: .13 } } });   // sceneLight：淺色主題的顏色，只影響網頁
 const matGold = new THREE.MeshStandardMaterial({ color: 0xd4a84a, roughness: 0.25, metalness: 0.9 });
 
 /**
@@ -121,7 +121,7 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   const ko = (m, name) => { m.name = name; keepout.push(m); return m; };
 
   floor(g, { size: [9000, 6000], cell: 200 });       // 9 × 6 m 深色地坪＋200 mm 格線（core 共用）
-  for (const z of [1000, -1000]) block(g, [3600, 1, 40], [0, 1, z], MAT.yellow);
+  for (const z of [1000, -1000]) block(g, [3600, 1, 40], [0, 1, z], MAT.yellow).userData.sceneLight = { color: 0x9a6b00 };   // sceneLight：淺色主題換深一點
 
   // ---- 機台：底櫃（RC8A／PLC／視覺 IPC／電測電源）＋ 20 mm 台面 ----
   const { x: ex, z0, z1, h } = LAYOUT.encl;

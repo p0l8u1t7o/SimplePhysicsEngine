@@ -160,6 +160,7 @@ export function createTank({ circStart = 0, seams: seamList = SEAMS, defect = TH
   // ---------------------------------------------------------------- 焊道
   const seams = {};
   const seamMaterials = Object.fromEntries(Object.entries(LAYERS).map(([key, L]) => [key, mat(L.color, L.roughness ?? .5, 0, {
+    userData: { surface: 'none' },                                         // 焊道的光澤與分層顏色要看得清楚，網頁的外觀加工不加細紋
     vertexColors: !!L.shades, ...(key === 'rod' ? { transparent: true, opacity: .9 } : {}),
     ...(L.emissive ? { emissive: L.emissive, emissiveIntensity: L.fx ? .9 : .25 } : {}),
   })]));
@@ -184,13 +185,13 @@ export function createTank({ circStart = 0, seams: seamList = SEAMS, defect = TH
   }
   // 模擬缺陷（兆赫波掃到才顯示）：紅圈＋短線標示疑似氣孔位置
   const ds = seams[defect.seam], dp = ds.at(defect.u);
-  const mark = new THREE.Mesh(new THREE.TorusGeometry(22, 2.2, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff3b3b, clippingPlanes: planes }));
-  mark.name = 'thz-defect'; mark.userData.fx = true; mark.position.copy(dp.p).addScaledVector(dp.n, 4);
+  const mark = new THREE.Mesh(new THREE.TorusGeometry(22, 2.2, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff3b3b, clippingPlanes: planes, transparent: true }));   // 虛擬標記：設成透明件才不會在焊道上留下接觸陰影
+  mark.name = 'thz-defect'; mark.renderOrder = -1; mark.userData.fx = true; mark.position.copy(dp.p).addScaledVector(dp.n, 4);
   mark.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dp.n); mark.visible = false; spin.add(mark);
 
   // 缺陷處重熔焊帶（視覺疊層）：缺陷前後各 THZ.repairHalf mm，r 0→1 時沿焊道長出來
   const half = THZ.repairHalf / seamLength(ds.seam), pu0 = defect.u - half;
-  const patchMat = new THREE.MeshPhysicalMaterial({ color: 0xf6dec0, roughness: .2, metalness: 0, clearcoat: .7, clearcoatRoughness: .16, side: THREE.DoubleSide, clippingPlanes: planes });
+  const patchMat = new THREE.MeshPhysicalMaterial({ color: 0xf6dec0, roughness: .2, metalness: 0, clearcoat: .7, clearcoatRoughness: .16, side: THREE.DoubleSide, clippingPlanes: planes, userData: { surface: 'none' } });
   // 重熔後的圓潤邊緣比原 30 mm 焊帶略寬；局部起伏為凝固紋理，非檢測厚度資料。
   const patchGeo = stripGeometry(u => ds.at(pu0 + 2 * half * u), 40, [[-18, 1.2], [-16, 2.9], [-10, 3.6], [0, 4.1], [10, 3.6], [16, 2.9], [18, 1.2]]);
   const pp = patchGeo.attributes.position;

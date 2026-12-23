@@ -259,4 +259,5 @@
 - 提出：新外觀第二、三批各站（2026-12-23）
 - 暫代：ParkingEMS 自訂各畫質的像素倍率與陰影尺寸（`fitTier`），並用空場景呼叫 `installShell` 只換介面；AluminumHydrogen 中畫質自己加大陰影 `normalBias`；AutomaticAcid-BaseTitration 自己限制製程相機的更新頻率；ChemicalTankWashing 自己避開網格材質在 `finishMaterials` 後殘留 `sceneLight`；PCB-CopperAssembly 自己關掉低不透明度材質的 `transmission`
 - 期望介面：`createStage` 的 `tiers`（像素倍率、陰影尺寸）與 `onQuality`；`installShell({ sceneTheme: false })`；`renderCamera` 的更新間隔；`finishMaterials` 換成 alphaTest 時清掉 `sceneLight`；`dressScene` 對低不透明度加 `transmission` 的材質提出警告、可指定不倒角的物件
+- 第四批補充（2026-12-23）：TeflonWelding 的透視桶身會在播放中改透明度，不能用 `sceneLight`，站內自己換色並在相機影像時換回；同站與 WaferInspection 自己調環境光方向或替晶圓換環境光；RobotArmPressSSD 的 `ao.radius` 全景與特寫要的值不同（希望可依視角距離調整）；shutter assembly 的多材質網格 `batchScene` 不合併（站內改用 InstancedMesh），播放子步重算全場景矩陣也由站內跳過；`installMovie` 的 `far` 預設 16 m，大場景片頭會被切掉（TeflonWelding、ParkingEMS 自己加大）；`.vision-summary` 與相機「標記」按鈕是 11 px
 - 影響：之後要換新外觀或調效能的站

@@ -17,6 +17,7 @@ node ../../core/tools/serve.mjs "WaferInspection"
 | `?mode=full` | 完整掃描（預設 `compact` 精簡展示：只掃中央幾列，其餘標「展示略過」，不算已取像） |
 | `?sc=clean｜line｜particle｜defocus` | 情境：無注入缺陷、線狀表面異常（預設）、顆粒／污染、失焦或照明不足 |
 | `?mag=2&camIf=10GigE…` | 覆寫 `web/js/spec.js` 的參數（面板「參數與假設」改完按「套用並重新計算」會帶上這些參數重新載入） |
+| `?theme=light｜dark`、`?dress=0`、`?quality=high｜medium｜low` | 指定主題（不寫就跟隨系統或上次的選擇）、關閉外觀加工（比對用）、指定畫質 |
 | `?hood=solid｜glass｜off`、`?truth=1`、`?view=top`、`?src=photo`、`?pause&t=20` | 外罩、顯示 A 真值、視角、影像來源、跳到指定時間 |
 
 ## 畫面
@@ -25,6 +26,7 @@ node ../../core/tools/serve.mjs "WaferInspection"
 - 左側：wafer map（已取像、目前、未掃描、展示略過、待複檢、缺圖；B 候選、C 待人工確認、A 真值可切換；點選格子或候選會定位）、複檢列表、SIM 對照真值。
 - 右側：目前流程與取像時序（移動 → 停穩 → 明場 → 切換 → 暗場，並列傳輸與演算）、情境與顯示、光學與節拍估算、參數與假設（每項標來源）、檢測演算方式、線掃描參數比較、空間與流程檢核。
 - 影像視窗：目前取像位置或選取位置的 SIM 檢測影像（明場／暗場、原圖／標記），或用「本機參考照片」載入的客戶照片（只在本機瀏覽器顯示；照片上的紅色箭頭是客戶的人工標記，點畫面可加本機註記）。
+- 主題：工具列的按鈕切換跟隨系統／淺色／深色；面板、wafer map、時序與 3D 背景跟著換，SIM 檢測影像與參考照片固定深色。
 - 播放倍率只影響觀看速度，工程週期由 `sequence.js` 的時序計算。
 
 ## 資料分離
@@ -47,6 +49,7 @@ node ../../core/tools/serve.mjs "WaferInspection"
 | `web/js/wafer.js`、`machine.js` | 晶圓與疊圖、設備（core 模型＋站內示意包絡） |
 | `web/js/project.js` | 組合以上，提供 `total`、`apply(t)`、`layoutChecks`、`verify`、`resultsAt(t)` |
 | `web/js/main.js`、`views2d.js` | 網頁介面與 2D 畫面（wafer map、時序、影像） |
+| `web/css/style.css` | 只有本站自己的樣式：左側欄、圖例、表格、狀態標籤，以及圖表顏色 `--plot-*`（淺色、深色各一組）；版面骨架與主題在 `core/ui/shell/shell.css` |
 | `tools/scenario-shots.mjs` | 情境截圖（四種情境、完整掃描、非法參數、外罩、參考照片、候選定位）與渲染時間量測，輸出 `TEMP/WaferInspection-shots/scenarios`；簡報的 SIM 情境頁用它 |
 | `tools/vs-composite.mjs`、`vs_composite.py` | 檢測軟體頁：以 VisionSequence 的介面截圖（相鄰庫的 `Image/`，唯讀；`VISIONSEQUENCE_DIR` 可指定）為底，換上本站 SIM 晶圓影像、B 候選與晶圓流程，輸出「流程編輯器」「運行總覽」兩張示意合成圖到 `TEMP/WaferInspection-shots/visionsequence`；`--clean` 產生提案簡報用的版本（不加示意標語） |
 | `tools/verify-appearance.mjs` | 外觀補強回歸與 SIM 影像預覽（`TEMP/appearance/`；列在完整檢查） |

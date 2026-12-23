@@ -8,16 +8,16 @@ import { CONNECTOR_TYPES } from './recipes.js';
 
 const D2R = Math.PI / 180;
 const matPallet = new THREE.MeshStandardMaterial({ color: 0x666158, roughness: 0.8, metalness: 0.08, map: microTexture('weave'), bumpMap: microTexture('weave'), bumpScale: .10 });
-const matPocket = new THREE.MeshStandardMaterial({ color: 0x24211f, roughness: 0.95 });
+export const matPocket = new THREE.MeshStandardMaterial({ color: 0x24211f, roughness: 0.95 });
 const matRail = new THREE.MeshStandardMaterial({ color: 0x1a5a31, roughness: 0.6 });
 const matGold = new THREE.MeshStandardMaterial({ color: 0xd8b04a, roughness: 0.3, metalness: 0.9 });
 const matShell = new THREE.MeshStandardMaterial({ color: 0xc9cdd2, roughness: 0.32, metalness: 0.88, roughnessMap: microTexture('brushed'), bumpMap: microTexture('grain'), bumpScale: .012 });
-const matHole = new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.6 });
+export const matHole = new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.6 });
 const matLead = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.2, metalness: 1 });
 const matPaste = new THREE.MeshStandardMaterial({ color: 0x9da5a4, roughness: .75, metalness: .45 });
 finish(matPaste,'polymer',.005);
 finish(matLead,'metal',.002); matLead.roughness=.34;
-const matEdge = new THREE.MeshStandardMaterial({ color: 0x929b68, roughness: .83 });
+export const matEdge = new THREE.MeshStandardMaterial({ color: 0x929b68, roughness: .83 });
 const matTongues = new Map();
 const COMP = {
   chip: new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.5 }),

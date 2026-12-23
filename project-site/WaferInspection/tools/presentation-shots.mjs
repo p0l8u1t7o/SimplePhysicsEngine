@@ -1,6 +1,6 @@
 // 提案簡報用的 3D 畫面：只留 3D 畫布（隱藏側欄、影像視窗、工具列與 3D 標籤），1920×1080。
 //   node project-site/WaferInspection/tools/presentation-shots.mjs [輸出資料夾]   （在庫根目錄執行；重工作，開發機經 cpu-cap 包裝）
-// 輸出預設 TEMP/WaferInspection-shots/presentation（不進版控）。
+// 固定深色主題與高畫質：不受這台電腦的系統主題與當時負載影響。輸出預設 TEMP/WaferInspection-shots/presentation（不進版控）。
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { startServer } from '../../../core/tools/serve.mjs';
@@ -23,7 +23,7 @@ const server = await startServer({ port: 0, quiet: true }), port = server.addres
 const browser = await openBrowser({ width: 1920, height: 1080 });
 for (const [name, q, view, frac] of JOBS) {
   const cam = view.startsWith('cam:') ? view.slice(4) : null;
-  if (!await browser.goto(`http://127.0.0.1:${port}/WaferInspection/?pause&${q}${cam ? '&cam=' + cam : ''}`)) { console.log('✗ 載入失敗', name); continue; }
+  if (!await browser.goto(`http://127.0.0.1:${port}/WaferInspection/?pause&theme=dark&quality=high&${q}${cam ? '&cam=' + cam : ''}`)) { console.log('✗ 載入失敗', name); continue; }
   await sleep(1500);
   await browser.evaluate(`(() => {
     const st = document.createElement('style'); st.textContent = ${JSON.stringify(CLEAN)}; document.head.append(st);

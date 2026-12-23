@@ -2,7 +2,7 @@
   "title": "快門葉片組裝與電測站",
   "summary": "DENSO HSR065 SCARA、客戶料盤雙列抽屜、上視補正的葉片與遮光板組裝，同機架電測（可程式電源＋透過型光量感測器）與電測 NG 盤。",
   "order": 6,
-  "coreVersion": "1.24.0",
+  "coreVersion": "1.44.2",
   "checks": {
     "quick": [
       "tools/verify.mjs"

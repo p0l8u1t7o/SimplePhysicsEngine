@@ -52,10 +52,11 @@ export function createWafer(p, plan, textureSize = 2048) {
     if (i >= 513 * 3) uv.setXY(i, x * scale / (2 * R) + .5, -z * scale / (2 * R) + .5);
   }
   geo.computeVertexNormals();
+  const own = { surface: 'none' };   // 晶圓的反射與圖樣維持原樣，網頁的 dressScene 不加工
   const disc = new THREE.Mesh(geo, [
-    new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: .3, metalness: .7 }),                       // 側面
-    new THREE.MeshStandardMaterial({ color: tex ? 0xffffff : 0x9a5a48, map: tex, roughness: .38, metalness: .22 }),   // 上表面
-    new THREE.MeshStandardMaterial({ color: 0x7c8086, roughness: .4, metalness: .6 }),                       // 下表面
+    new THREE.MeshStandardMaterial({ color: 0x8d9298, roughness: .3, metalness: .7, userData: own }),                       // 側面
+    new THREE.MeshStandardMaterial({ color: tex ? 0xffffff : 0x9a5a48, map: tex, roughness: .38, metalness: .22, userData: own }),   // 上表面
+    new THREE.MeshStandardMaterial({ color: 0x7c8086, roughness: .4, metalness: .6, userData: own }),                       // 下表面
   ]);
   // CylinderGeometry 的頂蓋 UV 以圓心為 (0.5, 0.5)，貼圖剛好對到晶圓座標
   disc.position.y = T / 2; disc.name = 'wafer disc'; disc.castShadow = true; disc.receiveShadow = true; group.add(disc);

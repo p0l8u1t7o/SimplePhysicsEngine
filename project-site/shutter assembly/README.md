@@ -122,7 +122,7 @@ node ../../core/tools/serve.mjs "shutter assembly" --no-open
 
 - 站別按鈕跳到 S0～S6（直接停在該站第一次取像）；下拉選單可選任一步驟（前面是步驟起始時間），搭配前後步與時間滑桿；速度滑桿 0.05～3×。
 - 視角：全景、線材配置、電盤配線、手臂、組裝特寫、產品近看（跟著本體移動）、上視相機、電測治具、料盤、俯視；滑鼠可自由旋轉縮放。
-- **左下子畫面**是相機實際看到的畫面：零件停在上視相機上方時顯示上視遠心相機（黑色葉片對白色背景板的剪影），其他時間顯示手臂下視相機。標記框與偏移量是模擬值，可用「標記 開／關」切換；「放大」保持完整感光元件比例。
+- **左側相機視窗**是相機實際看到的畫面：零件停在上視相機上方時顯示上視遠心相機（黑色葉片對白色背景板的剪影），其他時間顯示手臂下視相機。標記框與偏移量是模擬值，可用「標記 開／關」切換；「放大」保持完整感光元件比例。
 - 右側「零件狀態」顯示本體、4 片葉片、遮光板與前一顆（電測中）目前在料盤、夾持中、已對位、已放置、電測進度或判定結果。
 - 「匯出紀錄」產生 JSON：情境、各零件狀態與示意偏移量、取像事件。**沒有實拍影像、沒有實測力值、未接 MES。**
 
@@ -130,6 +130,7 @@ node ../../core/tools/serve.mjs "shutter assembly" --no-open
 - `?result=NG`：疊片剔除情境；`?result=ENG`：電測 NG 情境。
 - `?pause&st=2&view=upcam`：直接看小葉片上視對位（`st` 搭配 `t` 是該站起點再加秒數）；`?step=<編號>` 跳到某一步。
 - `?pause&time=21.9&view=nest`：壓平瞬間；`?pause&time=2&view=tester`：前一顆電測中；`time` 為流程秒數。
+- `?theme=light|dark`（主題，預設跟隨系統）、`?quality=high|medium|low`（畫質）、`?dress=0`（退回沒有外觀加工的樣子）、`?batch=0`（關閉合併繪製，比對用）。
 - `?cameraSize=large`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。
 
 主控台：`window.sim.seekTo(sec)`、`pause()`、`play()`、`setView(name)`、`views`（視角名稱）、`total`、`T`、`steps`、`events`、`stationStart`。
@@ -137,6 +138,8 @@ node ../../core/tools/serve.mjs "shutter assembly" --no-open
 ## 建模
 
 座標單位 mm。產品 2026-12-09 起依客戶 DWG（本體、葉片、遮光板外形與樞軸位置）與標準作業書更新；DWG 沒有的細節（線圈、金手指位置、表面）沿用照片與影片抽幀的示意，不是量測 CAD。
+
+新版展示外觀（core 1.44.2）：淺色／深色主題、倒角與表面細節、廠房環境光、接觸陰影。尺寸、配置、動作與檢查條件不變。
 
 ![葉片套在樞軸銷上](review/blades.png)
 
@@ -165,10 +168,10 @@ node ../../core/tools/serve.mjs "shutter assembly" --no-open
 | `web/js/sequence.js` | 單顆組裝流程、料件偏移與補正。排程本體是 core 的 `createStepSequence`（快照、插值、`stationStart`、`total`、`events`；零件歸屬 `loc` 用 `latch` 在步驟完成才換，NG 落下步驟以 `easeKeys: { drop: linear }` 讓 `drop` 隨時間線性）；本檔只做取放料拆解、PTP 時間依關節速度延長、NG 疊片剔除、電測上下料，取樣時補上 SCARA 姿態（PTP 關節插值／直線段）與電測狀態（`testerState`：只由時間決定，與下一顆組裝並行） |
 | `web/js/station.js` | 組裝整站、依歸屬擺放零件（畫面與驗證共用） |
 | `web/js/project.js` | 專案介面 `createProject({ scene })`：建立整站與流程，`apply(t)` 把整個場景放到時間 t；網頁與 core 統一檢查共用（`?result=NG` 對應 `ng: true`、`?result=ENG` 對應 `eng: true`）；`verify` 的允許規則與配線情境 `verify.cables` 也在這裡 |
-| `web/js/main.js` | renderer、場景、相機、軌道控制、環境光與主要燈光由共用舞台 `createStage`（`core/ui/stage.js`）建立：外觀用 `look: 'cell'`，本檔只傳差異（RoomEnvironment 點光 220、太陽與補光位置、陰影範圍與 bias、霧、縮放距離）；燈位與陰影照原本手調值明確寫，不用 `extent` 推算；作業區局部光（跟隨本體、細緻陰影）在本檔。畫面迴圈用 `stage.loop`（自訂繪製：HUD＋主畫面＋相機子畫面）；3D 標籤用 `stage.addLabel`／`updateLabels`（小螢幕重疊時依 `priority` 先留手臂，其次治具與上視相機），視角轉場用 `stage.goTo`（窄畫布由 stage 自動拉遠；橫向手機畫布寬高比 > 2 時，上視相機視角整體下移 30 mm，環形光才不會落在畫布底邊，桌面不變），追隨鏡頭接手時 `stage.cancelTween()`，產品近看跟著本體用 `stage.shiftView`（轉場中也跟）。播放列用 `createPlayer`（`core/ui/player.js`，事件選單取排程的 `events`）：跳播走 `apply(T, { seek: true })`（手臂直接到位），連續播放走 `advance(T, dt)`：以 5 ms 細分、手臂以實際限速追蹤，步驟結束（含最後一步）或接近／接觸中偏離時等到位才前進，等超過 5 秒回傳 `null` 讓播放列停住並報逾時，再按播放時手臂先重新到位。`window.sim` 由 `exposeSim` 提供。網址 `?movie` 時不跑畫面迴圈，改由 `core/movie/movie.js` 的 `installMovie` 依絕對時間逐格錄影（取樣走 `project.apply`，鏡頭跟著手上的零件） |
+| `web/js/main.js` | renderer、場景、相機、軌道控制、環境光與主要燈光由共用舞台 `createStage`（`core/ui/stage.js`）建立：外觀用 `look: 'workshop'`（曝光、環境光與燈光強度；`?dress=0` 退回 `cell`，此時才用 RoomEnvironment 點光 220），畫質 `quality: 'auto'`、接觸陰影範圍 4 mm，本檔只傳差異（太陽與補光位置、陰影範圍與 bias、霧、縮放距離）；燈位與陰影照原本手調值明確寫，不用 `extent` 推算；作業區局部光（跟隨本體、細緻陰影）在本檔。只影響畫面、不進檢查的處理也在本檔：外觀加工 `dressScene`（產品倒角 0.04 mm、治具 0.25 mm、其他 0.8 mm；產品與治具不加細紋）、主題 `installShell`、合併繪製 `batchScene`（料盤裡停放的遮光板另用 InstancedMesh）。畫面迴圈用 `stage.loop`（自訂繪製：HUD＋主畫面＋相機子畫面；子畫面固定用深色場景畫，模擬影像不隨網頁主題變亮）；3D 標籤用 `stage.addLabel`／`updateLabels`（重疊時依 `priority` 先留手臂，其次治具與上視相機；遠看時中央三個工位的標籤上下錯開），視角轉場用 `stage.goTo`（窄畫布由 stage 自動拉遠；橫向手機畫布寬高比 > 2 時，上視相機視角整體下移 30 mm，環形光才不會落在畫布底邊，桌面不變），追隨鏡頭接手時 `stage.cancelTween()`，產品近看跟著本體用 `stage.shiftView`（轉場中也跟）。播放列用 `createPlayer`（`core/ui/player.js`，事件選單取排程的 `events`）：跳播走 `apply(T, { seek: true })`（手臂直接到位），連續播放走 `advance(T, dt)`：以 5 ms 細分、手臂以實際限速追蹤，步驟結束（含最後一步）或接近／接觸中偏離時等到位才前進，等超過 5 秒回傳 `null` 讓播放列停住並報逾時，再按播放時手臂先重新到位。`window.sim` 由 `exposeSim` 提供。網址 `?movie` 時不跑畫面迴圈，改由 `core/movie/movie.js` 的 `installMovie` 依絕對時間逐格錄影（取樣走 `project.apply`，鏡頭跟著手上的零件） |
 | `web/js/camera-view.js` | 相機子畫面的繪製 |
 | `web/js/vision-results.js` | 相機標記（孔位、疊片、銷位、成品） |
-| `web/css/style.css` | 版面與面板樣式。≤900 px、觸控平板與橫向手機由 core 的精簡版面（`createViewerWorkspace`）接手，本檔只留 900～1100 px 桌面窄視窗的規則；精簡版面中產品近看／組裝特寫的說明貼齊畫布頂端（`--viewer-top`），不壓在產品上 |
+| `web/css/style.css` | 本站自己的樣式：頂部列分兩排（標題與站別、視角與情境選單；≤1500 px、≤1100 px 收窄按鈕）、壓平力、零件狀態格、設備訊號、站別項目。桌面版面、顏色與淺色／深色主題在 `core/ui/shell/shell.css`，只用它的變數；≤900 px、觸控平板與橫向手機由 core 的精簡版面（`createViewerWorkspace`）接手。產品近看／組裝特寫的說明在桌面放畫布左下，精簡版面貼齊畫布頂端（`--viewer-top`），不壓在產品上 |
 | `tools/verify.mjs`、`verify-physics.mjs`、`verify-product-detail.mjs` | 專案自有驗證（流程、物理可行性、產品細節） |
 
 ## 成本表
@@ -225,7 +228,7 @@ node --import ../../core/tools/register.mjs tools/verify-product-detail.mjs   # 
 
 ## 視窗操作與產品焦點
 
-相機標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◧／◨ 可收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨。獨立視窗共用主時間軸與檢測標記。
+相機標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◨ 可收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨，◐ 切換主題（跟隨系統／淺色／深色）。獨立視窗共用主時間軸與檢測標記。
 
 [完整操作說明與驗證範圍](../../tools/docs/viewer-controls.md)｜[介面畫面](review/viewer-workspace.png)
 

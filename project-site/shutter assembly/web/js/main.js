@@ -7,6 +7,9 @@ routingLegend();
 // 舞台、3D 標籤、視角轉場用 core/ui/stage.js；播放列用 core/ui/player.js（advance 提供「等手臂到位才前進」的播放推進）
 import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
+import { batchScene } from '@core/ui/draw-batch.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { createProject } from './project.js';
@@ -24,12 +27,14 @@ const NG = qp.get('result') === 'NG', ENG = qp.get('result') === 'ENG';
 // ---------------------------------------------------------------- 場景（共用舞台 core/ui/stage.js）
 // 畫面迴圈仍由本檔管理：每格要畫 HUD、主畫面與相機子畫面（多次 render），stage.loop 只會畫一次主相機
 const canvas = document.getElementById('c');
-// 外觀用 look 'cell'（曝光、背景、半球光與太陽／補光的顏色強度）；燈位、陰影與霧照舊明確寫，不用 extent：
+// 外觀用 look 'workshop'（曝光、背景、環境光、半球光與太陽／補光的顏色強度；?dress=0 退回 cell）；燈位、陰影與霧照舊明確寫，不用 extent：
 // extent 推算的燈位、陰影範圍與 bias（-0.0003）都和本站原本的設定（bias -0.00004）不同，換掉會改變桌面畫面
 const stage = createStage({
-  canvas, qp, look: 'cell', fog: [5000, 11000],
+  canvas, qp, look: 'workshop', fog: [5000, 11000],
+  declutter: true,                                  // 標籤重疊時只留優先度高的
+  quality: 'auto', ao: { radius: 4 },               // 接觸陰影範圍配合小零件（本體 17 mm、料格 12～24 mm）；再大的話，遠看時抽屜底緣會出現一節一節的假陰影
   logDepth: true,                                   // ?logdepth=0 可關
-  envLight: 220,                                    // RoomEnvironment 點光強度（look 'cell' 為 230）
+  envLight: 220,                                    // RoomEnvironment 點光強度（只有 ?dress=0 退回 look 'cell' 時有效）
   camera: { fov: 40, near: 2, far: 20000 },
   controls: { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI * .49, minDistance: 3, maxDistance: 7000 },
   sun: { position: [-1500, 3200, 1800], target: [0, 0, 0],
@@ -48,6 +53,19 @@ scene.add(taskLight, taskLight.target);
 // ---------------------------------------------------------------- 物件（與 core 統一檢查共用 project.js）
 const project = createProject({ scene, ng: NG, eng: ENG });
 const { st, cell, robot, sequence } = project;
+// 倒角與表面細節：只影響畫面，檢查不變。產品與治具是近拍的小零件，倒角照尺寸縮小（預設 0.8 mm 會把 3 mm 高的槽壁磨圓）；
+// 治具的陽極鋁、POM 與氣缸不加細紋：放大到 20 倍看，細紋會像皮革
+if (qp.get('dress') !== '0') {
+  for (const o of Object.values(project.parts)) dressScene(o, { bevel: .04, surfaces: false });
+  // T2 均壓板組是上視相機拍遮光板時的背景：倒角會在模擬影像裡反光成亮框，保持原本的稜線
+  scene.getObjectByName('T2-vacuum-pad').parent.traverse(o => { if (o.isMesh) o.geometry.userData.dressed = true; });
+  for (const n of ['nest', 'tester']) { const g = scene.getObjectByName(n); dressScene(g, { bevel: .25, surfaces: false }); g.traverse(o => { if (o.material?.isMeshStandardMaterial) o.material.userData.surface = 'none'; }); }
+}
+dressScene(scene, { surfaces: stage.quality !== 'low' });
+// 手臂兩端的圓蓋和臂身頂面同高，俯視會看到兩面互搶的條紋（舊外觀也有，只是較淡）：畫面上把圓蓋抬高 0.2 mm；?dress=0 維持原樣
+if (qp.get('dress') !== '0') robot.root.traverse(o => { if ([78, 65, 60].includes(o.geometry?.parameters?.radiusTop)) o.position.y += .2; });
+// 外罩與吸塑盤的透明板關掉透射：透射材質會讓整個場景每格多畫一次，看起來幾乎沒有差別；?dress=0 維持原樣
+if (qp.get('dress') !== '0') scene.traverse(o => { if (o.material?.transmission > 0 && o.material.transparent) o.material.transmission = 0; });
 const ui = Object.fromEntries(['action', 'substep', 'forceBar', 'forceVal', 'forceLim', 'zoneDot', 'zoneTxt', 'checklist', 'chkCount', 'playBtn', 'speed', 'showPath', 'progBar', 'signals', 'poseError', 'phase', 'result', 'exportBtn', 'showGuards', 'showLabels', 'showPip', 'cycleTime', 'units', 'okCount', 'pipFrame', 'pipResult', 'pipTitle', 'stations', 'drawerNote'].map(id => [id, document.getElementById(id)]));
 ui.result.value = NG ? 'NG' : ENG ? 'ENG' : 'OK';
 ui.result.onchange = () => { const q = new URLSearchParams(location.search); q.set('result', ui.result.value); q.delete('step'); q.delete('st'); location.search = q.toString(); };
@@ -57,21 +75,23 @@ ui.drawerNote.textContent = '料盤列 A 供料中｜B 滿料待命（可拉出�
 // 手臂 TCP 軌跡
 const trailN = 1200, trailPos = new Float32Array(trailN * 3); let trailCount = 0;
 const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setDrawRange(0, 0);
-const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.7 })); scene.add(trail);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.7 })); trail.userData.sceneLight = { color: 0x0a5f9c, opacity: .9 }; scene.add(trail);
 function pushTrail(p) { if (trailCount >= trailN) { trailPos.copyWithin(0, 3); trailCount = trailN - 1; } trailPos.set([p.x, p.y, p.z], trailCount * 3); trailCount++; trailGeo.attributes.position.needsUpdate = true; trailGeo.setDrawRange(0, trailCount); }
 
-// 3D 標籤（stage.addLabel；位置每格由 stage.updateLabels 更新）；小螢幕重疊時先留手臂，其次治具與上視相機（priority）
+// 3D 標籤（stage.addLabel；位置每格由 stage.updateLabels 更新）；重疊時先留手臂，其次治具與上視相機（priority）
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// 中央工位彼此只隔 50～150 mm，全景時標籤會疊在一起：遠看把標籤上下錯開 far（mm，負值往下），近看貼著設備
+const spot = (x, y, z, far = 0) => () => { const p = V(x, y, z); if (camera.position.distanceTo(p) > 900) p.y += far; return p; };
 stage.addLabel('<b>DENSO</b> HSR065 SCARA', () => V(...LAYOUT.robot).add(V(0, 420, -40)), '', { priority: 2 });
 stage.addLabel('T1 葉片吸嘴', () => robot.getTcpWorld('T1').add(V(0, 60, 0)));
 stage.addLabel('T2 遮光板吸盤＋荷重元', () => robot.getTcpWorld('T2').add(V(0, 75, 0)));
 stage.addLabel('T3 本體夾爪', () => robot.getTcpWorld('T3').add(V(0, 60, 0)));
 stage.addLabel('下視相機 5MP', () => robot.getTcpWorld('cam').add(V(0, 95, 0)));
-stage.addLabel('上視遠心相機', () => V(LAYOUT.upCam.x, LAYOUT.table + 30, LAYOUT.upCam.z), '', { priority: 1 });
-stage.addLabel('組裝治具（基準邊＋推塊夾緊）', () => V(LAYOUT.nest.x, LAYOUT.nest.top + 20, LAYOUT.nest.z), '', { priority: 1 });
+stage.addLabel('上視遠心相機', spot(LAYOUT.upCam.x, LAYOUT.table + 30, LAYOUT.upCam.z, 110), '', { priority: 1 });
+stage.addLabel('組裝治具（基準邊＋推塊夾緊）', spot(LAYOUT.nest.x, LAYOUT.nest.top + 20, LAYOUT.nest.z, -70), '', { priority: 1 });
 stage.addLabel('離子風嘴', () => V(LAYOUT.upCam.x - 75, LAYOUT.table + 60, LAYOUT.upCam.z));
 stage.addLabel('疊片 NG 盒', () => V(LAYOUT.ngBin.x, LAYOUT.ngBin.top + 15, LAYOUT.ngBin.z));
-stage.addLabel('電測 PIN 治具（彈簧針＋透過型光纖）', () => V(LAYOUT.tester.x, LAYOUT.tester.top + 30, LAYOUT.tester.z), '', { priority: 1 });
+stage.addLabel('電測 PIN 治具（彈簧針＋透過型光纖）', spot(LAYOUT.tester.x, LAYOUT.tester.top + 30, LAYOUT.tester.z, -45), '', { priority: 1 });
 stage.addLabel('電測 NG 盤', () => V(LAYOUT.ngTray.x, LAYOUT.table + 30, LAYOUT.ngTray.z));
 stage.addLabel('料厚感測器（疊片）', () => V(LAYOUT.thkSensor.x, LAYOUT.table + 45, LAYOUT.thkSensor.z));
 stage.addLabel('離子風棒 A', () => V(-LAYOUT.ionBar.x, LAYOUT.ionBar.y - 40, LAYOUT.ionBar.z));
@@ -130,7 +150,7 @@ function setView(name, instant = false) {
   lastBase.copy(st.pose('base').p);
   const [p, t] = views[name]();
   stage.goTo(p, t, instant, 1 / 1.4);
-  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
 document.querySelectorAll('.views button').forEach(b => b.onclick = () => setView(b.dataset.view));
 // 跳播（拖曳、選步驟、上一步／下一步、跳站、sim.seekTo）：整個場景由 project.apply(T) 決定（與檢查相同）；
@@ -197,6 +217,7 @@ function pipText(cam, exposure) {
   return `<span class="info">即時畫面 · ${S.view === 'down' && current.step.station === 0 ? '本體上料' : '手臂移動中'}</span>`;
 }
 
+let labelsOn = true;
 function drawHud() {
   const e = robot.error(), force = st.force();
   const src = cameraSource(S);
@@ -227,23 +248,41 @@ function drawHud() {
   ui.stations.querySelectorAll('.st').forEach(b => { const i = +b.dataset.st; b.classList.toggle('active', i === S.station); b.classList.toggle('done', i < S.station || T >= total); });
   // 時間軸、時鐘、步驟選單由播放列（createPlayer）更新
   ui.progBar.style.width = T / total * 100 + '%';
-  stage.updateLabels(ui.showLabels.checked);
+  if (ui.showLabels.checked || labelsOn) stage.updateLabels(labelsOn = ui.showLabels.checked);   // 沒開標籤時不量版面
   document.getElementById('diagnostics').textContent = JSON.stringify({ time: T, total, step: current.index, station: S.station, action: S.action, poseError: e, force, playing, waiting, fault, loc: S.loc, view: S.view, shot: S.shot });
 }
 const resize = stage.resize;   // stage 已掛視窗 resize 事件
 function render() {
   drawHud(); workspace.follow();electrical.update({time:T,playing:player.playing,action:S.action,motion:true,vision:!!(S.flashTool||S.flashTop||S.flashUp||S.flashDown||S.flashSn)});
   taskLight.target.position.copy(st.pose('base').p); taskLight.position.copy(st.pose('base').p).add(V(-25,65,40));
-  renderer.setScissorTest(false);renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);workspace.renderOverview(renderer,scene);
+  if (batch) batch.draw(renderViews); else renderViews();
+}
+// 主畫面 → 相機子畫面（隱藏外罩與軌跡，固定用深色場景畫，不跟著網頁主題變亮）
+function renderViews() {
+  renderer.setScissorTest(false);renderer.setViewport(0,0,canvas.clientWidth,canvas.clientHeight);workspace.renderOverview(renderer,scene,stage.render);
   const src=cameraSource(S),shooting=src==='up'?S.flashUp>0:S.flashDown>0;
   const hidden=[cell.occluders,trail],visible=hidden.map(o=>o.visible);hidden.forEach(o=>o.visible=false);
   const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.9;
-  workspace.renderCamera({renderer,scene,camera:src==='up'?cell.upCam:robot.pipCam,vision,aspect:SENSOR_ASPECT,
+  taskLight.shadow.autoUpdate=false;   // 作業區局部光照不到外罩，主畫面剛畫好的陰影可以直接用；太陽的陰影要重畫（少了外罩）
+  workspace.renderCamera({renderer,scene,dark:true,camera:src==='up'?cell.upCam:robot.pipCam,vision,aspect:SENSOR_ASPECT,
     marks:{title:src==='up'?'上視對位':'下視檢查',state:shooting?'本幀取像':'即時',time:T,marks:shutterMarks(st,S,{cam:src,exposure:shooting})}});
-  renderer.toneMappingExposure=exposure;hidden.forEach((o,i)=>o.visible=visible[i]);
+  taskLight.shadow.autoUpdate=true;renderer.toneMappingExposure=exposure;hidden.forEach((o,i)=>o.visible=visible[i]);
 }
 const workspace=createViewerWorkspace({camera,controls,canvas,resize,focusOccluders:[cell.occluders],getFocus:()=>st.pose('base').p,
-  focusOffset:[-24,35,42],focusNear:.1,onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('selected'));}});
+  focusOffset:[-24,35,42],focusNear:.1,onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('on'));}});
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+// 機台上的零件（會動的都是群組）相對位置固定：不必每格重算自己的矩陣
+cell.group.traverse(o => { if (o.isMesh || o.isLine) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+const batching = qp.get('batch') !== '0';   // ?batch=0 關閉合併繪製（比對用）
+// 料盤裡停放的遮光板（正反面與切邊兩種材質，batchScene 不合併這種）：形狀都相同，每列料盤用一個 InstancedMesh 一次畫完
+if (batching) for (const name of ['A', 'B']) {
+  const tray = scene.getObjectByName('tray-content-' + name), covers = []; tray.updateWorldMatrix(true, true);
+  tray.traverse(o => { if (o.name === 'stamped-cover') covers.push(o); });
+  const all = new THREE.InstancedMesh(covers[0].geometry, covers[0].material, covers.length), inv = tray.matrixWorld.clone().invert(), m = new THREE.Matrix4();
+  covers.forEach((o, i) => { all.setMatrixAt(i, m.multiplyMatrices(inv, o.matrixWorld)); o.visible = false; });
+  all.castShadow = all.receiveShadow = true; tray.add(all);
+}
+const batch = batching ? batchScene(scene) : null;   // 同材質的零件合併繪製
 const electrical=createElectricalInspector({scene,camera,controls,canvas,onEnter:()=>setView('electrical',true),onExit:()=>setView('iso',true),title:'shutter assembly'});
 const lastBase = new THREE.Vector3();
 
@@ -272,7 +311,9 @@ function advance(t, dt) {
   if (fault) jump(t);                                 // 從逾時停住處恢復：手臂重新到位
   const n = Math.max(1, Math.ceil(dt / .005));
   let going = true;
-  for (let k = 0; k < n && going; k++) going = tick(dt / n);
+  // 每一小步都會要求重算整個場景的世界矩陣，但只有畫面要用、TCP 位置另外自己算：播放中跳過，繪製時 renderer 會算一次
+  scene.updateMatrixWorld = () => {};
+  try { for (let k = 0; k < n && going; k++) going = tick(dt / n); } finally { delete scene.updateMatrixWorld; }
   if (fault) return null;
   return going ? Math.min(T, total - 1e-8) : total;  // 最後一步到位前不讓播放列判定播完
 }
