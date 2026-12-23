@@ -185,7 +185,7 @@ CAD 與圖面（2026-11-14，`lib/cad.mjs`，純 Node，預覽圖用軟體光柵
 
 **規劃角色上網查規格**（2026-11-14，`lib/web-policy.mjs`）：系統設定「代理上網」（只有管理者能改）的開關 `web.planSearch`（開發機預設開、部署版預設關）與網域清單 `web.domains`（預設是常見的手臂、視覺、氣動、傳動、電控廠商官網）。開的時候規劃角色（只有它）的 Claude 加上 `WebSearch` 與白名單網域的 `WebFetch(domain:…)`，Codex 加 `--search`（沒有網域限制）。提示要求查詢不得含用戶名稱、專案名稱或需求原文，查到的數字在提案註明出處並標「待確認」；每輪結束後 app 檢查這一輪的搜尋字串與網址，出現用戶名稱就記為違規（已經送出，只能提醒）。
 
-**代理的 skills**（2026-11-14，`lib/skills.mjs`）：用 API 金鑰的代理以 `studio/data/agent-home/<cli>` 當設定目錄，讀不到主機使用者的 skills。系統設定 `skills.list`（介面「設定」的「代理的 skills」，只有管理者能改；開發機預設 `zq-work-deck`、`coding-action`、`pptx`、`xlsx`、`docx`、`pdf`，部署版預設只有公司自己的 `zq-work-deck`、`coding-action`）列的 skill，每次執行前從 `~/.claude/skills`（含 `synced/` 底下同步來的，取最新的一份）複製到 `<設定目錄>/skills/`，Claude 與 Codex 都同步；白名單拿掉的會刪除，設定目錄裡不是 app 放的不動。用訂閱帳號的 Claude 本來就讀使用者自己的 `~/.claude`，不必同步；使用者自己的 `~/.codex` 不動（所以用訂閱帳號的 Codex 沒有這些 skills）。
+**代理的 skills**（2026-11-14，`lib/skills.mjs`）：用 API 金鑰的代理以 `studio/data/agent-home/<cli>` 當設定目錄，讀不到主機使用者的 skills。系統設定 `skills.list`（介面「設定」的「代理的 skills」，只有管理者能改；開發機預設 `zq-work-deck`、`coding-action`、`pptx`、`xlsx`、`docx`、`pdf`，部署版預設只有公司自己的 `zq-work-deck`、`coding-action`）列的 skill，每次執行前從 `~/.claude/skills`（含 `synced/` 底下同步來的）與 `~/.claude/plugins/synced`（同步來的外掛帶的 skill）取最新的一份，複製到 `<設定目錄>/skills/`，Claude 與 Codex 都同步；白名單拿掉的會刪除，設定目錄裡不是 app 放的不動。用訂閱帳號的 Claude 本來就讀使用者自己的 `~/.claude`，不必同步；使用者自己的 `~/.codex` 不動（所以用訂閱帳號的 Codex 沒有這些 skills）。
 
 **對話式修改**（2026-11-14，B 項）：專案頁的「對話」分頁（命令列 `vs3d chat <名稱> --text "…" [--keep-timing]`）。像在 VS Code 裡和 Claude 對話一樣一句一句改：第一句用修改指令的完整提示開新的開發工作階段，之後每句都續接同一個（記得前面說過的）；每句改完只跑快速檢查，不審查、不補強、不自我檢查，聊完再按「重新審查」做完整檢查與審查。紀錄在 `.studio/chat.jsonl`（使用者、代理的回覆、app 的檢查結果），代理這一輪用 `snap.mjs` 拍的截圖附在回覆裡。本庫的站沿用同一個本機分支，每句提交一次。
 
@@ -510,9 +510,16 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
 - **評估報告**：「可行性」分頁匯出 HTML（單一檔，截圖內嵌）、PDF（無頭 Chrome 印出）、Markdown；內容是封面結論與總計、配置提案、可行性分析、成本摘要與明細、AOI 方案（選用的，沒有就全部）、3D 截圖。下載時才產生、不留在主機，不得顯示的名稱換掉，記一筆操作紀錄。成本表 xlsx 在「成本表」分頁。
 - **評估簡報**（2026-11-14，`lib/deck.mjs`＋`tools/assessment_deck.py`）：新站（`project.json` 的 `strict`）在開發機上完成第一段後，自動把公司樣板的評估簡報 pptx 與成本表 xlsx 寫到站的 `docs/assessment/`（不進版控）；部署版維持上面的「下載時才產生」。
   - 簡報內容：封面、結論與關鍵數字（結論、總計、節拍、風險數）、量化指標、製程與站位、設備選型、3D 截圖（iso 優先，最多 4 張）、取像對照（提案裡標題含「對照」的章節的第一個表格，加上 `map-` 開頭視角的截圖當配圖，2026-12-01）、風險與對策、待拍板與 POC、成本圖表與摘要、選用的 AOI 方案；附錄放成本明細與假設值。數字都標資料來源。
+  - **步驟流程與動畫特寫**（2026-12-23，`tools/step_pages.py`）：站有 `deck-steps.json` 時，「站位配置」之後多兩種頁，原本那一頁的「製程流程」條列由步驟流程取代。
+    - 步驟流程總覽：每列 4 張特寫縮圖，標編號、名稱與時間，同一組用同一條色條；超過 12 步分兩頁，只有一步時不出這頁。9～12 步排三列，縮圖會上下裁切，保留標註所在的高度。設定檔的 `branches` 列出的組別（異常、更換）不畫箭頭、時間用淺色；`note` 放在頁尾。
+    - 步驟特寫：每頁 2 步、盡量同一組，大圖加上原生的文字標註與引線（在 PowerPoint 拖動文字框，引線會跟著），下面是 2～3 條重點。落單的一步圖放大、重點放右欄。
+    - 設定檔 `deck-steps.json` 的欄位見 `core/README.md`「步驟特寫」（只維護那一份）。新站由開發角色在 3D 做完後寫；沒有時簡報照樣產生，警告會提醒。
+    - 產生簡報前自動檢查 `docs/steps/steps.json`（只留本機）：還沒拍、缺圖，或站的 `web/js/`、`web/machine.json`、設定檔改過，就先執行 `core/tools/steps.mjs` 重拍。拍不成只加警告：有上次的截圖就沿用，沒有就略過這兩種頁。工作區的 core 沒有這個工具時一樣只加警告。
+    - 時間由 3D 排程算，不手寫。缺圖的步驟不放進簡報，其他步驟重新編號；警告會列出少了哪幾步。
+  - 提案的「站位配置」「設備選型」有表格時照表格排（設備選型最多 8 列、每個子系統先各取一列，其餘放備忘稿）；提到內部檔名的括號與句子不放進簡報。
   - 命令列：`vs3d assess <站> --repo import`（VS Code 等其他工具做的站：檢查 `.studio/plan/` 的提案、可行性分析、`bom.json` 後匯入資料庫）、`vs3d assess <站> --repo deck [--shots 截圖資料夾]`（截圖預設找 3D工作室最近一次截圖或 `TEMP/<站>-shots/`）。
-  - **逐頁目視檢查**（G 項）：產生後用 PowerPoint 的 COM 把每頁轉成 1280×720 的圖片（`.studio/deck-render/`），交給審查角色逐頁看文字溢出、重疊、空白頁、殘留假資料、數字不一致與用戶名稱，結果寫在 `.studio/reviews/deck-<n>.json` 和簡報旁的 `<簡報>-目視檢查.md`。內容問題（文字太長、數字矛盾）由規劃角色修改評估資料、重新匯入後再產一次（每個專案最多一次）；版面問題只記在報告裡。沒有 PowerPoint 的電腦略過檢查並說明；`VS3D_DECK_REVIEW=0` 可以關掉。
-  - 公司樣板只留本機、不進版控：`VS3D_DECK_KIT` 指定的資料夾，或 `~/.claude/skills` 底下的 `zq-work-deck`（要有 `assets/template.pptx` 與 `scripts/zqdeck.py`）；找不到就只產生 xlsx 並提示。需要 Python 與 `python-pptx`、`pillow`（`requirements.txt`）；`VS3D_PYTHON` 可指定 Python。
+  - **逐頁目視檢查**（G 項）：產生後用 PowerPoint 的 COM 把每頁轉成 1280×720 的圖片（`.studio/deck-render/`），交給審查角色逐頁看文字溢出、重疊、空白頁、殘留假資料、數字不一致與用戶名稱，結果寫在 `.studio/reviews/deck-<n>.json` 和簡報旁的 `<簡報>-目視檢查.md`。內容問題（文字太長、數字矛盾）由規劃角色修改評估資料、重新匯入後再產一次（每個專案最多一次）；版面問題只記在報告裡。轉圖開的是複本：使用者自己開著的 PowerPoint 與簡報不會被關掉。沒有 PowerPoint 的電腦略過檢查並說明；`VS3D_DECK_REVIEW=0` 可以關掉。
+  - 公司樣板只留本機、不進版控：`VS3D_DECK_KIT` 指定的資料夾，或 `~/.claude/skills`、`~/.claude/plugins/synced`（同步來的外掛）底下的 `zq-work-deck`（資源回收筒 `.trash` 裡的不算；要有 `assets/template.pptx` 與 `scripts/zqdeck.py`）；找不到就只產生 xlsx 並提示。需要 Python 與 `python-pptx`、`pillow`（`requirements.txt`）；`VS3D_PYTHON` 可指定 Python。
 - **儀表板**：「評估案」數字卡（可行／有條件可行／不可行）。
 - 驗證：`studio/test/assess.test.mjs`（格式檢查、BOM 匯入、只做評估的完整流程與修改評估，用假代理）；介面測試 `node studio/test/assess-e2e.mjs`（佇列、格式退回、可行性分頁、介面修改、三種報告、請代理修改、加上 3D）。
 

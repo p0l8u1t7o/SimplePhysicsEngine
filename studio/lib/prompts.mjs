@@ -153,6 +153,9 @@ const PHYSICS_REVIEW = '- 有 `.studio/plan/physics.json`（物理適用性表�
 const PATTERN_REVIEW = '- 提案寫了「採用樣式：<id>」時，對照 `.studio/patterns/<id>.md` 的常見風險與典型節拍：3D 沒處理到的風險、節拍明顯超出樣式範圍又沒說明原因的，寫在 summary 提醒；同時違反需求或已拍板事項的才列必修。\n';
 const ASSESS_REVIEW ='- 這個專案有評估＋成本：另外讀 `.studio/plan/feasibility.md`、`feasibility.json` 與 `.studio/plan/bom-summary.md`（app 從資料庫寫出的成本表摘要）。必修另外看：可行性的結論、節拍與 3D 的排程、配置是否一致；BOM 有沒有漏列場景裡的設備，或列了場景沒有的設備；有 AOI 方案時是否符合檢測需求；feasibility.json 的 evidence（`.studio/plan/evidence/` 的工程計算結果）和 feasibility.md 的數字是否一致，節拍與可達是否只憑經驗沒有計算依據。\n';
 
+// 評估簡報的步驟流程與動畫特寫（2026-12-23）：有評估＋成本的新站，3D 做完後由開發角色寫設定檔，截圖與排版由 app 做
+const DECK_STEPS_PROMPT = `- 3D 做完、快速檢查通過後寫 \`deck-steps.json\`（和 \`project.json\` 放一起；評估簡報的「步驟流程」與「步驟特寫」頁用，截圖由 app 拍）：照製程順序挑 6～12 步並分組，每步對準正在做事的部位取特寫（\`camera\`＋\`anchor\`，不要整站全景），附 2～3 條帶數字的重點與 1～3 個標註；異常與換料的組別列在 \`branches\`。欄位見 \`core/README.md\`「步驟特寫」；\`node ../../core/tools/steps.mjs "<站>" --list\` 查事件與視角，\`--check\` 要通過`;
+
 export const TASK = {
   plan: ({ components = ['3d'] } = {}) => `## 任務：配置提案
 
@@ -188,7 +191,7 @@ ${LAYOUT_BUILD}
 - 播放列與手機、平板精簡版面、\`?movie\` 錄影掛鉤（範本已接好，不要拿掉；錄影的追焦對象改成本專案的工件）
 - \`tools/verify.mjs\` 改成本專案的製程規則檢查（例如節拍上限、放置位置）
 - \`project.json\` 的 \`title\`、\`summary\`
-${components.includes('mech') ? MECH_PROMPT + '\n' : ''}
+${components.includes('assess') ? DECK_STEPS_PROMPT.replace('<站>', J.id || '<站>') + '\n' : ''}${components.includes('mech') ? MECH_PROMPT + '\n' : ''}
 範本裡的示範龍門與工件要換成本專案的內容；範本的相機子畫面屬於第二段，第一段不要顯示（相機設備本身可以建模）。完成後跑快速檢查並修到通過。app 檢查通過後會截圖，再把截圖交給你自我檢查一次。`,
 
   fix: ({ check }) => `## 任務：修正檢查失敗
@@ -385,7 +388,7 @@ ${pngs.map(p => `- \`${p}\``).join('\n')}
 }
 \`\`\`
 
-- \`fix\` 寫 \`content\`（改評估資料的文字或數字就能修，例如描述太長、數字矛盾）或 \`layout\`（版面產生器的問題，資料再短也修不好）。
+- \`fix\` 寫 \`content\`（改評估資料的文字或數字就能修，例如描述太長、數字矛盾）或 \`layout\`（版面產生器的問題，資料再短也修不好）。步驟流程與步驟特寫頁的文字和圖來自站的 \`deck-steps.json\`，不是評估資料：有問題一律寫 \`layout\`，並在 \`suggestion\` 寫明是第幾步、要改什麼。
 - 只報看得到的問題，外觀好不好看不算；沒有問題就給空陣列。這一輪只寫 \`.studio/reviews/\`，寫完就結束。`;
 
 // 評估簡報有內容問題：規劃角色修改評估資料（app 已把資料庫的最新版寫回 .studio/plan/）

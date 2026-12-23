@@ -142,7 +142,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
   // 評估簡報（core/SITE-RULES.md）＋逐頁目視檢查（G 項）：產生 → PowerPoint 轉成圖片 → 審查角色逐頁看 →
   //   有「內容」問題（文字太長、數字矛盾）就請規劃角色修改評估資料、重新匯入再產一次（每個專案最多一次）；版面問題記在報告裡給使用者
   async function assessmentDeck() {
-    const out = join(J.docs, 'assessment'), build = () => withDb(db => buildProjectDeck(db, ws, J, { outDir: out }));
+    const out = join(J.docs, 'assessment'), build = () => withDb(db => buildProjectDeck(db, ws, J, { outDir: out, log }));
     let r;
     try { r = await build(); } catch (e) { log(`  ! 評估簡報沒有產生：${String(e.message || e).split('\n')[0]}`); return; }
     for (const f of [r.pptx, r.xlsx].filter(Boolean)) log(`  評估簡報與成本表：${rel(ws, f)}`);

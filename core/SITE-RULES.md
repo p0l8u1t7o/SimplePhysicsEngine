@@ -70,7 +70,7 @@ API 的寫法以 [`core/README.md`](README.md) 為準，本檔只寫做事的步
 | 5 | `project.json` 正確 | `title`、`summary`、`coreVersion`（＝目前的 `core/VERSION`）、`checks` |
 | 6 | 場景與成本表一致 | `bom` 檢查沒有落差；新站（`project.json` 有 `"strict": true`）有落差就不通過 |
 | 6b | 手臂動作做得到 | `motion` 檢查沒有警告（超過最高速度、超出可動範圍、姿態跳換）；`project.json` 的 `gates` 有 `motion` 的站（新站預設）有警告就不通過。動作時間用 `ptpTime(起, 訖, RATING.max, { use: 0.7 })` 算，不要手填 |
-| 7 | 評估簡報與成本表（新站） | 見下一節；開發機會把檔案寫到站的 `docs/assessment/` |
+| 7 | 評估簡報與成本表（新站） | 見下一節，包含簡報用的 `deck-steps.json`；開發機會把檔案寫到站的 `docs/assessment/` |
 | 8 | review JSON 已整理 | 只有時間戳、`seconds`、`generated` 改變的先還原，有實質變化的才提交 |
 | 9 | 待辦已記錄 | 沒做完、待使用者提供或待現場確認的事，寫進根目錄 `PENDING.md`「各站待確認」 |
 | 10 | 物理適用性表（新站） | `.studio/plan/physics.json` 七項（物料流、掉落、堆積、夾持滑移、懸垂線、液體、手臂扭矩）每項寫用不用與原因（格式見 `studio/lib/physics-fit.mjs`）；標「用」的項目接上 `physics` 烘焙或 `verify.dynamics`，`check.mjs` 摘要的「略過的物理與工程計算」不能有這些項目。`vs3d assess "<站>" --repo import` 會檢查，3D工作室在提案時檢查、第一段完成後回填數字 |
@@ -83,10 +83,11 @@ API 的寫法以 [`core/README.md`](README.md) 為準，本檔只寫做事的步
 1. 規劃時寫出 `.studio/plan/proposal.md`（配置提案）、`feasibility.md`＋`feasibility.json`（可行性分析）、`bom.json`（成本表）、`physics.json`（物理適用性表）。節拍、可達、負載、物料流的數字先用 `node core/tools/eng.mjs` 算（結果放 `.studio/plan/evidence/`，在 feasibility.json 的 `evidence` 引用）。格式和 3D工作室的規劃角色相同，章節與欄位見 `studio/lib/prompts.mjs` 的規劃任務；`node studio/vs3d.mjs assess "<站>" --repo check` 會檢查。
 2. 匯入元件庫：`node studio/vs3d.mjs assess "<站>" --repo import`。提案、可行性分析各存一版，BOM 匯入成本表，新元件標「待確認」。
 3. 3D 完成、截圖拍好後產生：`node studio/vs3d.mjs assess "<站>" --repo deck`。輸出到 `docs/assessment/`：
-   - `<站>-評估簡報-<日期>.pptx`：公司簡報樣板，內容依序是封面、結論與關鍵數字、需求與範圍、配置與 3D 截圖、節拍、可行性與風險、成本摘要（圖表）、AOI（有的話）、待拍板與 POC，附錄放 BOM 明細與假設值；
+   - `<站>-評估簡報-<日期>.pptx`：公司簡報樣板，內容依序是封面、結論與關鍵數字、需求與範圍、步驟流程與動畫特寫、配置與 3D 截圖、節拍、可行性與風險、成本摘要（圖表）、AOI（有的話）、待拍板與 POC，附錄放 BOM 明細與假設值；
    - `<站>-成本表-<日期>.xlsx`。
+   **步驟流程與動畫特寫**（2026-12-23 起，新站建議附上；沒有時簡報照樣產生，只加警告）：站的 `deck-steps.json`（和 `project.json` 放一起，進版控），挑 6～12 個步驟，每步指定拍攝時間、特寫視角、重點與標註。欄位與查事件名稱的指令見 `core/README.md`「步驟特寫」，`node core/tools/steps.mjs "<站>" --check` 要通過；排程、動作或零件名稱改了要再跑一次。截圖在產生簡報前自動拍。
    3D工作室在開發機上會於第一段完成後自動產生。部署版維持「下載時才產生、不留在主機」（2026-10-06 拍板）。
-4. 公司樣板只留本機、不進版控：預設自動找 `~/.claude/skills` 底下的 `zq-work-deck`，也可以用環境變數 `VS3D_DECK_KIT` 指定資料夾（裡面要有 `assets/template.pptx` 與 `scripts/zqdeck.py`）。找不到樣板時只產生 xlsx 並提示。需要 Python 與 `python-pptx`、`pillow`（`requirements.txt`）。
+4. 公司樣板只留本機、不進版控：預設自動找 `~/.claude/skills` 與 `~/.claude/plugins/synced` 底下的 `zq-work-deck`，也可以用環境變數 `VS3D_DECK_KIT` 指定資料夾（裡面要有 `assets/template.pptx` 與 `scripts/zqdeck.py`）。找不到樣板時只產生 xlsx 並提示。需要 Python 與 `python-pptx`、`pillow`（`requirements.txt`）。
 5. 數字要有出處：資料不足就寫「待確認」，不要編。用戶名稱一樣要換掉。
 
 ## 各工具的差異

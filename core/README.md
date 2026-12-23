@@ -29,10 +29,10 @@
 | `cfd/` | 外部 CFD（OpenFOAM）的瀏覽器端：案例產生（`case-gen.js`，命令列在根目錄 `tools/cfd/`）、VTK legacy／forces／probes 讀檔、`.cfdpack`、`createFlowView`（切面、流線、箭頭、面板 Cp）。OpenFOAM 只當外部程式（Docker／WSL／Linux），平台只交換檔案。說明在 `tools/cfd/README.md` |
 | `twin/` | AutoSequence 數位孿生的 SPE 端（Twin Protocol v2 server，選配外接後端）：`session.js`（握手、鎖步、cmd、故障、增量 state，純模組、決定性）、`framing.js`、`binding.js`、`md.js`（MD 索引）、`dynamics/`（軸、致動器、機器人）、`sensors.js`、`geometry.js`（photoEye 射線）、`collisions.js`（即時干涉）、`workpieces.js`（工件持有權轉移）、`view.js`（網頁孿生觀看）、`automation-schema.lock.json`（要求的孿生用 schema 版本：AutoSequence/schema 的 release 與協定 schema 雜湊）；命令列 `tools/twin.mjs`。說明在 `twin/README.md` |
 | `movie/` | 錄影程式（4K 取樣 1080p、絕對時間取樣、追焦運鏡），各專案以 `?movie` 呼叫 |
-| `ui/` | `stage.js`（renderer／場景／相機／燈光／3D 標籤／視角轉場／畫面迴圈／`exposeSim`）、`player.js`（標準播放列）、`viewer-workspace.js`／`.css`（相機視窗、焦點追隨與精簡版面，所有專案共用）、`vision-overlay.js`（視覺疊圖） |
+| `ui/` | `stage.js`（renderer／場景／相機／燈光／3D 標籤／視角轉場／畫面迴圈／`exposeSim`／`currentStage()` 取得頁面上目前的舞台，給截圖工具用）、`player.js`（標準播放列）、`viewer-workspace.js`／`.css`（相機視窗、焦點追隨與精簡版面，所有專案共用）、`vision-overlay.js`（視覺疊圖） |
 | `verify/` | 統一檢查：`scene.mjs`（全場干涉＋重合面閃爍）、`electrical.mjs`（電控配置）、`cables.mjs`（配線動態取樣）、`feedthroughs.mjs`（穿板孔）、`clearance.mjs`（有向包圍盒間距）、`determinism.mjs`（倒序一致）、`physics.mjs`（站的物理烘焙）、`bom.mjs`（場景 ↔ 平台 BOM）、`solar.mjs`（站的光伏遮陰與發電）、`dynamics.mjs`（站的手臂扭矩與負載）、`motion.mjs`（core 手臂的關節速度、可動範圍、跳動）、`models.mjs`（共用模型檢查）、`fingerprint.mjs`／`fingerprint-compare.mjs`（排程指紋，渲染補強前後比對）、`run.mjs`（執行入口）、`dom-stub.mjs` |
 | `template/` | 新專案範本（`tools/new-project.mjs` 複製） |
-| `tools/` | 伺服器（`serve.mjs`）、檢查執行器（`check.mjs`、`run.mjs`）、Node 端模組解析（`register.mjs`＋`loader.mjs`）、import 路徑檢查（`check-imports.mjs`）、標準互動測試（`ui-check.mjs`）、截圖比對（`shots.mjs`，視角清單由 `views.mjs` 讀）、指定視角與時間的少量截圖（`snap.mjs`，開發中看畫面用）、場景傾印與比對（`scene-dump.mjs`）、效能量測（`perf-check.mjs`）、無頭 Chrome（`cdp.mjs`）、Pages 建置（`build-site.mjs`、`site.mjs`）、MuJoCo 更新（`vendor-mujoco.mjs`）、成品匯出（`export.mjs`：網站壓縮檔、單一 HTML、MP4）、建立新專案、範圍檢查（`check-scope.mjs`、`scope-guard.mjs`、`install-hooks.mjs`）、CI 依改動選站（`ci-check.mjs`）、STEP 轉網格的共用步驟（`step-mesh.mjs`，站的 CAD 匯入工具用）、工程計算（`eng.mjs`：手臂可達、節拍分項、手腕負載、剛體物料流，JSON 進出，3D工作室的 `vs3d tool` 也用它）、用戶名稱檢查（`check-names.mjs`）、結構檢查（`check-structure.mjs`）、孿生 server（`twin.mjs`＋`twin-server.mjs`、Automation-Schema 版本檢查 `twin-schema.mjs`、測試用 Hub `twin-hub.mjs`）（不發布） |
+| `tools/` | 伺服器（`serve.mjs`）、檢查執行器（`check.mjs`、`run.mjs`）、Node 端模組解析（`register.mjs`＋`loader.mjs`）、import 路徑檢查（`check-imports.mjs`）、標準互動測試（`ui-check.mjs`）、截圖比對（`shots.mjs`，視角清單由 `views.mjs` 讀）、指定視角與時間的少量截圖（`snap.mjs`，開發中看畫面用）、簡報用的步驟特寫（`steps.mjs`，見「步驟特寫」）、場景傾印與比對（`scene-dump.mjs`）、效能量測（`perf-check.mjs`）、無頭 Chrome（`cdp.mjs`）、Pages 建置（`build-site.mjs`、`site.mjs`）、MuJoCo 更新（`vendor-mujoco.mjs`）、成品匯出（`export.mjs`：網站壓縮檔、單一 HTML、MP4）、建立新專案、範圍檢查（`check-scope.mjs`、`scope-guard.mjs`、`install-hooks.mjs`）、CI 依改動選站（`ci-check.mjs`）、STEP 轉網格的共用步驟（`step-mesh.mjs`，站的 CAD 匯入工具用）、工程計算（`eng.mjs`：手臂可達、節拍分項、手腕負載、剛體物料流，JSON 進出，3D工作室的 `vs3d tool` 也用它）、用戶名稱檢查（`check-names.mjs`）、結構檢查（`check-structure.mjs`）、孿生 server（`twin.mjs`＋`twin-server.mjs`、Automation-Schema 版本檢查 `twin-schema.mjs`、測試用 Hub `twin-hub.mjs`）（不發布） |
 | `VERSION`、`REQUESTS.md` | core 版本號（語意化版本，改版紀錄在 `MIGRATION.md`）；子專案提出的 core 需求登記 |
 
 ## 新專案
@@ -256,6 +256,45 @@ exposeSim({ seekTo, setView, views, total, play, pause, get T() { return T; } })
 | 相機子畫面與焦點追隨 | `createViewerWorkspace`（`@core/ui/viewer-workspace.js`）：`renderCamera`（3D 相機；模擬檢測影像加 `dark: true`，不跟著淺色主題變亮）、`renderImage`（2D 示意影像）、`setSources`（來源選單＋自動切換）、`startFollowing`／`stopFollowing`，`focusOffset` 可為函式；`getFocus()` 回傳 null（目標離線）時保持視角，目標重新出現時平移回去 |
 | window.sim | `exposeSim({ seekTo, setView, views, total, play, pause, … })` |
 | 圖示 | 每頁 `<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">` |
+
+## 步驟特寫（簡報用）
+
+評估簡報的「步驟流程」與「步驟特寫」頁，用站的 `deck-steps.json`（和 `project.json` 放一起，進版控）指定每一步拍什麼：
+
+```json
+{
+  "title": "步驟流程：從台車取出到插入機櫃",
+  "query": "",
+  "groups": { "A": "A 取料：全程不離開支撐面", "N": "異常：需要時才做" },
+  "branches": ["N"],
+  "note": "步驟 {n:a-pull} 每台一次，3D 排程 {sum:a-pull..a-pull} s",
+  "steps": [
+    { "id": "a-pull", "group": "A", "title": "薄拉板拉出伺服器",
+      "event": "拉板拉出伺服器", "nth": 1, "at": 0.6,
+      "span": { "from": "拉板伸入", "to": "拉板拉出伺服器" },
+      "camera": { "anchor": "server 2", "pos": [340, 40, -600], "look": [340, 10, -243] },
+      "points": ["重點 1", "重點 2"],
+      "marks": [{ "object": "server latch tab", "text": "藍色拉扣" }, { "pos": [350, 0, -243], "text": "拉扣撥爪" }] }
+  ]
+}
+```
+
+| 欄位 | 說明 |
+|---|---|
+| `event`、`nth`、`at` | 比對排程事件名稱的正規表示式、第幾個符合的（從 1，預設 1）、事件進行到幾成時拍（0～1，預設 0.5）。也可以改用 `t`（秒），兩者擇一；用 `event` 排程改了不用改檔 |
+| `span` | 步驟時間從 `from` 開始算到 `to` 結束：`from` 取拍攝點之前最近的一個，`to` 取 `from` 之後的第一個。不寫就用 `event` 本身的長度；`"seconds": false` 不顯示時間。步驟序列（`createStepSequence`）裡有名稱的步驟後面常接著沒名稱的動作，要用 `span` 才算得到全長 |
+| `view` 或 `camera` | 擇一。`camera` 的 `pos`、`look` 是世界座標 mm；有 `anchor`（物件名稱，完全相符優先，其次正規表示式，只取看得見的）時是相對該物件原點的偏移，不跟著旋轉 |
+| `points`、`marks` | 重點最多 3 條、每條 34 個全形字；標註最多 4 個、每個 10 字。標註用 `object`（包圍盒中心；多個時先取落在圖內的，再取離相機最近的）或 `pos`（沿用 `camera` 的 `anchor`，也可以自己寫 `anchor`） |
+| `branches`、`note` | 選填，都寫在最外層。`branches`：不在主流程裡的組別（異常、換料），總覽頁的這幾步不畫箭頭、時間用淺色。`note`：總覽頁尾的一句說明（60 字內）；`{n:步驟 id}` 換成簡報上的編號、`{sum:起..訖}`（兩個都是步驟 id）換成這幾步的時間合計，用到的步驟沒拍到時整句不放 |
+| `title`、`id`、`group` | `groups` 的值是組名（文字）；`title` 最多 14 字；`id` 只用英文、數字、`-`、`_`（會用在檔名）；步驟 6～12 個，最多 16 個 |
+
+```powershell
+node core/tools/steps.mjs <站> --list                     # 視角與事件名稱（寫設定檔時查）
+node core/tools/steps.mjs <站> --check                    # 只檢查事件、視角、物件找不找得到
+node core/tools/steps.mjs <站> [--only id,id] [--size 1280x800] [--out 資料夾]   # 拍到站的 docs/steps/（只留本機）
+```
+
+圖片與 `steps.json` 在全部拍完後一起寫入，拍到一半中斷不會動到上一次的結果；某一步出錯會列出來，其他步驟照拍。產生簡報時，截圖還沒拍或過期會自動執行。訊息裡「可能被…擋住」是從相機往標註點看到別的零件，換個角度或改標註點。
 
 ## 檢查
 

@@ -215,6 +215,18 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.46.0 步驟特寫截圖 `tools/steps.mjs`
+
+評估簡報要有步驟流程與動畫裡的特寫圖。時間、視角與標註位置都從站的排程和場景算，排程改了重跑就好。
+
+- **`core/tools/steps.mjs <站>`**：照站的 `deck-steps.json` 逐步拍乾淨的 3D 畫面（只留畫布，沒有側欄、工具列、播放列、相機子畫面與標籤），輸出在站的 `docs/steps/`（只留本機）。`steps.json` 記每一步的時間、步驟長度、重點，以及標註在圖上的比例座標，簡報用它畫可以編輯的引線與文字。設定檔格式見 `core/README.md`「步驟特寫」。
+- `--check` 只檢查不寫圖，`--list` 列出站的視角與事件名稱，`--only` 只重拍其中幾步。事件、視角、物件找不到時列出最接近的名稱，結束代碼 1，其他步驟照拍。
+- 圖片與 `steps.json` 全部拍完才一起寫入，拍到一半中斷時保留上一次的結果。
+- 設定檔可以寫 `branches`（不在主流程裡的組別）與 `note`（總覽頁尾的說明，編號與時間合計由排程算）。
+- `stepsSource(站的資料夾)` 算來源雜湊（`web/js/`、`web/machine.json`、`deck-steps.json`），不開瀏覽器就能判斷截圖過期沒有。
+- **`ui/stage.js`** 新增 `currentStage()`：頁面上最近一次 `createStage` 的舞台，工具不經過站的程式也拿得到相機與場景。
+- 只有新增：各站的外觀與行為不變，沒有重拍全站截圖。20 站都跑過 `--list`，畫布填滿畫面、沒有殘留的介面元素，事件都讀得到。
+
 ## 2026-12-23：core 1.45.1 公開網站的軍規站打不開
 
 `twin/collisions.js`（孿生的即時干涉）從 `verify/scene.mjs` 引用 `obb`、`gap`，但 `verify/` 不隨網站發布，公開網站的 MilitaryGradePC 因此 404、整頁載不出來（2026-10-22 起）。本機伺服器有這個檔，所以檢查都沒發現。
@@ -739,6 +751,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.46.0 | 2026-12-23 | 步驟特寫截圖 `core/tools/steps.mjs`（簡報的步驟流程用）；`ui/stage.js` 的 `currentStage` |
 | 1.45.1 | 2026-12-23 | `obb`、`gap` 搬到 `geom/obb.js`，修正公開網站的軍規站；`imports` 檢查擋下不發布的 core 資料夾 |
 | 1.45.0 | 2026-12-23 | NACHI SRA166 手臂模型、大型六軸手臂共用逆解 `robot/offset-solver.js`、`eng.mjs` 支援 |
 | 1.44.2 | 2026-12-23 | 合併繪製 `ui/draw-batch.js`（同材質零件一次畫完） |

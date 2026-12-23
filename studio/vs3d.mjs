@@ -319,7 +319,7 @@ switch (cmd) {
       } else if (sub === 'deck') {
         // 評估簡報（公司樣板 pptx）＋成本表 xlsx：開發機寫到站的 docs/assessment/；部署版維持不留在主機，寫到專案 TEMP/exports/
         const { buildProjectDeck } = await import('./lib/deck.mjs');
-        const r = buildProjectDeck(db, ws, J, { shotsDir: o.shots ? resolve(o.shots) : null, outDir: isDeploy() ? join(J.temp, 'exports') : join(J.docs, 'assessment') });
+        const r = await buildProjectDeck(db, ws, J, { log: console.log, shotsDir: o.shots ? resolve(o.shots) : null, outDir: isDeploy() ? join(J.temp, 'exports') : join(J.docs, 'assessment') });
         for (const f of [r.pptx, r.xlsx].filter(Boolean)) console.log(`✓ ${f}`);
         for (const w of r.warnings) console.log(`! ${w}`);
         if (!r.pptx && !r.xlsx) process.exitCode = 1;

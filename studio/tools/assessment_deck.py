@@ -3,7 +3,8 @@
     python -I studio/tools/assessment_deck.py <樣板資料夾> <資料.json> <輸出.pptx>
 
 樣板資料夾是公司的 zq-work-deck（assets/template.pptx＋scripts/zqdeck.py，只留本機、不進版控）。
-資料由 deck.mjs 從資料庫整理好（提案、可行性分析、成本表、AOI 方案、3D 截圖），文字已遮掉用戶名稱。
+資料由 deck.mjs 從資料庫整理好（提案、可行性分析、成本表、AOI 方案、3D 截圖、步驟特寫），文字已遮掉用戶名稱。
+「步驟流程總覽」與「步驟特寫」兩種頁在 step_pages.py。
 版面照 zqdeck 的規範：正文每頁一個主張，一頁至多 5 個要點，細節（BOM 明細、假設值）放附錄。
 """
 import json
@@ -33,6 +34,19 @@ def money(v):
 def wan(v):
     """萬元，KPI 用（大數字放不下）"""
     return f"{v / 10000:,.0f}" if v >= 100000 else f"{v / 10000:,.1f}"
+
+
+def proposal_table(deck, title, t, per_page=8, notes=None):
+    """提案裡的表格（站位配置、設備選型）：欄寬依內容分配，每格最多 2 行（放不下才截短）。"""
+    from step_pages import em, fit
+
+    size, total = 11, 11.65  # 11.65：zqdeck 的內容寬（吋）
+    w = [min(34, max(5, em(h) + 1, *(em(r[i]) for r in t["rows"]))) for i, h in enumerate(t["headers"])]
+    room = [(x / sum(w) * total - 0.2) / (size / 72) for x in w]
+    parts = chunks(t["rows"], per_page)
+    for i, part in enumerate(parts):
+        rows = [[fit(c, room[k], 2) for k, c in enumerate(r)] for r in part]
+        deck.table(title + (f"（{i + 1}／{len(parts)}）" if len(parts) > 1 else ""), t["headers"], rows, col_widths=w, size=size, notes=notes if i == 0 else None)
 
 
 def face_page(deck, fp, colors):
@@ -123,7 +137,7 @@ def tech_pages(deck, t, src, colors):
         rows.append(["合計", f"{total:.2f}" if total is not None else "—"])
         sub = "；".join(x for x in [cyc.get("schedule") is not None and f"3D 排程每件 {cyc['schedule']} s", cyc.get("bottleneck") and f"瓶頸 {cyc['bottleneck']}"] if x) or None
         s = deck.table(claim, ["步驟", "秒"], rows, col_widths=[5, 1.5], size=11, sub=sub)
-        deck.source(s, "資料來源：core/tools/eng.mjs 的節拍分項（型錄速度、S 曲線與假設的動作時間）")
+        deck.source(s, "資料來源：3D工作室的節拍計算（型錄速度、S 曲線與假設的動作時間）")
     elif cyc.get("notes"):
         deck.bullets("節拍核算", cyc["notes"][:7])
     if phys:
@@ -135,14 +149,16 @@ def tech_pages(deck, t, src, colors):
         mark = {True: "通過", False: "不通過", None: "—"}
         rows = [[e["topic"], e["tool"], clip(e["summary"], 44), mark[e.get("ok")]] for e in ev[:10]]
         s = deck.table("工程計算依據", ["主題", "計算", "結論", "判定"], rows, col_widths=[2.2, 1.6, 5.4, 1.2], size=11)
-        deck.source(s, "資料來源：core/tools/eng.mjs（同一份輸入結果相同，完整輸出在專案的 .studio/plan/evidence/）")
+        deck.source(s, "資料來源：3D工作室的工程計算（同一份輸入結果相同，完整輸出留在專案資料裡）")
     if t.get("limits"):
         deck.bullets("模擬與實機的界線", [clip(x, 80) for x in t["limits"][:7]], size=14)
 
 
 def main(kit, data_file, out_file):
-    sys.path.insert(0, str(Path(kit) / "scripts"))
+    # python -I 不會把本檔的資料夾放進 sys.path，自己加（step_pages.py）
+    sys.path[:0] = [str(Path(kit) / "scripts"), str(Path(__file__).resolve().parent)]
     from zqdeck import Deck, RISK, WARN, OK  # noqa: E402
+    from step_pages import step_pages  # noqa: E402
 
     d = json.loads(Path(data_file).read_text(encoding="utf-8"))
     title, date, cost = d["title"], d["date"], d.get("cost")
@@ -184,10 +200,19 @@ def main(kit, data_file, out_file):
         for i, part in enumerate(chunks(d["metrics"], 8)):
             deck.table("量化指標的目標與估算" + (f"（{i + 1}）" if len(d["metrics"]) > 8 else ""), ["指標", "目標", "估算"],
                        [[clip(m["name"], 30), clip(m["target"], 24), clip(m["estimate"], 24)] for m in part], col_widths=[4, 3, 3])
-    if d.get("process") or d.get("layout"):
+    steps = d.get("steps") or {}
+    if steps.get("steps") and d.get("layoutTable"):  # 製程由後面的步驟流程說明，這一頁只留站位
+        proposal_table(deck, "站位配置", d["layoutTable"])
+    elif steps.get("steps") and d.get("layout"):
+        deck.bullets("站位配置", d["layout"][:5])
+    elif d.get("process") or d.get("layout"):
         deck.two_column("製程流程與站位配置", "製程流程", d.get("process", [])[:5] or ["（提案未列）"],
                         "站位配置", d.get("layout", [])[:5] or ["（提案未列）"])
-    if d.get("equipment"):
+    # 步驟流程總覽與步驟特寫（站的 deck-steps.json＋docs/steps/）
+    step_pages(deck, steps)
+    if d.get("equipmentTable"):
+        proposal_table(deck, "主要設備選型", d["equipmentTable"], notes="\n".join(d["equipmentTable"].get("rest") or []) or None)
+    elif d.get("equipment"):
         deck.bullets("主要設備選型", d["equipment"][:5],
                      notes="\n".join(d["equipment"][5:]) or None)
     for shot in d.get("shots", []):
@@ -278,6 +303,12 @@ def main(kit, data_file, out_file):
     for i, part in enumerate(chunks(asm, 6) if asm else []):
         deck.bullets("附錄 B：假設值" + (f"（{i + 1}／{len(chunks(asm, 6))}）" if len(asm) > 6 else ""), [clip(x, 70) for x in part], size=14)
 
+    # 檔案內容屬性：樣板帶著範本作者的姓名與員工編號，寄給客戶時看得到，換成這份簡報的
+    from datetime import datetime  # noqa: E402
+
+    core = deck.prs.core_properties
+    core.title, core.author, core.last_modified_by, core.revision = f"{title} 可行性評估", "", "", 1
+    core.created = core.modified = datetime.fromisoformat(date)
     deck.save(out_file)
 
 

@@ -254,6 +254,9 @@ function buildStage({
   return stage;
 }
 
+// 頁面上最近一次 createStage 的舞台（已 dispose 的不算），沒有時是 null：截圖工具（core/tools/steps）不經過站的程式也拿得到相機與場景
+export const currentStage = () => globalThis.__coreStages?.at(-1) ?? null;
+
 // 標準 window.sim：統一檢查與截圖工具依賴 seekTo、setView、views、total、play、pause；
 // 專案可再附加自己的成員（getter 會保留，例如 get T()）
 export function exposeSim(members) {
