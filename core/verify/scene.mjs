@@ -191,7 +191,7 @@ export function verifyScene(project, scene, {
 
   // ---------------------------------------------------------------- 2. 靜態（不同模組或同模組不同工位）：曾經同時顯示的候選
   const stat = statCand.filter(c => c.seen && !c.free).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
-  for (const c of statCand) if (c.seen && c.free) free.set(c.a.m.id + '|' + c.b.m.id, { first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
+  for (const c of statCand) if (c.seen && c.free && !(free.get(c.a.m.id + '|' + c.b.m.id)?.worst <= c.g)) free.set(c.a.m.id + '|' + c.b.m.id, { first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
 
   // ---------------------------------------------------------------- 3. 重合面（閃爍）
   const zf = new Map();
