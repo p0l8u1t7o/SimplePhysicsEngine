@@ -16,6 +16,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from cad_sheets import panel_layout, point_wiring, drive_wiring, workstation_layout, cad_power, ident
 import design_sheets
+import chain_sheets
 
 ROOT = Path(__file__).resolve().parents[2]
 W, H = 1190.55, 841.89  # A3 landscape, points
@@ -42,6 +43,27 @@ def wrap(s, limit, size=12):
     if line:
         lines.append(line)
     return lines
+
+
+# 圖面字型沒有的字：改成同義的字，不能默默印成空白（例如座標「−250」的負號不見就變成 250）
+GLYPHS = {'\u2212': '-', '\u2011': '-', '\u2264': '≦', '\u2265': '≧', '\u2300': 'Ø', '\u2205': 'Ø', '\u2194': '←→', '\u21c4': '←→', '\u2248': '約'}
+
+
+def load(datafile):
+    """讀 circuit-data.json，換掉字型沒有的字；回傳 (資料, 仍然沒有字形的字)。render 與 verify 共用。"""
+    have, lost = pdfmetrics.getFont('CJK').face.charToGlyph, set()
+
+    def plain(v):
+        if isinstance(v, dict):
+            return {k: plain(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [plain(x) for x in v]
+        if not isinstance(v, str):
+            return v
+        s = ''.join(c if ord(c) < 32 or ord(c) in have else GLYPHS.get(c, c) for c in v)
+        lost.update(c for c in s if ord(c) >= 32 and ord(c) not in have)
+        return s
+    return plain(json.loads(Path(datafile).read_text(encoding='utf-8'))), sorted(lost)
 
 
 class Drawing:
@@ -147,7 +169,7 @@ class Drawing:
         size=min(19,385/max(1,width(title,1)))
         self.text(710,784,title,size)
         self.text(1117,742,self.d['revision'],13)
-        self.text(1116,775,'Page',8);self.text(1115,788,self.sheet,15)
+        self.text(1116,775,'Page',8);self.text(1115,788,self.sheet,min(15,34/max(.1,width(self.sheet,1))))
         self.text(48,43,subtitle or self.d['status'],10,limit=1090)
         self.text(48,711,'工程規劃／非施工放行  |  功能端子非原廠腳位  |  * 新增或待選  |  尺寸 mm／示意無比例',8)
         # Existing content coordinates reflow into the reference drawing area.
@@ -185,7 +207,7 @@ class Drawing:
         self.finish_page();self.pdf.save()
         # Remove only this generator's obsolete, numbered sheets after pagination changes.
         for old in self.out.glob('E*.svg'):
-            if re.fullmatch(r'E\d{2}\.svg',old.name) and int(old.stem[1:])>len(self.pages):
+            if re.fullmatch(r'E\d{2,}\.svg',old.name) and int(old.stem[1:])>len(self.pages):
                 if old.resolve().parent!=self.out.resolve():raise ValueError('Output escaped project folder')
                 if '<title>'+html.escape(self.d['title'])+' / ' in old.read_text(encoding='utf-8'):
                     old.unlink()
@@ -341,13 +363,15 @@ def main():
     # --data：直接給資料檔（3D工作室的工作區專案不在 project-site/），輸出寫在資料檔所在的 docs/
     files=[Path(f).resolve() for f in args.data] or ([ROOT/'project-site'/p/'docs/electrical/circuit-data.json' for p in args.projects] if args.projects else sorted(ROOT.glob('project-site/*/docs/electrical/circuit-data.json')))
     for f in files:
-        d=json.loads(f.read_text(encoding='utf-8'));g=Drawing(d,f.parent.parent if args.data else None)
+        d,lost=load(f);g=Drawing(d,f.parent.parent if args.data else None)
+        if lost:g.errors.append(dict(page='-',missing_glyphs=''.join(lost)))
         if d['code']=='WPM':
             import importlib.util
             spec=importlib.util.spec_from_file_location('wpm_circuit',ROOT/'project-site/WorkpieceMeasurement/tools/circuit_sheets.py')
             module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module);module.build(g)
         elif d['code']=='DEP':workstation_layout(g);workstation(g)
         elif d.get('design'):design_sheets.build(g,panel_layout,drive_wiring)      # 設計資料產生的圖：只畫設計裡有的東西
+        elif chain_sheets.has_chain(d):chain_sheets.build(g,panel_layout,typical_io)      # 元件有寫上游：照實際接法畫電源、24 V、安全與 I/O
         else:panel_layout(g);cad_power(g);interfaces(g);safety(g);typical_io(g);point_wiring(g);drive_wiring(g);schedules(g);register(g)
         g.save();print(d['project'],len(g.pages),'pages;',len(g.errors),'layout issues')
     qa=ROOT/'TEMP/circuit-review';qa.mkdir(parents=True,exist_ok=True)

@@ -4,11 +4,62 @@ All terminals are functional planning names. No vendor pin numbers are inferred.
 The caller supplies the PDF/SVG Drawing so both outputs share identical geometry.
 """
 import math
+import re
 from reportlab.pdfbase import pdfmetrics
 
 BLACK, BLUE, GREEN, MAGENTA, CYAN = '#111111', '#0039e6', '#006633', '#cb00c9', '#00a9b9'
 # 舊站資料沒有 candidates 欄位：沿用原本固定畫的 QF3（輔助電源）與 K2（第二監控接觸器）候選
 DEFAULT_CANDIDATES = ['QF3', 'K2']
+
+
+CLOSING='，。、；：）】」』！？｜～,.;:)]%'
+OPENING='（［【「『〔([{'
+TOKEN=re.compile(r'(?:['+re.escape(OPENING)+r']|[≦≧]\s?)*(?:\d[\d.,]*\s?(?:mm|kVA|VA|kW|AWG|ms|[AVWs%])(?![A-Za-z0-9])|[A-Za-z0-9_.\-/+*×°Ω～]+|\s+|.)['+re.escape(CLOSING)+']*')
+
+
+def tw(s,size):
+    return pdfmetrics.stringWidth(str(s),'CJK',size)
+
+
+def lines(value,limit,size):
+    """換行：代號、數字加單位不從中間斷開，標點不放行首，左括號與 ≦、≧ 不留在行尾。"""
+    out=[]
+    for part in str(value).split('\n'):
+        line=''
+        for t in TOKEN.findall(part):
+            if line and tw((line+t).rstrip(),size)>limit:
+                out.append(line.rstrip());line='';t=t.lstrip()
+            while tw(t,size)>limit:                          # 一個字串就比欄寬長：只能從中間斷
+                n=next(k for k in range(len(t),0,-1) if k==1 or tw(t[:k],size)<=limit)
+                out.append(t[:n]);t=t[n:]
+            line+=t
+        out.append(line.rstrip())
+    return out
+
+
+def height(value,limit,size):
+    return len(lines(value,limit,size))*size*1.45
+
+
+def put(g,x,y,value,size,limit,color=BLACK):
+    """依 lines() 換行寫字，回傳高度。"""
+    return g.text(x,y,'\n'.join(lines(value,limit,size)),size,color)
+
+
+def fit(g,x,y,value,size,limit,color=BLACK,low=7.5,rows=1):
+    """先縮小字級（到 low），還放不下才換行（最多 rows 行）；只准一行時繼續縮到 5，再長就截斷加「…」（全文在元件表）。"""
+    s=size
+    while s>low and tw(value,s)>limit:s-=.25
+    if rows>1:
+        while s>5 and len(lines(value,limit,s))>rows:s-=.25
+        out=lines(value,limit,s)
+        if len(out)>rows:out=out[:rows-1]+[out[rows-1][:-1]+'…']
+        return g.text(x,y,'\n'.join(out),s,color)
+    while s>5 and tw(value,s)>limit:s-=.25
+    if tw(value,s)>limit:
+        while value and tw(value+'…',s)>limit:value=value[:-1]
+        value+='…'
+    return g.text(x,y,value,s,color)
 
 
 def candidates(d):
@@ -39,7 +90,7 @@ def dim(g,x,y,w,h,label,vertical=False):
         g.text(x+w/2-20,y-17,label,10,MAGENTA)
 
 
-def device(g,x,y,w,h,kind,ident):
+def device(g,x,y,w,h,kind,ident,gap=0):
     g.rect(x,y,w,h)
     # Contours represent planning envelopes, not exact OEM drilling templates.
     if kind in ['breaker','isolator','contactor']:
@@ -57,7 +108,14 @@ def device(g,x,y,w,h,kind,ident):
         g.rect(xx-w*.1,y+h*.88,w*.2,h*.08)
     label=ident.replace('UNLOAD','UL-').replace('LOAD','LD-')
     fontsize=min(10,(w-2)/max(1,pdfmetrics.stringWidth(label,'CJK',1)))
-    g.text(x+2,y-14,label,fontsize)
+    if not gap:
+        g.text(x+2,y-14,label,fontsize);return
+    # 有上下游資料的全景（gap＝元件間隔）：列距可能很小，代號貼著元件並墊白，不讓線槽穿過；小到看不清就不寫（分列放大頁有）
+    fontsize=min(10,(w+gap*.7)/tw(label,1))
+    if fontsize<2.5:return
+    top=y-fontsize*1.35;left=x+w/2-tw(label,fontsize)/2
+    g.rect(left-.5,top+fontsize*.15,tw(label,fontsize)+1,fontsize,stroke='white')
+    g.text(left,top,label,fontsize)
 
 
 def panel_view(g,p,x,y,scale,lo=None,hi=None):
@@ -86,7 +144,7 @@ def panel_view(g,p,x,y,scale,lo=None,hi=None):
         for spec in row['items']:
             dw,dh,_=spec['size'];cx=left+dw/2;left+=dw+14
             if cx-dw/2<lo or cx+dw/2>hi:continue
-            device(g,px(cx-dw/2),py(ry+dh/2),dw*scale,dh*scale,spec['kind'],spec['id'])
+            device(g,px(cx-dw/2),py(ry+dh/2),dw*scale,dh*scale,spec['kind'],spec['id'],14*scale if chained(g.d) else 0)
     # Top terminal rail and twelve illustrative terminal bodies from the 3D.
     pitch=min(25,pw/18);ty=ph*.3
     for i in range(12):
@@ -99,29 +157,117 @@ def panel_view(g,p,x,y,scale,lo=None,hi=None):
     g.text(x,y+h+12,'背板正視／單位 mm；DIN 軌橙色、線槽青色、端子藍色。',9)
 
 
+def chained(d):
+    """元件有寫上游（source）的第二段資料；設計資料（design）另有自己的圖面。"""
+    return not d.get('design') and any(c.get('source') for c in d.get('components',[]))
+
+
+def row_width(row):
+    return sum(i['size'][0] for i in row['items'])+14*(len(row['items'])-1)
+
+
+def panel_rows(g,p,x,y):
+    """全景旁的分列表：每列的中心高度、元件（由左到右）與總寬。"""
+    g.text(x,y,'盤面分列（背板中心 y＝0，端子台中心 y '+format(p['height']*.3,'g')+'）',14)
+    y+=32
+    widths=[52,72,420,110]
+    def line(cells,h,size=10.5):
+        nonlocal y
+        cx=x
+        for s,w in zip(cells,widths):
+            g.rect(cx,y,w,h);put(g,cx+7,y+6,s,size,w-12);cx+=w
+        y+=h
+    line(['列','中心 y','元件（由左到右）','總寬／可用'],27)
+    for n,row in enumerate(p['rows']):
+        names='、'.join(i['id'] for i in row['items'])
+        h=max(27,height(names,408,10.5)+12)
+        line([str(n+1),format(row['y'],'g'),names,f"{row_width(row):g}／{p['width']*.83:g}"+(' 超出' if row_width(row)>p['width']*.83 else '')],h)
+    y+=16
+    for s in ['背板 '+str(p['width'])+' × '+str(p['height'])+' mm；單位 mm，總寬含元件間隔 14 mm。','端子台、線槽與導軌位置照 3D 的固定畫法；施工用的線槽間距見第二段規劃。','PE 接地柱與門板跨接不可省略；電源與訊號分槽，現場線束在入口固定。']:
+        y+=put(g,x,y,s,11,654)+8
+
+
+def row_details(g,p,sheets):
+    """每一列的放大圖：全景比例太小時，代號與寬度在這裡看。"""
+    wide=max(p['width'],*[row_width(r) for r in p['rows']]);scale=min(1.05,1000/wide);y=None
+    for n,row in enumerate(p['rows']):
+        high=max(i['size'][1] for i in row['items'])*scale
+        names='、'.join(i['id']+' '+i['title'] for i in row['items'])
+        need=high+78+height(names,1040,9.5)
+        if y is None or y+need>748:
+            sheets+=1;g.new('盤面分列放大','同一塊背板逐列放大；元件上方是代號，下方是寬度（mm）。',code='P'+str(sheets));y=124
+        g.text(60,y,f"第 {n+1} 列　中心 y {row['y']:g}　總寬 {row_width(row):g} mm",12)
+        mid=y+42+high/2;w=row_width(row)*scale;x=60+(wide*scale-w)/2
+        g.rect(60+(wide-p['width'])*scale/2,mid-17.5*scale,p['width']*scale,35*scale,stroke='#bc6c00')
+        for i in row['items']:
+            iw,ih=i['size'][0]*scale,i['size'][1]*scale
+            device(g,x,mid-ih/2,iw,ih,i['kind'],i['id'])
+            yy=mid+high/2+12
+            g.line(x,yy,x+iw,yy,CYAN)
+            for xx in [x,x+iw]:g.line(xx,yy-4,xx,yy+4,CYAN)
+            label=format(i['size'][0],'g');size=min(9,(iw+10)/max(1,pdfmetrics.stringWidth(label,'CJK',1)))
+            g.text(x+iw/2-pdfmetrics.stringWidth(label,'CJK',size)/2,yy+4,label,size,MAGENTA)
+            x+=iw+14*scale
+        y=mid+high/2+32
+        y+=put(g,60,y,names,9.5,1040)+14
+    return sheets
+
+
+def outside_layout(g,extras,sheets):
+    """盤外元件：兩欄、依內容高度排，放不下就換頁；外形照尺寸比例縮放。"""
+    kind={'ac':'AC 電源','dc':'24 V','network':'網路','safety':'安全','signal':'訊號'}
+    info=lambda c:[c['model'],('上游：'+c['source']+'（'+(kind['ac'] if c.get('kind')=='psu' else kind.get(c.get('category'),'—'))+'）' if c.get('source') else '')+('　' if c.get('source') and c.get('size') else '')+(' × '.join(format(v,'g') for v in c['size'])+' mm' if c.get('size') else '')]
+    tall=lambda c:max(116,30+sum(height(s,350,9.5)+3 for s in info(c) if s))
+    pages,y=[[]],124
+    for k in range(0,len(extras),2):
+        pair=extras[k:k+2];h=max(tall(c) for c in pair)+14
+        if pages[-1] and y+h>728:pages.append([]);y=124
+        pages[-1].append((y,pair));y+=h
+    for n,page in enumerate(pages):
+        sheets+=1;g.new('盤外元件配置'+(f' / {n+1}' if len(pages)>1 else ''),'裝在電盤外的元件：外形照尺寸比例示意，位置、孔距與維修淨空以 3D 與機構設計為準。',code='P'+str(sheets))
+        for y,pair in page:
+            for i,c in enumerate(pair):
+                x=60+i*548;w,h=(c.get('size') or [180,65,1])[:2];s=min(140/w,84/h)
+                device(g,x+(140-w*s)/2,y+18+(84-h*s)/2,w*s,h*s,c.get('kind','io'),c['id'])
+                fit(g,x+162,y,c['id']+' '+c['title'],13,360)
+                yy=y+24
+                for t in info(c):
+                    if t:yy+=put(g,x+162,yy,t,9.5,350)+3
+        g.notes(['外形是規劃包絡；原廠外形、出線方向與固定孔待選型後核對。'],742)
+    return sheets
+
+
 def panel_layout(g):
     sheets=0
     for p in g.d['panels']:
-        sheets+=1;g.new('盤面配置 - '+p['profile'],'尺寸與元件包絡沿用既有 3D；散熱間距、線槽容量及加工孔位待原廠選型後確認。',code='P'+str(sheets))
-        scale=min(1.0,940/p['width'],460/p['height'])
+        sheets+=1;g.new('盤面配置' if chained(g.d) and len(g.d['panels'])==1 else '盤面配置 - '+p['profile'],'尺寸與元件包絡沿用既有 3D；散熱間距、線槽容量及加工孔位待原廠選型後確認。',code='P'+str(sheets))
+        chain=chained(g.d)
+        # 有上下游資料：右半頁留給分列表，全景只用左邊
+        scale=min(1.0,(315 if chain else 940)/p['width'],460/p['height'])
         panel_view(g,p,125,175,scale)
-        if p['width']<650:
+        if p['width']<650 and not chain:
             g.text(730,178,'配置說明',16)
             y=215
             rc1=['RC1 控制器另置承重層板，不掛 DIN 軌。'] if 'RC1' in {c['id'] for c in g.d.get('components',[])} else []
             for text in ['背板：'+str(p['width'])+' × '+str(p['height'])+' mm','元件尺寸取自 3D 規劃包絡。',*rc1,'PE 接地柱與門板跨接不可省略。','電源與訊號分槽；現場線束於入口固定。','端子圖形數量沿用 3D 示意，施工數量依 I/O 清單擴充。']:
                 y+=g.text(730,y,text,12,limit=355)+14
-        g.notes(['本頁呈現現有安裝位置；'+''.join(c+'、' for c in candidates(g.d))+'介面隔離等新增候選項尚未完成機構佈置。',
+        if chain:panel_rows(g,p,470,178)
+        g.notes([('列高照第二段資料的 cabinet.rows（和 3D 相同）。' if p.get('rowsFrom')=='cabinet' else '第二段資料沒有可用的列高，本頁平均分配，和 3D 可能不同。')+'元件左右順序照資料，間隔 14 mm。'+('超出背板寬度的列，全景只畫得下中間的元件，完整的一列見分列放大頁。' if any(row_width(r)>p['width'] for r in p['rows']) else '') if chain else
+                  '本頁呈現現有安裝位置；'+''.join(c+'、' for c in candidates(g.d))+'介面隔離等新增候選項尚未完成機構佈置。',
                  '桌板穿線孔、櫃體入口、護口及拉力固定見 3D；開孔孔徑與座標待線束外徑及鈑金圖定案。'],690)
-        if p['width']>1800:
+        if p['width']>1800 and not chain:
             # Large 3D panel overview plus readable half-panel details.
             for half,(lo,hi) in enumerate([(-p['width']/2,0),(0,p['width']/2)]):
                 sheets+=1;g.new('盤面局部 - '+('左半部' if half==0 else '右半部'),'同一塊背板的局部放大；中心分界只作視圖切分，不代表新增隔板。',code='P'+str(sheets))
                 panel_view(g,p,125,180,min(940/(hi-lo),.75),lo,hi)
                 g.notes(['局部圖只繪完整落在此半部的元件；中央端子排及跨界元件以 P1 全景為準。',
                          '代號縮寫：LD-X/Z = LOADX/Z；UL-X/Z = UNLOADX/Z。完整軸號與回路見 400-409。'],695)
+        if chain and (scale<.6 or any(row_width(r)>p['width'] for r in p['rows'])):sheets=row_details(g,p,sheets)
     extras=[c for c in g.d['components'] if c['id'] not in {i['id'] for p in g.d['panels'] for r in p['rows'] for i in r['items']}]
-    if extras:
+    # 原本的版面一頁最多 4 個，再多會壓到註記或超出圖框：元件多或有上下游資料時改用會換頁的版面
+    if len(extras)>4 or (extras and chained(g.d)):
+        outside_layout(g,extras,sheets)
+    elif extras:
         sheets+=1;g.new('盤外與層板元件配置','盤外元件的功能位置與安裝方式示意；位置、孔距與維修淨空須由機構設計確認。',code='P'+str(sheets))
         for i,c in enumerate(extras):
             x=85+(i%2)*545;y=160+(i//2)*240
