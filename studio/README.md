@@ -412,7 +412,7 @@ claude mcp add --transport http studio https://studio-host:8780/mcp --header "Au
   - 參數名稱、範圍、引用不對時退回給代理改一次；節拍、金額由平台算，不採用代理寫的數字。
   - 還有提案沒處理時，不能再提下一個，也不能開始會改檔的代理流程。
   - 命令列：`vs3d design-edit <站> --text "NG 皮帶加長 200 mm"`，再用 `--apply` 或 `--discard`。API：`GET｜POST …/machine/proposal`、`POST …/proposal/apply｜discard`。程式在 `lib/prompt-edit.mjs`（流程與檢查）、`lib/prompt-agent.mjs`（呼叫代理）。
-  - 測試：`prompt-edit.test.mjs`（20 句，用假代理，確認沒有未經確認的修改）、`machine-prompt-e2e.mjs`。真代理的理解準確度用 `node studio/test/prompt-edit-bench.mjs --yes` 考，會用掉代理額度。
+  - 測試：`prompt-edit.test.mjs`（20 句，用假代理，確認沒有未經確認的修改）、`machine-prompt-e2e.mjs`。真代理的理解準確度用 `node studio/test/prompt-edit-bench.mjs --yes` 考（`--pick <編號>` 只考幾句），會用掉代理額度；2026-12-23 的結果在 `PENDING.md` 的 W36。
   - 自動測試設了 `VS3D_NO_REAL_AGENT=1` 時，程式一律拒絕啟動真的代理。
 - 不自動 commit。「儲存版本」只提交 `machine.json` 這一個檔；本庫模式會先開 `<站>/vs3d-edit-<時間>` 本機分支。
 

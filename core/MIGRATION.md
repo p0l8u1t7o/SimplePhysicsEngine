@@ -215,6 +215,14 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.44.0 展示電腦的幀率量測
+
+各站的畫面與檢查結果不變；網址沒有 `?fps` 時不會載入這個功能。
+
+- **`?fps=1`**（`ui/fps-bench.js`，由 `exposeSim` 載入）：自動播放，依序量高、中、低三個畫質級別的平均幀率與最慢 5% 的一格，最後列表並可複製。`&sites=甲站,乙站` 量完自動換下一站。量測時畫質級別固定，每一級都從頭播同一段動作。
+- **`export.mjs <專案…> --measure`**：多站合成一個壓縮檔，附 `measure.cmd`；拿到展示電腦上解壓縮、雙擊就會量，不用安裝軟體，也不用先發布網站。
+- **`stage.setQuality(級別)`**：切換畫質級別（沒有開畫質分級的站不做事）。
+
 ## 2026-12-23：core 1.43.2 三個舊站試用新外殼、外觀加工與畫質分級
 
 使用者選「先挑 2～3 站試」：SolarDismantling、DRAM-Inspection、WorkpieceMeasurement 改用新版展示外殼、`dressScene` 的 `workshop` 外觀與 `quality: 'auto'`。其他舊站沒有套用，畫面不變。三站的場景配置、動作與檢查條件都沒有改。
@@ -692,6 +700,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.44.0 | 2026-12-23 | 展示電腦的幀率量測：網址 `?fps=1`、`export.mjs --measure`；`stage.setQuality` |
 | 1.43.2 | 2026-12-23 | 接觸陰影在遠處與掠射地坪淡出；新外殼補上電控面板的主題顏色；三個舊站試用新外觀 |
 | 1.43.1 | 2026-12-23 | 設計資料建零件出錯時寫明項目；`machine-eval.mjs --models` |
 | 1.43.0 | 2026-12-23 | 設計資料的檢查、編譯、修改紀錄與編輯器修正；`machine.json` 的 `state`、`drives` 固定順序 |

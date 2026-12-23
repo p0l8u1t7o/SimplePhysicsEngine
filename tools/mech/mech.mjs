@@ -6,7 +6,7 @@
 // 輸出（預設站的 docs/mech/，只留本機）：每組 STEP、全部一個 STEP、parts.csv（加工件尺寸表）、design-notes.md（設計說明）、
 //   made-parts.json、shapes.json、預覽 PNG；站的 review/mech.json（進版控）記摘要。資料宣告 sceneFile 時，把 CAD 算出的零件方塊寫回站的場景模組（有變才寫）。
 // Python 端要有 build123d（選用）：依序找 --python、MECH_PYTHON、TEMP/cadenv、.venv、python；都沒有就略過並提示安裝方式（結束碼 0）。
-// --package：另出製造包的草稿到 <輸出>/package/（組合件與單件 STEP、DXF、尺寸草圖 PDF、BOM、manifest），並自動檢查草圖與設計；
+// --package：另出製造包的草稿到 <輸出>/package/（組合件與單件 STEP、DXF、尺寸草圖 PDF、BOM、審圖清單、量測表、manifest），並自動檢查草圖與設計；
 //   有不能發包的問題時結束碼 1，檔案照樣輸出。只做到概念設計與草稿，不做正式工程圖、公差與強度。
 import '../../core/tools/register.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, rmSync } from 'node:fs';
@@ -103,7 +103,7 @@ export async function buildMech(site, { out, quick = false, only = null, pack = 
   if (pack) {
     const pk = JSON.parse(readFileSync(join(out, 'package.json'), 'utf8'));
     cpSync(work, folder, { recursive: true }); rmSync(work, { recursive: true, force: true });
-    const m = writePackage(folder, pk, { site: data.site, title: data.title, version, clashes, tools: pk.tools });
+    const m = writePackage(folder, pk, { site: data.site, title: data.title, version, clashes, tools: pk.tools, data, shapes: JSON.parse(readFileSync(join(out, 'shapes.json'), 'utf8')), choices: res.choice ?? {} });
     pkg = { folder, parts: m.parts.length, files: m.files.length, releasable: m.review.releasable, issues: m.issues };
   }
   return { status: 'done', out, package: pkg, files: res.files, made: res.made, choice: res.choice, scene, clashes,

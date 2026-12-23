@@ -215,8 +215,8 @@ function buildStage({
   }
   if (!qp.has('movie')) addEventListener('resize', resize);   // 錄影時畫布尺寸由錄影程式固定
   if (onDemand) { renderer.shadowMap.autoUpdate = false; controls.addEventListener('change', () => invalidate()); }
-  // 截圖、檢查與錄影（?pause、?shot、?movie、?clip）固定級別，不依速度降級
-  const post = quality ? createPost({ renderer, scene, useLog, quality, ao, qp, suns: [lights.sun, ...lights.extra].filter(l => l?.castShadow), fixed: ['pause', 'shot', 'movie', 'clip'].some(k => qp.has(k)), onChange: () => invalidate(true) }) : null;
+  // 截圖、檢查與錄影（?pause、?shot、?movie、?clip）與幀率量測（?fps）固定級別，不依速度降級
+  const post = quality ? createPost({ renderer, scene, useLog, quality, ao, qp, suns: [lights.sun, ...lights.extra].filter(l => l?.castShadow), fixed: ['pause', 'shot', 'movie', 'clip', 'fps'].some(k => qp.has(k)), onChange: () => invalidate(true) }) : null;
   const render = post ? (cam2 = camera) => post.render(cam2) : (cam2 = camera) => renderer.render(scene, cam2);
   const clock = new THREE.Clock();
   let tick = null, running = false, raf = 0, draw = () => render();
@@ -248,7 +248,7 @@ function buildStage({
 
   // 環境光強度（日夜變化、室外場景）：r187 的 scene.environmentIntensity，所有材質一起調，不用逐材質改 envMapIntensity
   function setEnvIntensity(k) { scene.environmentIntensity = Math.max(0, +k || 0); invalidate(); }
-  const stage = { renderer, scene, camera, controls, lights, qp, setEnvIntensity, addLabel, updateLabels, labels, goTo, cancelTween, shiftView, get tweening() { return tweening(); }, get fitScale() { return fitScale; }, resize, render, get quality() { return post?.level ?? null; }, invalidate, loop, stop, dispose, clock, useLog };
+  const stage = { renderer, scene, camera, controls, lights, qp, setEnvIntensity, addLabel, updateLabels, labels, goTo, cancelTween, shiftView, get tweening() { return tweening(); }, get fitScale() { return fitScale; }, resize, render, get quality() { return post?.level ?? null; }, setQuality(level) { post?.setLevel(level); }, invalidate, loop, stop, dispose, clock, useLog };
   // 效能量測（core/tools/perf-check.mjs）從這裡讀 renderer.info
   (globalThis.__coreStages ||= []).push(stage);
   return stage;
@@ -260,5 +260,7 @@ export function exposeSim(members) {
   const sim = Object.defineProperties({}, Object.getOwnPropertyDescriptors(members));
   if (!Array.isArray(sim.views)) Object.defineProperty(sim, 'views', { value: Object.keys(members.views || {}), enumerable: true });
   for (const k of ['seekTo', 'setView', 'total', 'play', 'pause']) if (!(k in sim)) console.warn(`window.sim 缺少 ${k}`);
-  window.sim = sim; return sim;
+  window.sim = sim;
+  if (new URLSearchParams(location.search).has('fps')) import('./fps-bench.js').then(m => m.runBench(sim)).catch(e => console.error(e));   // 展示電腦的幀率量測
+  return sim;
 }

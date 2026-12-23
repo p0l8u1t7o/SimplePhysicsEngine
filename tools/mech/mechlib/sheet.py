@@ -31,7 +31,7 @@ def text_size(s, em):
 
 
 def fmt(v):
-    v = round(v, 1)
+    v = round(v, 2)
     return str(int(v)) if v == int(v) else str(v)
 
 
@@ -165,17 +165,20 @@ def expected(feat, frame):
                 if f.get('cbore'):
                     spec += f"，沉頭 Ø{fmt(f['cbore'][0])} 深 {fmt(f['cbore'][1])}"
                 size = (f['d'] / 2, f['d'] / 2)
+                vals = [('孔徑', f['d'])] + ([] if f['depth'] is None or f.get('through') else [('孔深', f['depth'])]) + ([('沉頭孔徑', f['cbore'][0]), ('沉頭深', f['cbore'][1])] if f.get('cbore') else [])
             elif kind == 'slots':
                 hor = [j, k][f['along']] == ax(r)
                 spec = f"長孔 {fmt(f['w'])} × {fmt(f['l'])}（{'水平' if hor else '垂直'}）"
                 size = (f['l'] / 2, f['w'] / 2) if hor else (f['w'] / 2, f['l'] / 2)
+                vals = [('長孔寬', f['w']), ('長孔長', f['l'])]
             else:
                 sz = {j: f['size'][0], k: f['size'][1]}
                 spec = f"方孔 {fmt(sz[ax(r)])} × {fmt(sz[ax(up)])}"
                 size = (sz[ax(r)] / 2, sz[ax(up)] / 2)
-            rows.append({'type': tag, 'view': name, 'x': round(x, 2), 'y': round(y, 2), 'spec': spec, 'size': size})
+                vals = [('方孔寬（水平）', sz[ax(r)]), ('方孔高（垂直）', sz[ax(up)])]
+            rows.append({'type': tag, 'view': name, 'x': round(x, 2), 'y': round(y, 2), 'spec': spec, 'size': size, 'vals': vals})
     for s in feat['slants']:
-        rows.append({'type': 'A', 'view': '—', 'x': None, 'y': None, 'spec': f"斜面 {fmt(s['deg'])}°（對 {'XYZ'[s['axis']]} 向端面）", 'size': None})
+        rows.append({'type': 'A', 'view': '—', 'x': None, 'y': None, 'spec': f"斜面 {fmt(s['deg'])}°（對 {'XYZ'[s['axis']]} 向端面）", 'size': None, 'vals': [('斜面角度', s['deg'])]})
     order = {'前視': 0, '俯視': 1, '右視': 2, '—': 3}
     rows.sort(key=lambda r: (order[r['view']], r['type'], r['y'] or 0, r['x'] or 0))
     n = {}
@@ -183,6 +186,17 @@ def expected(feat, frame):
         n[r['type']] = n.get(r['type'], 0) + 1
         r['tag'] = f"{r['type']}{n[r['type']]}"
     return dims, rows
+
+
+def measures(dims, rows):
+    """草圖上的每個數字 → 量測表的一列；need：預先勾選要量的（孔位，安裝對不對得上看它）"""
+    d_ = lambda v: float(fmt(v))
+    out = [{'item': f"{d['view']}{'水平' if d['axis'] == 'u' else '垂直'} {'外形' if d['kind'] == 'overall' else '階面'}" + (f"（從 {fmt(d['from'])} 起）" if d['from'] else ''), 'value': d_(d['value']), 'unit': 'mm', 'need': False} for d in dims]
+    for r in rows:
+        if r['x'] is not None:
+            out += [{'item': f"{r['tag']} {a}（{r['view']}）", 'value': d_(r[k]), 'unit': 'mm', 'need': True} for a, k in (('X', 'x'), ('Y', 'y'))]
+        out += [{'item': f"{r['tag']} {n}", 'value': d_(v), 'unit': '°' if '角度' in n else 'mm', 'need': False} for n, v in r['vals']]
+    return out
 
 
 def wrap(s, width, em):

@@ -1,7 +1,7 @@
 // 20 句修改設計的測試指令（平台升級 W36）：對 MotorBodyAOI-1st 的設計資料。
 //   text    使用者說的話；sel：當時選取的設備
 //   answers 假代理依序回的內容（第二個以後是被退回後重寫的）；函式會收到設計資料，算相對的值
-//   expect  { status, set: { '項目.欄位': 值 }, changes?, attempts?, problems? }；real: true 的才拿去考真的代理（tamper 那類不考）
+//   expect  { status, set: { '項目.欄位': 值 }, changes?, attempts?, problems?, added? }（added：新增的設備要符合的欄位；編號由代理取，考真的代理時用它比對）；real: true 的才拿去考真的代理（tamper 那類不考）
 //   tamper  假代理直接改 machine.json
 const at = (m, id) => m.items.find(i => i.id === id), set = (id, path, value) => ({ op: 'set', id, path, value }), ops = (summary, ...list) => ({ status: 'ops', summary, assumptions: [], ops: list });
 const shift = (m, id, d, f = 'offset') => at(m, id)[f].map((v, i) => v + d[i]);
@@ -17,7 +17,7 @@ export const EDITS = [
   { text: '翻轉站行程改成 500', answers: [() => ops('行程 500', set('FLIP', 'params.stroke', 500)), () => ({ status: 'ask', question: '單側行程上限是 300 mm，要改成 300 嗎？', options: ['改成 300', '不改'] })], expect: { status: 'ask', attempts: 2 } },
   { text: '三色燈與操作面板往左 100', answers: [m => ops('左移 100', set('UI', 'pos', shift(m, 'UI', [-100, 0, 0], 'pos')))], expect: { status: 'ops', set: { 'UI.pos': [-100, 0, 0] } } },
   { text: '刪掉 Robot-1', answers: [() => ops('刪除 Robot-1', { op: 'remove', id: 'R1' }), () => ({ status: 'no', reason: 'Robot-1 還有快換裝在上面，而且有步驟用到' })], expect: { status: 'no', attempts: 2 } },
-  { text: '機台右邊加一台平皮帶輸送機，長 1500', answers: [() => ops('加一台平皮帶輸送機', { op: 'add', in: 'items', value: { id: 'BC1', type: 'model', ref: 'belt-conveyor', name: '平皮帶輸送機', pos: [2800, 0, 0], params: { length: 1500 } } })], expect: { status: 'ops', set: { 'BC1.params.length': 1500 } } },
+  { text: '機台右邊加一台平皮帶輸送機，長 1500', answers: [() => ops('加一台平皮帶輸送機', { op: 'add', in: 'items', value: { id: 'BC1', type: 'model', ref: 'belt-conveyor', name: '平皮帶輸送機', pos: [2800, 0, 0], params: { length: 1500 } } })], expect: { status: 'ops', set: { 'BC1.params.length': 1500 }, added: { ref: 'belt-conveyor', params: { length: 1500 } } } },
   { text: '這個往前 30', sel: 'M1', answers: [m => ops('往前 30', set('M1', 'offset', shift(m, 'M1', [0, 0, 30])))], expect: { status: 'ops', set: { 'M1.offset': [-1110, 330, -70] } } },
   { text: '相機換好一點的', answers: [() => ({ status: 'ask', question: '要換哪一台、想改善什麼（解析度、速度）？', options: ['全部 4 台', '只換站 3', '只換站 4'] })], expect: { status: 'ask' } },
   { text: '節拍改成 10 秒', answers: [() => ({ status: 'no', reason: '節拍是算出來的結果，不能直接改；可以改速度或配置' })], expect: { status: 'no' } },

@@ -126,7 +126,8 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
         if faults:                       # 測試用：故意放錯，確認檢查抓得到
             faults(sheet, part)
         feat = extract(back, g['section'])
-        bad = check(sheet, *sh.expected(feat, [tuple(v) for v in sheet.meta['frame']]))
+        want = sh.expected(feat, [tuple(v) for v in sheet.meta['frame']])
+        bad = check(sheet, *want)
         for e in bad:
             add(e['kind'], no, e['message'])
         seen = {}
@@ -140,6 +141,6 @@ def build_package(ctx, results, templates, rows, folder, info, prefix='MECH', lo
         size = [round(v, 1) for v in (a.size.X, a.size.Y, a.size.Z)]
         out.append({**part, 'size': size, 'volume': round(s.volume, 1), 'use': g['use'], 'labels': g['labels'], 'scale': sheet.meta['scale'], 'features': len(sheet.rows) + len(sheet.dims),
                     'review': [t for t, v in (('斜面', feat['slants']), ('刻度等淺刻', feat['marks']), ('不完整的圓孔或圓弧', feat['other'])) if v],
-                    'files': [f'parts/{stem}.step', f'parts/{stem}.dxf', f'drawings/{stem}.pdf'], 'drawingOk': not bad})
+                    'files': [f'parts/{stem}.step', f'parts/{stem}.dxf', f'drawings/{stem}.pdf'], 'drawingOk': not bad, 'measure': sh.measures(*want)})
         log(f"{no} {name} ×{qty}　{sheet.meta['scale']}　{'通過' if not bad else f'{len(bad)} 項要處理'}")
     return {'parts': out, 'market': [{'name': k, 'use': v, 'qty': sum(v.values())} for k, v in market.items()], 'issues': issues}

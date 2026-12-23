@@ -21,7 +21,8 @@ const worker = async () => {
     const J = { id: 'Bench', dir, studio: join(dir, '.studio'), logs: join(dir, '.studio', 'logs'), rounds: join(dir, '.studio', 'rounds.jsonl'), studioJson: join(dir, 'studio.json') }, file = join(dir, 'web', 'machine.json'), before = readFileSync(file, 'utf8');
     let p; try { p = await designEditAgent(J, { ws: REPO, text: e.text, sel: e.sel, log: () => { } }); } catch (x) { p = { status: 'failed', error: x.message }; }
     const kept = readFileSync(file, 'utf8') === before, want = e.expect.status; let ok = want !== 'ops' ? ['ask', 'no'].includes(p.status) : p.status === 'ops';
-    if (ok && want === 'ops') { const m = applyPatch(JSON.parse(before), { base: p.base, ops: p.ops }).machine; ok = p.changes.length === (e.expect.changes || 1) && Object.entries(e.expect.set).every(([k, v]) => isDeepStrictEqual(valueAt(m, k), v)); }
+    if (ok && want === 'ops') { const m = applyPatch(JSON.parse(before), { base: p.base, ops: p.ops }).machine; const { added } = e.expect, old = new Set(JSON.parse(before).items.map(i => i.id)), fresh = m.items.filter(i => !old.has(i.id));
+      ok = p.changes.length === (e.expect.changes || 1) && (added ? fresh.length === 1 && fresh[0].ref === added.ref && Object.entries(added.params).every(([k, v]) => isDeepStrictEqual(fresh[0].params?.[k], v)) : Object.entries(e.expect.set).every(([k, v]) => isDeepStrictEqual(valueAt(m, k), v))); }
     usd += p.costUsd || 0; rows.push({ ok, kept }); console.log(`${ok ? '✓' : '✗'} ${kept ? '' : '【未經確認就改了設計】'}${e.text} → ${p.status}：${p.summary || p.question || p.reason || p.error}`);
   }
 };

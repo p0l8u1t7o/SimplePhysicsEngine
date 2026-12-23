@@ -81,6 +81,8 @@ export default function () {   // 也可以是 async
 | `parts/<件號>_<品名>.step`、`.dxf` | 單件（零件自己的座標）；DXF 是前視 1:1 輪廓，圓與圓弧保留成圓弧 |
 | `drawings/<件號>_<品名>.pdf` | A3 尺寸草圖：第三角法三視圖＋等角圖、外形與階面尺寸、孔位表、說明；文字可以選取 |
 | `bom.xlsx` | 加工件（件號、材質、表面處理、數量、加工方式、用在哪一組）、市購品、待處理 |
+| `review.xlsx` | 審圖清單：共通決定（公差、螺紋、粗糙度、強度…）、逐件審圖、發包前確認（資料模組的 `confirm`，一句一項） |
+| `inspection.xlsx` | 到貨與裝機量測表：草圖上的每個數字一列，另有裝機後的位置與角度、安裝確認；黃色是要填的格子 |
 | `manifest.json` | 設計版本（machine.json 的 rev、core、commit、資料雜湊）、工具版本、每個檔案的 SHA-256、審核狀態、不能發包的原因 |
 
 - 外形與材質相同的零件合併成一個件號；左右對稱件不會合併。資料沒變時重跑，每個檔案的雜湊都相同。
@@ -90,6 +92,8 @@ export default function () {   // 也可以是 async
   - 放進 `package/` 的其他檔案（審圖意見、標註過的 PDF）不會列進 manifest，重出時也不會刪；改過 `design-notes.md`、`parts.csv` 再重跑時，改過的版本另存成 `*.edited-1.*`。
   - 草圖：從**輸出的 STEP 讀回來**重新抽一次特徵，和圖上實際標的比對——漏標、標錯；另外檢查文字重疊、文字壓線、方向錯誤（只能 0° 或 90°）、超出圖框、字太小。
 - 沒有自動處理的：公差、螺紋標示、表面粗糙度、斜面位置、五金清單。斜面與刻度會註明「以 STEP 為準」。
+- 審圖清單與量測表只列要決定什麼、設計值是多少，**不替工程師定公差**：公差欄沒填之前判定是「未定公差」，不會出現 OK；ISO 2768-m 只放在參考欄。設計值取自 STEP 到 0.01 mm。填過任一份再重跑時不會覆蓋，先把資料夾改名或搬走。
+- 量完後執行 `node tools/mech/inspect.mjs <站>`：讀回量測表，重新判定並整理成 `inspection-report.md`（超差、安裝時有沒有修改零件、同一類尺寸是不是都往同一邊偏、還沒完成的項目）。有超差、安裝確認填「否」或格子填錯時結束碼 1。
 - 審核狀態固定從 `draft` 開始。有人改過包裡的檔案、或把狀態改成別的，重跑就不覆蓋，先把資料夾改名或搬走。
 - 核對別人交回來的包：`verifyPackage(資料夾)`（`tools/mech/package.mjs`）列出不見或被改過的檔案。
 
@@ -99,4 +103,4 @@ export default function () {   // 也可以是 async
 
 ## 測試
 
-`node --test tools/mech/test/mech.test.mjs`（沒有 build123d 時只跑前兩項；`test/faults.py` 是草圖與設計檢查的反向測試）；`check.mjs` 的 core `engineering` 也會跑。
+`node --test tools/mech/test/mech.test.mjs`（沒有 build123d 時只跑前兩項；`test/faults.py` 是草圖與設計檢查的反向測試）；`forms.test.mjs` 測審圖清單與量測表，不需要 build123d；`check.mjs` 的 core `engineering` 也會跑。

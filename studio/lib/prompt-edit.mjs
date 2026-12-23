@@ -57,7 +57,7 @@ result.json 的格式（三選一）：
 3. 做不到（設計資料沒有這種東西，或要改的是程式、成本、結果數字）：{ "status": "no", "reason": "原因與建議" }
 
 ops 可用的操作：
-- { "op": "set", "id": "項目或步驟的 id", "path": "params.length", "value": 1200 }　改一個欄位；座標與 after 這類陣列整個換掉
+- { "op": "set", "id": "項目或步驟的 id", "path": "params.length", "value": 1200 }　改一個欄位；座標與 after 這類陣列整個換掉。整份設計的標題（最上層的 title）用 "id": "@"、"path": "title"
 - { "op": "connect", "id": "…", "to": "BASE.top", "port": "mount", "offset": [0, 0, 0] }　改裝在別的設備上
 - { "op": "add", "in": "items", "value": { … } }、{ "op": "remove", "id": "…" }
 - 新增設備的 value：{ "id": "沒用過的英數編號", "type": "model", "ref": "共用模型的 id", "name": "中文名稱", "pos": [x, y, z], "params": { … } }（落地的設備 y 是 0）；ref 是 local: 開頭的是這台機器自己的零件，不能拿來多加一台
