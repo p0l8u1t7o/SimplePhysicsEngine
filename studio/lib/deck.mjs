@@ -55,6 +55,8 @@ export function mdSections(md) {
 // 給客戶的簡報不放內部檔名與開發用語（layout2d.json、.studio/…、core/…、「core 模型盤點」）：eng.mjs 指令改寫成「工程計算」，拿掉提到內部檔名的括號；括號外還有的整句不要（回傳空字串）
 const INTERNAL = /[\w-]+\.(?:md|json|svg|mjs)\b|\.studio\b|\b(?:core|sketches|evidence)\/|core 模型/;
 export const outward = s => { const t = String(s ?? '').replace(/\s*(?:node\s+)?(?:core\/tools\/)?eng\.mjs(?:\s+[a-z]+)?\s*/g, '工程計算').replace(/（[^（）]*）/g, m => INTERNAL.test(m) ? '' : m).trim(); return INTERNAL.test(t) ? '' : t; };
+// 「需要拍板」只放還沒決定的事：規劃角色有時把已拍板、已定案的紀錄也寫進 decisions，不放給客戶看
+export const openDecisions = list => (list || []).filter(s => !/^\s*(?:已(?:拍板|決定|定案|確認)|設計決定)/.test(String(s ?? '')));
 // 文件標題（「配置提案」「可行性分析」）不算章節，避免「配置」先撞到標題
 const pick = (secs, re, n = 6) => (Object.entries(secs).find(([k]) => re.test(k) && !/提案$|可行性分析$|評估報告$/.test(k))?.[1] || []).map(outward).filter(Boolean).slice(0, n);
 const clip = (s, n = 70) => (s = String(s ?? '')).length > n ? s.slice(0, n - 1) + '…' : s;
@@ -253,7 +255,7 @@ export function deckData(d, { names = [] } = {}) {
     cycle: data.cycle || null,
     risks: (data.risks || []).map(r => ({ risk: red(r.risk), level: red(r.level || ''), mitigation: red(r.mitigation) })),
     poc: (data.poc || []).map(p => ({ item: red(p.item), why: red(p.why || '') })),
-    decisions: (data.decisions || []).map(outward).filter(Boolean).map(red), assumptions: (data.assumptions || []).map(red),
+    decisions: openDecisions(data.decisions).map(outward).filter(Boolean).map(red), assumptions: (data.assumptions || []).map(red),
     process: pick(prop, /製程|流程/).map(x => red(clip(x))), layout: pick(prop, /站位|配置/).map(x => red(clip(x))),
     equipment: pick(prop, /選型|設備/, 8).map(x => red(clip(x))),
     layoutTable: redTable(layoutTable(d.proposal?.content)), equipmentTable: redTable(equipmentTable(d.proposal?.content)), scope: pick(prop, /範圍/).map(x => red(clip(x))),

@@ -111,7 +111,7 @@ const ASSESS_TASK = `另外寫可行性分析與 BOM（app 會先檢查格式，
   "conditions": ["關鍵條件"], "metrics": [{ "name": "節拍", "target": "≤ 10 s", "estimate": "8.5 s" }],
   "cycle": { "target": 10, "estimate": 8.5 },
   "risks": [{ "risk": "風險", "level": "高", "mitigation": "對策" }], "poc": [{ "item": "打樣項目", "why": "原因" }],
-  "decisions": ["要拍板的事"], "assumptions": ["假設值與依據"],
+  "decisions": ["還沒決定、要客戶拍板的事（已拍板的寫在 proposal.md，不放這裡）"], "assumptions": ["假設值與依據"],
   "evidence": [{ "topic": "節拍", "tool": "motion", "file": "evidence/cycle.json", "summary": "取放一輪 8.2 s，瓶頸是 PTP 移到放料 1.4 s" },
                { "topic": "取放點可達", "tool": "reach", "file": "evidence/reach.json", "summary": "4 個點都到得了，J5 最大 63°" }] }
 \`\`\`
@@ -231,7 +231,7 @@ ${check ? failureText(check) : '（沒有檢查結果）'}
 }
 \`\`\`
 
-\`kind\`、\`role\`、\`category\` 的可用值見 \`core/examples/segment2/README.md\`。
+\`kind\`、\`role\`、\`category\` 的可用值見 \`core/examples/segment2/README.md\`。裝在電盤外的裝置（現場接線盒、閥島、落地的控制箱）加 \`"free": true\`：不排進盤面圖，也不檢查是否在櫃內。
 ${components.includes('electrical') ? '\n' + ELECTRICAL_PROMPT + '\n' : ''}
 另外寫一份元件表 \`.studio/plan/parts-segment2.json\`（使用者確認提案後，app 會把它匯入公司的元件資料庫）：列出第二段新增的採購元件（PLC、I/O、驅動器、安全元件、電源、相機、鏡頭、光源、視覺電腦等；線材與自製件不用列），格式如下。\`ref\` 是沿用的元件編號（查 \`.studio/parts-catalog.md\`）；資料庫沒有合用的就不要寫 \`ref\`，app 會新增成「待確認」的新元件。
 

@@ -298,6 +298,11 @@ test('B1 電控資料：檢查、轉成 circuit-data.json（端子與線號自�
   assert.equal(cd.panels[0].rows.length, 2);
   assert.deepEqual(cd.panels[0].rows.map(r => r.items[0].id), ['QS1', 'PLC1']);
   assert.ok(cd.panels[0].rows[0].y > cd.panels[0].rows[1].y);
+  // 裝在櫃外的裝置（free: true）不排進盤面，元件表照列；全部在櫃外就不畫盤面
+  const out = { id: 'JB1', kind: 'terminal', title: '現場接線盒', size: [300, 400, 150], row: 1, free: true };
+  const cdOut = circuitData({ ...SEG2, components: [...SEG2.components, out] }, { id: 'Demo' });
+  assert.deepEqual(cdOut.panels[0].rows.map(r => r.items.map(i => i.id)), [['QS1'], ['PLC1']]); assert.ok(cdOut.components.some(c => c.id === 'JB1'));
+  assert.deepEqual(circuitData({ ...SEG2, components: [out] }, { id: 'Demo' }).panels, []);
   assert.equal(cd.aux, 'CAM1：依原廠電源設計');
   assert.equal(cd.drawing_style.logo, 'TESTCODE');          // verify.py 要找圖框的 TESTCODE
   // 沒寫 candidates 也要明確寫空清單（render.py 不套用舊站的 QF3、K2）；added 要帶過去

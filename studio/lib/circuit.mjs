@@ -79,8 +79,9 @@ export function checkElectrical(seg2, { required = false } = {}) {
   return { ok: !errors.length, errors, warnings };
 }
 
-// 背板分列：row（1 起）由上往下排在端子排下方
-function panelRows(comps, ph) {
+// 背板分列：row（1 起）由上往下排在端子排下方。free: true 是裝在櫃外的裝置（現場接線盒、閥島、落地控制箱），不排進盤面；元件表照列
+function panelRows(all, ph) {
+  const comps = all.filter(c => c.free !== true);
   const rows = [...new Set(comps.map(c => Number(c.row) || 1))].sort((a, b) => a - b);
   const top = ph * 0.3 - 50, span = top + ph * 0.42;
   return rows.map((r, i) => ({ y: Math.round(top - span * (i + 0.5) / rows.length),
@@ -121,7 +122,7 @@ export function circuitData(seg2, { id, title, date = new Date().toLocaleDateStr
     io,
     drawing_style: { format: 'A3 landscape / coordinate frame', logo: 'TESTCODE', drawn_by: '3D工作室', designed_by: '待確認', checked_by: '待確認', approved_by: '待確認' },
     // 設計資料沒有寫電盤尺寸：不畫盤面配置，不自己假設一個電盤
-    panels: comps.length && !e.design ? [{ profile: projectCode(id).toLowerCase(), width: pw, height: ph, rows: panelRows(comps, ph) }] : [],
+    panels: comps.some(c => c.free !== true) && !e.design ? [{ profile: projectCode(id).toLowerCase(), width: pw, height: ph, rows: panelRows(comps, ph) }] : [],
   };
 }
 

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, w
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { mdSections, pickShots, deckData, findDeckKit, techData, siteSteps, stepsData, prepareSteps, renderScript, renderDeck, buildProjectDeck, outward } from '../lib/deck.mjs';
+import { mdSections, pickShots, deckData, findDeckKit, techData, siteSteps, stepsData, prepareSteps, renderScript, renderDeck, buildProjectDeck, outward, openDecisions } from '../lib/deck.mjs';
 import { availableSkills } from '../lib/skills.mjs';
 import { REPO, STUDIO } from '../lib/util.mjs';
 
@@ -125,6 +125,7 @@ test('stepsData：頁尾說明的編號照簡報、合計照排程；用到的�
 });
 
 test('提案的內部檔名不進簡報：括號拿掉、整句提到的不放；站位與選型有表格時照表格', () => {
+  assert.deepEqual(openDecisions(['已拍板：前面板朝外', '設計決定（可再調整）：滑座 400 mm', ' 已定案：A 站', '要不要加第二台台車', '已知風險的處理方式']), ['要不要加第二台台車', '已知風險的處理方式']); assert.deepEqual(openDecisions(undefined), []);
   assert.equal(outward('換算 71.4% 覆蓋率（`evidence/reach.json`）'), '換算 71.4% 覆蓋率'); assert.equal(outward('座標以 layout2d.json 為準'), ''); assert.equal(outward('手臂 SRA166（core 模型）'), '手臂 SRA166'); assert.equal(outward('節拍 72.8 s（示意）'), '節拍 72.8 s（示意）'); assert.equal(outward('用 eng.mjs payload 估負載'), '用工程計算估負載');
   const rows = [...'AAAAAAAB'].map((s, i) => `| ${s} | 設備 ${i} | 型號 ${i} | 元件 ${i} |`), d = content => deckData({ title: 't', at: new Date('2026-12-23T00:00:00Z'), shots: [], aoi: [], proposal: { version: 1, content } }, { names: ['甲公司'] });
   const x = d(`## 1. 站位配置\n\n| ID | 設備 | 說明 |\n|---|---|---|\n| P1 | 台車 | 甲公司提供（見 layout2d.json） |\n\n## 2. 設備選型\n\n| 子系統 | 設備 | 選型 | 元件 |\n|---|---|---|---|\n${rows.join('\n')}\n| C | 設備 8 | 型號 8 | 元件 8 |\n`);
