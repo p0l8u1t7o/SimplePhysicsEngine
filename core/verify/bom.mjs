@@ -50,7 +50,8 @@ export function compareBom(inv, lines) {
 // BOM 的來源：VS3D_BOM_JSON，或本庫 studio 的命令列（站的資料夾往上兩層是本庫根目錄）
 export function loadBom(dir) {
   const env = process.env.VS3D_BOM_JSON;
-  if (env && existsSync(env)) return { source: env, ...JSON.parse(readFileSync(env, 'utf8')) };
+  // 來源會寫進 review（進版控、公開）：不記本機絕對路徑。平台匯出的站內 BOM 和直接查資料庫是同一份資料，寫同一個名稱
+  if (env && existsSync(env)) return { source: resolve(env) === resolve(dir, '.studio', 'bom.json') ? `studio（@${basename(dir)}）` : basename(env), ...JSON.parse(readFileSync(env, 'utf8')) };
   const root = resolve(dir, '..', '..'), cli = join(root, 'studio', 'vs3d.mjs');
   if (!existsSync(cli) || !existsSync(join(root, 'studio', 'data', 'studio.db'))) return null;
   const r = spawnSync(process.execPath, [cli, 'parts', 'bom', '@' + basename(dir), '--json'], { encoding: 'utf8', cwd: root, windowsHide: true });
