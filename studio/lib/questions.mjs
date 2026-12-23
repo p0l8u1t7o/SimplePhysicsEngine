@@ -1,5 +1,6 @@
 // 提問機制（計畫書 4.5）：代理寫 .studio/questions/<id>.json 後結束該輪；app 在終端機詢問（或由 vs3d answer 回答），
 // 答案寫進 .studio/answers/<id>.json 與專案 AGENTS.md「已拍板事項」，再續接提問的工作階段。
+// 選項標 record: false 時只寫 answers：「要修改」這種退回不是拍板結論，審查意見寫進 AGENTS.md 會讓之後每個代理重複讀到。
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -51,6 +52,7 @@ export function recordAnswer(J, q, { choices = [], text = '', note = '' }) {
   const labels = choices.map(i => q.options[i].label);
   const answer = { id: q.id, header: q.header, question: q.question, choices, labels, text, note, at: now() };
   writeJson(join(J.answers, `${q.id}.json`), answer);
+  if (choices.length && !text && choices.every(i => q.options[i].record === false)) return answer;
   // 寫進專案 AGENTS.md「已拍板事項」
   const line = `- **${q.header || q.id}**：${[...labels, text].filter(Boolean).join('、')}${note ? `（${note}）` : ''}　<!-- ${q.id} -->`;
   writeText(J.agents, appendToSection(readText(J.agents), '## 已拍板事項', line));

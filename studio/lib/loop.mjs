@@ -550,7 +550,7 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
               options: [
                 only ? { label: '確認提案', description: '提案與可行性分析存進資料庫、BOM 變成成本表草稿；之後可以在介面上修改或匯出評估報告' }
                   : { label: '確認，開始開發', description: seg() === 2 ? `依提案開發第二段（${(r => r.cli + (r.model ? ' ' + r.model : ''))(resolve('build'))}）；${(sc => sc ? `第一段只照提案的排程變更修改：${short(scheduleChangeText(sc), 90)}，其他節拍與動作不變` : '不會改第一段的節拍與動作')(readJson(join(J.plan, 'segment2.json'), {})?.scheduleChange)}` : `依目前的提案與已拍板事項開始第一段（場景、排程、視角、播放列、手機版面）${assess ? '；可行性分析與 BOM 先存進資料庫' : ''}` },
-                { label: '要修改', description: '在補充說明寫下要改的地方，規劃角色會更新提案後再請你確認' },
+                { label: '要修改', description: '在補充說明寫下要改的地方，規劃角色會更新提案後再請你確認', record: false },
               ], recommended: 0,
             });
             state.waiting = { askedBy: 'app', ids: [qid] };

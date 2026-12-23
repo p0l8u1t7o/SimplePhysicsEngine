@@ -220,7 +220,7 @@ node studio/vs3d.mjs push RecycleSorter --repo                            # 推�
 - **提交**：每輪只 `git add`／`commit` 該站的路徑（pathspec），review JSON 只有時間變動的寫回原內容不提交。推送只在你按「推送分支」或執行 `vs3d push` 時做。
 - **絕不執行** `checkout`／`restore`／`stash`／`reset --hard`／`clean`。角色越界與補強的「整批還原」都用逐檔寫回（`git show <commit>:<路徑>`）；整批還原只寫回代理改過、而且你之後沒再改的檔案，你改過的會列出來不動。
 - **專案外的變動**只警告、不還原（分不出是你同時在改還是代理越界；代理已經被寫檔關卡與 Codex 沙箱擋在本站內）。
-- 代理的規則是本庫根目錄的 `AGENTS.md`＋本站的 `AGENTS.md`，提示另外寫明「不要自己 commit／checkout」；回答的問題照樣寫進本站 `AGENTS.md` 的「已拍板事項」。app 狀態在各站的 `.studio/`（不進版控），鎖與設定在本庫 `TEMP/studio/`，用戶名稱名單用本庫的 `.private/client-names.txt`。
+- 代理的規則是本庫根目錄的 `AGENTS.md`＋本站的 `AGENTS.md`，提示另外寫明「不要自己 commit／checkout」；回答的問題照樣寫進本站 `AGENTS.md` 的「已拍板事項」。提案選「要修改」不是拍板結論，補充說明只存在 `.studio/answers/`、交給規劃角色，不寫進 `AGENTS.md`。app 狀態在各站的 `.studio/`（不進版控），鎖與設定在本庫 `TEMP/studio/`，用戶名稱名單用本庫的 `.private/client-names.txt`。
 - **併改偵測**（2026-11-08）：代理執行中你（或別的工具）也改了代理改的同一個檔案時，這一輪不提交、轉成「併改」提問：選「照常提交」就把目前內容一起提交並繼續，選「先停下」流程停住，整理好後 `vs3d resume`。只有你改、代理沒碰的檔案會列出來並一起提交。判斷依據是代理的寫檔工具事件（`lib/repo.mjs` 的 `createEditTracker`）；代理用 shell 指令改的檔案、以及代理指令執行期間你改的檔案分不出是誰改的，所以執行中仍然盡量不要改本站的檔案。
 
 ## 匯出與交接（2026-10-04）

@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { claude } from '../lib/adapters/claude.mjs';
 import { codex } from '../lib/adapters/codex.mjs';
 import { resolveRole, parseRoleOverrides } from '../lib/roles.mjs';
-import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions } from '../lib/questions.mjs';
+import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions, formatAnswers } from '../lib/questions.mjs';
 import { parseCheckOutput, scheduleDiffSummary, comparePerf } from '../lib/checks.mjs';
 import { beginSegment2, saveSeg1Perf, archiveReviews } from '../lib/loop.mjs';
 import { perfReviewNote } from '../lib/prompts.mjs';
@@ -95,6 +95,20 @@ test('問題檔驗證與選擇解析', () => {
   assert.deepEqual(parseChoice(q, '改用第三種'), { choices: [], text: '改用第三種' });
   assert.throws(() => parseChoice(q, '1,2'));
   assert.deepEqual(parseChoice({ ...q, multiSelect: true }, '1, 2').choices, [0, 1]);
+});
+
+test('提案選「要修改」：意見只留在 answers，不寫進「已拍板事項」', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'vs3d-q-')), J = { answers: join(dir, 'a'), agents: join(dir, 'AGENTS.md') };
+  const before = '# T\n\n## 已拍板事項\n\n（說明）\n';
+  writeFileSync(J.agents, before);
+  const q = { id: 'vs3d-proposal-r1', header: '確認提案', question: '開始嗎？', options: [{ label: '確認，開始開發' }, { label: '要修改', record: false }] };
+  const a = recordAnswer(J, q, { choices: [1], note: '托叉太厚\n要重算' });
+  assert.equal(readFileSync(J.agents, 'utf8'), before);
+  assert.equal(JSON.parse(readFileSync(join(J.answers, 'vs3d-proposal-r1.json'), 'utf8')).note, '托叉太厚\n要重算');
+  assert.match(formatAnswers([a]), /要修改\n  補充：托叉太厚/);
+  recordAnswer(J, q, { choices: [0] });
+  assert.match(readFileSync(J.agents, 'utf8'), /確認提案\*\*：確認，開始開發/);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('回答寫進 AGENTS.md「已拍板事項」', () => {
