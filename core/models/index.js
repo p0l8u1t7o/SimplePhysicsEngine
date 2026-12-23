@@ -29,6 +29,7 @@ import { labeler, upender, weighIndicator, airKnife, sprayLance, hotAirBlower, v
   centrifugalPump, diaphragmPump, valve, transferCoupling } from './equipment-process.js';
 import { pvModule, stringInverter } from './pv.js';
 import { operator } from './people.js';
+import { panelFoup, panelLoadPort } from './panel.js';
 import { pvFixedRack, pvTracker } from '../structure/build.js';
 
 export const MODELS = [
@@ -37,7 +38,7 @@ export const MODELS = [
   // 輸送、供料
   conveyor, beltConveyor, edgeBeltConveyor, vRollerConveyor, stopper, ballTurntable, flexFeeder,
   // 搬運、物流、工件
-  gantry, pallet, shuttleCar, shuttleRack, jibCrane, dolly, agvCharger, agvForklift, drum200l,
+  gantry, pallet, shuttleCar, shuttleRack, jibCrane, dolly, agvCharger, agvForklift, drum200l, panelFoup, panelLoadPort,
   // 視覺
   camera, visionCamera, codeReader, laserProfiler, barLight, domeLight, ringLight, coaxLight,
   // 運動、夾持

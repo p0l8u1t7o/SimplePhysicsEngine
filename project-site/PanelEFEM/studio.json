@@ -1,0 +1,12 @@
+{
+  "roles": {},
+  "budget": {
+    "drawCallsRatio": 1.3,
+    "trianglesRatio": 1.5,
+    "phoneMinFps": 30
+  },
+  "components": [
+    "assess",
+    "3d"
+  ]
+}

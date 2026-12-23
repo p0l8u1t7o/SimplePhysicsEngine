@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "objects": 617,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "600x600",
+      "params": {
+        "size": "600"
+      },
+      "ok": true,
+      "objects": 617,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "warp3",
+      "params": {
+        "warp": 3
+      },
+      "ok": true,
+      "objects": 617,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "warp12-12slots",
+      "params": {
+        "warp": 12
+      },
+      "ok": true,
+      "objects": 617,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "warp12-6slots",
+      "params": {
+        "warp": 12,
+        "slots": 6
+      },
+      "ok": true,
+      "objects": 575,
+      "samples": 40,
+      "failures": []
+    }
+  ]
+}

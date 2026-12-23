@@ -1,0 +1,84 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelEFEM）",
+      "sceneModels": 13,
+      "bomLines": 35,
+      "matched": 13,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "600x600",
+      "params": {
+        "size": "600"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelEFEM）",
+      "sceneModels": 13,
+      "bomLines": 35,
+      "matched": 13,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "warp3",
+      "params": {
+        "warp": 3
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelEFEM）",
+      "sceneModels": 13,
+      "bomLines": 35,
+      "matched": 13,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "warp12-12slots",
+      "params": {
+        "warp": 12
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelEFEM）",
+      "sceneModels": 13,
+      "bomLines": 35,
+      "matched": 13,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "warp12-6slots",
+      "params": {
+        "warp": 12,
+        "slots": 6
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelEFEM）",
+      "sceneModels": 13,
+      "bomLines": 35,
+      "matched": 13,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    }
+  ]
+}

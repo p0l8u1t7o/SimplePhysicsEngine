@@ -16,6 +16,18 @@
 
 ## 待處理
 
+### 面板搬送機器人（走行軸＋升降＋旋轉＋雙臂）
+- 提出：PanelEFEM（2026-12-24）
+- 暫代：`project-site/PanelEFEM/web/js/panel-robot.js` 的 `createPanelRobot(L)`
+- 期望介面：`panelRobot.create({ travel, reach, handOffset, fork })`，`set({ x, y, th, A, B })`、`pose(state, 'A'|'B')`、`limits`；型號拍板後再做，現在的外形與行程是假設值
+- 影響：其他面板級封裝設備的站；PanelFOUP 不搬面板，用不到
+
+### 載具型 AGV（移載叉）
+- 提出：PanelEFEM（2026-12-24）
+- 暫代：`project-site/PanelEFEM/web/js/cell.js` 的 `createAgv(scene, name, L)`；core 的 `agvForklift` 是堆高型，不合用
+- 期望介面：`agvCarrier.create({ deckH, forkSpan })`，`set({ x, z, fork, ext, on })`
+- 影響：PanelFOUP（站間搬送 FOUP）、其他用 AGV 搬料盒的站
+
 ### 電盤重複小件採用共用幾何或 InstancedMesh
 - 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
 - 現象：CB1 背板約有 1177 個網格，duct finger、duct comb、vent slot、terminal plug 各自建立 Mesh；batchScene 可降低繪製次數，但不會減少三角面與模型建置成本。

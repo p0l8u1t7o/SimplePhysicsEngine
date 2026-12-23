@@ -1,0 +1,15 @@
+{
+  "title": "Panel EFEM 示範線",
+  "summary": "兩個 Load Port 互傳面板的 EFEM 示範線評估：AGV 送 FOUP、開門 mapping、取片、對位、放片，檢查可達、翹曲間隙與節拍（參數為展示假設）",
+  "order": 50,
+  "coreVersion": "1.48.0",
+  "strict": true,
+  "gates": ["motion"],
+  "checks": { "quick": ["tools/verify.mjs"], "full": [] },
+  "variants": [
+    { "name": "600x600", "params": { "size": "600" } },
+    { "name": "warp3", "params": { "warp": 3 } },
+    { "name": "warp12-12slots", "params": { "warp": 12 } },
+    { "name": "warp12-6slots", "params": { "warp": 12, "slots": 6 } }
+  ]
+}
