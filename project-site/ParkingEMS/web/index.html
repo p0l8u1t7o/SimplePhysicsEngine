@@ -24,6 +24,9 @@ THE SOFTWARE.
 <link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>停車場光儲充能源服務 — 3D 展示</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
 <link rel="stylesheet" href="css/style.css">
 <!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
 <script type="importmap">
@@ -36,7 +39,7 @@ THE SOFTWARE.
 </head>
 <body>
 <!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
-     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，style.css 只寫桌面版面。場型以網址 ?site=flagship｜mixed｜urban 切換 -->
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，桌面版面在 core/ui/shell/shell.css，style.css 只寫本站自己的樣式。場型以網址 ?site=flagship｜mixed｜urban 切換 -->
 <div id="app">
   <canvas id="c"></canvas>
 

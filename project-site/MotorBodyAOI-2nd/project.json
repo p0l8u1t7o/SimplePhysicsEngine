@@ -2,7 +2,7 @@
   "title": "馬達本體 AOI 檢測機",
   "summary": "杯形鑄鋁本體 12 面外觀檢測：固定相機 8 台＋工件旋轉取像、翻轉 180°、步進移載、OK／NG 分料，CT 6.0 s；另有手臂持件方案（DENSO 六軸、飛拍、逐張控光，CT 13.3 s）可切換比較",
   "order": 50,
-  "coreVersion": "1.24.0",
+  "coreVersion": "1.44.1",
   "strict": true,
   "checks": {
     "quick": [

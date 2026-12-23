@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, STATIONS, INTRO } from './project.js';
 import { ARM_STATIONS, INTRO_ARM } from './arm-project.js';
 import { LINE, stationCenter } from './machine.js';
@@ -25,13 +27,15 @@ document.body.dataset.plan = PLAN;
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: ARM ? { center: [0, 1000, 150], radius: 1900 } : { center: [0, 1000, 0], radius: 1900 },
+  canvas, look: 'workshop', extent: ARM ? { center: [0, 1000, 150], radius: 1900 } : { center: [0, 1000, 0], radius: 1900 }, declutter: true,   // 標籤重疊時只留優先的（判定狀態、光學站）
   camera: { near: 2, far: 30000 },
   controls: { minDistance: 80, maxDistance: 12000 },
+  quality: 'auto', ao: { radius: 30 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, plan: PLAN });
 const { timeline, stationStart, optics } = project;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變（工件與反射鏡的材質標 surface: 'none'，不加工）
 
 // 被手臂夾著的工件（手臂方案）／ST2 上的工件（固定方案）
 const heldPos = () => {
@@ -46,6 +50,7 @@ const workspace = createViewerWorkspace({
   getFocus: heldPos, focusOffset: ARM ? [-420, 360, 620] : [-260, 320, 420],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角
 const c1 = stationCenter(1), c2 = stationCenter(2), c3 = stationCenter(3);
@@ -136,7 +141,7 @@ const pct = t => (t / CT_ * 100).toFixed(2) + '%';
 $('gantt').innerHTML = lanes.map(l => `<div class="lane"><span class="nm" title="${l}">${l}</span><div class="track">${rows.filter(r => r.lane === l).map(r =>
   `<span class="bar ${r.kind}" style="left:${pct(Math.max(0, r.start))};width:${pct(Math.max(r.dur, .03))}" title="${r.name}：${fmt(r.start)}–${fmt(r.start + r.dur)} s"></span>`).join('')}</div></div>`).join('')
   + `<div class="axis"><span></span><div>${axisMarks}</div></div>`
-  + `<div class="legend"><span><i style="background:#4aa8ff"></i>機構</span><span><i style="background:#f2c230"></i>取像</span><span><i style="background:#9775fa"></i>影像判定（佇列）</span>${ARM ? '<span><i style="background:#ff6b6b"></i>分料點</span>' : ''}</div>`
+  + `<div class="legend"><span><i class="move"></i>機構</span><span><i class="shot"></i>取像</span><span><i class="proc"></i>影像判定（佇列）</span>${ARM ? '<span><i class="decide"></i>分料點</span>' : ''}</div>`
   + `<div class="now" id="ganttNow"></div>`;
 $('seqTable').innerHTML = '<tr><th>開始</th><th>結束</th><th>軸／站</th><th>動作</th></tr>' + [...rows].filter(r => !/曝光/.test(r.lane)).sort((a, b) => a.start - b.start || lanes.indexOf(a.lane) - lanes.indexOf(b.lane))
   .map(r => `<tr><td>${fmt(r.start)}</td><td>${fmt(r.start + r.dur)}</td><td>${r.lane}</td><td>${r.name}</td></tr>`).join('')
@@ -144,8 +149,7 @@ $('seqTable').innerHTML = '<tr><th>開始</th><th>結束</th><th>軸／站</th><
 const ganttNow = $('ganttNow');
 function updateGantt(T) {
   const u = T < INTRO_ ? 0 : ((T - INTRO_) % CT_) / CT_;
-  const track = document.querySelector('.gantt .track'); if (!track) return;
-  ganttNow.style.left = `${track.offsetLeft + u * track.offsetWidth}px`;
+  ganttNow.style.setProperty('--u', u);   // 位置由 style.css 換算：側欄收起（手機）時更新也不會跑到最左邊
 }
 
 // ---------------------------------------------------------------- 控光配方（手臂方案：每個拍攝位置各自的亮度與脈寬）
@@ -269,7 +273,7 @@ function updateVerdict(T) {
 }
 function updatePanels(T) {
   const act = timeline.activity(T).filter(s => s.action), last = events.filter(e => e.start <= T + 1e-6).at(-1), station = last?.station ?? 0;
-  const key = act.map(s => s.action).join('、') + '|' + station;
+  const key = act.map(s => s.action + '/' + (s.sub ?? '')).join('、') + '|' + station;   // 含補充說明：跳到另一拍的同一個動作時也要更新
   updateGantt(T); queueView.update(T); updateVerdict(T);
   if (key === shown) return; shown = key;
   ui.action.textContent = act.length ? act.map(s => s.action).join('、') : '待命';
@@ -286,14 +290,17 @@ const player = createPlayer({
   onChange: T => { updatePanels(T); stage.invalidate(true); },
 });
 
+// 換主題時重畫佇列圖（暫停中也要）；取像畫面是模擬影像，固定深色
+new MutationObserver(() => queueView.update(player.T)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
 // 每格繪製：新拍到的張數（模擬畫面）→ 相機視窗（隱藏視錐，只看取像足跡）→ 主畫面
 function render() {
   if (shotView.update(player.T)) updateRecipe(shotView.latest);
   const sel = $('camSel').value, id = sel === 'auto' ? (shotView.latest?.cam ?? (ARM ? 'R3-8' : 'C1-4')) : sel, cam = CAMS.find(c => c.id === id), vizOn = optics.viz.visible, dv = derive(cam);
   optics.viz.visible = false;
-  workspace.renderCamera({ renderer, scene, camera: project.viewCamOf(id), title: `${id} ${cam.name}（面 ${cam.faces.join('、')}）`, result: `${SUM.cameras[id].mmpx} mm/px`, marks: { time: player.T }, aspect: dv.fovW / dv.fovH });
+  workspace.renderCamera({ renderer, scene, dark: true, camera: project.viewCamOf(id), title: `${id} ${cam.name}（面 ${cam.faces.join('、')}）`, result: `${SUM.cameras[id].mmpx} mm/px`, marks: { time: player.T }, aspect: dv.fovW / dv.fovH });
   optics.viz.visible = vizOn;
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

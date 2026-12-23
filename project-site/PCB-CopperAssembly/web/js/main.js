@@ -7,6 +7,10 @@ import { routingLegend } from '@core/electrical/cable-routing.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { createStage, exposeSim } from '@core/ui/stage.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { matCore } from './board.js';
+import { dressScene } from '@core/ui/dress.js';
+import { batchScene } from '@core/ui/draw-batch.js';
 import { createPlayer } from '@core/ui/player.js';
 import { copperResults } from './vision-results.js';
 import { actionOf } from './plan.js';
@@ -17,11 +21,12 @@ const vision = createVisionOverlay();
 const qp = new URLSearchParams(location.search);
 const { createProject } = await import('./project.js');
 const canvas = document.getElementById('c');
-// 共用舞台：look 'cell' 給配色、曝光與燈光強度；這裡只寫與 look 不同的部分（霧、環境點光 240、相機範圍）
+// 共用舞台：look 'workshop' 給配色、曝光與燈光強度；這裡只寫與 look 不同的部分（霧、相機範圍；環境點光 240 只有 ?dress=0 退回 cell 時有效）
 // 太陽與補光位置、陰影相機照原本明確寫（extent 推算的燈位與陰影範圍和原本不同，桌面畫面會變）
 // 不開對數深度（孔位特寫的近裁切面只有 0.2 mm）；?movie 時舞台會自動開
 const stage = createStage({
-  canvas, qp, look: 'cell', fog: [6000, 13000], logDepth: false, envLight: 240,
+  canvas, qp, look: 'workshop', fog: [6000, 13000], logDepth: false, envLight: 240, declutter: true,   // 標籤重疊時只留優先度高的
+  quality: 'auto', ao: { radius: 8 },   // 接觸陰影範圍配合小零件（吸嘴、孔、銅片）
   camera: { fov: 40, near: .1, far: 30000 },
   controls: { minDistance: 7, maxDistance: 9000 },
   sun: { position: [-1500, 3500, 2200], target: [0, 0, 0],
@@ -31,6 +36,11 @@ const stage = createStage({
 const { renderer, scene, camera, controls } = stage;
 
 const project = createProject({ scene, recipe: qp.get('recipe') }), sim = project.sim, plan = project.plan, M = project.machine;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
+// 外罩的透明板（不透明度 0.1）關掉透射：透射材質會讓整個場景每格多畫一次，看起來幾乎沒有差別；?dress=0 維持原樣
+if (qp.get('dress') !== '0') M.occluders.traverse(o => { if (o.material?.transmission > 0) o.material.transmission = 0; });
+// 孔壁只有零點幾 mm 的縫，接觸陰影會把它壓成黑色；補一點自發光，基材的顏色才看得出來
+if (qp.get('dress') !== '0') { matCore.emissive.copy(matCore.color); matCore.emissiveIntensity = 1.5; }
 const ui = Object.fromEntries(['phase', 'cycleHint', 'pA', 'pB', 'pT', 'nA', 'nB', 'nT', 'errBar', 'errVal', 'errLim', 'stationStatus', 'showPip', 'showGuards', 'showLabels', 'exportBtn', 'pipFrame', 'pipTitle', 'pipResult', 'pipSel',
   'cycleTime', 'progBar', 'stations'].map(id => [id, document.getElementById(id)]));
 const total = project.total, nA = plan.heads.A.trips.flat().length, nB = plan.heads.B.trips.flat().length, N = plan.holes.length;
@@ -88,7 +98,7 @@ function setView(name, instant = false) {
   const [p, t, fit] = typeof views[name] === 'function' ? views[name]() : views[name];
   stage.goTo(p, t, instant, TWEEN, fit);
   follow = ['board', 'hole'].includes(name) ? { hole: name === 'hole', last: focusPoint(name === 'hole') } : null;
-  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 }
 function followBoard() {
   if (!follow) return;
@@ -150,26 +160,29 @@ ui.exportBtn.onclick = () => {
 };
 
 // ---------------------------------------------------------------- 面板（每格更新；場景狀態由 player 經 applyAt 套用）
+// 播放中每格都會呼叫：內容沒變就不寫，避免每格重排整個側欄
+const put = (el, html) => { if (el.put !== html) { el.put = html; el.innerHTML = html; } };
+const holeState = document.getElementById('holeState');
 function drawHud() {
   followBoard();
   const h = selectedHole(), playing = player.playing;
-  document.getElementById('holeState').textContent = `#${h.id + 1} · ${T >= h.placeT ? '已放入' : '待放入'} · 名義單邊間隙 ${((PRODUCT.hole.w - PRODUCT.coin.w) / 2).toFixed(2)} mm`;
+  put(holeState, `#${h.id + 1} · ${T >= h.placeT ? '已放入' : '待放入'} · 名義單邊間隙 ${((PRODUCT.hole.w - PRODUCT.coin.w) / 2).toFixed(2)} mm`);
   const pl = info.placed, tot = pl.A + pl.B;
   ui.pA.style.width = pl.A / nA * 100 + '%'; ui.pB.style.width = pl.B / nB * 100 + '%'; ui.pT.style.width = tot / N * 100 + '%';
-  ui.nA.textContent = `${pl.A} / ${nA}`; ui.nB.textContent = `${pl.B} / ${nB}`; ui.nT.textContent = `${tot} / ${N}`;
+  put(ui.nA, `${pl.A} / ${nA}`); put(ui.nB, `${pl.B} / ${nB}`); put(ui.nT, `${tot} / ${N}`);
   ui.errBar.style.width = Math.min(100, info.maxErr / PRODUCT.spec * 100) + '%';
-  ui.errVal.textContent = tot ? `最大 ${info.maxErr.toFixed(3)} mm（${(info.maxErr / 0.0254).toFixed(1)} mil）` : '—';
-  for (const [key] of STATUS) statusEls[key].textContent = info.status[key] || '—';
-  ui.phase.textContent = T >= total ? 'CYCLE END · 本節拍完成' : playing ? 'AUTO · 五站並行' : 'HOLD · 暫停';
+  put(ui.errVal, tot ? `最大 ${info.maxErr.toFixed(3)} mm（${(info.maxErr / 0.0254).toFixed(1)} mil）` : '—');
+  for (const [key] of STATUS) put(statusEls[key], info.status[key] || '—');
+  put(ui.phase, T >= total ? 'CYCLE END · 本節拍完成' : playing ? 'AUTO · 五站並行' : 'HOLD · 暫停');
   M.occluders.visible = ui.showGuards.checked;
   ui.progBar.style.width = T / total * 100 + '%';
-  const src = pipSource(), [title, res] = pipInfo(src); ui.pipTitle.textContent = title; ui.pipResult.innerHTML = res;
+  const src = pipSource(), [title, res] = pipInfo(src); put(ui.pipTitle, title); put(ui.pipResult, res);
   stage.updateLabels(ui.showLabels.checked);   // 畫布在 #app 內的偏移由舞台處理
   document.getElementById('diagnostics').textContent = JSON.stringify({ T, total, placed: pl, maxErr: info.maxErr, mapped: info.mapped, inspected: info.inspected });
   return src;
 }
 // 一格畫面分三段：狀態與 HUD → 相機子畫面（另一個 render target，畫完還原 viewport）→ 主畫面總覽。
-// 舞台迴圈在 tick 之後自己呼叫 renderer.render(scene, camera)，所以 tick 只做前兩段，並把場景留在「總覽」狀態；
+// 舞台迴圈在 tick 之後自己呼叫 stage.render（含接觸陰影），所以 tick 只做前兩段，並把場景留在「總覽」狀態；
 // render() 則一次畫完整格（跳轉、孔位檢視、錄影用）。
 const setMarks = on => Object.values(sim.boards).forEach(b => b.setAnnotations(on));
 function prepareFrame() {
@@ -180,21 +193,23 @@ function prepareFrame() {
 }
 function renderPip({ src, marks }) {
   const vis = M.occluders.visible; M.occluders.visible = false; setMarks(false);
-  workspace.renderCamera({ renderer, scene, camera: pipCams[src](), vision, marks: copperResults(src, T, plan, M, sim.boards) });
+  workspace.renderCamera({ renderer, scene, dark: true, camera: pipCams[src](), vision, marks: copperResults(src, T, plan, M, sim.boards) });
   M.occluders.visible = vis; setMarks(marks);
 }
 const mainViewport = () => { renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight); };
+const batched = draw => { if (batch) batch.draw(draw); else draw(); };
 function render() {
   const f = prepareFrame();
-  mainViewport(); workspace.renderOverview(renderer, scene);
-  renderPip(f);
+  batched(() => { mainViewport(); workspace.renderOverview(renderer, scene, stage.render); renderPip(f); });
 }
 const workspace = createViewerWorkspace({ camera, controls, canvas, resize: stage.resize, focusOccluders: [M.occluders], getFocus: () => focusPoint(false),
   focusOffset: [0, 190, 440], onFocus: () => {
     setElectricalCutaway(scene, false); follow = null;
     stage.cancelTween();   // 停掉進行中的視角轉場，交給產品焦點追隨
-    document.querySelectorAll('.views button').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.views button').forEach(b => b.classList.remove('on'));
   } });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+const batch = qp.get('batch') === '0' ? null : batchScene(scene);   // 同材質的零件合併繪製（?batch=0 關閉，比對用）
 const electrical = createElectricalInspector({ scene, camera, controls, canvas, onEnter: () => setView('electrical', true), onExit: () => setView('iso', true), title: 'PCB-CopperAssembly' });
 
 // ---------------------------------------------------------------- 播放（core/ui/player.js）：時間只由 player 推進，畫面狀態一律經 applyAt(T)
@@ -205,7 +220,7 @@ if (qp.has('t')) player.pause();
 const seekTo = t => { player.seekTo(t); render(); };
 function tick(dt) {
   if (!player.update(dt)) applyAt(player.T);                                     // 暫停時照樣套用（三色燈隨播放狀態）
-  renderPip(prepareFrame());
+  const f = prepareFrame(); batched(() => renderPip(f));
   // 舞台接著畫總覽：等同 workspace.renderOverview（跟隨焦點時隱藏護罩；drawHud 每格會依勾選還原）
   mainViewport(); if (workspace.following) M.occluders.visible = false;
 }
@@ -215,7 +230,7 @@ stage.resize(); setView(qp.get('view') || 'iso', true);
 exposeSim({ plan, seekTo, get T() { return player.T; }, setView, views: Object.keys(views), total, play: player.play, pause: player.pause, project,
   events: plan.events, stationStart: plan.stationStart, player, camera, controls, focusPoint,
   viewPose: name => (typeof views[name] === 'function' ? views[name]() : views[name]) });
-document.getElementById('loading').classList.add('hide'); render(); stage.loop(tick);   // ?movie 時舞台不啟動迴圈
+document.getElementById('loading').classList.add('hide'); render(); stage.loop(tick, { render: () => batched(() => stage.render()) });   // ?movie 時舞台不啟動迴圈
 
 // ---------------------------------------------------------------- 展示影片（?movie）：由 core/movie/movie.js 以絕對時間逐格驅動
 if (qp.has('movie')) {

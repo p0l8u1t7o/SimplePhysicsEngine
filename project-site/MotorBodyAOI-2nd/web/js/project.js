@@ -37,7 +37,7 @@ export function createProject({ scene, plan = 'fixed' } = {}) {
   const optics = buildOptics(scene), indicators = buildIndicators(scene);
 
   // ---------------------------------------------------------------- 工件（共用一份網格）
-  const geo = bodyGeometry(), mat = std(0xc9cfd4, .42, .55);
+  const geo = bodyGeometry(), mat = std(0xc9cfd4, .42, .55, { userData: { surface: 'none' } });   // surface none：高反光加工面的外觀不受 dressScene 改變
   const parts = Array.from({ length: N_PARTS }, (_, k) => {
     const p = createPartInstance(geo, mat, 'part'); scene.add(p.holder); p.k = k;
     p.defects = (DEMO.fixed[k] || []).map(d => { const m = defectMesh(d); p.mesh.add(m); return m; });   // 示範缺陷（NG 件）

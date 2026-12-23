@@ -33,7 +33,7 @@ export function buildArmFrame(scene) {
   block(g, [1480, CELL.well - 60, 720], [0, (CELL.well + 60) / 2 - 30, 450], MAT.cabinet);
   block(g, [1500, 14, 740], [0, CELL.well - 7, 450], MAT.steelDark);
   // 圍籬：後方與兩側透明板，前方（操作側）留門口裝安全光柵；入出料輸送帶從兩側穿出
-  const F = CELL.fence, glass = std(0x9fc7e6, .1, 0, { transparent: true, opacity: .12, depthWrite: false });
+  const F = CELL.fence, glass = std(0x9fc7e6, .1, 0, { transparent: true, opacity: .12, depthWrite: false, userData: { sceneLight: { color: 0x7f9bb0, opacity: .16 } } });
   for (const x of F.x) for (const z of F.z) block(g, [40, F.h, 40], [x, F.h / 2, z], MAT.frame);
   for (const z of F.z) block(g, [F.x[1] - F.x[0], 40, 40], [0, F.h - 20, z], MAT.frame);
   for (const x of F.x) block(g, [40, 40, F.z[1] - F.z[0]], [x, F.h - 20, (F.z[0] + F.z[1]) / 2], MAT.frame);

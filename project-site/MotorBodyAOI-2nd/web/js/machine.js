@@ -72,7 +72,7 @@ export function buildFrame(scene) {
   // 相機橫樑（站上方）
   for (const i of [1, 3]) block(g, [40, 40, L.depth - 40], [L.x[i], L.frameH - 60, -60], MAT.frame);
   // 後側透明防護
-  const glass = std(0x9fc7e6, .1, 0, { transparent: true, opacity: .12, depthWrite: false });
+  const glass = std(0x9fc7e6, .1, 0, { transparent: true, opacity: .12, depthWrite: false, userData: { sceneLight: { color: 0x7f9bb0, opacity: .16 } } });
   block(g, [L.len - 80, L.frameH - L.table - 80, 4], [0, (L.frameH + L.table) / 2, -hz - 40], glass);
   plate(g, ['步進移載（前方側入）'], 360, 60, [-hx + 260, L.table + 12, hz - 40], 0);
   return g;

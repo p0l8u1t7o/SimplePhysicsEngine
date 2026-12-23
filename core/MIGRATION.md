@@ -215,6 +215,14 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.44.2 合併繪製 `ui/draw-batch.js`
+
+零件多的站每格要下成千上萬次繪製指令，瓶頸在 CPU，換畫質沒有用。`batchScene(scene)` 把同材質的不透明零件合成 `BatchedMesh` 一次畫完，只影響網頁的畫法，場景、動作與檢查都不變；`?batch=0` 關閉，比對用。寫法見 `core/README.md`「統一寫法」。
+
+- 從 ChemicalTankWashing 的 `web/js/draw-batch.js` 搬來，並改兩點：畫到一半切換 `visible` 會自動跟上（站不用再呼叫 `refresh`，已移除）；零件換回原本的材質後會重新合併。
+- 開發機單獨量的高畫質幀率：MilitaryGradePC 現行方案 14.6 → 44.7 fps、v2 46.8 → 94.8；PCB-CopperAssembly 37.6 → 65.7；ChemicalTankWashing 66.9。四種場景共 78 組截圖，合併與不合併逐像素比對，只差邊緣取樣捨入。
+- 新增模組，沒有用到的站不受影響。
+
 ## 2026-12-23：core 1.44.1 一般新站範本改用外觀加工與畫質分級，舊站分批換新外觀
 
 規格最低的展示電腦量到四站高畫質 44～60 fps，使用者決定其他 16 站分批換成新外觀，一般新站範本也換。
@@ -713,6 +721,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.44.2 | 2026-12-23 | 合併繪製 `ui/draw-batch.js`（同材質零件一次畫完） |
 | 1.44.1 | 2026-12-23 | 一般新站範本改用外觀加工與畫質分級；第一批四個舊站換新外觀；淺色主題的 `sceneLight` 標記、`renderCamera` 的 `dark` |
 | 1.44.0 | 2026-12-23 | 展示電腦的幀率量測：網址 `?fps=1`、`export.mjs --measure`；`stage.setQuality` |
 | 1.43.2 | 2026-12-23 | 接觸陰影在遠處與掠射地坪淡出；新外殼補上電控面板的主題顏色；三個舊站試用新外觀 |

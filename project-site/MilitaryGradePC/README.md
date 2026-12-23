@@ -48,9 +48,10 @@ node ../../core/tools/serve.mjs MilitaryGradePC --no-open
 - 站別按鈕跳至 S0–S4；下方下拉選單列出完整動作步驟（`時間 S站 · 動作`，含退離與取像預備點），搭配前後步與時間滑桿查看交接過程。前一步在步驟中途時先回到本步起點。
 - 播放／暫停會同步控制所有軸，速度 0.25–4×；單台完成後停止，按播放從頭開始，按重播回到起點並播放。
 - 視角：全景、線材配置、電盤配線、堆料架、手臂、護蓋特寫、翻面站、俯視、產品特寫、手臂取景；護蓋視角會隨目前門的位置改變。滑鼠可自由旋轉縮放。
+- 工具列的主題按鈕切換淺色／深色（預設跟隨系統），3D 背景跟著換。
 - 右側顯示設備訊號、TCP 位置／姿態誤差、模擬力值與檢驗清單。曝光與動作銜接等待手臂到位，逾時會停止並顯示原因。
 - 下方可顯示 TCP 路徑與參考包絡；右側可顯示／隱藏圍籬、控制櫃及設備標籤。
-- 手機與平板：≤900 px、觸控平板 ≤1100 px 與橫向手機改用 core 的精簡版面（☰ 站別與視角、⚙ 播放設定、工具列 ◨ 開側欄）。手機直向時畫面自動拉遠，霧也跟著放遠；俯視改由側面俯看，讓輸送線由上而下排列（S0 在上）；手臂取景的說明文字若會蓋到影像，就移到影像左下角。設備標籤重疊時，先保留站名與手臂標籤。
+- 手機與平板：≤900 px、觸控平板 ≤1100 px 與橫向手機改用 core 的精簡版面（☰ 站別與視角、⚙ 播放設定、工具列 ◨ 開側欄）。手機直向時畫面自動拉遠，霧也跟著放遠；俯視改由側面俯看，讓輸送線由上而下排列（S0 在上）；手臂取景的說明文字若會蓋到影像，就移到影像左下角。設備標籤重疊時（桌面也一樣），先保留站名與手臂標籤。
 - 「示意 NG」會使播放在 S4 停止。切回 OK 只是示範正常流程，不代表真實覆判；時間滑桿仍可檢視其他步驟。
 - 「匯出紀錄」產生 JSON：模擬 SN、配方、完成／未完成項目、曝光事件及目前模型誤差。**無實拍影像、無實測數值、未接 MES。**
 - SKU 選單：`V110-STND` 是工單配方；`V110-RF` 是非本工單的擴充示意，不冒充 G7-STND 配置。
@@ -88,7 +89,7 @@ node ../../core/tools/serve.mjs MilitaryGradePC --no-open
 | `web/js/robot.js` | 手臂本體用 core 模型 `core/models/robots/denso-vm60b1.js`（`createVM60B1`：連桿、關節、限位、關節速度、IK 參數與幾何初始解；模型目錄 `/core/catalog/` 可預覽）。本站部分：第七軸滑軌（`linearAxis`）與拖鏈、600 mm 立座、力覺末端（`ftSensor`、`visionCamera`＋環形光、鉤爪／壓頭、`laserProfiler`）、TCP、逆解選解、PTP 與位姿快取 |
 | `web/js/sequence.js` | 第一階段逐步流程。通用排程（起訖快照、插值、護蓋開度的巢狀插值 `nested`、`stationStart`、`total`、`events`）用 core 的 `createStepSequence`，每步由 core 的 `apply` 套用終點狀態並算出終點位姿；本檔只加手臂位姿層（每步起訖位姿、PTP／直線、偏軸 TCP 轉向、先用 `peek` 預覽終點再決定是否低位先退離）與力值曲線；另匯出手臂到位規則 `ARRIVAL`（門檻、逾時 12 s、子步 25 ms），`main.js` 與 `tools/verify.mjs` 共用 |
 | `web/js/project.js` | 專案介面 `createProject`：建立全部設備、產品與動作序列，`apply(t)` 把場景放到時間 t，並提供 core 檢查的設定（`verify`，含配線情境 `verify.cables`）；網頁與 core 統一檢查共用 |
-| `web/js/main.js` | 控制、紀錄匯出、手臂鏡頭子畫面、`?movie` 錄影掛勾（場景物件由 `project.js` 建立）。renderer、相機、軌道控制、環境光與燈光、畫面迴圈、3D 標籤（`stage.addLabel`，畫布位移由 stage 處理）與視角轉場（`stage.goTo`／`cancelTween`）用共用舞台 `core/ui/stage.js`。光源用 `look: 'cell'` 提供配色，本站另外寫明曝光 1.0、環境光 240、天空光 .55、主光 1.6，以及主光／補光位置、陰影範圍與霧 7～14 m；沒有給 `extent`，避免改變桌面畫面。跟隨載具的特寫陰影光放在 `extraLights`。手機直向的拉遠由 stage 的 `narrowFit` 處理，俯視另外用 `fit` 改變方向；標籤用 `priority` 指定避讓順序。播放、重播、速度、時間軸、時鐘、步驟選單與前後步用 `core/ui/player.js` 的 `createPlayer`（事件取自 `sequence.events`），`advance` 交給 core 的到位閘門 `createArrivalGate`（`core/anim/arrival.js`，規則 `ARRIVAL`：子步推進、步驟終點等手臂到位、到位逾時停止），本檔只加 NG 停在 S4 的故障判斷與 `apply(T, { seek })`（跳播時手臂直接到位並清除等待與故障）；`window.sim` 由 `exposeSim` 提供 |
+| `web/js/main.js` | 控制、紀錄匯出、手臂鏡頭子畫面、`?movie` 錄影掛勾（場景物件由 `project.js` 建立）。renderer、相機、軌道控制、環境光與燈光、畫面迴圈、3D 標籤（`stage.addLabel`，畫布位移由 stage 處理）與視角轉場（`stage.goTo`／`cancelTween`）用共用舞台 `core/ui/stage.js`。外觀用新版展示外殼（`core/ui/shell/`：淺色／深色主題）、`look: 'workshop'`（廠房環境光、曝光與各燈配色強度）、合併繪製（`core/ui/draw-batch.js`，每格約 18,000 次繪製指令降到約 850 次，`?batch=0` 關閉比對）、外觀加工 `dressScene` 與畫質分級（`quality: 'auto'`、接觸陰影半徑 40 mm）；網址加 `?dress=0` 時燈光與材質退回舊外觀（曝光 1.0、環境光 240、天空光 .55、主光 1.6），方便比對。主光／補光位置、陰影範圍與霧 7～14 m 是本站明確值，沒有給 `extent`，避免改變桌面畫面。跟隨載具的特寫陰影光放在 `extraLights`；陰影貼圖一格只更新一次，主畫面和手臂相機共用。手臂相機與「手臂取景」是模擬影像，不跟著淺色主題變亮。手機直向的拉遠由 stage 的 `narrowFit` 處理，俯視另外用 `fit` 改變方向；標籤用 `priority` 指定避讓順序。播放、重播、速度、時間軸、時鐘、步驟選單與前後步用 `core/ui/player.js` 的 `createPlayer`（事件取自 `sequence.events`），`advance` 交給 core 的到位閘門 `createArrivalGate`（`core/anim/arrival.js`，規則 `ARRIVAL`：子步推進、步驟終點等手臂到位、到位逾時停止），本檔只加 NG 停在 S4 的故障判斷與 `apply(T, { seek })`（跳播時手臂直接到位並清除等待與故障）；`window.sim` 由 `exposeSim` 提供 |
 | `web/js/twin-binding.js` | 數位孿生描述（`core/twin` 的綁定表、孿生 server 與網頁觀看模式共用）：MD 邏輯路徑 → 本站物件與狀態鍵、photoEye 偵測的類別（主載具）、止擋與三色燈的 setter、手臂位姿指令的逆運動學、與假 SPE 相同的設定值 |
 | `twin/MilitaryGradePC.md.json`、`twin/SOURCE.md` | 孿生用的機台描述檔（Automation-Schema `v2.0.0-preview.3` 範例的原樣複本，與 AutoSequence/schema 的同名範例內容相同，不得手改）與來源紀錄 |
 | `web/js/vision-results.js` | 相機畫面的檢測框、中心標記與模擬結果（`core/ui/vision-overlay.js`） |
@@ -96,8 +97,9 @@ node ../../core/tools/serve.mjs MilitaryGradePC --no-open
 | `tools/verify-twin.mjs` | 孿生檢查：綁定解析（33 個實體、unbound `act-S3-PCLAMP`）、mdHash、applyState 等價、photoEye、手臂位姿指令（`review/twin-checks.json`） |
 | `tools/verify-camera.mjs` | 手臂相機光軸與接口取景 |
 | `tools/verify-clearance.mjs` | 護蓋與接口間隙、電控櫃落地與輸送線支撐 |
+| `web/index.html`、`web/css/style.css` | 標準版面骨架與本站自己的樣式：頂部列兩列（標題＋站別、視角＋SKU 與方案選單）、狀態、力覺條、設備訊號、檢測項目、v2 節拍；桌面版面與主題由 `core/ui/shell/shell.css`、窄螢幕規則由 `core/ui/viewer-workspace.css` 負責，兩種方案共用 |
 | `web/js/boot.js` | 網頁進入點：依 `?layout` 載入 `main.js`（現行方案）或 `v2/main.js`，並加上方案選單 |
-| `web/js/v2/` | 修訂方案 v2：`cell.js`（托盤與護蓋壓條、料車、取放軸、取像門、轉台、NG 料格、圍籬與工作台）、`robot.js`（VS-068 立座與相機末端、位姿快取、關節插值與移動時間）、`sequence.js`（取放軸／取像門／轉台／手臂四條時間軌、拍照位姿）、`project.js`（`createProjectV2`，由 `project.js` 在 `layout: 'v2'` 時呼叫）、`main.js`（頂列、側欄與播放） |
+| `web/js/v2/` | 修訂方案 v2：`cell.js`（托盤與護蓋壓條、料車、取放軸、取像門、轉台、NG 料格、圍籬與工作台）、`robot.js`（VS-068 立座與相機末端、位姿快取、關節插值與移動時間）、`sequence.js`（取放軸／取像門／轉台／手臂四條時間軌、拍照位姿）、`project.js`（`createProjectV2`，由 `project.js` 在 `layout: 'v2'` 時呼叫）、`main.js`（頂列、側欄與播放；外觀、主題、畫質分級與合併繪製的寫法和現行方案相同） |
 | `tools/verify-v2.mjs` | v2 檢查：位姿可達、節拍 ≤ 75 s、托盤交接不跳動、換盤與轉台的先後條件、取像時鏡頭淨空與取景、驅動峰值與物理合理性（托盤止滑、叉撓度、轉台角落加速度、手臂關節速度）（`review/verify-v2.json`） |
 | `tools/optics-sim.mjs` | v2 的 AOI 光學模擬：取像門頂視／底視與手臂近拍的射線渲染、異物／刮傷／凹痕／髒污／油污／螺絲浮高與缺件的檢出量化（`review/optics-sim.json`；不在快速檢查，約 1 分鐘，`node core/tools/run.mjs MilitaryGradePC tools/optics-sim.mjs`） |
 | `tools/verify-self-clearance.mjs` | 末端工具對手臂、光學機殼對筆電、工具對翻轉治具的淨空，寫入 `review/self-clearance.json` |

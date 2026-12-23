@@ -13,7 +13,7 @@ import { applyPlant } from './plant.js';
 import { createProject } from './project.js';
 import { STATIONS, DRUM_IDS, PRE_ID, DRUM_KEYS, LIQUID, SPRAY_S, SPRAY_SINGLE_S } from './sequence.js';
 import { finishMaterials } from '@core/geom/hardware.js';
-import { batchScene } from './draw-batch.js';
+import { batchScene } from '@core/ui/draw-batch.js';
 
 const qp = new URLSearchParams(location.search);
 // ---------------------------------------------------------------- 場景（共用舞台，按需重繪：靜止時不重畫，狀態改變時 stage.invalidate）
@@ -164,14 +164,14 @@ function renderPip() {
   if (gripper) { const target = focusPosition('gripper'); gripperCam.position.copy(target).add(gripperOffset()); gripperCam.lookAt(target); }
   const fresh = !gripper && !!shot && shot.cam === sensor && T - shot.start < 4;
   const name = gripper ? '清洗夾具' : sensor === line.decapCam ? '桶口相機' : '貼標相機';
-  const fenceVisible = line.fences.visible; line.fences.visible = false; batch?.refresh(...line.fenceGroups);
+  const fenceVisible = line.fences.visible; line.fences.visible = false;
   renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
   workspace.renderCamera({
     renderer, scene, dark: true, camera: sensor, vision, aspect: 1.5, title: `${name} · 即時視野`,
     result: gripper ? `夾爪閉合 ${(S.st.grip.jaw * 100).toFixed(0)}% · 防脫扣隨爪同步開合` : fresh ? shot.result : '即時畫面 · 等待檢測觸發（模擬訊號）',
     marks: { title: name, state: gripper ? '即時' : fresh ? '取像' : '預覽', time: T, marks: gripper ? [] : bungMarks(fresh) },
   });
-  line.fences.visible = fenceVisible; batch?.refresh(...line.fenceGroups);
+  line.fences.visible = fenceVisible;
 }
 
 // ---------------------------------------------------------------- 播放列（core/ui/player.js）

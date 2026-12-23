@@ -58,11 +58,11 @@ node ../../core/tools/serve.mjs PCB-CopperAssembly --no-open
 - **視覺標記**：相機畫面可開關檢測框、中心標記與結果（銅片中心、正反面、ΔX／ΔZ、θ 補償、基準點、孔位框與放置偏差，`web/js/vision-results.js`），數值都是模擬；見 [相機視覺標記](../../tools/docs/vision-review.md)。
 - 「顯示孔位輔助標記」預設關閉，永遠不進入相機影像。
 - 右側顯示兩頭的放置進度、目前最大放置誤差（對照 ±6 mil），以及各站當下的動作。
-- **相機面板與視窗**：面板標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◧／◨ 收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨。獨立視窗共用主時間軸與檢測標記。共通說明見 [視窗操作](../../tools/docs/viewer-controls.md)，畫面見 [review/viewer-workspace.png](review/viewer-workspace.png)。
+- **相機面板與視窗**：面板標題列可拖曳，右上角可放大、獨立開窗或隱藏；主畫面上方的 ◨ 收合資訊，▣ 恢復相機面板，◎ 切換近距離產品追隨，◐ 切換主題（跟隨系統／淺色／深色；相機影像固定用深色場景畫，不隨主題變）。獨立視窗共用主時間軸與檢測標記。共通說明見 [視窗操作](../../tools/docs/viewer-controls.md)，畫面見 [review/viewer-workspace.png](review/viewer-workspace.png)。
 - **⚡ 電控規劃**：查看元件用途、功能連接及配置外形；支援剖視、透視、點選與特寫，顯示狀態共用主時間軸。
 - 「匯出紀錄」產生 JSON：每顆的放置頭、吸嘴、趟次、時間與模擬誤差。**無實拍影像、無實測值。**
 
-網址參數：`?recipe=round-72`、`?t=14.24&view=s2&pip=upA`、`?view=hole&hole=23`（指定第 23 孔）、`?cameraSize=large`（相機子畫面放大）、`?shadow=0`；`?pause&movie` 開啟展示影片模式（`installMovie`：全景開場、五站並行一個節拍，再分站重播上料、S1 掃描、供料震動、吸嘴取放、S3 檢查、下料，最後電盤與整線；可預覽、檢查鏡頭及輸出；全自動輸出 MP4 用根目錄的 `node core/tools/export.mjs PCB-CopperAssembly --mp4`）。主控台：`window.sim.seekTo(sec)`、`setView(name)`、`views`、`total`、`play()`、`pause()`、`plan`、`events`、`stationStart`、`player`。
+網址參數：`?recipe=round-72`、`?t=14.24&view=s2&pip=upA`、`?view=hole&hole=23`（指定第 23 孔）、`?cameraSize=large`（相機子畫面放大）、`?theme=light|dark`（主題，預設跟隨系統）、`?quality=high|medium|low`、`?dress=0`（退回沒有外觀加工的樣子）、`?shadow=0`；`?pause&movie` 開啟展示影片模式（`installMovie`：全景開場、五站並行一個節拍，再分站重播上料、S1 掃描、供料震動、吸嘴取放、S3 檢查、下料，最後電盤與整線；可預覽、檢查鏡頭及輸出；全自動輸出 MP4 用根目錄的 `node core/tools/export.mjs PCB-CopperAssembly --mp4`）。主控台：`window.sim.seekTo(sec)`、`setView(name)`、`views`、`total`、`play()`、`pause()`、`plan`、`events`、`stationStart`、`player`。
 
 預覽：[孔位細節](http://127.0.0.1:8770/PCB-CopperAssembly/?pause&t=20&view=hole)（圓片加上 `&recipe=round-72`）、[飛越取像](http://127.0.0.1:8770/PCB-CopperAssembly/?pause&t=1.098526&pip=upA&cameraSize=large)。
 
@@ -78,8 +78,8 @@ node ../../core/tools/serve.mjs PCB-CopperAssembly --no-open
 | `web/js/sim.js` | 把排程在任一時間的狀態套到機台（畫面與驗證共用） |
 | `web/js/project.js` | 專案介面 `createProject({ scene, recipe })`：建立機台、基板與排程，`apply(t)` 把整個場景放到時間 t；網頁與 core 統一檢查共用同一份（含 `layoutChecks`、全場檢查設定與配線情境 `verify.cables`） |
 | `web/js/vision-results.js` | 相機子畫面的模擬檢測結果（`copperResults`） |
-| `web/js/main.js` | UI、視角、相機子畫面、紀錄匯出（場景物件與逐時狀態都取自 `project.js`）；舞台 `core/ui/stage.js`（光源用 `look: 'cell'` 的配色、曝光與燈光強度，只另寫霧、環境點光 240 與原本的太陽／補光位置和陰影相機；不開對數深度；3D 標籤 `addLabel`，站名 priority 2、龍門 1，小螢幕重疊時先留；視角轉場 `goTo`，手機直向由舞台自動拉遠，基板近看在窄畫布只水平拉遠、高度不變，相機留在龍門下方與前罩內；基板近看／孔位細節以 `shiftView` 跟著輸送中的基板），播放列 `core/ui/player.js`（事件選單用排程的 `events`，循環播放綁定標準 `#loop` 勾選框），`?movie` 時改由 `core/movie/movie.js` 驅動 |
-| `web/css/style.css` | 桌面版面；900～1100 px 的非觸控視窗頂部改三列。≤900 px、觸控平板與橫向手機由 core 的精簡版面（`core/ui/viewer-workspace.css`）接手，本專案不寫手機規則 |
+| `web/js/main.js` | UI、視角、相機子畫面、紀錄匯出（場景物件與逐時狀態都取自 `project.js`）；舞台 `core/ui/stage.js`（光源用 `look: 'workshop'` 的配色、曝光與燈光強度，只另寫霧與原本的太陽／補光位置和陰影相機，環境點光 240 只在 `?dress=0` 退回 `cell` 時有效；不開對數深度；畫質 `quality: 'auto'`、接觸陰影範圍 8 mm；外觀加工 `core/ui/dress.js`、合併繪製 `core/ui/draw-batch.js`（`?batch=0` 關閉比對），只影響畫面、不進檢查；3D 標籤 `addLabel`，站名 priority 2、龍門 1，重疊時先留；視角轉場 `goTo`，手機直向由舞台自動拉遠，基板近看在窄畫布只水平拉遠、高度不變，相機留在龍門下方與前罩內；基板近看／孔位細節以 `shiftView` 跟著輸送中的基板），播放列 `core/ui/player.js`（事件選單用排程的 `events`，循環播放綁定標準 `#loop` 勾選框），`?movie` 時改由 `core/movie/movie.js` 驅動 |
+| `web/css/style.css` | 本站自己的樣式：頂部列分兩排（標題與站別、視角與選單；非觸控視窗 ≤1240 px 收窄選單、≤1100 px 再收窄按鈕）、基板與孔位、進度、精度、各站動作。桌面版面、顏色與淺色／深色主題在 `core/ui/shell/shell.css`，只用它的變數；≤900 px、觸控平板與橫向手機由 core 的精簡版面（`core/ui/viewer-workspace.css`）接手，本專案不寫手機規則 |
 | `tools/verify.mjs` | 排程與幾何驗證（快速檢查） |
 | `tools/verify-clearance.mjs` | 掃掠體積取樣、固定相機與支架淨空、主軸鏜孔、基準點軸線（完整檢查） |
 | `tools/verify-geometry.mjs` | 倒角後尺寸、真孔、層厚、植入後高度、逐顆顯示的模型裁切範圍與倒帶（完整檢查） |
@@ -121,6 +121,8 @@ node --import ../../core/tools/register.mjs tools/verify.mjs  # 只跑排程驗�
 四站共用的干涉回歸與跨站視覺檢查見根目錄 [tools/README.md](../../tools/README.md)，過去的干涉修正項目見 [四站干涉修正紀錄](../../tools/docs/interference-review.md)。視覺比對截圖保存在 `review/`。
 
 ## 外觀
+
+新版展示外觀（core 1.44.1）：淺色／深色主題、倒角與表面細節、廠房環境光、接觸陰影。尺寸、配置、動作與檢查條件不變。
 
 參照 docs 下 7 張 PXL 照片：板面照片 065404289、長條散熱片 065412691、孔與已放入細節 065419319／065426020／065432867、圓片 065814706／065818608。
 

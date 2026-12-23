@@ -143,7 +143,7 @@ export function createArmProject({ scene }) {
   const HOME = plan.pick[0].hi.pose;
 
   // ---------------------------------------------------------------- 工件、缺陷、取像足跡
-  const geo = bodyGeometry(), mat = std(0xc9cfd4, .42, .55);
+  const geo = bodyGeometry(), mat = std(0xc9cfd4, .42, .55, { userData: { surface: 'none' } });   // surface none：高反光加工面的外觀不受 dressScene 改變
   const NG_SET = new Set(Object.entries(DEMO.arm).filter(([, ds]) => ds.some(isNg)).map(([k]) => +k));
   const parts = Array.from({ length: N_PARTS_ARM }, (_, k) => {
     const p = createPartInstance(geo, mat, 'part'); scene.add(p.holder); p.k = k;

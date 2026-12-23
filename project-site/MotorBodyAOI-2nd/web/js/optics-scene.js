@@ -192,7 +192,7 @@ function buildProbe(scene, cam, W, D, { yBot = 760, zWall = null, stemTop: st = 
   const m = cam.mirror;
   const n = new THREE.Vector3(...m.normal), v = new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(n, v);
   const basis = new THREE.Matrix4().makeBasis(D(u.toArray()), D(v.toArray()), D(n.toArray()));
-  const mirror = new THREE.Mesh(new THREE.BoxGeometry(m.halfU * 2, m.halfV * 2, 3), std(0xdfe8ef, .05, 1));
+  const mirror = new THREE.Mesh(new THREE.BoxGeometry(m.halfU * 2, m.halfV * 2, 3), std(0xdfe8ef, .05, 1, { userData: { surface: 'none' } }));
   mirror.name = 'probe-mirror'; mirror.position.copy(W(m.point.map((x, i) => x - m.normal[i] * 1.6))); mirror.quaternion.setFromRotationMatrix(basis); g.add(mirror);
   // 鏡背支架：從支柱頂端斜接到鏡背中心（都在鏡面背側，不擋光路）
   const back = W(m.point.map((x, i) => x - m.normal[i] * 8)), stemTop = W(st);

@@ -4,17 +4,22 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
+import { batchScene } from '@core/ui/draw-batch.js';
+import { withDarkScene } from '@core/ui/scene-theme.js';
 import { createProject } from '../project.js';
 import { L2, nestTrayY } from './cell.js';
 
 const qp = new URLSearchParams(location.search);
-const canvas = document.getElementById('c');
+// look: 'workshop' 提供背景、廠房環境光、曝光與各燈的配色、強度；?dress=0 退回舊外觀（look 'cell'），曝光、環境光、天空光與主光強度用原本的值
+const canvas = document.getElementById('c'), plain = qp.get('dress') === '0';
 const stage = createStage({
-  canvas, qp, look: 'cell', exposure: 1.0, fog: [7000, 14000], logDepth: false,
+  canvas, qp, look: 'workshop', ...(plain && { exposure: 1.0, envLight: 240, hemi: { intensity: .55 } }), fog: [7000, 14000], logDepth: false,
   camera: { fov: 42, near: 10, far: 30000 },
   controls: { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI * .49, minDistance: 150, maxDistance: 10000 },
-  envLight: 240, hemi: { intensity: .55 },
-  sun: { intensity: 1.6, position: [-2500, 4200, 2600], target: [0, 0, 0],
+  quality: 'auto', ao: { radius: 40 }, declutter: true,   // 接觸陰影；標籤重疊時留優先度高的
+  sun: { ...(plain && { intensity: 1.6 }), position: [-2500, 4200, 2600], target: [0, 0, 0],
     shadow: { mapSize: 2048, camera: { left: -3000, right: 3000, top: 3000, bottom: -3000, near: 500, far: 12000 }, bias: -.0004, normalBias: .08 } },
   fill: { position: [2500, 2000, -2500] },
 });
@@ -23,6 +28,8 @@ const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene, layout: 'v2' });
 const { cell, robot, sequence: seq, trays } = project;
 const total = project.total;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
+renderer.shadowMap.autoUpdate = false;   // 陰影貼圖一格只更新一次：主畫面和手臂相機共用
 
 // ---------------------------------------------------------------- 頂列：標題、站別、視角
 document.title = '軍規筆電 OQA 外觀檢測 — 修訂方案 v2（3D 模擬）';
@@ -37,7 +44,6 @@ const sku = document.getElementById('sku'); if (sku) sku.hidden = true;
 viewsBar.insertAdjacentHTML('afterbegin', Object.entries(VIEW_LABELS).map(([k, v]) => `<button data-view="${k}">${v}</button>`).join(''));
 
 // ---------------------------------------------------------------- 側欄
-document.head.insertAdjacentHTML('beforeend', '<style>.kv{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0;color:var(--muted)}.kv b{color:var(--fg);font-weight:600}</style>');
 document.getElementById('side').innerHTML = `
   <section class="card identity"><span class="eyebrow">ENGINEERING SIMULATION · v2</span><div id="phase">HOLD</div><p>人工開蓋＋托盤壓條 · 機內只取像不接觸</p><small>雙料車 15 格 ×2、取像門頂視＋底視、轉台四面＋手臂近拍。尺寸與速度是示意值，待機構設計與試拍確認。</small></section>
   <section class="card"><h3>目前動作</h3><div id="action" class="action">—</div><div id="substep" class="substep"></div></section>
@@ -68,12 +74,12 @@ const checklist = [
 ];
 $('checklist').innerHTML = checklist.map(c => `<li data-id="${c.id}"><span class="box"></span><span>${c.name}</span></li>`).join('');
 
-// ---------------------------------------------------------------- 標籤
+// ---------------------------------------------------------------- 標籤（重疊時留優先度高的；高度錯開，全景才不會互相擋掉）
 stage.addLabel('料車 A（15 格）', () => new THREE.Vector3(L2.cartX[0], 1700, L2.cart.z), '', { priority: 2 });
-stage.addLabel('料車 B（15 格）', () => new THREE.Vector3(L2.cartX[1], 1700, L2.cart.z), '', { priority: 2 });
+stage.addLabel('料車 B（15 格）', () => new THREE.Vector3(L2.cartX[1], 1600, L2.cart.z), '', { priority: 2 });
 stage.addLabel('取放軸（X＋Z＋雙層叉）', () => new THREE.Vector3(cell.handler.xCar.position.x + L2.handler.columnX, 2150, 0), '', { priority: 2 });
-stage.addLabel('取像門 · 頂視＋底視', () => new THREE.Vector3(L2.gateX, 1950, L2.backZ), '', { priority: 2 });
-stage.addLabel('伺服轉台', () => new THREE.Vector3(L2.nestX + 300, 760, L2.backZ), '', { priority: 1 });
+stage.addLabel('取像門 · 頂視＋底視', () => new THREE.Vector3(L2.gateX, 1780, L2.backZ), '', { priority: 2 });
+stage.addLabel('伺服轉台', () => new THREE.Vector3(L2.nestX + 300, 690, L2.backZ), '', { priority: 1 });
 stage.addLabel('DENSO VS-068', () => new THREE.Vector3(L2.nestX, 550, L2.robotZ), '', { priority: 2 });
 stage.addLabel('NG 料格', () => new THREE.Vector3(L2.ng.x, 1100, L2.cart.z), '', { priority: 1 });
 
@@ -94,7 +100,7 @@ function setView(name, instant = false) {
   workspace.stopFollowing();
   if (!views[name] && name !== 'sensor') return;
   selected = name; controls.enabled = name !== 'sensor';
-  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
   if (name === 'sensor') { stage.cancelTween(); return; }
   const [p, t] = views[name]; stage.goTo(p, t, instant);
 }
@@ -124,21 +130,24 @@ function drawHud(playing) {
   stage.updateLabels(ui.labels.checked && selected !== 'sensor');
   $('diagnostics').textContent = JSON.stringify({ time: T, total, handler: S?.handler, theta: S?.table.theta, gate: S?.gate.mode, flash: S?.robot.flash, pose: S?.robot.to?.name });
 }
-function render() {
-  drawHud(player.playing);
+function render() { if (batch) batch.draw(renderFrame); else renderFrame(); }
+function renderFrame() {
+  renderer.shadowMap.needsUpdate = true; drawHud(player.playing);
   const w = canvas.clientWidth, h = canvas.clientHeight, caption = $('sensorCaption'), sensor = selected === 'sensor';
   caption.hidden = !sensor; renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
   if (sensor) {
-    const ph = Math.min(h, w / 1.5), pw = ph * 1.5; renderer.clear(); renderer.setViewport((w - pw) / 2, (h - ph) / 2, pw, ph); renderer.render(scene, robot.inspectionCam);
+    const ph = Math.min(h, w / 1.5), pw = ph * 1.5; renderer.clear(); renderer.setViewport((w - pw) / 2, (h - ph) / 2, pw, ph); withDarkScene(scene, () => renderer.render(scene, robot.inspectionCam));   // 模擬影像：不跟著淺色主題變亮
     caption.textContent = '手臂鏡頭 · 3:2 完整視野 · 模擬影像';
-  } else workspace.renderOverview(renderer, scene);
+  } else workspace.renderOverview(renderer, scene, stage.render);
   const flash = !!S?.robot.flash;
-  workspace.renderCamera({ renderer, scene, camera: robot.inspectionCam, title: '手臂相機 · 側面近拍', result: flash ? `本幀取像 · ${S.robot.to.name}` : '即時預覽／移動中' });
+  workspace.renderCamera({ renderer, scene, dark: true, camera: robot.inspectionCam, title: '手臂相機 · 側面近拍', result: flash ? `本幀取像 · ${S.robot.to.name}` : '即時預覽／移動中' });
   renderer.setViewport(0, 0, w, h);
 }
 const workspace = createViewerWorkspace({ camera, controls, canvas, resize: stage.resize, focusOccluders: [cell.occluders],
   getFocus: () => trays.B.group.getWorldPosition(new THREE.Vector3()), focusOffset: [-420, 380, 520],
-  onFocus: () => { stage.cancelTween(); selected = 'focus'; controls.enabled = true; document.querySelectorAll('.views button').forEach(b => b.classList.remove('selected')); } });
+  onFocus: () => { stage.cancelTween(); selected = 'focus'; controls.enabled = true; document.querySelectorAll('.views button').forEach(b => b.classList.remove('on')); } });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+const batch = qp.get('batch') === '0' ? null : batchScene(scene);   // 同材質的零件合併繪製（?batch=0 關閉，比對用）
 
 // ---------------------------------------------------------------- 播放
 let ready = false, quiet = false;

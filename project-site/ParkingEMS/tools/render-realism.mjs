@@ -38,7 +38,7 @@ try{
       const original=renderer.render,queries=[];let current=null;
       renderer.render=function(scene,camera){
         if(scene===s.scene&&!current&&queries.length<60){current=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,current);}
-        try{return original.call(this,scene,camera);}finally{if(current&&(scene!==s.scene||sim.renderQuality==='low')){gl.endQuery(ext.TIME_ELAPSED_EXT);queries.push(current);current=null;}}
+        try{return original.call(this,scene,camera);}finally{if(current&&renderer.getRenderTarget()===null){gl.endQuery(ext.TIME_ELAPSED_EXT);queries.push(current);current=null;}}
       };
       try{
         sim.play();for(let i=0;i<90&&queries.length<60;i++)await new Promise(requestAnimationFrame);sim.pause();

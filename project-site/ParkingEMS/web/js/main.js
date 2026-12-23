@@ -1,43 +1,59 @@
 // 主程式：舞台（core/ui/stage.js）＋播放列（core/ui/player.js）＋共用版面與相機視窗（core/ui/viewer-workspace.js）＋本站的視角、站別與面板。
 // 場景與每個時間點的狀態全部來自 project.js，與 core 統一檢查用的是同一份。
-// 網址參數：?site=flagship｜mixed｜urban（場型）、?pause&t=秒、?view=名稱、?cam=x,y,z,tx,ty,tz、?movie。
+// 網址參數：?site=flagship｜mixed｜urban（場型）、?pause&t=秒、?view=名稱、?cam=x,y,z,tx,ty,tz、?movie、
+//   ?theme=light｜dark、?quality=high｜medium｜low、?dress=0（不做外觀加工，比對用）。
 // 相機視窗：EMS 全天調度畫面（2D）、充電區監視器或入口車辨（虛擬 3D）。
 import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, daylight, fmtHour } from './project.js';
 import { SITES, SITE_IDS, COMPARE, STALL } from './sites.js';
 import { PERIOD_NAME, PERIOD_BANDS, DT, STEPS } from './energy.js';
 import { gateGeom } from './lot.js';
+import { M } from './models.js';
 import { createLprOverlay } from './lpr-overlay.js';
 import { createOutdoorLighting } from './outdoor-lighting.js';
 import { loadCinematicAssets } from './cinematic-assets.js';
-import { createCinematicRenderer } from './cinematic-renderer.js';
 
 const qp = new URLSearchParams(location.search);
-const renderQuality=qp.get('quality')==='low'?'low':qp.get('quality')==='high'?'high':matchMedia('(pointer: coarse), (max-width: 900px)').matches?'low':'high';
 const $ = id => document.getElementById(id);
 const siteId = SITE_IDS.includes(qp.get('site')) ? qp.get('site') : 'flagship', SITE = SITES[siteId], L = SITE.lot;
 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
+// 戶外場景：配色與燈光沿用 'plant'（天空、霧、日夜由 outdoor-lighting.js 與 applySky 控制），不換成室內廠房的 'workshop'。
+// 接觸陰影 400 mm：車底、櫃體腳、樹根這種尺度才看得出來；厚度 160 mm，車側飾條、門縫這類窄邊才不會出現一段一段的黑線
 const cx = (L.x0 + SITE.yard.x1) / 2, cz = (L.z0 + SITE.street.z0) / 2, R = Math.hypot(SITE.yard.x1 - L.x0, SITE.street.z0 - L.z0) / 2;
 const stage = createStage({
   canvas, look: 'plant', declutter:true, extent: { center: [cx, 0, cz], radius: R * 1.15 },
   controls: { minDistance: 3000, maxDistance: R * 7 },
   fog: [R * 3, R * 12],
   camera: { near: 50, far: 1500000, fov: 45 },
+  quality: 'auto', ao: { radius: 400, thickness: 160 },
 });
 const { renderer, scene, camera, controls } = stage;
-renderer.setPixelRatio(Math.min(devicePixelRatio,renderQuality==='high'?1.5:1));
-stage.lights.sun.shadow.mapSize.setScalar(renderQuality==='high'?4096:1024);
+// 各畫質級別的像素倍率上限與太陽陰影尺寸（停車場約百米，陰影要 4096 才清楚）；自動降級時在下一格換上
+const TIERS={high:[1.5,4096],medium:[1.25,1024],low:[1,1024]};
+let tier=null;
+function fitTier(){
+  if(tier===stage.quality)return;
+  tier=stage.quality;const [dpr,size]=TIERS[tier],shadow=stage.lights.sun.shadow;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,dpr));shadow.mapSize.setScalar(size);shadow.map?.dispose();shadow.map=null;
+}
+fitTier();
 const project = createProject({ scene, site: siteId });
-const assetStatus=await loadCinematicAssets(scene,renderer,renderQuality);
+const assetStatus=await loadCinematicAssets(scene,renderer,stage.quality==='low'?'low':'high');
 if(assetStatus.failures.length){const warning=document.createElement('div');warning.className='asset-warning';warning.textContent='部分材質未載入，已使用基本外觀；重新整理可重試。';document.body.append(warning);console.warn('ParkingEMS assets unavailable',assetStatus.failures);}
 const outdoor = createOutdoorLighting({scene,renderer,radius:R,center:[cx,cz],environment:assetStatus.environment});
-const cinema=createCinematicRenderer({renderer,scene,camera,quality:renderQuality,useLog:stage.useLog});
-const cinemaOverview={render:()=>cinema.render()};
+// 背景車（實例化、每格改位置）原本不做視野裁切，畫質分級更新陰影時會整批多畫一次；給一個涵蓋整個場區的範圍就能略過
+scene.traverse(o=>{if(o.isInstancedMesh&&!o.frustumCulled){o.updateWorldMatrix(true,false);o.boundingSphere=new THREE.Sphere(o.worldToLocal(new THREE.Vector3(cx,0,cz)),R*2);o.frustumCulled=true;}});
+// 外觀加工只做設備（充電樁、能源區櫃體、車棚鋼構、閘門、路燈）；鋪面與草地已有實拍貼圖，車漆、玻璃、建物與植栽維持原樣
+scene.traverse(o=>{for(const m of [o.material].flat())if(['asphalt','concrete','grass'].includes(m?.userData.surface))m.userData.surface='none';});
+M.glass.userData.surface='acrylic';   // 深色玻璃和車輛後視鏡共用：照玻璃處理，不要當成烤漆變霧
+for(const root of [scene.getObjectByName('energy'),scene.getObjectByName('chargers'),scene.getObjectByName('gate'),project.carport?.root,...project.lot.lights.map(l=>l.root)])if(root)dressScene(root,{bevel:5,surfaces:stage.quality!=='low'});
 const { stationStart, seq } = project;
 document.title = `${SITE.name} · 停車場光儲充能源服務 — 3D 展示`;
 
@@ -48,6 +64,8 @@ const workspace = createViewerWorkspace({
   getFocus: heroPos, focusOffset: [9000, 7000, 11000],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+// 戶外場景的天空、霧與地面跟著時刻變，不跟網頁主題換成室內灰底：外殼只換介面，3D 主題套在空場景上
+installShell({ stage: { scene: new THREE.Scene(), invalidate: stage.invalidate } });
 workspace.setSources([{ id: 'ems', label: 'EMS 調度畫面' }, { id: 'cctv', label: '充電區監視器（虛擬）' }, {id:'lpr',label:'入口車辨（虛擬）'}], { auto: false });
 
 // ---------------------------------------------------------------- 視角（照桌面寫；窄畫布由 stage 自動拉遠）
@@ -202,42 +220,50 @@ project.lot.gate.lprIn.root.updateWorldMatrix(true,false);
 // 原有相機外形與車輛停等位置保持不變；虛擬取像點往閘桿內側偏移，避開機殼與車側遮擋。
 lpr.position.copy(project.lot.gate.lprIn.root.localToWorld(new THREE.Vector3(0,1660,-3100)));
 lpr.lookAt(G.xIn,390,G.armIn+800);
+// 圖表顏色跟著網頁主題：讀外殼與 style.css 的變數，換主題時重讀（每格都會重畫）
+let chart=null;
+const chartColors=()=>{const css=getComputedStyle(document.documentElement);return Object.fromEntries(['panel','fg','muted','line','pv','ev','grid','bess','soc','limit','off','half','peak'].map(k=>[k,css.getPropertyValue('--'+k).trim()]));};
+new MutationObserver(()=>{chart=null;}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+// 字級：相機視窗小的時候不跟著圖縮小，維持畫面上 12 px；這時留白收窄、圖例用短名稱
 function drawEMS(c, w, h) {
+  const K = chart ??= chartColors();
   const pr = project.presentation, S = pr.sim, e = pr.energy, f = Math.min(w / 960, h / 560);
+  const min = 12 * w / (c.canvas.clientWidth || w), small = min > 14 * f, fs = n => Math.max(n * f, min), g = small ? min / 12 : f;
   const night = seq.hero.night && pr.hour > 12 && project.presentation.time >= seq.hero.t0;
   const h0 = night ? 12 : 0, h1 = h0 + 24;
-  c.fillStyle = '#08131b'; c.fillRect(0, 0, w, h);
-  const pad = { l: 64 * f, r: 58 * f, t: 54 * f, b: 46 * f }, X = v => pad.l + (v - h0) / 24 * (w - pad.l - pad.r), top = Math.max(S.contract, S.kwp * .85, 80) * 1.15;
+  c.fillStyle = K.panel; c.fillRect(0, 0, w, h);
+  const pad = small ? { l: 32 * g, r: 10 * g, t: 42 * g, b: 20 * g } : { l: 64 * f, r: 58 * f, t: 54 * f, b: 46 * f }, X = v => pad.l + (v - h0) / 24 * (w - pad.l - pad.r), top = Math.max(S.contract, S.kwp * .85, 80) * 1.15;
   const Y = v => h - pad.b - (v + top * .35) / (top * 1.35) * (h - pad.t - pad.b), Ys = v => h - pad.b - v * (h - pad.t - pad.b);
   // 時段色帶
   for (let d = 0; d < 2; d++) for (const [a, b, p] of PERIOD_BANDS) {
     const A = Math.max(h0, a + 24 * d), B = Math.min(h1, b + 24 * d); if (B <= A) continue;
-    c.fillStyle = { off: '#0c2230', half: '#14222a', peak: '#2a1a1a' }[p]; c.fillRect(X(A), pad.t, X(B) - X(A), h - pad.t - pad.b);
-    c.fillStyle = '#6f8796'; c.font = `${12 * f}px sans-serif`; c.textAlign = 'center'; c.fillText(PERIOD_NAME[p], (X(A) + X(B)) / 2, pad.t + 14 * f);
+    c.globalAlpha = .55; c.fillStyle = K[p]; c.fillRect(X(A), pad.t, X(B) - X(A), h - pad.t - pad.b); c.globalAlpha = 1;
+    c.fillStyle = K.muted; c.font = `${fs(12)}px sans-serif`; c.textAlign = 'center'; c.fillText(PERIOD_NAME[p], (X(A) + X(B)) / 2, small ? h - pad.b - 5 * g : pad.t + 14 * g, X(B) - X(A));
   }
   // 格線與軸
-  c.strokeStyle = '#1f3341'; c.lineWidth = 1; c.fillStyle = '#7b93a2'; c.font = `${12 * f}px sans-serif`; c.textAlign = 'right';
-  for (let v = 0; v <= top; v += top > 120 ? 50 : 20) { c.beginPath(); c.moveTo(pad.l, Y(v)); c.lineTo(w - pad.r, Y(v)); c.stroke(); c.fillText(`${v}`, pad.l - 6 * f, Y(v) + 4 * f); }
-  c.strokeStyle = '#3a5566'; c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(w - pad.r, Y(0)); c.stroke();
-  c.textAlign = 'center'; for (let x = h0; x <= h1; x += 3) c.fillText(fmtHour(x).slice(0, 2), X(x), h - pad.b + 18 * f);
-  c.textAlign = 'left'; c.fillText('kW', 8 * f, pad.t - 8 * f); c.textAlign = 'right'; c.fillText('SOC', w - 8 * f, pad.t - 8 * f);
+  c.strokeStyle = K.line; c.lineWidth = 1; c.fillStyle = K.muted; c.font = `${fs(12)}px sans-serif`; c.textAlign = 'right';
+  for (let v = 0; v <= top; v += top > 120 ? 50 : 20) { c.beginPath(); c.moveTo(pad.l, Y(v)); c.lineTo(w - pad.r, Y(v)); c.stroke(); c.fillText(`${v}`, pad.l - 6 * f, Y(v) + 4 * g); }
+  c.strokeStyle = K.muted; c.beginPath(); c.moveTo(pad.l, Y(0)); c.lineTo(w - pad.r, Y(0)); c.stroke();
+  c.textAlign = 'center'; for (let x = h0; x <= h1; x += 3) c.fillText(fmtHour(x).slice(0, 2), X(x), h - pad.b + (small ? 14 : 18) * g);
+  c.textAlign = 'left'; c.fillText('kW', 8 * f, pad.t - 8 * g); c.textAlign = 'right'; c.fillText('SOC', w - 8 * f, pad.t - 8 * g);
   // 契約容量
-  c.setLineDash([6 * f, 5 * f]); c.strokeStyle = '#e05a5a'; c.beginPath(); c.moveTo(pad.l, Y(S.contract)); c.lineTo(w - pad.r, Y(S.contract)); c.stroke(); c.setLineDash([]);
-  c.fillStyle = '#e07a7a'; c.textAlign = 'left'; c.fillText(`契約 ${S.contract} kW`, pad.l + 6 * f, Y(S.contract) - 6 * f);
+  c.setLineDash([6 * f, 5 * f]); c.strokeStyle = K.limit; c.beginPath(); c.moveTo(pad.l, Y(S.contract)); c.lineTo(w - pad.r, Y(S.contract)); c.stroke(); c.setLineDash([]);
+  c.fillStyle = K.limit; c.textAlign = 'left'; c.fillText(`契約 ${S.contract} kW`, pad.l + 6 * f, Y(S.contract) - 6 * f);
   const rows = S.day.filter(r => r.h >= h0 - 1e-6 && r.h <= h1 + 1e-6);
   const line = (fn, color, wd = 2, fill = false) => { c.beginPath(); rows.forEach((r, i) => { const x = X(r.h), y = fn(r); i ? c.lineTo(x, y) : c.moveTo(x, y); }); if (fill) { c.lineTo(X(rows.at(-1).h), Y(0)); c.lineTo(X(rows[0].h), Y(0)); c.closePath(); c.fillStyle = color; c.fill(); } else { c.strokeStyle = color; c.lineWidth = wd * f; c.stroke(); } };
-  line(r => Y(r.dis - r.chg), 'rgba(61,214,140,.28)', 0, true);
-  if (S.kwp) line(r => Y(r.pv), '#f5c400', 2.2);
-  line(r => Y(r.ev), '#34e0d0', 2.2);
-  line(r => Y(r.grid), '#4aa8ff', 2.2);
-  line(r => Ys(r.soc), '#e8eef3', 1.4);
+  c.globalAlpha = .28; line(r => Y(r.dis - r.chg), K.bess, 0, true); c.globalAlpha = 1;
+  if (S.kwp) line(r => Y(r.pv), K.pv, 2.2);
+  line(r => Y(r.ev), K.ev, 2.2);
+  line(r => Y(r.grid), K.grid, 2.2);
+  line(r => Ys(r.soc), K.soc, 1.4);
   // 游標
-  if (pr.op) { const x = X(Math.max(h0, Math.min(h1, pr.hour))); c.strokeStyle = '#ffffff'; c.lineWidth = 1.5 * f; c.beginPath(); c.moveTo(x, pad.t); c.lineTo(x, h - pad.b); c.stroke(); }
+  if (pr.op) { const x = X(Math.max(h0, Math.min(h1, pr.hour))); c.strokeStyle = K.fg; c.lineWidth = 1.5 * f; c.beginPath(); c.moveTo(x, pad.t); c.lineTo(x, h - pad.b); c.stroke(); }
   // 圖例（直接標在右上）
-  const legend = [...(S.kwp ? [['光電', '#f5c400']] : []), ['充電負載', '#34e0d0'], ['市電取電', '#4aa8ff'], ['儲能放電(+)／充電(−)', '#3dd68c'], ['SOC', '#e8eef3']];
-  c.font = `${13 * f}px sans-serif`; c.textAlign = 'left'; let lx = pad.l;
-  for (const [t, col] of legend) { c.fillStyle = col; c.fillRect(lx, 18 * f, 14 * f, 4 * f); c.fillStyle = '#c9d6de'; c.fillText(t, lx + 18 * f, 24 * f); lx += c.measureText(t).width + 34 * f; }
-  if (!pr.op) { c.fillStyle = 'rgba(8,19,27,.72)'; c.fillRect(0, 0, w, h); c.fillStyle = '#cfe0ea'; c.font = `bold ${22 * f}px sans-serif`; c.textAlign = 'center'; c.fillText('系統聯測完成後上線：示意的全天調度曲線', w / 2, h / 2); }
+  const legend = [...(S.kwp ? [['光電', K.pv]] : []), ['充電負載', K.ev], ['市電取電', K.grid], [small ? '儲能' : '儲能放電(+)／充電(−)', K.bess], ['SOC', K.soc]];
+  c.font = `${fs(13)}px sans-serif`; c.textAlign = 'left'; let lx = small ? 8 * g : pad.l;
+  const gap = small ? Math.min(10 * g, (w - 16 * g - legend.reduce((n, [t]) => n + c.measureText(t).width + 18 * g, 0)) / (legend.length - 1)) : 16 * f;
+  for (const [t, col] of legend) { c.fillStyle = col; c.fillRect(lx, (small ? 9 : 18) * g, 14 * g, 4 * g); c.fillStyle = K.fg; c.fillText(t, lx + 18 * g, (small ? 15 : 24) * g); lx += c.measureText(t).width + 18 * g + gap; }
+  if (!pr.op) { c.globalAlpha = .72; c.fillStyle = K.panel; c.fillRect(0, 0, w, h); c.globalAlpha = 1; c.fillStyle = K.fg; c.font = `bold ${small ? 14 * g : 22 * f}px sans-serif`; c.textAlign = 'center'; c.fillText('系統聯測完成後上線：示意的全天調度曲線', w / 2, h / 2); }
 }
 function render() {
   const pr = project.presentation;
@@ -245,7 +271,8 @@ function render() {
   if(workspace.source==='lpr') workspace.renderCamera({renderer,scene,camera:lpr,vision:lprOverlay,aspect:16/9,title:'入口車辨（虛擬）',result:'EVA-0588 · 幾何投影與補光同步示意',marks:{time:pr.time}});
   else if (workspace.source === 'cctv') workspace.renderCamera({ renderer, scene, camera: cctv, aspect: 16 / 9, title: '充電區監視器（虛擬）', result: ui.action.textContent, marks: { time: pr.time } });
   else workspace.renderImage({ draw: drawEMS, aspect: 960 / 560, title: `EMS 全天調度（${SITE.name}，示意）`, result: pr.op ? `${fmtHour(pr.hour)} · ${PERIOD_NAME[pr.period]} · SOC ${Math.round(pr.energy.soc * 100)}%` : '上線前', time: pr.time });
-  workspace.renderOverview(cinemaOverview, scene);
+  if(tier!==stage.quality)fitTier();
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);
@@ -253,7 +280,7 @@ if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.lengt
 $('loading').classList.add('hide');
 stage.loop(dt => { const changed = player.update(dt); workspace.follow(); stage.updateLabels(); return changed; }, { render });
 
-exposeSim({ seekTo: player.seekTo, setView, views: VIEWS, total: project.total, play: player.play, pause: player.pause, get T() { return player.T; }, stationStart, project, site: siteId,renderQuality,assets:{loaded:assetStatus.loaded,failures:assetStatus.failures,skyFile:assetStatus.skyFile} });
+exposeSim({ seekTo: player.seekTo, setView, views: VIEWS, total: project.total, play: player.play, pause: player.pause, get T() { return player.T; }, stationStart, project, site: siteId,get renderQuality(){return stage.quality;},assets:{loaded:assetStatus.loaded,failures:assetStatus.failures,skyFile:assetStatus.skyFile} });
 
 // ---------------------------------------------------------------- 錄影（?movie：core/movie 依時間軸步驟運鏡；export-mp4.mjs 用 ?movie&auto）
 if (qp.has('movie')) {
@@ -274,6 +301,8 @@ if (qp.has('movie')) {
     sample: t => { project.apply(t); applySky(); updatePanels(t); },
     focus: () => targetAt(project.presentation.time),
     glandShots:false,
-    far: 600000, offset: [R * .45, R * .55, R * .8],
+    // 片頭片尾用「全景」鏡位：自動框景會把天空球算進去，相機退到霧裡整片空白；遠裁切面要包住天空球（半徑 15R），雲層才不會被切掉
+    overview: { p: VIEWS.iso[0], t: VIEWS.iso[1] },
+    far: R * 20, offset: [R * .45, R * .55, R * .8],
   });
 }

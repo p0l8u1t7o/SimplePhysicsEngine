@@ -64,9 +64,10 @@
   - 已換：SolarDismantling、DRAM-Inspection、WorkpieceMeasurement、MotorBodyAOI-1st、兩種新站範本。
   - 第一批（2026-12-23）：WheelHangingAutomaticLine、PlumbingFixtureInspection、StatorHeightMeasurement、RecycleSorter，使用者看過對照圖，可以。
   - 第二批（2026-12-23）：AluminumHydrogen、AutomaticAcid-BaseTitration、BarrelLidProcessing、ChemicalTankWashing，待使用者看對照圖。
-  - 還沒換：MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS、RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly。
+  - 第三批（2026-12-23）：MilitaryGradePC、MotorBodyAOI-2nd、PCB-CopperAssembly、ParkingEMS，待使用者看對照圖。
+  - 還沒換：RobotArmPressSSD、TeflonWelding、WaferInspection、shutter assembly。
   - 全部換完後推送 `main`（使用者 2026-12-23 決定）。
-- [ ] SolarDismantling 的繪製次數（約 9,000 次 draw call）是幀率瓶頸，高、中、低畫質只差約 5 fps；目前 44 fps 夠用。要在更低階的電腦展示時再合併繪製。
+- [ ] SolarDismantling 的繪製次數（約 9,000 次 draw call）是幀率瓶頸，高、中、低畫質只差約 5 fps；目前 44 fps 夠用。要在更低階的電腦展示時，可套用 `core/ui/draw-batch.js`（core 1.44.2）合併繪製。
 - [ ] W13 離線主圖已完成（core 1.34.0，2026-12-23）；待決定：評估簡報的封面要不要改用它產生。
 - [ ] W32 網頁編輯已完成（core 1.35.0，2026-12-23）；待使用者試用「編輯」分頁：拖曳手感、數值欄、復原。目前只有 MotorBodyAOI-1st 有 `machine.json` 可以編輯。
 - [ ] W33 元件庫拖曳與吸附已完成（core 1.36.0，2026-12-23）；待使用者實際操作：15 分鐘內能不能排出一條四設備產線（自動測試用 5 個操作排完，但那不是人的操作時間）。

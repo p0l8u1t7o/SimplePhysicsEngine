@@ -197,7 +197,7 @@
 - 現象：core 沒有室外與能源類設備；電動車（含充電口）、背景停放車輛（InstancedMesh）、AC 壁掛／立柱與 DC 快充樁、室外儲能櫃、低壓配電盤、受電變壓器、PV 逆變器、柵欄機、車牌辨識相機、繳費機、路燈、電桿、施工圍籬、伸縮臂車載吊車、T 型雙懸臂光電車棚都在站內畫
 - 暫代：`project-site/ParkingEMS/web/js/models.js`（全部）、`web/js/lot.js`（停車場鋪面與標線、建物、植栽）
 - 外觀與動作暫代補充（2026-10-14）：本站 `vehicles.js` 的曲面車體／開門、`surfaces.js` 的戶外材質、`site-details.js` 的植栽／立面、`outdoor-lighting.js` 的日夜天空，以及 `operator.js` 固定骨長與 `charging-cable.js` 的兩端固定下垂線。尚未提升為 core API；抽出時需保留幾何、倒序與場景回歸。
-- 寫實渲染暫代補充（2026-10-14）：`cinematic-assets.js` 封裝 PBR／HDRI 的同源載入與可見降級；`cinematic-renderer.js` 為支援標準／對數深度的 HDR 接觸遮蔽與高低畫質管線。抽入 core 前需保留多相機子畫面、手機模式、缺檔處理與全部站的基準回歸；來源授權清單在本站 `web/assets/`。
+- 寫實渲染暫代補充（2026-10-14）：`cinematic-assets.js` 封裝 PBR／HDRI 的同源載入與可見降級；原本的 `cinematic-renderer.js`（HDR 接觸遮蔽與亮部擴散）2026-12-23 換用 core 畫質分級時已移除。抽入 core 前需保留多相機子畫面、手機模式、缺檔處理與全部站的基準回歸；來源授權清單在本站 `web/assets/`。
 - core 已有的（1.20.2，本站尚未換用）：太陽能板 `pvModule`／`pvArray`、組串式變流器 `stringInverter`（`core/models/pv.js`）
 - 期望介面：`evCharger.create({ type: 'AC'|'DC', kw, mount })` ＋ `set(state)`／`screen`；`bess.create({ kw, kwh, size })`；`carport.create({ cols, mod, nx, ny, tilt })`；`truckCrane.create({ boom, scale })` ＋ `aim(hook)`；`car.create({ color })` ＋ `portWorld(side)`
 - 影響：之後的能源、停車、室外工地類展示
@@ -247,3 +247,16 @@
 - 暫代：各站自己補（AluminumHydrogen 的 `setLamps` 列出全部燈節、ChemicalTankWashing 在 `draw()` 依 `player.playing` 補三色燈並 `invalidate`、MotorBodyAOI-2nd 補 `station`）
 - 期望介面：`signalTower` 的 `setLamps(states, { exclusive: true })`（沒列的燈節熄；時間軸取樣時應該用這個）；`core/ui/player.js` 在播放／暫停切換時呼叫 `onChange` 或 `stage.invalidate()`（按需重繪的站）；`Track.add` 的 `action` 非空但沒有 `station` 時警告
 - 影響：所有用三色燈、按需重繪或事件選單的站
+
+### 接觸陰影（`core/ui/post.js`）的細部控制
+- 提出：AluminumHydrogen、PCB-CopperAssembly、ParkingEMS（2026-12-23，新外觀第二、三批）
+- 現象：密集細鰭片出現水波紋；零點幾 mm 的窄縫被壓成黑色（銅片孔壁）；中畫質半解析度時大平面變暗；半透明件在顯示色彩空間疊色，車窗反光比線性空間疊色平
+- 暫代：鰭片材質標成透明、孔壁材質補自發光、厚度調小（ParkingEMS `ao.thickness` 160）
+- 期望介面：材質 `userData.noAO`；半透明件可選在線性空間疊色；中畫質時調整偏移量
+- 影響：所有用 `quality` 的站
+
+### 新外觀各站自己補的小設定
+- 提出：新外觀第二、三批各站（2026-12-23）
+- 暫代：ParkingEMS 自訂各畫質的像素倍率與陰影尺寸（`fitTier`），並用空場景呼叫 `installShell` 只換介面；AluminumHydrogen 中畫質自己加大陰影 `normalBias`；AutomaticAcid-BaseTitration 自己限制製程相機的更新頻率；ChemicalTankWashing 自己避開網格材質在 `finishMaterials` 後殘留 `sceneLight`；PCB-CopperAssembly 自己關掉低不透明度材質的 `transmission`
+- 期望介面：`createStage` 的 `tiers`（像素倍率、陰影尺寸）與 `onQuality`；`installShell({ sceneTheme: false })`；`renderCamera` 的更新間隔；`finishMaterials` 換成 alphaTest 時清掉 `sceneLight`；`dressScene` 對低不透明度加 `transmission` 的材質提出警告、可指定不倒角的物件
+- 影響：之後要換新外觀或調效能的站

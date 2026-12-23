@@ -148,7 +148,7 @@ export function createCell(scene) {
 
   // 地面：11 × 7 m 深色地坪＋11 m 正方形格線（200 mm 一格，共 55 格，y = 0.5）
   floor(g, { size: [11000, 7000], cell: 200 });
-  for (const z of [1150, -1150]) { const l = box(6000, 1, 40, matYellow); l.position.set(0, 1, z); g.add(l); }
+  for (const z of [1150, -1150]) { const l = box(6000, 1, 40, matYellow); l.position.set(0, 1, z); l.userData.sceneLight = { color: 0x9a6b00 }; g.add(l); }   // sceneLight：淺色主題換深一點
 
   // ---- 載具式輸送線（S0 堆料架出口 → S4 堆料架入口）----
   // 雙帶輸送線（共用模型）：root 在原點，零件用本站的絕對座標。兩支樑 80×60（z=±170）、皮帶 6×30、支腳 50 見方＋腳座、橫撐、

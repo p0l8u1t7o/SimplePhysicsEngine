@@ -318,6 +318,7 @@ export function createCellV2(scene, { takt = null } = {}) {
   // 遮擋物（圍籬、光柵、電控櫃、操作台）：顯示選項可隱藏
   const occ = new THREE.Group(); occ.name = 'occluders'; g.add(occ);
   const F = L2.fence, matMesh = new THREE.MeshStandardMaterial({ color: 0x3a4047, roughness: .7, metalness: .3, transparent: true, opacity: .35, depthWrite: false });
+  matMesh.userData.sceneLight = { opacity: .13 };   // 淺色主題調淡，不然圍籬裡整片變灰
   const panel = (x0, z0, x1, z1) => {
     const len = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rot = Math.atan2(z1 - z0, x1 - x0);
     const p = new THREE.Group(); p.position.set(cx, 0, cz); p.rotation.y = -rot; occ.add(p);

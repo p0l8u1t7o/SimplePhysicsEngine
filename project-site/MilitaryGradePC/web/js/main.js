@@ -1,6 +1,10 @@
 import {createElectricalInspector} from '@core/electrical/electrical-inspector.js';
 import {setElectricalCutaway} from '@core/electrical/electrical-cabinet.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
+import { batchScene } from '@core/ui/draw-batch.js';
+import { withDarkScene } from '@core/ui/scene-theme.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
 routingLegend();
 // 主程式：舞台（core/ui/stage.js）＋播放列（core/ui/player.js）＋到位閘門（core/anim/arrival.js）＋本站的視角、面板與錄影
@@ -30,16 +34,15 @@ const TWIN_SIGNALS = [di => di['io-S0-PALLET'] || di['io-S1-PALLET'] || di['io-S
 
 // ---------------------------------------------------------------- 場景（共用舞台 core/ui/stage.js）
 // 本站場景約 7 m、近裁切面 10 mm，維持一般深度緩衝（logDepth: false；?movie 時 stage 一律開啟對數深度）
-// look: 'cell' 提供背景、環境光模糊、天空光配色與補光；本站曝光、環境光、天空光與主光強度略不同，照舊寫明。
+// look: 'workshop' 提供背景、廠房環境光、曝光與各燈的配色、強度；?dress=0 退回舊外觀（look 'cell'），曝光、環境光、天空光與主光強度用原本的值
 // 燈位、陰影範圍與霧沿用原本的明確值（extent 推算的位置不同，會改變桌面畫面），所以不給 extent
-const canvas = document.getElementById('c');
+const canvas = document.getElementById('c'), plain = qp.get('dress') === '0';
 const stage = createStage({
-  canvas, qp, look: 'cell', exposure: 1.0, fog: [7000, 14000], logDepth: false,
+  canvas, qp, look: 'workshop', ...(plain && { exposure: 1.0, envLight: 240, hemi: { intensity: .55 } }), fog: [7000, 14000], logDepth: false,
   camera: { fov: 42, near: 10, far: 30000 },
   controls: { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI * .49, minDistance: 150, maxDistance: 10000 },
-  envLight: 240,
-  hemi: { intensity: .55 },
-  sun: { intensity: 1.6, position: [-2500, 4200, 2600], target: [0, 0, 0],
+  quality: 'auto', ao: { radius: 40 }, declutter: true,   // 接觸陰影；標籤重疊時留優先度高的
+  sun: { ...(plain && { intensity: 1.6 }), position: [-2500, 4200, 2600], target: [0, 0, 0],
     shadow: { mapSize: 2048, camera: { left: -3500, right: 3500, top: 3500, bottom: -3500, near: 500, far: 12000 }, bias: -.0004, normalBias: .08 } },
   fill: { position: [2500, 2000, -2500] },
   // 載具特寫光：位置與照射點每格跟著載具（render 內更新），陰影範圍只涵蓋筆電周圍
@@ -55,6 +58,12 @@ if (qp.get('shadow') && qp.get('shadow') !== '0') { renderer.shadowMap.type = TH
 const project = createProject({ scene, sku: SKU });
 const { cell, nb, carrier, robot, sequence, roiBox, seamLaser, trail, trailGeo, trailPos, trailN } = project;
 const [zoneSlow, zoneSlowE, zoneKeep] = project.zones;
+
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
+// 給深色地坪設計的淺色線：淺色主題換深一點（TCP 軌跡、參考包絡；地面黃色標線在 cell.js 標）
+trail.userData.sceneLight = { color: 0x0a5f9c, opacity: .9 }; zoneSlow.userData.sceneLight = { color: 0x1f6fb5, opacity: .14 }; zoneSlowE.userData.sceneLight = { color: 0x1f6fb5, opacity: .8 }; zoneKeep.userData.sceneLight = { color: 0xb3261e, opacity: .8 };
+// 陰影貼圖一格只更新一次：主畫面和手臂相機共用（兩個投影光源，原本每次繪製都重算）
+renderer.shadowMap.autoUpdate = false;
 
 // 手臂路徑（播放時累積，跳播時清空）
 let trailCount = 0;
@@ -105,7 +114,7 @@ let selectedView='iso',viewDoorId='';
 function setView(name,instant=false){
   workspace.stopFollowing(); setElectricalCutaway(scene,name==='electrical');
   if(!views[name]&&name!=='sensor')return;selectedView=name;controls.enabled=name!=='sensor';
-  document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('selected',b.dataset.view===name));
+  document.querySelectorAll('.views button').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
   if(name==='sensor'){stage.cancelTween();return;}   // 手臂取景：相機不再被轉場拉走
   const [p0,t0,opts]=views[name];let p=new THREE.Vector3(...p0),t=new THREE.Vector3(...t0);
   if(name==='door'||name==='product'){p.x+=S.palletX;t.x+=S.palletX;p.y+=S.lift;t.y+=S.lift;}
@@ -163,29 +172,32 @@ function drawHud(){
   document.getElementById('diagnostics').textContent=JSON.stringify({time:T,total,step:current.index,station:S.station,action:S.action,poseError:e,force,playing,waiting:gate.waiting,fault:gate.fault,doors:S.doors,flip:S.flip,lift:S.lift,clamp:S.clamp,cradleClamp:S.cradleClamp});
 }
 // 完整一格：面板、主畫面（或手臂鏡頭全幅）、相機子畫面與疊圖（跳播、截圖、錄影直接呼叫；stage.loop 每格也用它繪製）
-function render(){
-  drawHud();workspace.follow();electrical.update({time:T,playing:player.playing,action:S.action,motion:true,vision:!!(S.flashTool||S.flashTop||S.flashUp||S.flashDown||S.flashSn)});detailLight.target.position.copy(carrier.position);detailLight.position.copy(carrier.position).add(new THREE.Vector3(-260,700,320));
+function render() { if (batch) batch.draw(renderFrame); else renderFrame(); }
+function renderFrame(){
+  renderer.shadowMap.needsUpdate=true;drawHud();workspace.follow();electrical.update({time:T,playing:player.playing,action:S.action,motion:true,vision:!!(S.flashTool||S.flashTop||S.flashUp||S.flashDown||S.flashSn)});detailLight.target.position.copy(carrier.position);detailLight.position.copy(carrier.position).add(new THREE.Vector3(-260,700,320));
   const caption=document.getElementById('sensorCaption'),sensor=selectedView==='sensor';caption.hidden=!sensor;fullSensorVision.hide();
   const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);
   const hidden=[roiBox,zoneSlow,zoneSlowE,zoneKeep,trail],visible=hidden.map(o=>o.visible);
   if(sensor){
     hidden.forEach(o=>o.visible=false);
-    const ph=Math.min(h,w/1.5),pw=ph*1.5;renderer.clear();renderer.setViewport((w-pw)/2,(h-ph)/2,pw,ph);renderer.render(scene,robot.inspectionCam);
+    const ph=Math.min(h,w/1.5),pw=ph*1.5;renderer.clear();renderer.setViewport((w-pw)/2,(h-ph)/2,pw,ph);withDarkScene(scene,()=>renderer.render(scene,robot.inspectionCam));   // 模擬影像：不跟著淺色主題變亮
     caption.textContent='手臂鏡頭 · 3:2 完整視野 · 模擬影像';
     // 說明預設在畫布左上（桌面落在影像左側留白）；畫面窄到與影像重疊時改放影像左下角內側，不蓋住影像上緣的檢測資訊
     caption.style.left=caption.style.top='';
     const cr=caption.getBoundingClientRect(),rect=canvas.getBoundingClientRect(),il=rect.left+(w-pw)/2,it=rect.top+(h-ph)/2;
     if(cr.right>il&&cr.left<il+pw&&cr.bottom>it&&cr.top<it+ph){caption.style.left=il+10+'px';caption.style.top=it+ph-cr.height-10+'px';}
-  }else workspace.renderOverview(renderer,scene);
+  }else workspace.renderOverview(renderer,scene,stage.render);
   hidden.forEach(o=>o.visible=false);
   const e=robot.error(),exposure=S.flashTool>0&&e.position<2&&e.angle<3&&e.rail<2;
   if(sensor){const rect=canvas.getBoundingClientRect(),ph=Math.min(h,w/1.5),pw=ph*1.5;fullSensorVision.draw(robot.inspectionCam,{left:rect.left+(w-pw)/2,top:rect.top+(h-ph)/2,width:pw,height:ph},notebookResults(nb,S,exposure,T));}
-  workspace.renderCamera({renderer,scene,camera:robot.inspectionCam,vision,title:'手臂相機 · 外觀檢測',result:exposure?'本幀取像':'即時預覽／移動中',marks:notebookResults(nb,S,exposure,T)});
+  workspace.renderCamera({renderer,scene,dark:true,camera:robot.inspectionCam,vision,title:'手臂相機 · 外觀檢測',result:exposure?'本幀取像':'即時預覽／移動中',marks:notebookResults(nb,S,exposure,T)});
   renderer.setViewport(0,0,w,h);hidden.forEach((o,i)=>o.visible=visible[i]);
 }
 const workspace=createViewerWorkspace({camera,controls,canvas,resize:stage.resize,focusOccluders:[cell.occluders],getFocus:()=>carrier.getWorldPosition(new THREE.Vector3()),
-  focusOffset:[-360,340,470],onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';controls.enabled=true;document.querySelectorAll('.views button').forEach(b=>b.classList.remove('selected'));}});
+  focusOffset:[-360,340,470],onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();selectedView='focus';controls.enabled=true;document.querySelectorAll('.views button').forEach(b=>b.classList.remove('on'));}});
 const electrical=createElectricalInspector({scene,camera,controls,canvas,onEnter:()=>setView('electrical',true),onExit:()=>setView('iso',true),title:'MilitaryGradePC'});
+installShell({stage});   // 工具列的主題按鈕；3D 背景跟著換
+const batch = qp.get('batch') === '0' ? null : batchScene(scene);   // 同材質的零件合併繪製（?batch=0 關閉，比對用）
 
 // ---------------------------------------------------------------- 播放列（core/ui/player.js）＋到位閘門（core/anim/arrival.js）
 // 到位規則 ARRIVAL 在 sequence.js（與 tools/verify.mjs 共用）：≤ 25 ms 子步、步驟終點等手臂到位、等超過 12 s 判到位逾時；S4 判 NG 時停住

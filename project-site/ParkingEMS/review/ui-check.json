@@ -130,7 +130,7 @@
       "labels": {
         "ok": true,
         "info": {
-          "visible": 1,
+          "visible": 0,
           "outside": 0,
           "overlaps": 0
         }

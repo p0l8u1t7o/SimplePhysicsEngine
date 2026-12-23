@@ -7,7 +7,7 @@ const B = PRODUCT.board;
 // 銅箔（約 0.035 mm）遠薄於深度緩衝精度，做成實體只會與芯材、黏紙、輸送皮帶面互搶深度；
 // 改為零厚度表皮：上銅箔朝上、下銅箔朝下（BackSide），芯材上下蓋面不繪製，只留孔壁與板邊。
 const matAdhesive = new THREE.MeshStandardMaterial({ color: 0x9ca99b, roughness: .95 });
-const matCore = new THREE.MeshStandardMaterial({ color: 0x4b5134, roughness: .87 });
+export const matCore = new THREE.MeshStandardMaterial({ color: 0x4b5134, roughness: .87 });
 const matCopperBelow = matCopper.clone(); matCopperBelow.side = THREE.BackSide;
 // Copper covers the core caps; omitting those hidden faces avoids depth fighting at overview distances.
 const hiddenCoreCap = new THREE.MeshBasicMaterial({ visible: false });

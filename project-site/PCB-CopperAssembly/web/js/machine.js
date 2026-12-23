@@ -31,7 +31,7 @@ const matGranite = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 
 const matBlue = MAT.steelBlue;
 const matBelt = new THREE.MeshStandardMaterial({ color: 0x2e7d56, roughness: 0.75 });
 const matYellow = MAT.yellow;
-const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
+const matPC = new THREE.MeshPhysicalMaterial({ color: 0xcfe3ff, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide, userData: { sceneLight: { color: 0x9aa6ae, opacity: .13 } } });   // sceneLight：淺色主題的顏色，只影響網頁
 const matFeeder = new THREE.MeshStandardMaterial({ color: 0xe8eef2, roughness: 0.7, emissive: 0x9fb8c8, emissiveIntensity: 0.25 });
 const top = LAYOUT.conveyorTop, ST = LAYOUT.stations, G = LAYOUT.gantry;
 function annulus(parent, outer, inner, y, material) {
