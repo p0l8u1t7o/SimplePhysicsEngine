@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { checkFeedthroughs } from './feedthroughs.mjs';
 import { checkCableScenarios } from './cables.mjs';
-import { sampleTimes } from './clearance.mjs';
+import { meshBounds, sampleTimes, separatingGap } from './clearance.mjs';
 
 function segmentHits(a, b, box) {
   let lo = 0, hi = 1;
@@ -28,7 +28,7 @@ export function checkElectricalPlan(scene) {
     if (o.userData.electricalEnclosure) { const e = o.userData.electricalEnclosure; enclosures.push(new THREE.Box3(new THREE.Vector3(...e.min), new THREE.Vector3(...e.max)).applyMatrix4(o.matrixWorld)); }
   });
   const failures = [], ids = new Set();
-  const bodies = devices.map(d => { const m = d.children.find(c => c.userData.electricalBody); return { d, b: new THREE.Box3().setFromObject(m || d) }; });
+  const bodies = devices.map(d => { const m = d.children.find(c => c.userData.electricalBody); return { d, m, b: new THREE.Box3().setFromObject(m || d) }; });
   for (const { d, b } of bodies) {
     if (ids.has(d.userData.electrical.id)) failures.push('Duplicate ID ' + d.name);
     ids.add(d.userData.electrical.id);
@@ -36,7 +36,11 @@ export function checkElectricalPlan(scene) {
   }
   for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
     const overlap = bodies[i].b.clone().intersect(bodies[j].b).getSize(new THREE.Vector3());
-    if ([overlap.x, overlap.y, overlap.z].every(x => x > .01)) failures.push('Body overlap ' + bodies[i].d.name + ' / ' + bodies[j].d.name);
+    if (![overlap.x, overlap.y, overlap.z].every(x => x > .01)) continue;
+    // 斜裝的元件（例如跟著手臂轉的接線盒）世界軸向外框會變大：兩個機身都是單一網格時，再用有向包圍盒確認真的有交疊
+    const [m, n] = [bodies[i].m, bodies[j].m];
+    if (m?.isMesh && n?.isMesh && separatingGap(meshBounds(m), meshBounds(n)) > -.01) continue;
+    failures.push('Body overlap ' + bodies[i].d.name + ' / ' + bodies[j].d.name);
   }
   for (const wire of wires) {
     const points = wire.userData.electricalWire.points.map(p => new THREE.Vector3(...p).applyMatrix4(wire.matrixWorld));

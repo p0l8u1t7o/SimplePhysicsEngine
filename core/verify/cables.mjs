@@ -2,12 +2,21 @@
 //   checkCableScenarios([{ name, scene, apply(t), times, obstacles }], { minRoutes })
 // 線路是場景中帶 userData.cable／carrier／support 的物件（core/electrical/cable-routing.js 建出來的）。
 // 判定：拖鏈長度與彎曲半徑固定；線段對障礙物的「放大包圍盒」不可相交，線端 10 mm 可以插進接頭／固定座；
-// 穿板孔（userData.serviceBores）內的線段不算。這是取樣回歸檢查，不是柔性線材或安全認證。
+// 穿板孔（userData.serviceBores）內的線段不算。拖鏈用實際的扁矩形截面（寬 width＋6、高 16）沿每一段做有向包圍盒判定。
+// 取樣當下沒有顯示的障礙物（還沒上料、已搬走的件）不算；故意隱藏的碰撞體標 userData.collider = true 才會一直算。這是取樣回歸檢查，不是柔性線材或安全認證。
 // run.mjs 的 electrical 檢查（project.js 的 verify.cables）與 core/examples/segment2/check.mjs 使用；根目錄 tools/verify-cables.mjs 已於 2026-10-04 退役。
 import * as THREE from 'three';
 import { meshBounds, separatingGap } from './clearance.mjs';
 import { checkFeedthroughs } from './feedthroughs.mjs';
 
+// 自己與上層都顯示才算在場；collider 是刻意隱藏的碰撞體
+const present = m => { if (m.userData.collider) return true; for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
+// 拖鏈一段的有向包圍盒：長度方向 a→b、寬度方向是拖鏈群組的 z 軸、另一個方向是高度
+function carrierBounds(a, b, g, width) {
+  const x = b.clone().sub(a), len = x.length(); x.normalize();
+  const z = new THREE.Vector3().setFromMatrixColumn(g.matrixWorld, 2).normalize();
+  return { center: a.clone().add(b).multiplyScalar(.5), half: [len / 2 + .5, 8, width / 2 + 3], axes: [x, z.clone().cross(x).normalize(), z] };
+}
 // 線段對放大後的網格本地包圍盒：保守的膠囊體初篩
 function segmentBox(a, b, box) {
   let lo = 0, hi = 1;
@@ -30,7 +39,7 @@ export function checkCableScenarios(scenarios, { minRoutes = 1 } = {}) {
     const obstacles = [...new Set([...sc.obstacles, ...extra])].filter(m => m?.isMesh && !m.userData.routingHardware), lengths = new Map(); let samples = 0;
     for (const t of sc.times) {
       sc.apply(t); sc.scene.updateMatrixWorld(true); samples++;
-      const obs = obstacles.map(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return { m, b: m.geometry.boundingBox.clone(), world: new THREE.Box3().setFromObject(m), inv: m.matrixWorld.clone().invert() }; });
+      const obs = obstacles.filter(present).map(m => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return { m, b: m.geometry.boundingBox.clone(), world: new THREE.Box3().setFromObject(m), inv: m.matrixWorld.clone().invert() }; });
       for (const g of routes) {
         const isSupport = !!g.userData.support;
         const d = g.userData.carrier || g.userData.cable || (isSupport ? { ...g.userData.support, points: [g.userData.support.a, g.userData.support.b] } : null), isCarrier = !!g.userData.carrier;
@@ -62,7 +71,7 @@ export function checkCableScenarios(scenarios, { minRoutes = 1 } = {}) {
               const r = Math.max(shape.radiusTop, shape.radiusBottom), sz = ob.b.getSize(new THREE.Vector3());
               if (Math.abs(sz.x - 2 * r) < .01 && Math.abs(sz.z - 2 * r) < .01) { const dx = end.x - a.x, dz = end.z - a.z, u = THREE.MathUtils.clamp(-(a.x * dx + a.z * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(a.x + u * dx, a.z + u * dz) > r + radius + .01) continue; }
             }
-            if (segmentBox(a, end, b)) { fail(sc.name + '/' + g.name + '/' + (ob.m.name || ob.m.geometry.type), { time: +t.toFixed(3), point: points[i].toArray().map(x => +x.toFixed(2)), obstacleLocal: [a.toArray(), end.toArray()], obstacleBounds: [ob.b.min.toArray(), ob.b.max.toArray()], method: 'expanded mesh bounds; potential interference' }); break; }
+            if (segmentBox(a, end, b) && (!isCarrier || separatingGap(carrierBounds(a.clone().applyMatrix4(ob.m.matrixWorld), end.clone().applyMatrix4(ob.m.matrixWorld), g, d.width), meshBounds(ob.m)) < -.01)) { fail(sc.name + '/' + g.name + '/' + (ob.m.name || ob.m.geometry.type), { time: +t.toFixed(3), point: points[i].toArray().map(x => +x.toFixed(2)), obstacleLocal: [a.toArray(), end.toArray()], obstacleBounds: [ob.b.min.toArray(), ob.b.max.toArray()], method: 'expanded mesh bounds; potential interference' }); break; }
           }
         }
       }
