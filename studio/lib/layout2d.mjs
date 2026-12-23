@@ -151,8 +151,9 @@ export function renderLayoutSvg(d, { title } = {}) {
   }
   // 上層的設備（疊在最上面的）先佔中心，其他依序往下或往上讓開；白色描邊讓字壓在線上也看得清楚
   out.push(...placeLabels([...itemLabels.sort((a, b) => b.depth - a.depth), ...flowLabels, ...zoneLabels]));
-  // 整體尺寸（設備與區域的外框，不含臂展）與比例尺
-  const [ex0, ez0, ex1, ez1] = bbox([...items.filter(it => it.kind !== 'area').flatMap(outline), ...zones.flatMap(z => z.points)]);
+  // 整體尺寸（設備與區域的外框，不含臂展、作業區與人員）與比例尺：站在圍籬外的操作員不是設備佔地，算進去會看成超過限寬
+  const sized = [...items.filter(it => it.kind !== 'area' && it.kind !== 'person').flatMap(outline), ...zones.flatMap(z => z.points)];
+  const [ex0, ez0, ex1, ez1] = bbox(sized.length ? sized : items.flatMap(outline));
   const yb = f1(+Z(z1) + 28), xr = f1(+X(x1) + 28);
   out.push(`<line x1="${X(ex0)}" y1="${yb}" x2="${X(ex1)}" y2="${yb}" stroke="#333" marker-start="url(#arr)" marker-end="url(#arr)"/>`,
     `<text x="${f1((+X(ex0) + +X(ex1)) / 2)}" y="${f1(+yb + 16)}" text-anchor="middle">${Math.round(ex1 - ex0)}</text>`,

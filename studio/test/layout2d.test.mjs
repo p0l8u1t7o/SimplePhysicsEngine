@@ -59,6 +59,15 @@ test('俯視圖：同一份資料逐字相同，標出 id、清單、整體尺�
   assert.ok(!/NaN|undefined|Infinity/.test(a));
 });
 
+test('整體尺寸：站在圍籬外的人員不算進設備佔地；只有人員時也畫得出來', () => {
+  const dims = d => [...renderLayoutSvg(d).matchAll(/(?:text-anchor="middle"|y="[\d.]+")>(\d+)<\/text>/g)].map(m => +m[1]);
+  const d = base(), before = dims(d);
+  assert.deepEqual(before, [3500, 2400]);
+  d.items.push({ id: 'P1', name: '操作員', kind: 'person', shape: 'circle', at: [0, 1900], r: 200 });
+  assert.deepEqual(dims(d), before);
+  assert.deepEqual(dims({ format: 1, items: [{ id: 'P1', name: '操作員', kind: 'person', shape: 'circle', at: [0, 0], r: 200 }] }), [400, 400]);
+});
+
 test('buildLayout 與示意圖：通過才畫圖；危險或太大的示意圖略過', () => {
   const dir = mkdtempSync(join(tmpdir(), 'vs3d-layout-')), J = { plan: join(dir, 'plan') };
   try {
