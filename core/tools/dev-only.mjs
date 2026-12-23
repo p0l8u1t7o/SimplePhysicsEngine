@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
+export const NODE_ONLY = ['tools', 'template', 'template-machine', 'verify', 'review'];      // 只在 Node 端用、不隨網站發布的 core 資料夾（build-site 略過、check-imports 不准網頁引用）
 export const DEV_ONLY = ['edit'];                             // core/ 底下的資料夾
 const CALL = new RegExp(`import\\(\\s*(['"])@core/(?:${DEV_ONLY.join('|')})/[^'"]+\\1\\s*\\)`, 'g'), LEFT = new RegExp(`@core/(?:${DEV_ONLY.join('|')})/`);
 export function stripDevOnly(src, where = '') {

@@ -6,6 +6,8 @@
 // OBB 對圓柱、球為保守外框，曲面另以頂點射線複核；穿插門檻 2 mm。不是連續碰撞證明。
 import * as THREE from 'three';
 import { moduleAllowOf } from '../modules/contract.js';
+import { obb, gap } from '../geom/obb.js';
+export { obb, gap };       // 站的檢查從這裡引用
 
 export const TOL = 2;                       // 預設穿插門檻 mm（設備尺度）
 export const ZF = { dist: .6, area: 25 };    // 預設重合面：距離 mm、重疊面積 mm²
@@ -238,23 +240,6 @@ export function sceneText(r) {
 }
 
 // ---------------------------------------------------------------- 幾何工具
-export function obb(m) {
-  if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-  const b = m.geometry.boundingBox, center = b.getCenter(new THREE.Vector3()).applyMatrix4(m.matrixWorld);
-  const half = b.getSize(new THREE.Vector3()).multiplyScalar(.5).toArray();
-  const axes = [0, 1, 2].map(i => new THREE.Vector3().setFromMatrixColumn(m.matrixWorld, i));
-  axes.forEach((a, i) => { half[i] *= a.length(); a.normalize(); });
-  const ext = [0, 1, 2].map(k => axes.reduce((s, a, i) => s + half[i] * Math.abs(a.getComponent(k)), 0));
-  return { m, center, half, axes, min: center.toArray().map((c, k) => c - ext[k]), max: center.toArray().map((c, k) => c + ext[k]) };
-}
-const _ax = new THREE.Vector3();
-export function gap(a, b) {
-  const d = b.center.clone().sub(a.center); let g = -Infinity;
-  const test = axis => { if (axis.lengthSq() < 1e-10) return; axis.normalize(); const r = o => o.axes.reduce((s, v, i) => s + o.half[i] * Math.abs(v.dot(axis)), 0); g = Math.max(g, Math.abs(d.dot(axis)) - r(a) - r(b)); };
-  for (const x of a.axes) test(x.clone()); for (const y of b.axes) test(y.clone());
-  for (const x of a.axes) for (const y of b.axes) test(_ax.crossVectors(x, y).clone());
-  return g;
-}
 // 配管（TubeGeometry）沿折線很長，整體外框會誤判；改成每一直管段一個 OBB
 function pipeObbs(m) {
   const path = m.geometry.parameters.path, r = m.geometry.parameters.radius, out = [];

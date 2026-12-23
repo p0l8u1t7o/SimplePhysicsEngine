@@ -9,7 +9,7 @@
 //     "quick": ["tools/verify.mjs"],                      // 快速＋完整都跑
 //     "full":  ["tools/verify-detail.mjs", …]             // 只在完整檢查跑
 //   }
-// core 本身（不指定專案時才跑）：names（core、tools、scripts、studio 與根目錄文件）、models（core/models 每個模型走完狀態範圍的干涉與重合面，快速）、modules（core/modules 機構模組的契約、規格系列、決定性與干涉，快速）、examples（core/examples/segment2 第二段範例的電控與配線檢查，快速）、
+// core 本身（不指定專案時才跑）：imports（會發布的目錄頁與範例頁，快速）、names（core、tools、scripts、studio 與根目錄文件）、models（core/models 每個模型走完狀態範圍的干涉與重合面，快速）、modules（core/modules 機構模組的契約、規格系列、決定性與干涉，快速）、examples（core/examples/segment2 第二段範例的電控與配線檢查，快速）、
 //   physics（core/examples/physics 七個情境：Node 與瀏覽器烘焙逐位元相同、分析數字合理，快速）、dynamics（MuJoCo 手臂動力學）、
 //   solar（core/solar 的 SPA、追日、遮陰、全年發電在 Node 與無頭 Chrome 逐位元相同，快速）、engineering（structure、geo、solar、physics、weather、tools/cfd 的 node:test）、
 //   machine（core/examples/machine：設計資料編譯出來的範例，干涉、倒序、手臂速度，Node 與瀏覽器結果相同，快速）、
@@ -32,7 +32,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pickProjects, REPO, CORE, WORKSPACE } from './projects.mjs';
 import { runScript } from './run.mjs';
-import { checkProject as checkImports } from './check-imports.mjs';
+import { checkProject as checkImports, checkCorePages } from './check-imports.mjs';
 import { scanDirs, clientNames } from './check-names.mjs';
 import { checkStructure, strayFolders } from './check-structure.mjs';
 
@@ -84,6 +84,13 @@ const BUILTIN = {
 
 const split = cmd => cmd.match(/"[^"]*"|\S+/g).map(s => s.replace(/^"|"$/g, ''));
 const results = [];
+// core 本身：會隨網站發布的頁面（目錄頁、範例頁、光學檢視）的 import；引用不發布的資料夾也算缺檔
+if (CORE_LEVEL && (!only || only.includes('imports'))) {
+  const t0 = Date.now(), r = checkCorePages(), bad = r.flatMap(p => p.missing.map(m => `${p.id}：${m}`)), sec = (Date.now() - t0) / 1000;
+  results.push({ project: 'core', check: 'imports', ok: !bad.length, note: `${r.length} 頁${bad.length ? `，缺 ${bad.length}` : ''}`, seconds: +sec.toFixed(1) });
+  console.log(`${bad.length ? '✗' : '✓'} core · imports  ${results.at(-1).note}  (${sec.toFixed(1)} s)`);
+  for (const b of bad) console.log('     ' + b);
+}
 // core 本身：共用模型（core/models）的干涉與重合面；指定專案時略過
 if (CORE_LEVEL && (!only || only.includes('models'))) {
   const t0 = Date.now(), r = await runScript({ dir: CORE }, join(CORE, 'verify', 'models.mjs'), [], { echo: false });

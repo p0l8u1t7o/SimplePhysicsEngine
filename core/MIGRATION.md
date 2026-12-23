@@ -215,6 +215,14 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.45.1 公開網站的軍規站打不開
+
+`twin/collisions.js`（孿生的即時干涉）從 `verify/scene.mjs` 引用 `obb`、`gap`，但 `verify/` 不隨網站發布，公開網站的 MilitaryGradePC 因此 404、整頁載不出來（2026-10-22 起）。本機伺服器有這個檔，所以檢查都沒發現。
+
+- `obb`、`gap` 搬到新的 `geom/obb.js`，內容不變；`verify/scene.mjs` 照樣匯出，站的檢查不用改。
+- `check-imports.mjs`（內建檢查 `imports`）把不發布的資料夾當成缺檔：`tools`、`template`、`template-machine`、`verify`、`review` 與各模組的 `test/`。名單 `NODE_ONLY` 在 `tools/dev-only.mjs`，和 `build-site.mjs` 共用。只從編輯器（`edit/`，發布時拿掉）用到的不算。core 自己會發布的頁面（目錄頁、範例頁、光學檢視）也開始查，在 `check.mjs --core-only` 的 `core · imports`。測試在 `tools/test/check-imports.test.mjs`。
+- 網頁要用的共用函式不要放在 `verify/`。
+
 ## 2026-12-23：core 1.45.0 NACHI SRA166 手臂
 
 新案指定 NACHI 手臂，core 原本沒有這個廠牌，平台的可達、節拍與負載計算都不能用。
@@ -731,6 +739,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.45.1 | 2026-12-23 | `obb`、`gap` 搬到 `geom/obb.js`，修正公開網站的軍規站；`imports` 檢查擋下不發布的 core 資料夾 |
 | 1.45.0 | 2026-12-23 | NACHI SRA166 手臂模型、大型六軸手臂共用逆解 `robot/offset-solver.js`、`eng.mjs` 支援 |
 | 1.44.2 | 2026-12-23 | 合併繪製 `ui/draw-batch.js`（同材質零件一次畫完） |
 | 1.44.1 | 2026-12-23 | 一般新站範本改用外觀加工與畫質分級；第一批四個舊站換新外觀；淺色主題的 `sceneLight` 標記、`renderCamera` 的 `dark` |
