@@ -188,6 +188,8 @@ node --import ../../core/tools/register.mjs tools/verify-gripper.mjs
 
 ## 外觀細節
 
+網頁用新版展示外觀（`look: 'workshop'`、接觸陰影與畫質分級、倒角；`?dress=0` 退回原本的外觀，`?quality=high|medium|low` 指定級別）。全場約 4,500 個零件，瓶頸是每格要下八千多次繪製指令（主畫面、相機子畫面、陰影各一輪）；`draw-batch.js` 合併後約 700～1,200 次（依視角而定），畫面、零件位置與動作不變。側欄的文字只在內容改變時才更新。
+
 各站有馬達散熱片、軸承、光電、地腳螺栓、櫃門與通風孔；AGV 有門架液壓桿和雷射頭，手臂有倒角鑄件、關節端蓋與工具法蘭，儲槽有外置液位視管、維修蓋與管件；填裝頭有灌裝槍、升降氣缸與雙鎖付軸；桶頂 3 張標籤（條碼與側標同值）。
 
 使用離線程序紋理表現金屬拉絲、HDPE 微表面和地坪，搭配環境反射、ACES 色調映射及陰影。圍籬為可透視網孔；沖洗隔間與槽體預設為實體材質，可在「顯示 → 剖視沖洗隔間與儲槽」切換。桶頂雙孔、噴槍導管、PP 穿管孔、捲門與共用牆輸送口都有實際幾何開孔。規劃圖在本機 `docs/改版規劃_20261031/`。
@@ -228,7 +230,9 @@ IBC 區、填裝線尾及廢液防溢堤北側各設沖淋／洗眼站，另有�
 | `web/js/drum.js` | 200L 桶（轉出 core 的 `drum-200l.js`）＋旋蓋面 3 張標籤 |
 | `web/js/sequence.js` | 各設備與各桶的時間軌（`core/anim/track.js`）、交接推算、輸送路線、狀態取樣與世界座標換算 |
 | `web/js/plant.js`、`project.js` | 建立全場設備並套用取樣狀態（排程用的手臂在邏輯座標解運動學，畫面上的手臂照抄關節角）；`project.js` 是網頁與 core 統一檢查共用的專案介面 |
+| `web/index.html`、`web/css/style.css` | 標準版面骨架與本站自己的樣式（桌面版面與淺色／深色主題由 `core/ui/shell/`、窄螢幕規則由 `core/ui/viewer-workspace.css` 負責） |
 | `web/js/main.js` | 場景、面板、視角、3D 標籤、相機子畫面、焦點目標、錄影 |
+| `web/js/draw-batch.js` | 合併繪製：把同材質的不透明零件一次畫完，只影響網頁的畫法（檢查與動作不變；`?batch=0` 關閉，比對用） |
 | `tools/verify.mjs`、`verify-detail.mjs`、`verify-gripper.mjs` | 排程與幾何、局部機構、清洗夾具驗證 |
 | `tools/verify-render-details.mjs`、`verify-services.mjs` | 實例展開與隨動同步、服務孔、手臂／AGV／門扇淨空、導軌與桶身驗證 |
 | `tools/browser-check.mjs`、`review-camera.mjs`、`review-scenes.mjs` | 瀏覽器檢查、焦點與相機視窗互動檢查、站位截圖 |

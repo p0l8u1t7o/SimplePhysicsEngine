@@ -2,7 +2,7 @@
   "title": "PTFE 襯裡桶蓋開孔焊接切平自動化",
   "summary": "大型桶蓋 PTFE/PFA 襯板的開孔、接管熱熔焊接與切平全自動化評估",
   "order": 50,
-  "coreVersion": "1.28.2",
+  "coreVersion": "1.44.1",
   "strict": true,
   "checks": {
     "quick": ["tools/verify.mjs", "tools/verify-segment2.mjs", "tools/verify-render-budget.mjs"],

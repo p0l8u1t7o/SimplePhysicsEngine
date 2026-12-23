@@ -75,7 +75,7 @@ export function floorSlotLabels(parent, slots) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-  mesh.name = 'warehouse slot label atlas'; parent.add(mesh);
+  mesh.name = 'warehouse slot label atlas'; mesh.userData.sceneLight = { color: 0x6a6a6a }; parent.add(mesh);   // 淺色主題壓深，和 core floorText 相同
 }
 
 // 籠架留在既有 IBC 外框附近；不更動槽體、底座或供液管的座標。

@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
 import { createProject, STATIONS } from './project.js';
 import { RX, VESSEL as VS, SKID, RACK, IBC, BUF, SEP, VAC, DRAIN, WATER, PERI, MFC, CTRL, CARTDOLLY, PROC } from './layout.js';
 import { M } from './parts.js';
-import { FLOW } from './plant.js';
 import { optimizeScene } from './optimize.js';
 
 const qp = new URLSearchParams(location.search);
@@ -19,14 +20,19 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [-300, 1000, -100], radius: 3600 },
+  canvas, look: 'workshop', extent: { center: [-300, 1000, -100], radius: 3600 },
   camera: { near: 5, far: 40000 },
   declutter: true,
   controls: { minDistance: 150, maxDistance: 16000 },
+  quality: 'auto', ao: { radius: 60 },   // 40 太小：全機距離下只剩幾個像素，中畫質會把整面側板與控制箱算暗；80 太大：線槽上的細線旁會出現黑色虛線
 });
 const { renderer, scene, camera, controls } = stage;
 const project = createProject({ scene });
 const { timeline, stationStart, op } = project;
+// 散熱水箱的鰭片（厚 1.5 mm、間距 16 mm）比畫面像素細，接觸陰影會畫出水波紋：標成透明件（不透明度仍是 1），就會在接觸陰影之後才畫，外觀不變
+const finMat = M.alu.clone(); finMat.transparent = true; finMat.userData.surface = 'aluminium';
+scene.getObjectByName('FC radiator').traverse(o => { if (o.isMesh && o.name.includes('radiator fin') && o.material === M.alu) o.material = finMat; });
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變；要在合併固定件之前做，合併後就認不出盒子與圓柱
 // 網頁端合併固定件、小零件不投影（?merge=0 關閉；檢查用的 project.js 場景不受影響）
 if (qp.get('merge') !== '0') {
   const r = optimizeScene(scene, project, { exclude: [...project.skid.panels, ...Object.values(project.skid.doors).map(d => d.root), project.elec.group] });
@@ -47,6 +53,7 @@ const workspace = createViewerWorkspace({
   focusOffset: [-900, 900, 1500],
   onFocus: () => { stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 // ---------------------------------------------------------------- 視角
 const VIEWS = {
@@ -120,17 +127,22 @@ for (let i = 0; i <= N; i++) {
   const ups = s.grid.mains === 'off' ? Math.max(0, PROC.loadKw - s.fc.kw) : 0;
   trend.push({ t, p: s.buf.P, kw: s.fc.kw, ups, pa: s.A.P, pb: s.B.P });
 }
+// 顏色跟著主題（製程線的顏色和 P&ID、圖例共用 style.css 的 --f-*）；切換主題時重讀並重畫，暫停中也要
+let trendColor = null;
+function readTrendColor() { const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim(); trendColor = { back: C('panel2'), grid: C('line'), text: C('muted'), pa: C('f-a'), pb: C('f-b'), p: C('f-h2'), kw: C('ok'), ups: C('bad'), now: C('warn') }; }
+readTrendColor();
+new MutationObserver(() => { readTrendColor(); drawTrend(player.T); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 function drawTrend(T) {
-  const c = $('trend'), x = c.getContext('2d'), W = c.width, H = c.height;
-  x.clearRect(0, 0, W, H); x.fillStyle = '#0f1923'; x.fillRect(0, 0, W, H);
+  const c = $('trend'), x = c.getContext('2d'), W = c.width, H = c.height, K = trendColor;
+  x.clearRect(0, 0, W, H); x.fillStyle = K.back; x.fillRect(0, 0, W, H);
   const X = t => 30 + (W - 38) * t / project.total, Yp = p => H - 14 - (H - 28) * (p + 1) / 7, Yk = k => H - 14 - (H - 28) * k / 5;
-  x.strokeStyle = '#22313f'; x.lineWidth = 1;
+  x.strokeStyle = K.grid; x.lineWidth = 1;
   for (const p of [0, 2, 4, 6]) { x.beginPath(); x.moveTo(30, Yp(p)); x.lineTo(W - 8, Yp(p)); x.stroke(); }
-  x.fillStyle = '#6f8597'; x.font = '10px Arial'; for (const p of [0, 2, 4, 6]) x.fillText(p, 8, Yp(p) + 3);
-  for (const k of stationStart) { x.strokeStyle = '#1d2a36'; x.beginPath(); x.moveTo(X(k), 6); x.lineTo(X(k), H - 12); x.stroke(); }
+  x.fillStyle = K.text; x.font = '23px Arial';   /* 畫布縮到約一半顯示，實際約 12 px */ for (const p of [0, 2, 4, 6]) x.fillText(p, 8, Yp(p) + 8);
+  for (const k of stationStart) { x.strokeStyle = K.grid; x.beginPath(); x.moveTo(X(k), 6); x.lineTo(X(k), H - 12); x.stroke(); }
   const plot = (key, Y, col, w = 1.6) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); trend.forEach((d, i) => (i ? x.lineTo(X(d.t), Y(d[key])) : x.moveTo(X(d.t), Y(d[key])))); x.stroke(); };
-  plot('pa', Yp, '#3f7fbf', 1); plot('pb', Yp, '#bf7f3f', 1); plot('p', Yp, '#5fe6ff', 2); plot('kw', Yk, '#3dd68c', 2); plot('ups', Yk, '#ff6a5a', 1.6);
-  x.strokeStyle = '#ffd36b'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X(T), 4); x.lineTo(X(T), H - 10); x.stroke();
+  plot('pa', Yp, K.pa, 1.4); plot('pb', Yp, K.pb, 1.4); plot('p', Yp, K.p, 2.4); plot('kw', Yk, K.kw, 2.4); plot('ups', Yk, K.ups, 2);
+  x.strokeStyle = K.now; x.lineWidth = 2; x.beginPath(); x.moveTo(X(T), 4); x.lineTo(X(T), H - 10); x.stroke();
 }
 
 // ---------------------------------------------------------------- 面板
@@ -140,8 +152,8 @@ $('cycleTime').textContent = `全程 ${project.total.toFixed(0)} s`;
 const checks = project.layoutChecks?.() || [];
 $('checks').innerHTML = checks.map(r => `<li class="${r.ok ? 'ok' : 'ng'}">${r.ok ? '✓' : '✗'} ${r.name}<span>${r.value ?? ''}</span></li>`).join('');
 $('checkCount').textContent = `${checks.filter(r => r.ok).length} / ${checks.length}`;
-$('legend').innerHTML = [['氫氣', FLOW.h2], ['純水', FLOW.water], ['泥漿／排液', FLOW.slurry], ['抽真空', FLOW.vac], ['排放', FLOW.vent], ['冷卻水', FLOW.cool], ['直流電力', FLOW.power]]
-  .map(([n, c]) => `<span><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${n}</span>`).join('');
+$('legend').innerHTML = [['氫氣', 'h2'], ['純水', 'water'], ['泥漿／排液', 'slurry'], ['抽真空', 'vac'], ['排放', 'vent'], ['冷卻水', 'cool'], ['直流電力', 'power']]
+  .map(([n, k]) => `<span><i style="background:var(--f-${k})"></i>${n}</span>`).join('');
 let shown = '', valKey = '';
 const fmtClock = s => { const a = Math.max(0, s), m = Math.floor(a / 60), ss = Math.floor(a % 60); return `${s < 0 ? 'T−' : 'T+'}${m}:${String(ss).padStart(2, '0')}`; };
 const lampTxt = { green: '<b class="g">運轉</b>', yellow: '<b class="y">待命</b>', redBlink: '<b class="r">維護</b>', red: '<b class="r">維護</b>' };
@@ -196,8 +208,9 @@ const player = createPlayer({
 });
 
 function render() {
+  if (stage.quality === 'medium') stage.lights.sun.shadow.normalBias = 8;   // 中畫質的陰影貼圖減半（一格約 7 mm），不加大偏移，百葉與鰭片附近會有斑駁的假陰影；每格檢查，自動降級時也會套用
   workspace.renderCamera({ renderer, scene, camera: tankCam, title: `產氫桶 ${camKey} 內部（透視示意）`, result: ui.action.textContent, marks: { time: player.T } });
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 applyDisplay();

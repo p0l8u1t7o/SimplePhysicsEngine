@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { UPRIGHT, DECAP, BOOTH, WASTE, layoutChecks, ROBOT, LABEL, LYING, PAYLOAD, payloadAt, toWorld, fromWorld, OUTFEED, FILL, STAGING, WAREHOUSE, CLEAN, COLUMN } from './layout.js';
 import { MAT } from '@core/geom/materials.js';
@@ -11,21 +13,24 @@ import { applyPlant } from './plant.js';
 import { createProject } from './project.js';
 import { STATIONS, DRUM_IDS, PRE_ID, DRUM_KEYS, LIQUID, SPRAY_S, SPRAY_SINGLE_S } from './sequence.js';
 import { finishMaterials } from '@core/geom/hardware.js';
+import { batchScene } from './draw-batch.js';
 
 const qp = new URLSearchParams(location.search);
 // ---------------------------------------------------------------- 場景（共用舞台，按需重繪：靜止時不重畫，狀態改變時 stage.invalidate）
 const canvas = document.getElementById('c');
 // 對數深度緩衝：場區約 65 m、細節到 mm，一般深度緩衝會讓貼地的分區、標線互搶深度而閃爍
-// 外觀用廠房預設（look 'plant'）；太陽涵蓋填裝區、清洗區、道路與倉庫（不用 extent 推算，也不加霧）
+// 外觀用 look 'workshop'（?dress=0 退回原本的 'plant'，方便比對）；太陽涵蓋填裝區、清洗區、道路與倉庫（不用 extent 推算，也不加霧）
 const stage = createStage({
-  canvas, qp, look: 'plant', logDepth: true, onDemand: true,
+  canvas, qp, look: qp.get('dress') === '0' ? 'plant' : 'workshop', logDepth: true, onDemand: true,
   camera: { fov: 40, near: 100, far: 260000 },
   controls: { maxPolarAngle: Math.PI * .495, minDistance: 400, maxDistance: 140000 },
   sun: { position: [8000, 36000, 4000], target: [23000, 0, 19000], shadow: { mapSize: 4096, camera: { left: -34000, right: 34000, top: 34000, bottom: -34000, near: 2000, far: 90000 }, bias: -.0003, normalBias: 3 } },
   fill: { position: [44000, 18000, 52000] },
+  quality: 'auto', ao: { radius: 60 }, declutter: true,   // 標籤多，重疊時留優先度高的
 });
 const { renderer, scene, camera, controls } = stage;
 finishMaterials(renderer);
+delete MAT.mesh.userData.sceneLight;   // 圍籬網片已換成 alphaTest 的不透明網格：淺色主題再調淡透明度會整片消失
 // r160 的環境反射強度設在材質 envMapIntensity（finishMaterials）。
 
 // ---------------------------------------------------------------- 物件（與 core 統一檢查共用 project.js）
@@ -33,6 +38,7 @@ const project = createProject({ scene });
 const { plant, seq } = project;
 const { building, agv, agv2, line, robot, washing, drums } = plant;
 const total = seq.total;
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
 
 // 相機取像事件（子畫面自動切換用）
 const shots = [];
@@ -85,7 +91,7 @@ const EQUIP = [['agv', 'AGV-1 進料'], ['agv2', 'AGV-2 出料'], ['gantry', '�
 ui.equip.innerHTML = EQUIP.map(([k, n]) => `<div class="row" data-k="${k}"><span class="name"><i></i>${n}</span><span class="act"></span></div>`).join('');
 ui.drums.innerHTML = DRUM_IDS.map((id, k) => `<div class="d" data-k="${k}"><span class="id">${id} · 液體 ${LIQUID[k]}</span><span class="state"></span><span class="tags"></span></div>`).join('')
   + `<div class="d pre"><span class="id">${PRE_ID}（組板 A 原有）</span><span class="state"></span></div>`;
-const TANKS = [['WA', '#c77b34'], ['WB', '#8c6bd6'], ['R', '#58b6f2'], ['F', '#8fd3ff']];
+const TANKS = [['WA', '#c77b34'], ['WB', '#8c6bd6'], ['R', '#3f93d1'], ['F', '#57b3e6']];   // 液體代表色（和 3D 儲槽同色系，兩個主題都看得清楚）
 ui.tanks.innerHTML = TANKS.map(([k, c]) => `<div class="tank" data-k="${k}"><span>${WASTE.tanks[k].name}</span><span class="bar"><i style="background:${c}"></i></span><span class="v"></span></div>`).join('');
 const checks = layoutChecks();
 ui.checks.innerHTML = checks.map(c => `<li class="${c.ok ? '' : 'ng'}"><span class="mk">${c.ok ? '✓' : '!'}</span><span><b>${c.group}｜${c.name}</b><small>${c.value}</small></span></li>`).join('');
@@ -113,7 +119,7 @@ function focusOffsetFor(key) {
 function markFocusView() {
   stage.cancelTween();
   selectedView = 'focus';
-  document.querySelectorAll('.views button[data-view]').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.views button[data-view]').forEach(b => b.classList.remove('on'));
 }
 const workspace = createViewerWorkspace({
   camera, controls, canvas, resize: stage.resize, focusNear: 100,
@@ -158,14 +164,14 @@ function renderPip() {
   if (gripper) { const target = focusPosition('gripper'); gripperCam.position.copy(target).add(gripperOffset()); gripperCam.lookAt(target); }
   const fresh = !gripper && !!shot && shot.cam === sensor && T - shot.start < 4;
   const name = gripper ? '清洗夾具' : sensor === line.decapCam ? '桶口相機' : '貼標相機';
-  const fenceVisible = line.fences.visible; line.fences.visible = false;
+  const fenceVisible = line.fences.visible; line.fences.visible = false; batch?.refresh(...line.fenceGroups);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, canvas.clientWidth, canvas.clientHeight);
   workspace.renderCamera({
-    renderer, scene, camera: sensor, vision, aspect: 1.5, title: `${name} · 即時視野`,
+    renderer, scene, dark: true, camera: sensor, vision, aspect: 1.5, title: `${name} · 即時視野`,
     result: gripper ? `夾爪閉合 ${(S.st.grip.jaw * 100).toFixed(0)}% · 防脫扣隨爪同步開合` : fresh ? shot.result : '即時畫面 · 等待檢測觸發（模擬訊號）',
     marks: { title: name, state: gripper ? '即時' : fresh ? '取像' : '預覽', time: T, marks: gripper ? [] : bungMarks(fresh) },
   });
-  line.fences.visible = fenceVisible;
+  line.fences.visible = fenceVisible; batch?.refresh(...line.fenceGroups);
 }
 
 // ---------------------------------------------------------------- 播放列（core/ui/player.js）
@@ -190,7 +196,7 @@ const VIEWS = {
   toplabel: [[19400, 3300, 7800], [OUTFEED.x, 1300, OUTFEED.topLabel - 200]],
   line1: [[6600, 4200, 3000], [3000, 1000, 8200]], stage: [[-2200, 2700, 11450], [1500, 700, 14300]],
 };
-const highlightView = name => document.querySelectorAll('.views button[data-view]').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+const highlightView = name => document.querySelectorAll('.views button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === name));
 function setView(name, instant = false) {
   if (!VIEWS[name] && name !== 'follow' && name !== 'gripper') return;
   workspace.stopFollowing();
@@ -210,7 +216,7 @@ controls.addEventListener('start', () => stage.cancelTween());
 
 // ---------------------------------------------------------------- 3D 標籤（stage.addLabel；位置函式回傳 null 時隱藏）
 // 設備標籤立在標示點上方（anchor 'above'，不遮住設備）；尺寸標註置中在尺寸線上
-// priority：小畫布標籤重疊時先保留站名（S0～S7）與倉儲，其次 AGV、裝填區，結構柱與尺寸最先讓位
+// priority：標籤重疊時先保留尺寸（勾選「尺寸」才有，是使用者要看的），再來是站名（S0～S7）與倉儲，其次 AGV、裝填區，結構柱最先讓位
 const P = (x, y, z) => { const v = new THREE.Vector3(x, y, z); return () => v; };
 const showLabel = pos => () => ui.showLabels.checked ? pos() : null;
 const label = (html, pos, priority = 2) => stage.addLabel(html, showLabel(pos), '', { anchor: 'above', priority });
@@ -234,21 +240,23 @@ label('<b>S11</b> 暫存區組板龍門', P(1800, 4100, 12400));
 label('NG 暫存', P(FILL.ng.x, 1700, FILL.ng.z0), 1);
 label('料倉 · 4 種液體', P((FILL.tank[0] + FILL.tank[2]) / 2, 2300, FILL.tank[1]), 1);
 label('結構柱', P(COLUMN.x, 2600, COLUMN.z), 0);
-for (const d of building.dimLabels) stage.addLabel(d.text, () => ui.showDims.checked ? d.pos : null, 'dim');
+for (const d of building.dimLabels) stage.addLabel(d.text, () => ui.showDims.checked ? d.pos : null, 'dim', { priority: 3 });
 
 // ---------------------------------------------------------------- 面板更新
+// 播放中每格都會呼叫：內容沒變就不寫，避免每格重排整個側欄
+const put = (el, html) => { if (el.put !== html) { el.put = html; el.innerHTML = html; } };
 function drawHud() {
   const T = player.T, st = S.st, act = seq.activity(T);
   ui.phase.textContent = T >= total - 2 ? 'COMPLETE · 本棧板 4 桶完成' : player.playing ? `AUTO · 執行中 ${+ui.speed.value}×` : 'HOLD · 暫停';
   for (const row of ui.equip.children) {
     const s = act[row.dataset.k]; row.classList.toggle('on', !!s);
-    row.querySelector('.act').innerHTML = s ? `${s.action}${s.sub ? `<small>${s.sub}</small>` : ''}` : '<span style="color:#6f8190">待命</span>';
+    put(row.lastElementChild, s ? `${s.action}${s.sub ? `<small>${s.sub}</small>` : ''}` : '待命');
   }
   for (const row of ui.drums.children) {
-    if (row.classList.contains('pre')) { row.querySelector('.state').textContent = st.preA.state; continue; }
+    if (row.classList.contains('pre')) { put(row.querySelector('.state'), st.preA.state); continue; }
     const s = st['drum' + row.dataset.k];
-    row.querySelector('.state').textContent = s.state;
-    row.querySelector('.tags').innerHTML = [
+    put(row.querySelector('.state'), s.state);
+    put(row.querySelector('.tags'), [
       [s.label ? (s.read ? `讀碼 OK · ${s.chem === 'acid' ? '酸性' : '鹼性'}` : '已貼標') : '未貼標', s.read],
       [s.capBig || s.capSmall ? '桶蓋未開' : '桶口已開', !s.capBig && !s.capSmall],
       [`沖洗 ${s.rinse}/3`, s.rinse === 3 && s.mode !== 'robot'],
@@ -256,15 +264,15 @@ function drawHud() {
       [`頂標 ${s.top}/3`, s.top === 3],
       [s.weighG >= 0 && s.water > 0 ? `液體 ${LIQUID[+row.dataset.k]} ${s.water.toFixed(0)} L` : '未填裝', s.water >= 199],
       [s.torque ? '扭力 OK' : '未鎖蓋', s.torque],
-    ].map(([t, ok]) => `<span class="tag ${ok ? 'ok' : ''}">${t}</span>`).join('');
+    ].map(([t, ok]) => `<span class="tag ${ok ? 'ok' : ''}">${t}</span>`).join(''));
   }
   // 手臂負載：夾持中的桶＋桶內水量
   const heldKey = DRUM_IDS.map((_, k) => 'drum' + k).find(k => st[k].mode === 'robot'), pl = payloadAt(heldKey ? st[heldKey].water : 0, !!heldKey);
   for (const [k, v, lim, unit] of [['kg', pl.kg, PAYLOAD.rated, 'kg'], ['j5', pl.j5, PAYLOAD.moment.j5, 'N·m'], ['j6', pl.j6, PAYLOAD.moment.j6, 'N·m'], ['i5', pl.i5, PAYLOAD.inertia.j5, 'kg·m²']]) {
-    const row = ui.payload.querySelector(`[data-k="${k}"]`), r = v / lim; row.querySelector('i').style.width = Math.min(100, r * 100).toFixed(1) + '%';
-    row.querySelector('i').style.background = r > .9 ? '#ff4d4d' : r > .7 ? '#ffb020' : '#3dd68c'; row.querySelector('.v').textContent = `${v.toFixed(unit === 'kg·m²' ? 1 : 0)} / ${lim}`;
+    const row = ui.payload.querySelector(`[data-k="${k}"]`), r = v / lim, bar = row.querySelector('i'); bar.style.width = Math.min(100, r * 100).toFixed(1) + '%';
+    bar.className = r > .9 ? 'high' : r > .7 ? 'mid' : ''; put(row.querySelector('.v'), `${v.toFixed(unit === 'kg·m²' ? 1 : 0)} / ${lim}`);
   }
-  for (const row of ui.tanks.children) { const k = row.dataset.k, v = st.tanks[k], cap = WASTE.tanks[k].cap; row.querySelector('i').style.width = (v / cap * 100).toFixed(1) + '%'; row.querySelector('.v').textContent = `${v.toFixed(0)} L`; }
+  for (const row of ui.tanks.children) { const k = row.dataset.k, v = st.tanks[k], cap = WASTE.tanks[k].cap; row.querySelector('i').style.width = (v / cap * 100).toFixed(1) + '%'; put(row.querySelector('.v'), `${v.toFixed(0)} L`); }
   const ACT_OF = { label: 'labeler', waste: 'sump', top: 'topLab', fill: 'h00', wipe: 'wiper0', stage: 'stg' };
   document.querySelectorAll('#stations .st').forEach(b => b.classList.toggle('active', !!act[ACT_OF[b.dataset.st] || b.dataset.st]));
   const focusName = ui.focusTarget.selectedOptions[0].textContent, present = !!focusPosition(ui.focusTarget.value);
@@ -279,10 +287,14 @@ function draw() {
   line.setTower(player.playing ? 'run' : 'wait');
   followFocus();
   drawHud(); stage.updateLabels(true);
-  renderPip();
-  workspace.renderOverview(renderer, scene);
+  if (batch) batch.draw(renderViews); else renderViews();
 }
+// 主畫面先畫、順便更新陰影，相機子畫面沿用同一張陰影圖（子畫面會藏圍籬，反過來的話主畫面會少了圍籬的影子）
+function renderViews() { workspace.renderOverview(renderer, scene, stage.render); renderPip(); }
 
+building.group.traverse(o => { if (o.material === MAT.floor) o.name = 'floor'; });   // 室內地坪用 core floor() 的名稱，淺色主題才會跟著換
+installShell({ stage });   // 工具列的主題按鈕；3D 背景與有標記的物件跟著換（換完會要求重繪）
+const batch = qp.get('batch') === '0' ? null : batchScene(scene);   // 同材質的零件合併繪製（?batch=0 關閉，比對用）
 setView(qp.get('view') || 'iso', true);
 if (qp.has('dims')) { ui.showDims.checked = true; building.dims.visible = true; }
 if (qp.has('cam')) { const a = qp.get('cam').split(',').map(Number); if (a.length === 6) stage.goTo(a.slice(0, 3), a.slice(3), true); }
@@ -379,7 +391,7 @@ if (qp.has('movie')) {
       // 按需重繪時陰影不自動更新（stage 設 shadowMap.autoUpdate = false）；錄影每格都重算陰影，不依賴下一格補正
       renderer.shadowMap.needsUpdate = true;
       renderer.setScissorTest(false);
-      renderer.render(scene, camera);
+      if (batch) batch.draw(() => stage.render()); else stage.render();   // 和網頁同一套畫法（含接觸陰影）
     },
     focus: movieFocus,
     offset: OFFSET,

@@ -2,7 +2,7 @@
   "title": "鋁基產氫燃料電池發電系統",
   "summary": "雙槽鋁水反應連續產氫，經緩衝罐與氣液分離供 5 kW 燃料電池發電",
   "order": 50,
-  "coreVersion": "1.24.0",
+  "coreVersion": "1.44.1",
   "strict": true,
   "checks": {
     "quick": [

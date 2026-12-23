@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
 import { createViewerWorkspace } from '@core/ui/viewer-workspace.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject, LAYOUT, STATIONS } from './project.js';
 import { CYCLE, CYCLE_ROWS, PROCESS, DEFECTS, INSPECTION, PENDING, TOOLS, TARGET, HOLES, Y } from './spec.js';
 import { BOARD } from './section.js';
@@ -22,14 +24,21 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
 const stage = createStage({
-  canvas, look: 'cell', extent: { center: [700, 900, 0], radius: 2700 },
+  canvas, look: 'workshop', extent: { center: [700, 900, 0], radius: 2700 },
   extraLights: [{ color: 0xffedda, intensity: .32, position: [2200, 2350, -1650], target: [750, 820, 0] }],
   camera: { near: 5, far: 40000 },
   controls: { minDistance: 150, maxDistance: 14000 },
+  quality: 'auto', ao: { radius: 40 },
 });
 const { renderer, scene, camera, controls } = stage;
 const project = await createProject({ scene });
 const phone = !qp.has('movie') && matchMedia('(max-width: 600px), (max-height: 600px) and (pointer: coarse)').matches;
+// 倒角與表面細節：只影響畫面，檢查不變。要在合併批次之前做。
+// 渲染預算：電控小件與線槽有上千個零件，倒角在電盤視角也看不出來卻多 3.4 萬個三角面，只加表面細節；手機與低畫質全部不倒角
+// 側吸罩的格柵條只有 4 mm 寬，倒角在畫面上不到 1 像素，反光會變成一段一段的虛線，不倒角
+project.cell.dust.hood.traverse(o => { if (o.name === 'grille-bar') o.geometry.userData.dressed = true; });
+const light = phone || stage.quality === 'low';
+for (const o of [...scene.children]) dressScene(o, { bevel: light || o.name === 'electrical' ? 0 : .8, surfaces: !light });
 prepareDisplay(stage, phone);
 const { sequence: seq, stationStart } = project;
 
@@ -42,6 +51,9 @@ const workspace = createViewerWorkspace({
   focusOffset: [-500, 650, 700],
   onFocus: () => { selectedView = 'focus'; setElectricalCutaway(scene, false); closeUp = false; stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
+project.cell.marks.root.userData.sceneLight = { color: 0x9a6b00 };   // 黃色地面標線：淺色地坪上換深一點（地面文字由 floorText 自己標）
+installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
+
 const visionOverlay = createVisionOverlay(), visionPresentation = createVisionPresentation(project);
 // 使用共用視窗的顯示 checkbox；手動開關／獨立視窗優先，不在下一格被自動模式蓋回。
 const autoCamera = $('autoCamera'), showCamera = $('showPip');
@@ -101,8 +113,8 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const scanAnchor=V(W+200,Y.top+15,0);
 label('方向掃描帶（示意） · R200 × 110 mm',()=>project.electrical.band.visible?scanAnchor:null,5);
 label('VM-60B1 手臂（立座 H400）', V(0, 1900, 0), 3);
-label('工具架（4 支工具＋ATC 刀座）', V(R.x, 1080, R.z - 220), 2);   // 立柱頂 1052 上方；放低避開全景的手臂標籤
-label('接管料架', V(LAYOUT.pipeRack.x, 900, LAYOUT.pipeRack.z + 220), 2);
+label('工具架（4 支工具＋ATC 刀座）', V(R.x - 60, 1080, R.z - 220), 2);   // 立柱頂 1052 上方；放低避開全景的手臂標籤，靠左避開加工位視角的工具列
+label('接管料架', V(LAYOUT.pipeRack.x, 880, LAYOUT.pipeRack.z + 220), 2);
 label('加工位：伺服旋轉台＋定位治具', V(W, 700, 420), 3);
 label('上下料位（圍籬外）', V(Ld.x, 300, 780), 2);
 // 天車本體（大樑 Y 4300）在全景畫面外：標籤跟著吊鉤走（吊鉤座頂約 hookY + 525）。
@@ -188,13 +200,13 @@ function render() {
     const visible = visionEffects.map(o => o.visible);
     visionEffects.forEach(o => { o.visible = false; });
     if (v.backlit) for (const [mesh] of surfaces) mesh.material = silhouette;
-    try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,...v}); }
+    try { workspace.renderCamera({renderer,scene,camera:cam.camera,aspect:cam.aspect,vision:visionOverlay,dark:true,...v}); }
     finally {
       if (v.backlit) for (const [mesh,material] of surfaces) mesh.material = material;
       visionEffects.forEach((o, i) => { o.visible = visible[i]; });
     }
   }
-  workspace.renderOverview(renderer, scene);
+  workspace.renderOverview(renderer, scene, stage.render);
 }
 
 setView(qp.get('view') in VIEWS ? qp.get('view') : 'iso', true);

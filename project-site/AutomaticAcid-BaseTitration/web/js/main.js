@@ -11,16 +11,21 @@ const vision = createVisionOverlay();
 const fullProcessVision = createVisionOverlay();
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
+import { installShell } from '@core/ui/shell/shell.js';
+import { dressScene } from '@core/ui/dress.js';
 import { createProject } from './project.js';
+import { glass, glassRim, liquidMaterial } from './render-details.js';
 import { ST, Y0, SAMPLES, TITRANT, ANALYTE } from './layout.js';
 
-// 共用舞台（core/ui/stage.js）：look 'cell' 給背景、環境光、補光配色與強度；與 look 不同的值（曝光、環境點光、暖色主光）與原本的燈位、陰影、霧照舊明確寫，畫面不變
+// 共用舞台（core/ui/stage.js）：look 'workshop' 給背景、環境光、補光配色與強度；暖色主光與原本的燈位、陰影、霧照舊明確寫
+// ?dress=0 退回舊外觀（look 'cell'），曝光與環境點光用原本的值
 // 不給 extent：extent 推算的主光位置與陰影範圍（±r）和原本手調的不同，會改變桌面陰影
-const canvas = document.getElementById('c');
+const canvas = document.getElementById('c'), plain = new URLSearchParams(location.search).get('dress') === '0';
 const stage = createStage({
-  canvas, look: 'cell', exposure: 1.0, fog: [6000, 14000],
+  canvas, look: 'workshop', ...(plain && { exposure: 1.0 }), fog: [6000, 14000],
   logDepth: false,                                   // 原本未開對數深度；?movie 時由 stage 強制開啟
-  envLight: 240,                                     // RoomEnvironment 點光強度
+  envLight: 240,                                     // RoomEnvironment 點光強度（只有 ?dress=0 用得到）
+  quality: 'auto', ao: { radius: 8 },                // 接觸陰影半徑配合小器皿（杯、瓶蓋、吸頭），太大會在細管邊緣出現斷續虛線
   camera: { fov: 40, near: 2, far: 30000 },
   controls: { minDistance: 30, maxDistance: 9000 },  // 阻尼 .08、仰角上限 .49π 為 stage 預設
   sun: { color: 0xfff8ef, intensity: 1.25, position: [-1400, 3600, 2000], target: [0, 0, 0],
@@ -34,6 +39,9 @@ const { renderer, scene, camera, controls, qp } = stage;
 
 // 場景物件與時間狀態由 project.js 建立與套用（core 統一檢查用同一份，檢查的就是畫面上的幾何）
 const project = createProject({ scene }), plan = project.plan, lab = project.lab, total = project.total;
+for (const m of [glass, glassRim, liquidMaterial]) m.userData.surface = 'none';   // 玻璃與液面的反光是本站的展示重點，不加表面細紋
+dressScene(scene, { surfaces: stage.quality !== 'low' });   // 倒角與表面細節：只影響畫面，檢查不變
+lab.zones.forEach((z, i) => { z.userData.sceneLight = { opacity: [.22, .2][i] }; });   // 安全掃描區：淺色地坪上要濃一點才看得出範圍
 const $ = id => document.getElementById(id);
 const ui = Object.fromEntries(['phase', 'act', 'stepLabel', 'tbody', 'log', 'modeHint', 'tableHint', 'curve', 'titrPhase', 'titrInfo', 'titrRes', 'balance', 'sigs', 'showLabels', 'showZones', 'exportBtn',
   'autoSpeed', 'cycleTime', 'progBar', 'stations', 'mode', 'subtitle'].map(id => [id, $(id)]));
@@ -79,7 +87,7 @@ function setView(name, instant = false) {
   workspace.stopFollowing(); setElectricalCutaway(scene,name==='electrical');
   liquidTrack=null;visionView=name;
   follow = name === 'follow';
-  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('selected', b.dataset.view === name));
+  document.querySelectorAll('.views button').forEach(b => b.classList.toggle('on', b.dataset.view === name));
   if (follow) { stage.cancelTween(); return; }        // 跟隨手臂：停掉進行中的轉場，由 followCam 接手
   if(name==='meniscus'){
     info=project.apply(T);liquidTrack=liquidFocus();
@@ -123,20 +131,26 @@ for (const [k, name] of SIGS) { const d = document.createElement('div'); d.inner
 ui.cycleTime.textContent = `批次 ${fmtT(total)}・手臂前處理 ${fmtT(plan.stats.prepEnd)}・每杯滴定 7 分`;
 
 // ---------------------------------------------------------------- 滴定曲線
-const cctx = ui.curve.getContext('2d');
+// 側欄的曲線跟著主題（themeColors）；設備上的電腦畫面是模擬螢幕，固定深色（SCREEN）
+const cctx = ui.curve.getContext('2d'), SCREEN = { back: '#0b1520', grid: '#243444', text: '#6f8090', wait: '#50606e', line: '#4aa8ff', ep: '#3dd68c' };
+const themeColors = () => { const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim(); return { back: C('panel2'), grid: C('line'), text: C('muted'), wait: C('muted'), line: C('accent'), ep: C('ink') }; };
+let sideColors = themeColors();
+new MutationObserver(() => { sideColors = themeColors(); if (info) drawCurve(cctx, ui.curve.width, ui.curve.height, info); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+// 側欄的畫布寬 560、顯示約 276 px，字要畫 25 px 才等於畫面上的 12 px
 function drawCurve(g, W, H, info, big = false) {
-  g.fillStyle = '#0b1520'; g.fillRect(0, 0, W, H);
-  const pad = big ? 60 : 34, x0 = pad, y0 = H - pad * 0.7, w = W - pad - 14, h = H - pad * 0.7 - 16, vmax = TITRANT.buret;
-  g.strokeStyle = '#243444'; g.lineWidth = 1; g.font = `${big ? 20 : 15}px Arial`; g.fillStyle = '#6f8090';
-  for (let p = 0; p <= 14; p += 2) { const y = y0 - p / 14 * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); g.fillText(p, x0 - (big ? 30 : 22), y + 5); }
-  for (let v = 0; v <= vmax; v += 5) { const x = x0 + v / vmax * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - h); g.stroke(); g.fillText(`${v}`, x - 6, y0 + (big ? 24 : 17)); }
-  g.fillText('pH', 4, 16); g.fillText(`V ${TITRANT.name} (mL)`, x0 + w - (big ? 150 : 100), y0 + (big ? 48 : 32) > H ? y0 - 6 : y0 + (big ? 48 : 30));
-  if (!info.curve) { g.fillStyle = '#50606e'; g.fillText('等待樣品', x0 + w / 2 - 40, y0 - h / 2); return; }
+  const K = big ? SCREEN : sideColors;
+  g.fillStyle = K.back; g.fillRect(0, 0, W, H);
+  const pad = big ? 60 : 44, x0 = pad, y0 = H - (big ? 42 : 34), w = W - pad - 14, h = y0 - 16, vmax = TITRANT.buret;
+  g.strokeStyle = K.grid; g.lineWidth = 1; g.font = `${big ? 20 : 25}px Arial`; g.fillStyle = K.text;
+  for (let p = 0; p <= 14; p += 2) { const y = y0 - p / 14 * h; g.beginPath(); g.moveTo(x0, y); g.lineTo(x0 + w, y); g.stroke(); if (big || p % 4 === 0) g.fillText(p, x0 - (big ? 30 : p > 9 ? 34 : 20), y + (big ? 5 : 9)); }
+  for (let v = 0; v <= vmax; v += 5) { const x = x0 + v / vmax * w; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - h); g.stroke(); g.fillText(`${v}`, x - (big ? 6 : v > 9 ? 14 : 7), y0 + (big ? 24 : 27)); }
+  g.fillText('pH', big ? 4 : 6, big ? 16 : 24); g.fillText(`V ${TITRANT.name} (mL)`, x0 + w - (big ? 150 : 170), big && y0 + 48 <= H ? y0 + 48 : y0 - (big ? 6 : 8));
+  if (!info.curve) { g.fillStyle = K.wait; g.fillText('等待樣品', x0 + w / 2 - (big ? 40 : 50), y0 - h / 2); return; }
   const { v, f, job } = info.curve;
-  g.strokeStyle = '#4aa8ff'; g.lineWidth = big ? 3 : 2; g.beginPath();
+  g.strokeStyle = K.line; g.lineWidth = big ? 3 : 4; g.beginPath();
   for (let u = 0; u <= v + 1e-9; u += 0.05) { const x = x0 + u / vmax * w, y = y0 - f(u) / 14 * h; u === 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
   g.stroke();
-  if (v > job.veq) { const x = x0 + job.veq / vmax * w; g.strokeStyle = '#3dd68c'; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - h); g.stroke(); g.setLineDash([]); g.fillStyle = '#3dd68c'; g.fillText(`EP ${job.veq.toFixed(3)} mL`, x + 6, y0 - h + 18); }
+  if (v > job.veq) { const x = x0 + job.veq / vmax * w; g.strokeStyle = K.ep; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y0 - h); g.stroke(); g.setLineDash([]); g.fillStyle = K.ep; g.fillText(`EP ${job.veq.toFixed(3)} mL`, x + 6, y0 - h + (big ? 18 : 26)); }
 }
 function drawScreens(info, T) {
   // 快取 key 涵蓋兩個畫面的所有顯示值：滴定儀顯示 V 到小數 3 位、電腦畫面的樣品表每列狀態與結果
@@ -242,24 +256,30 @@ function activeProduct(){
 }
 const processCamera=new THREE.PerspectiveCamera(38,1.5,.5,10000);
 // 一格畫面分三段：主畫面前（HUD、跟隨、電控）、主畫面、主畫面後（疊圖與製程相機）
-function beforeMain() { drawHud();workspace.follow();electrical.update({time:T,playing:player.playing,action:info?.step.label,motion:!info?.step.idle,vision:false}); }
+// 陰影貼圖一格只更新一次：主畫面和製程相機共用（兩個投影光源，原本每次繪製都重算）
+renderer.shadowMap.autoUpdate = false;
+function beforeMain() { renderer.shadowMap.needsUpdate = true; drawHud();workspace.follow();electrical.update({time:T,playing:player.playing,action:info?.step.label,motion:!info?.step.idle,vision:false}); }
 // 完整一格（跳播、切換模式、錄影都用這個）
-function render() { beforeMain(); workspace.renderOverview(renderer,scene); afterMain(); }
-function afterMain() {
+function render() { beforeMain(); workspace.renderOverview(renderer,scene,stage.render); afterMain(); }
+// 製程相機要把整個場景再畫一次並讀回影像（約占一格的三分之一），畫面迴圈中約每秒更新 15 次；影像和標記一起更新，不會對不上
+const PIP_MS = 60; let pipAt = -Infinity;
+function afterMain(full = true) {
   camera.updateMatrixWorld();   // 疊圖投影要用這一格的相機（迴圈中主畫面在 stage 內最後才畫）
   if(['meniscus','titration','liquid','bottles','balance','decap','pipette','sampler','follow'].includes(visionView)) fullProcessVision.draw(camera,canvas.getBoundingClientRect(),liquidResults(lab,info,T,visionView)); else fullProcessVision.hide();
+  const now=performance.now();if(!full&&now-pipAt<PIP_MS)return;pipAt=now;
   const p=activeProduct();processCamera.position.copy(p).add(new THREE.Vector3(-150,180,230));processCamera.lookAt(p);processCamera.updateMatrixWorld(true);
-  workspace.renderCamera({renderer,scene,camera:processCamera,vision,title:'製程觀察 · 液面示意（虛擬相機）',result:'跟隨目前處理的樣品，非實拍量測',marks:liquidResults(lab,info,T,info.sampler.job&&info.step.idle?'titration':visionView)});
+  workspace.renderCamera({renderer,scene,dark:true,camera:processCamera,vision,title:'製程觀察 · 液面示意（虛擬相機）',result:'跟隨目前處理的樣品，非實拍量測',marks:liquidResults(lab,info,T,info.sampler.job&&info.step.idle?'titration':visionView)});
 }
 const workspace=createViewerWorkspace({camera,controls,canvas,resize:stage.resize,getFocus:activeProduct,
-  focusOffset:[-150,180,230],focusNear:.5,onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();liquidTrack=null;follow=false;visionView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('selected'));}});
+  focusOffset:[-150,180,230],focusNear:.5,onFocus:()=>{setElectricalCutaway(scene,false);stage.cancelTween();liquidTrack=null;follow=false;visionView='focus';document.querySelectorAll('.views button').forEach(b=>b.classList.remove('on'));}});
+installShell({stage});   // 工具列的主題按鈕；3D 背景跟著換
 const electrical=createElectricalInspector({scene,camera,controls,canvas,onEnter:()=>setView('electrical',true),onExit:()=>setView('iso',true),title:'AutomaticAcid-BaseTitration'});
 // 每格：stage 先推進視角轉場 → 時間推進（等待加速在 player 的 advance）、跟隨 → HUD 與疊圖 → stage 做 controls.update() 與主畫面渲染
 function tick(dt) {
   player.update(dt);
   if (follow) followCam(dt);
   camera.lookAt(controls.target);   // 與 controls.update() 的朝向一致，讓本格疊圖對齊
-  beforeMain(); afterMain();
+  beforeMain(); afterMain(false);
 }
 setView(qp.get('view') || 'iso', true); stage.resize();
 if (qp.get('view') === 'follow') { project.apply(T); project.robot.getTcpWorld('grip', _tcp); controls.target.copy(_tcp); camera.position.copy(_tcp).add(new THREE.Vector3(260, 420, 620)); }

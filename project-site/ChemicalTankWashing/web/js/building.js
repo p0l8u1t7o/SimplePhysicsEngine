@@ -11,10 +11,14 @@ import { createDrumInstances } from './drum.js';
 import { detailBoxes, asphaltMaterial, shutterMaterial, floorSlotLabels } from './render-details.js';
 import { SERVICES } from './service-layout.js';
 
+// 淺色主題（core/ui/scene-theme.js）：給深色地坪設計的淺色線條壓深；標記只有網頁換主題時使用，不改變場景
+const inLight = (color, k = .3) => ({ sceneLight: { color: new THREE.Color(color).multiplyScalar(k).getHex() } });
 const line = (pts, color, opacity = 1) => {
   const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
-  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, userData: inLight(color) }));
 };
+// 柏油路在淺色主題仍是深色：路面文字維持原本的淺色，不跟著地坪文字壓深
+const roadText = (...args) => { const m = floorText(...args); if (m) delete m.userData.sceneLight; return m; };
 // 地面分區：每塊固定 renderOrder 與 polygonOffset，重疊的半透明面不會隨視角翻轉排序而閃爍
 let zoneOrder = 1;
 function zone(parent, [x0, z0, x1, z1], color, opacity = .14, y = 3) {
@@ -28,7 +32,7 @@ function polyZone(parent, pts, color, opacity = .07, y = 3) {
   m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = zoneOrder++; parent.add(m); return m;
 }
 function ring(parent, x, z, r, color, opacity = .7, y = 8) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(r - 22, r + 22, 128), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(new THREE.RingGeometry(r - 22, r + 22, 128), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, userData: inLight(color) }));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.renderOrder = 2; parent.add(m); return m;
 }
 const floorMesh = (parent, pts, mat, y = 0) => {
@@ -92,10 +96,10 @@ export function createBuilding(scene) {
   const lowerMaterial = new THREE.MeshStandardMaterial({ color: 0xaab9b9, roughness: .88 });
   // 地坪（廠區外地）
   const outside = new THREE.Mesh(new THREE.PlaneGeometry(76000, 58000), MAT.floorOut);
-  outside.rotation.x = -Math.PI / 2; outside.position.set(23000, -2, 19000); outside.receiveShadow = true; group.add(outside);
+  outside.rotation.x = -Math.PI / 2; outside.position.set(23000, -2, 19000); outside.receiveShadow = true; outside.userData.sceneLight = { color: 0xb3bbb7 }; group.add(outside);
   // 填裝區地坪、更衣室（區外，僅示意）
   floorMesh(group, OUTLINE, MAT.floor);
-  floorMesh(group, [[-2050, 4700], [1770, 4700], [1770, 8520], [-2050, 8520]], new THREE.MeshStandardMaterial({ color: 0x59636c, roughness: .9 }), -1);
+  floorMesh(group, [[-2050, 4700], [1770, 4700], [1770, 8520], [-2050, 8520]], new THREE.MeshStandardMaterial({ color: 0x59636c, roughness: .9, userData: { sceneLight: { color: 0xaab4af } } }), -1);
   // 清洗區地坪
   floorMesh(group, CLEAN_OUTLINE, MAT.floor);
 
@@ -206,14 +210,14 @@ export function createBuilding(scene) {
   floorText(zones, ['倉庫（取代原倉儲區）', 'W 30 × L 20 × H 5 m'], 40000, 22500, 6000, 700, { fg: '#c7d1da' });
   for (const c of AGV.chargers) zone(group, [c.x - 300, c.z - 550, c.x + 1600, c.z + 550], 0x3dd68c, .25, 4);   // AGV 地面充電板（停車時朝西）
   // 道路文字
-  floorText(zones, '道路 3 m', 6000, ROAD3.zc + 900, 1600, 300, { fg: '#c9ced4' });
-  floorText(zones, '道路 5 m（手稿：馬路）', ROAD5.xc, 6000, 3600, 360, { fg: '#c9ced4', rot: Math.PI / 2 });
+  roadText(zones, '道路 3 m', 6000, ROAD3.zc + 900, 1600, 300, { fg: '#c9ced4' });
+  roadText(zones, '道路 5 m（手稿：馬路）', ROAD5.xc, 6000, 3600, 360, { fg: '#c9ced4', rot: Math.PI / 2 });
 
   // ---- 尺寸與淨空標註（可切換）----
   const dims = new THREE.Group(); dims.visible = false; group.add(dims);
   const dimLabels = [];
   // 尺寸線用細圓桿（WebGL 線寬固定 1 px，俯視全場時看不到）
-  const dimMat = c => new THREE.MeshBasicMaterial({ color: c });
+  const dimMat = c => new THREE.MeshBasicMaterial({ color: c, userData: inLight(c) });
   const dim = (a, b, text, color = 0x7fd0ff) => {
     const m = dimMat(color); rod(dims, a, b, 18, m, 6);
     const d = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize();
@@ -274,7 +278,7 @@ function addPlantDetails(group) {
   detailBoxes(group, 'wall light housings', housings, MAT.steelDark);
   detailBoxes(group, 'wall light diffusers', lights, new THREE.MeshStandardMaterial({ color: 0xe8f0ee, emissive: 0xcfe2e1, emissiveIntensity: .65, roughness: .65 }));
   // 通道標線是薄漆膜，不建立會擋車的實體路緣或護柱。
-  const paint = new THREE.MeshBasicMaterial({ color: 0xf2c230 });
+  const paint = new THREE.MeshBasicMaterial({ color: 0xf2c230, userData: { sceneLight: { color: 0x9a6b00 } } });
   const markings = [];
   for (const x of [1795, 2325]) markings.push([[40, 1, 7600], [x, 8, 6500]]);
   for (const o of Object.values(OPENINGS).filter(o => o.wall !== 'shared')) {
@@ -282,7 +286,7 @@ function addPlantDetails(group) {
     floorText(group, 'STOP', (o.x0 + o.x1) / 2, ROOM.D + 760, 850, 210, { fg: '#f5d36b', y: 9 });
   }
   detailBoxes(group, 'walkway and door stop paint', markings, paint).castShadow = false;
-  for (const x of [9000, 21000, 39000]) floorText(group, '➜', x, ROAD3.zc + 650, 1000, 550, { fg: '#e6e4d5', y: 9 });
+  for (const x of [9000, 21000, 39000]) roadText(group, '➜', x, ROAD3.zc + 650, 1000, 550, { fg: '#e6e4d5', y: 9 });
   // 預留維修區只畫邊界與斜線，保留原本的棧板與人員通路。
   const hatch = new THREE.Group(); hatch.name = 'maintenance floor paint'; group.add(hatch);
   for (let x = 13900; x < 19100; x += 500) {

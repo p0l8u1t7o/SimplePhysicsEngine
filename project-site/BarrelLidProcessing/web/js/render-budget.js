@@ -29,7 +29,7 @@ function batchFixtures(root) {
 
 export function prepareDisplay(stage, phone) {
   const { scene, renderer, lights } = stage;
-  for (const name of ['tool-rack', 'pipe-rack', 'fence', 'dust-collector', 'floor-marks']) {
+  for (const name of ['tool-rack', 'pipe-rack', 'fence', 'door', 'dust-collector', 'hmi-stand', 'light-curtain', 'hose-boom', 'floor-marks']) {
     const root = scene.getObjectByName(name);
     if (root) batchFixtures(root);
   }

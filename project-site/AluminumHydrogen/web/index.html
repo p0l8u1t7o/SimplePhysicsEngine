@@ -5,6 +5,9 @@
 <link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>鋁基產氫燃料電池發電系統 — 3D 設備模擬</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
 <link rel="stylesheet" href="css/style.css">
 <!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
 <script type="importmap">
@@ -17,7 +20,7 @@
 </head>
 <body>
 <!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
-     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，style.css 只寫桌面版面 -->
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，桌面版面在 core/ui/shell/shell.css，style.css 只寫本站的面板 -->
 <div id="app">
   <canvas id="c"></canvas>
 
@@ -55,7 +58,7 @@
       <svg id="pid" viewBox="0 0 300 150" aria-label="簡化管線圖">
         <g class="lines">
           <path data-f="A" d="M34 42 H70 V70 H88"/><path data-f="B" d="M34 98 H70 V70 H88"/>
-          <path data-f="fc" d="M88 70 H118"/><path data-f="fc" d="M146 70 H164"/><path data-f="fc" d="M190 70 H212"/><path data-f="fc" d="M234 70 H246"/>
+          <path data-f="fc" d="M88 70 H112"/><path data-f="fc" d="M142 70 H156"/><path data-f="fc" d="M186 70 H200"/><path data-f="fc" d="M232 70 H243"/>
           <path data-f="pw" class="pw" d="M268 70 H286 V112"/>
           <path data-f="vac" class="vac" d="M20 20 V10 H112"/><path data-f="vent" class="vent" d="M48 20 V4 H150"/>
           <path data-f="water" class="water" d="M12 136 H24 V114"/><path data-f="drain" class="drain" d="M30 118 V140 H130"/>
@@ -63,15 +66,15 @@
         <g class="nodes">
           <rect data-lamp="A" x="8" y="22" width="26" height="40" rx="5"/><text x="21" y="47">A</text>
           <rect data-lamp="B" x="8" y="78" width="26" height="40" rx="5"/><text x="21" y="103">B</text>
-          <rect x="118" y="58" width="28" height="24" rx="12"/><text x="132" y="74">分離</text>
-          <rect x="164" y="56" width="26" height="28" rx="6"/><text x="177" y="74">緩衝</text>
-          <rect x="212" y="60" width="22" height="20" rx="3"/><text x="223" y="74">MFC</text>
-          <rect x="246" y="56" width="22" height="28" rx="3"/><text x="257" y="74">FC</text>
-          <rect x="270" y="112" width="28" height="22" rx="3"/><text x="284" y="127">負載</text>
-          <rect x="112" y="2" width="30" height="16" rx="3"/><text x="127" y="14">真空泵</text>
-          <rect x="150" y="0" width="34" height="14" rx="3"/><text x="167" y="11">排氣</text>
-          <rect x="130" y="130" width="42" height="18" rx="3"/><text x="151" y="143">廢液桶</text>
-          <rect x="0" y="136" width="20" height="12" rx="2"/><text x="10" y="146">水</text>
+          <rect x="112" y="58" width="30" height="24" rx="8"/><text x="127" y="74.5">分離</text>
+          <rect x="156" y="56" width="30" height="28" rx="6"/><text x="171" y="74.5">緩衝</text>
+          <rect x="200" y="60" width="32" height="20" rx="3"/><text x="216" y="74.5">MFC</text>
+          <rect x="243" y="56" width="25" height="28" rx="3"/><text x="255.5" y="74.5">FC</text>
+          <rect x="268" y="112" width="31" height="22" rx="3"/><text x="283.5" y="127.5">負載</text>
+          <rect x="100" y="1" width="42" height="17" rx="3"/><text x="121" y="14">真空泵</text>
+          <rect x="150" y="1" width="34" height="17" rx="3"/><text x="167" y="14">排氣</text>
+          <rect x="130" y="130" width="44" height="18" rx="3"/><text x="152" y="143.5">廢液桶</text>
+          <rect x="1" y="132" width="19" height="17" rx="2"/><text x="10.5" y="145">水</text>
         </g>
       </svg>
       <div id="legend" class="legend"></div>
