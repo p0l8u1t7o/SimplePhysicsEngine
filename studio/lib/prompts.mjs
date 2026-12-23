@@ -254,6 +254,7 @@ ${components.includes('electrical') ? '\n' + ELECTRICAL_PROMPT + '\n' : ''}
 - 網頁：電控檢視器（⚡）、「電盤配線」視角（進入時剖視）、線材圖例、相機子畫面（\`renderCamera\`＋\`createVisionOverlay\` 疊圖，標「SIM／示意」），多台相機用 \`setSources\`
 - \`project.js\` 的 \`verify.cables\` 宣告會動的機構與要讓開的零件（app 會做配線動態取樣）
 - 側欄或面板加上電控與相機的說明（型號未定的標「示意」）
+- 效能：電盤與線材會多出上千個零件。${BATCH_HINT}
 
 **不能改第一段**：時間軸總長、事件、\`apply(t)\` 原有的狀態、會動物件的軌跡都要相同（可以新增欄位與會動的細節，例如拖鏈、光源亮度）；app 會比對第一段的排程指紋，不同就退回。唯一的例外是 \`segment2.json\` 的 \`scheduleChange\`（使用者確認提案時核准的排程變更）：照它改，而且只改它列的部分；app 會把排程差異交給審查核對，變更以外的改動（例如順手改了別的路徑或工序時間）會被列成必修。完成後跑快速檢查（含 \`electrical\`）並修到通過。app 檢查通過後會截圖，再把截圖交給你自我檢查一次。`,
 };
@@ -280,6 +281,8 @@ export function scheduleReviewNote(sc, diff) {
   ].join('\n');
 }
 
+// 繪製次數太高時的第一步（2026-12-24：第二段電控讓 draw call 變 3 倍，開發與審查都沒想到 core 已有合併繪製，審查還要求站內自己寫一套）
+const BATCH_HINT = 'draw call 太高時，先確認 `web/js/main.js` 有沒有接上 core 的合併繪製 `batchScene`（`core/ui/draw-batch.js`，寫法見 `core/README.md`「合併繪製」；會動的零件也能合併，不影響檢查），沒有就接上，不要在站內另寫合併程式。它不減少三角面：面數太高要降低管狀分段、簡化重複的小零件，或在看不到時不畫';
 // 審查第二段時附上：和第一段結束時的效能比較（只警告，不擋流程）；超出預算的由審查角色判斷要不要列必修
 //   cmp：comparePerf(第一段, 現在) 的結果；base／now：perf-check 的輸出（max、phoneFps）
 export function perfReviewNote(cmp, base, now) {
@@ -291,7 +294,8 @@ export function perfReviewNote(cmp, base, now) {
     row('draw call（各視角最大）', 'calls'), row('三角面數（各視角最大）', 'triangles'), row('幾何數', 'geometries'),
     `| 手機幀率（fps） | ${base.phoneFps ?? '—'} | ${now.phoneFps ?? '—'} | ${base.phoneFps && now.phoneFps != null ? (now.phoneFps / base.phoneFps).toFixed(2) + ' 倍' : '—'} |`, '',
     warn.length ? ['超出預算（`studio.json` 的 `budget`，和補強守門用同一套）：', '', ...warn.map(x => `- ${x}`)].join('\n') : '沒有超出預算。', '',
-    '數字來自 `core/tools/perf-check.mjs`（無頭瀏覽器、手機幀率是 CPU 降速 4 倍的量測）。app 只警告、不擋流程；請你判斷：效能明顯退步、手機會卡（例如幀率掉到 30 fps 以下）而且原因看得出來（例如電盤元件、線材沒有合併成少數網格）時，列成必修（`target: "scene"`），寫出原因與改法；可以接受的退步放進建議或摘要說明。',
+    '數字來自 `core/tools/perf-check.mjs`（無頭瀏覽器、手機幀率是 CPU 降速 4 倍的量測）。app 只警告、不擋流程；請你判斷：效能明顯退步、手機會卡（例如幀率掉到 30 fps 以下）而且原因看得出來（例如電盤元件、線材沒有合併繪製）時，列成必修（`target: "scene"`），寫出原因與改法；可以接受的退步放進建議或摘要說明。',
+    BATCH_HINT + '。',
   ].join('\n');
 }
 
@@ -350,7 +354,7 @@ ${focus ? `\n這次的處理範圍：${focus}\n` : ''}
 - 不能改節拍與動作：時間軸總長、事件、\`apply(t)\` 回傳的原有狀態、會動物件的軌跡都要和補強前相同（可以新增欄位與會動的細節，例如拖鏈）。不要改有名稱的會動物件的名稱。
 - 不能改配置：\`layoutChecks()\` 的結果要相同。${segment === 2 ? '\n- 不能改電控元件表、相機位置與視野；electrical 檢查（元件、連線、接頭、配線取樣）要維持通過。' : ''}
 - 新細節不能撞到東西，也不能和既有的面重合（scene 干涉、閃爍要維持 0）。
-- 效能預算：三角面數不超過補強前的 1.5 倍、draw call 不超過 1.3 倍，手機幀率不能明顯下降。重複的細節用共用幾何或 InstancedMesh。
+- 效能預算：三角面數不超過補強前的 1.5 倍、draw call 不超過 1.3 倍，手機幀率不能明顯下降。重複的細節用共用幾何或 InstancedMesh。${BATCH_HINT}。
 - 完成後跑快速檢查並修到通過。`;
 
 const failureText = c => c.failures.map(f => [`- **${f.check}**：${f.note}`, ...f.detail.slice(0, 25).map(d => `    ${d}`)].join('\n')).join('\n');

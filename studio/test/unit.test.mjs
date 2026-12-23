@@ -199,7 +199,7 @@ test('第一段結束的效能：取最後一次守門量測，整批還原時�
     const base = { max: { triangles: 123524, calls: 834, geometries: 500 }, phoneFps: 42.5 }, now = { max: { triangles: 508396, calls: 3539, geometries: 2129 }, phoneFps: 14.8 };
     const note = perfReviewNote(comparePerf(base, now), base, now);
     assert.match(note, /\| draw call（各視角最大） \| 834 \| 3539 \| 4\.24 倍 \|/);
-    assert.match(note, /手機幀率 42\.5 → 14\.8 fps/); assert.match(note, /只警告、不擋流程/);
+    assert.match(note, /手機幀率 42\.5 → 14\.8 fps/); assert.match(note, /只警告、不擋流程/); assert.match(note, /batchScene/);
     assert.equal(perfReviewNote({ fails: [], notes: [] }, null, now), '');
     assert.match(perfReviewNote(comparePerf(base, base), base, base), /沒有超出預算/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
