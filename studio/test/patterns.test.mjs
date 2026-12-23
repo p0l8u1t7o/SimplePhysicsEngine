@@ -22,14 +22,13 @@ test('樣式資料：格式正確、引用的站都在本庫', () => {
   const stations = existsSync(join(REPO, 'project-site')) ? readdirSync(join(REPO, 'project-site')) : null;
   assert.deepEqual(checkPatterns(list, { stations }), []);
   // 本庫每一站至少被一個樣式引用（新站完成後記得補進樣式庫）。
-  //   3D工作室正在規劃或開發的站（本機 .studio/state.json 的 stage 不是 done）還沒有可以寫進樣式的數字，先不算（2026-12-20：新建一站就讓測試失敗）；
-  //   還沒合併進 main 的新站（本庫模式的流程分支）也不算：樣式庫在 main 上改，引用 main 沒有的站會讓 main 的檢查失敗
+  //   還沒合併進 main 的新站（規劃、開發中，或本庫模式的流程分支）不算：樣式庫在 main 上改，引用 main 沒有的站會讓 main 的檢查失敗。
+  //   已經在 main 的站一律要算，不看本機的 .studio/state.json：CI 沒有那個檔，看了會變成本機通過、CI 失敗（2026-12-24）
   if (stations) {
     const cited = new Set(list.flatMap(p => [...p.refs, ...p.cycle.examples.map(e => e.site)]));
-    const inFlow = s => { try { return JSON.parse(readFileSync(join(REPO, 'project-site', s, '.studio', 'state.json'), 'utf8')).stage !== 'done'; } catch { return false; } };
     const onMain = s => { try { execFileSync('git', ['cat-file', '-e', `main:project-site/${s}/project.json`], { cwd: REPO, stdio: 'ignore' }); return true; } catch { return !hasMain; } };
     const hasMain = (() => { try { execFileSync('git', ['rev-parse', '--verify', '-q', 'main'], { cwd: REPO, stdio: 'ignore' }); return true; } catch { return false; } })();
-    assert.deepEqual(stations.filter(s => existsSync(join(REPO, 'project-site', s, 'project.json')) && !cited.has(s) && !inFlow(s) && onMain(s)), []);
+    assert.deepEqual(stations.filter(s => existsSync(join(REPO, 'project-site', s, 'project.json')) && !cited.has(s) && onMain(s)), []);
   }
   assert.ok(checkPatterns([{ id: 'Bad Id', keywords: ['A'] }]).length > 3);
 });

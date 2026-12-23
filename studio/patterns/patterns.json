@@ -177,13 +177,14 @@
         { "name": "換棧板", "what": "只屏蔽該工位光柵，叉車進出", "equipment": "光柵、工位指示燈、按鈕盒、圍籬" }
       ],
       "cycle": {
-        "range": "每件 20～50 s；常等於上游節拍（吊鉤間距、加工機週期）",
+        "range": "每件 20～75 s（精密插入在長的那端）；常等於上游節拍（吊鉤間距、加工機週期）",
         "basis": "單一交接台會讓流程序列化；手臂多半不是瓶頸，加工機或上游才是。",
         "examples": [
           { "site": "SolarDismantling", "value": "約 50 s／片", "note": "單一交接台序列化，約 71 片／時" },
           { "site": "WheelHangingAutomaticLine", "value": "25.0 s／個", "note": "等於吊鉤間隔，含每 4 個一次隔板" },
           { "site": "ChemicalTankWashing", "value": "龍門上料約 21 s、組板約 20 s", "note": "清洗手臂 151 s／桶才是瓶頸" },
-          { "site": "StatorHeightMeasurement", "value": "3.33 s／顆", "note": "SCARA 從 6 個定位座取件交錯擺盒" }
+          { "site": "StatorHeightMeasurement", "value": "3.33 s／顆", "note": "SCARA 從 6 個定位座取件交錯擺盒" },
+          { "site": "ServerMigration", "value": "74.8 s／台", "note": "手臂走地軌插入機櫃滑軌，插入 42.3 s 是瓶頸；取料 32.4 s 與開把手 19.9 s 並行" }
         ]
       },
       "bom": [
@@ -204,9 +205,11 @@
         "手腕慣量容許常比負載重量先超（大板件要算 J5／J6 慣量），選型評估要列出",
         "換工位或換邊時經過等待位，不掃過交接台與移載機",
         "棧板滿料、空料用兩種訊號確認（計數＋感測）",
-        "和既有加工機的訊號交握與互鎖要列清楚（硬體安全迴路），既有設備標 noBom"
+        "和既有加工機的訊號交握與互鎖要列清楚（硬體安全迴路），既有設備標 noBom",
+        "插入滑軌或機櫃這類窄餘隙的動作先列誤差預算：量不到的項目靠浮動與導入倒角吸收，並排進 POC",
+        "層架或台車逐層取料要先確認最小層距，取料板厚度、下垂與層板高度偏差都會吃掉餘隙"
       ],
-      "refs": ["SolarDismantling", "WheelHangingAutomaticLine", "ChemicalTankWashing", "StatorHeightMeasurement"]
+      "refs": ["SolarDismantling", "WheelHangingAutomaticLine", "ChemicalTankWashing", "StatorHeightMeasurement", "ServerMigration"]
     },
     {
       "id": "conveyor-sorting",
