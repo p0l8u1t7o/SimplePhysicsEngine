@@ -12,7 +12,7 @@
 //   node studio/vs3d.mjs assess <名稱> import                      把 .studio/plan/ 的提案、可行性分析、bom.json 匯入資料庫（VS Code 等其他工具做的站）
 //   node studio/vs3d.mjs assess <名稱> deck [--shots 資料夾]       評估簡報（公司樣板 pptx）＋成本表 xlsx：開發機寫到站的 docs/assessment/
 //   node studio/vs3d.mjs assess <名稱> --text "要改的內容"          請規劃角色修改提案、可行性分析或 BOM（資料庫的最新版寫回後改，改完存成新的一版）
-//   node studio/vs3d.mjs resume <名稱>                            續跑（回答問題後、中斷後）
+//   node studio/vs3d.mjs resume <名稱> [--text "意見" | --text-file 檔案]   續跑（回答問題後、中斷後）；附意見時回到開發角色照意見改（開發到審查之間都可以）
 //   node studio/vs3d.mjs answer <名稱> <問題 id> <編號或文字> [--note 補充]
 //   node studio/vs3d.mjs status [<名稱>]                          進度、等待中的問題、最近一次檢查
 //   node studio/vs3d.mjs check <名稱> [--full]                    手動跑檢查
@@ -75,7 +75,7 @@ import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { ADAPTERS, adapterFor } from './lib/adapters/index.mjs';
 import { initWorkspace, createProject, deleteProject, paths, projectPaths, isRepo, readClientNames, redactNames, acquireLock } from './lib/workspace.mjs';
-import { runProject, loadState, beginSegment2, cancelFlow, archiveReviews } from './lib/loop.mjs';
+import { runProject, loadState, attachResumeNote, beginSegment2, cancelFlow, archiveReviews } from './lib/loop.mjs';
 import { loadQuestions, parseChoice, recordAnswer, printQuestion } from './lib/questions.mjs';
 import { runChecks, failureSummary, runFingerprint, runCycle } from './lib/checks.mjs';
 import { ROLES, resolveRole, loadRoleContext, parseRoleOverrides } from './lib/roles.mjs';
@@ -206,7 +206,11 @@ switch (cmd) {
     if (!o['create-only']) report(await runProject(ws, name, runOpts()));
     break;
   }
-  case 'resume': needProject(); report(await runProject(ws, name, runOpts())); break;
+  case 'resume': {
+    const J = needProject(), text = (o['text-file'] ? readText(resolve(o['text-file'])) : o.text || '').trim();
+    if (text) { lockOrFail(); const s = loadState(J), no = attachResumeNote(s, text); if (no) fail(no); writeJson(J.state, s); }
+    report(await runProject(ws, name, runOpts())); break;
+  }
   case 'review':
   case 'render': {
     const J = needProject(); lockOrFail(); const s = loadState(J);

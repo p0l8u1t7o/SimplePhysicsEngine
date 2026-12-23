@@ -43,6 +43,7 @@ node studio/vs3d.mjs new Quote --prompt "…" --components assess,aoi   # 專案
 node studio/vs3d.mjs status Conveyor                          # 階段、輪數、等待中的問題
 node studio/vs3d.mjs answer Conveyor layout-1 2 --note "靠牆"  # 不在終端機時回答問題
 node studio/vs3d.mjs resume Conveyor                          # 回答後、中斷後續跑
+node studio/vs3d.mjs resume Conveyor --text-file 意見.md       # 流程還沒走完就要改：回到開發角色的同一個工作階段照意見改，再檢查、審查（完成後改用 change）
 node studio/vs3d.mjs check Conveyor --full                    # 手動跑檢查
 node studio/vs3d.mjs review Conveyor                          # 重新審查（必修自動送修正），接著補強
 node studio/vs3d.mjs render Conveyor --pick --focus "手臂與夾爪" # 重新補強：先挑項目、限定範圍

@@ -11,7 +11,7 @@ import { codex } from '../lib/adapters/codex.mjs';
 import { resolveRole, parseRoleOverrides } from '../lib/roles.mjs';
 import { validateQuestion, parseChoice, recordAnswer, appendToSection, loadQuestions, formatAnswers } from '../lib/questions.mjs';
 import { parseCheckOutput, scheduleDiffSummary, comparePerf } from '../lib/checks.mjs';
-import { beginSegment2, saveSeg1Perf, archiveReviews } from '../lib/loop.mjs';
+import { beginSegment2, saveSeg1Perf, archiveReviews, attachResumeNote, resumeBuildPrompt } from '../lib/loop.mjs';
 import { perfReviewNote } from '../lib/prompts.mjs';
 import { STUDIO } from '../lib/util.mjs';
 
@@ -203,4 +203,18 @@ test('第一段結束的效能：取最後一次守門量測，整批還原時�
     assert.equal(perfReviewNote({ fails: [], notes: [] }, null, now), '');
     assert.match(perfReviewNote(comparePerf(base, base), base, base), /沒有超出預算/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('續跑時附意見：開發到審查之間回到開發角色，提示帶上意見；還沒開發或已完成時說明原因', () => {
+  for (const stage of ['build', 'check', 'fix', 'self-review', 'review', 'review-fix']) {
+    const s = { stage, buildStarted: true, reviewData: { must: [1] }, streak: { x: 2 } };
+    assert.equal(attachResumeNote(s, '節拍改回 50%'), null);
+    assert.deepEqual([s.stage, s.resumeNote, s.reviewData], ['build', '節拍改回 50%', null]);
+  }
+  assert.match(attachResumeNote({ stage: 'done', buildStarted: true }, 'x'), /change/);
+  const early = { stage: 'plan' };
+  assert.match(attachResumeNote(early, 'x'), /plan/); assert.equal(early.stage, 'plan');
+  assert.match(attachResumeNote({ stage: 'build' }, 'x'), /開發開始後/);
+  assert.match(resumeBuildPrompt(1, '節拍改回 50%'), /照下面的意見修改[\s\S]*第一段[\s\S]*節拍改回 50%/);
+  assert.match(resumeBuildPrompt(2), /中斷了[\s\S]*第二段/);
 });

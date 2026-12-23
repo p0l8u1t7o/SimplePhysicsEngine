@@ -65,6 +65,18 @@ const short = (s, n = 160) => (s = String(s ?? '').replace(/\s+/g, ' ').trim()).
 
 export const loadState = J => readJson(J.state, { stage: J.repo ? 'done' : 'plan', round: 0, sessions: {}, streak: {}, waiting: null, lastCheck: null, violations: [] });   // 本庫的站沒有 vs3d 狀態時視為已完成
 
+/** 續跑開發角色的提示：中斷後續跑；有附意見（vs3d resume --text／--text-file）時照意見改 */
+export const resumeBuildPrompt = (seg, note = '') => { const part = seg === 2 ? '第二段' : '第一段';
+  return note ? `開發停在中途，使用者看過目前的進度，要求照下面的意見修改。請先照意見改完，再補完${part}還沒做的部分，最後跑快速檢查。\n\n${note}`
+    : `上一輪開發中斷了。請檢查目前的進度，繼續完成${part}開發，完成後跑快速檢查。`; };
+/** 流程停在開發到審查之間時附意見續跑：回到開發角色的同一個工作階段。不能附時回傳原因 */
+export function attachResumeNote(state, note) {
+  const at = ['build', 'check', 'self-review', 'review', 'review-fix', 'fix'];
+  if (!at.includes(state.stage) || !state.buildStarted) return state.stage === 'done' ? '專案已經完成：用 vs3d change 下修改指令' : `專案目前在「${state.stage}」階段，開發開始後才能附意見續跑`;
+  Object.assign(state, { stage: 'build', resumeNote: note, reviewData: null, streak: {} });
+  return null;
+}
+
 // full：快速檢查通過後是否再跑完整檢查（含 ui）；shots：通過後是否截圖；perf：補強前後是否量效能（測試時可關掉以節省時間）
 // stage2：第一段完成後是否出卡片問要不要開始第二段
 // review／render：每段完成後是否自動審查、補強；reviewFix：必修項是否自動送修正（override.pick 時先讓使用者挑補強項目，override.focus 限定範圍）
@@ -691,7 +703,8 @@ export async function runProject(ws, id, { interactive = false, override = {}, m
           }
           if (!again) state.selfReviews = 0;
           state.buildStarted = true; save();
-          await round('build', again ? `上一輪開發中斷了。請檢查目前的進度，繼續完成${seg() === 2 ? '第二段' : '第一段'}開發，完成後跑快速檢查。` : rolePrompt('build', ctxFor({ role: 'build', check: state.lastCheck })), { resume: again });
+          await round('build', again ? resumeBuildPrompt(seg(), state.resumeNote) : rolePrompt('build', ctxFor({ role: 'build', check: state.lastCheck })), { resume: again });
+          state.resumeNote = null;         // 這一輪正常結束才清掉：中斷時下次續跑還會帶到
           state.selfReviewDue = true;      // 第一次檢查通過並截圖後做自我檢查
           state.stage = 'check';
           break;
