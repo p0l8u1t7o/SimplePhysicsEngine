@@ -27,6 +27,53 @@ def clip(s, n):
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def brief(text, width, lines):
+    """放不進 lines 行（每行 width em）時收在最後一個放得下的句子（。；：），不留半句話；找不到句界才截短加「…」。"""
+    from step_pages import fit
+
+    full = fit(text, width, 99)
+    cut = fit(full, width, lines)
+    if cut == full:
+        return full
+    for i in range(len(cut) - 1, len(cut) // 3, -1):  # 句界太靠前會丟掉太多內容，改用「…」
+        head = full[:i]
+        if full[i] in "。；：" and head.count("（") == head.count("）"):
+            return head
+    return cut
+
+
+def flow_tables(deck, title, headers, rows, weights, size=11, lines=2, sub=None, src=None, notes=None, max_rows=12):
+    """資料表：每格依欄寬換行（最多 lines 行），依實際行數分頁並設列高，不用固定字數截斷。回傳頁數。"""
+    from pptx.util import Inches
+    from step_pages import wrap
+
+    room = [(w / sum(weights) * 11.65 - 0.22) / (size / 72) for w in weights]  # 11.65：zqdeck 的內容寬（吋）
+    rows = [[brief(c, room[k], lines) for k, c in enumerate(r)] for r in rows]
+    line_h, top, limit = size * 1.34 / 72, 1.50, 5.0  # 微軟正黑體的行高約 1.34 em；limit：到資料來源那行以上
+    need = [max(0.34, max(len(wrap(c, room[k])) for k, c in enumerate(r)) * line_h + 0.13) for r in rows]
+    head = max(0.36, line_h + 0.16)
+    n = max(1, -(-len(rows) // max_rows))
+    while n < len(rows):
+        size_n = -(-len(rows) // n)
+        if all(sum(need[i:i + size_n]) + head <= limit for i in range(0, len(rows), size_n)):
+            break
+        n += 1
+    size_n = max(1, -(-len(rows) // n))
+    starts = range(0, len(rows), size_n) if rows else [0]
+    for i, a in enumerate(starts):
+        part, hs = rows[a:a + size_n], need[a:a + size_n]
+        s = deck.table(title + (f"（{i + 1}／{len(starts)}）" if len(starts) > 1 else ""), headers, part, col_widths=weights, size=size, sub=sub, notes=notes if i == 0 else None)
+        grow = min(1.45, max(1.0, 4.6 / (sum(hs) + head)))  # 列少時放鬆一點
+        frame = next(x for x in s.shapes if x.has_table)
+        for row, h in zip(frame.table.rows, [head * grow, *(h * grow for h in hs)]):
+            row.height = Inches(h)
+        total = (sum(hs) + head) * grow
+        frame.top, frame.height = Inches(top + max(0.0, (5.25 - total) / 2 - 0.30)), Inches(total)
+        if src:
+            deck.source(s, src)
+    return len(starts)
+
+
 def money(v):
     return "—" if v is None else f"{round(v):,}"
 
@@ -136,22 +183,19 @@ def tech_pages(deck, t, src, colors):
         rows = [[name, f"{sec:.2f}"] for name, sec in cyc["steps"]]
         rows.append(["合計", f"{total:.2f}" if total is not None else "—"])
         sub = "；".join(x for x in [cyc.get("schedule") is not None and f"3D 排程每件 {cyc['schedule']} s", cyc.get("bottleneck") and f"瓶頸 {cyc['bottleneck']}"] if x) or None
-        s = deck.table(claim, ["步驟", "秒"], rows, col_widths=[5, 1.5], size=11, sub=sub)
-        deck.source(s, "資料來源：3D工作室的節拍計算（型錄速度、S 曲線與假設的動作時間）")
+        flow_tables(deck, claim, ["步驟", "秒"], rows, [6, 1], sub=sub, src="資料來源：3D工作室的節拍計算（型錄速度、S 曲線與假設的動作時間）")
     elif cyc.get("notes"):
         deck.bullets("節拍核算", cyc["notes"][:7])
     if phys:
         used = [x for x in phys if x["use"]]
-        rows = [[x["item"], "用" if x["use"] else "不用", clip(x["result"] if x["use"] and x.get("result") else x["reason"], 50)] for x in phys]
-        s = deck.table(f"物理適用性：七項中用 {len(used)} 項" + (f"（{'、'.join(x['item'] for x in used)}）" if used else ""), ["項目", "用否", "原因／模擬結果"], rows, col_widths=[2, 1, 7], size=11)
-        deck.source(s, src)
+        rows = [[x["item"], "用" if x["use"] else "不用", x["result"] if x["use"] and x.get("result") else x["reason"]] for x in phys]
+        flow_tables(deck, f"物理適用性：七項中用 {len(used)} 項" + (f"（{'、'.join(x['item'] for x in used)}）" if used else ""), ["項目", "用否", "原因／模擬結果"], rows, [1.5, 0.8, 9], lines=3, src=src)
     if ev:
         mark = {True: "通過", False: "不通過", None: "—"}
-        rows = [[e["topic"], e["tool"], clip(e["summary"], 44), mark[e.get("ok")]] for e in ev[:10]]
-        s = deck.table("工程計算依據", ["主題", "計算", "結論", "判定"], rows, col_widths=[2.2, 1.6, 5.4, 1.2], size=11)
-        deck.source(s, "資料來源：3D工作室的工程計算（同一份輸入結果相同，完整輸出留在專案資料裡）")
+        rows = [[e["topic"], e["tool"], e["summary"], mark[e.get("ok")]] for e in ev[:20]]
+        flow_tables(deck, "工程計算依據", ["主題", "計算", "結論", "判定"], rows, [2.6, 1.3, 7, 0.9], lines=3, src="資料來源：3D工作室的工程計算（同一份輸入結果相同，完整輸出留在專案資料裡）")
     if t.get("limits"):
-        deck.bullets("模擬與實機的界線", [clip(x, 80) for x in t["limits"][:7]], size=14)
+        deck.bullets("模擬與實機的界線", [clip(x, 110) for x in t["limits"][:7]], size=14)
 
 
 def main(kit, data_file, out_file):
@@ -186,8 +230,8 @@ def main(kit, data_file, out_file):
     if d.get("risks"):
         high = sum(1 for r in d["risks"] if "高" in (r.get("level") or ""))
         metrics.append((str(len(d["risks"])), "主要風險", f"其中高風險 {high} 項" if high else None))
-    body = [clip(d.get("summary"), 90)] if d.get("summary") else []
-    body += [(clip(c, 80), 1) for c in d.get("conditions", [])[:3]]
+    body = [brief(d.get("summary"), 57, 2)] if d.get("summary") else []
+    body += [(brief(c, 64, 2), 1) for c in d.get("conditions", [])[:3]]
     s = deck.kpi(f"評估結論：{verdict}", [tuple(x for x in m if x is not None) for m in metrics], body=body or None,
                  notes=d.get("summary") or None)
     deck.source(s, src_feas)
@@ -197,9 +241,7 @@ def main(kit, data_file, out_file):
     if d.get("requirement"):
         deck.bullets("需求摘要與量化指標", d["requirement"][:5])
     if d.get("metrics"):
-        for i, part in enumerate(chunks(d["metrics"], 8)):
-            deck.table("量化指標的目標與估算" + (f"（{i + 1}）" if len(d["metrics"]) > 8 else ""), ["指標", "目標", "估算"],
-                       [[clip(m["name"], 30), clip(m["target"], 24), clip(m["estimate"], 24)] for m in part], col_widths=[4, 3, 3])
+        flow_tables(deck, "量化指標的目標與估算", ["指標", "目標", "估算"], [[m["name"], m["target"], m["estimate"]] for m in d["metrics"]], [3, 3, 6], size=12, max_rows=8)
     steps = d.get("steps") or {}
     if steps.get("steps") and d.get("layoutTable"):  # 製程由後面的步驟流程說明，這一頁只留站位
         proposal_table(deck, "站位配置", d["layoutTable"])
@@ -249,13 +291,18 @@ def main(kit, data_file, out_file):
     if d.get("risks") or d.get("decisions") or d.get("poc"):
         deck.section("可行性與風險", "風險、對策、POC 與待拍板事項", number="03")
     risks = d.get("risks", [])
-    for i, part in enumerate(chunks(risks, 6) if risks else []):
-        rows = [[clip(r["risk"], 36), r.get("level") or "—", clip(r["mitigation"], 44)] for r in part]
-        s = deck.table("風險與對策" + (f"（{i + 1}／{len(chunks(risks, 6))}）" if len(risks) > 6 else ""), ["風險", "等級", "對策"], rows, col_widths=[4, 1, 5])
-        deck.source(s, src_feas)
-    if d.get("decisions") or d.get("poc"):
-        deck.two_column("開工前要拍板與驗證的事", "需要拍板", [clip(x, 46) for x in d.get("decisions", [])[:5]] or ["（無）"],
-                        "POC 驗證項目", [clip(p["item"] + (f"：{p['why']}" if p.get("why") else ""), 46) for p in d.get("poc", [])[:5]] or ["（無）"])
+    if risks:
+        flow_tables(deck, "風險與對策", ["風險", "等級", "對策"], [[r["risk"], r.get("level") or "—", r["mitigation"]] for r in risks], [4.4, 0.7, 6], size=12, src=src_feas, max_rows=7)
+    decisions, poc = d.get("decisions", []), [(p["item"], p.get("why") or "") for p in d.get("poc", [])]
+    if decisions or poc:
+        text = [a + (f"：{b}" if b else "") for a, b in poc]
+        if len(decisions) <= 5 and len(poc) <= 5 and all(len(x) <= 46 for x in [*decisions, *text]):  # 都短才左右並排
+            deck.two_column("開工前要拍板與驗證的事", "需要拍板", decisions or ["（無）"], "POC 驗證項目", text or ["（無）"])
+        else:
+            if decisions:
+                flow_tables(deck, "開工前要拍板的事", ["#", "事項"], [[str(i + 1), x] for i, x in enumerate(decisions)], [0.5, 11], size=13)
+            if poc:
+                flow_tables(deck, "POC 驗證項目", ["驗證什麼", "為什麼"], [[a, b or "—"] for a, b in poc], [6, 5.5], size=12, lines=3)
 
     # 03 成本
     if cost:
@@ -293,15 +340,12 @@ def main(kit, data_file, out_file):
 
     # 附錄
     lines = d.get("lines", [])
-    parts = chunks(lines, 12) if lines else []
-    for i, part in enumerate(parts):
-        rows = [[l["line"], clip(l["name"], 22) + (f"（{l['code']}）" if l["code"] else ""), clip(l["spec"], 22), f"{l['qty']} {l['unit']}".strip(), "待詢價" if l.get("noPrice") else money(l["subtotal"]), l["grade"] or "—"] for l in part]
-        s = deck.table("附錄 A：成本明細" + (f"（{i + 1}／{len(parts)}）" if len(parts) > 1 else ""), ["行", "名稱（元件編號）", "型號／規格", "數量", "小計", "等級"], rows,
-                       col_widths=[1, 4, 4, 1.4, 1.6, 0.8], size=10)
-        deck.source(s, src_cost)
+    if lines:
+        rows = [[l["line"], l["name"] + (f"（{l['code']}）" if l["code"] else ""), l["spec"], f"{l['qty']} {l['unit']}".strip(), "待詢價" if l.get("noPrice") else money(l["subtotal"]), l["grade"] or "—"] for l in lines]
+        flow_tables(deck, "附錄 A：成本明細", ["行", "名稱（元件編號）", "型號／規格", "數量", "小計", "等級"], rows, [0.7, 3.7, 5.6, 0.95, 1.1, 0.6], size=10, src=src_cost)
     asm = d.get("assumptions", [])
     for i, part in enumerate(chunks(asm, 6) if asm else []):
-        deck.bullets("附錄 B：假設值" + (f"（{i + 1}／{len(chunks(asm, 6))}）" if len(asm) > 6 else ""), [clip(x, 70) for x in part], size=14)
+        deck.bullets("附錄 B：假設值" + (f"（{i + 1}／{len(chunks(asm, 6))}）" if len(asm) > 6 else ""), [clip(x, 112) for x in part], size=14)
 
     # 檔案內容屬性：樣板帶著範本作者的姓名與員工編號，寄給客戶時看得到，換成這份簡報的
     from datetime import datetime  # noqa: E402

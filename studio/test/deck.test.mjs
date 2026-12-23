@@ -361,3 +361,28 @@ test('公司樣板的步驟頁：頁序、頁數、字級、邊界、可編輯�
   const core = py('import json, sys; from pptx import Presentation; c = Presentation(sys.argv[1]).core_properties; print(json.dumps([c.title, c.author, c.last_modified_by, str(c.created)[:10]], ensure_ascii=False))', [join(dir, 'd.pptx')]);
   const [title, author, by, created] = JSON.parse(core.stdout); assert.match(title, /站/); assert.deepEqual([author, by, created], ['', '', '2026-12-23'], '不留樣板作者的帳號');
 });
+
+test('brandModel：型號已經以廠牌開頭就不重複', async () => {
+  const { brandModel } = await import('../lib/bom.mjs');
+  assert.equal(brandModel('Keyence', 'Keyence SR-X 系列'), 'Keyence SR-X 系列');
+  assert.equal(brandModel('NACHI', 'SRA166'), 'NACHI SRA166');
+  assert.equal(brandModel('AirTAC', ''), 'AirTAC');
+  assert.equal(brandModel('', '示意'), '示意');
+});
+
+test('簡報表格依欄寬換行、依行數分頁：放得下兩三行的內容不截短，太長時收在句子結尾', { skip: !(kit && hasPptx) && '沒有公司樣板或 python-pptx' }, () => {
+  const long = '約 28.6 min（含換櫃 300 s，示意），約 38 台／時；最高層 76.9 s、最低層 80.6 s', huge = '第一句說明做法與條件，長度超過放得下的三分之一，所以收在這裡。' + '後面還有很長的補充說明文字'.repeat(30);
+  const code = `import sys, json
+sys.path[:0] = [sys.argv[1] + '/scripts', 'studio/tools']
+sys.stdout.reconfigure(encoding='utf-8')
+from zqdeck import Deck
+from assessment_deck import flow_tables, brief
+d = Deck(); long, huge = json.loads(sys.argv[2])
+n = flow_tables(d, 't', ['a', 'b'], [[str(i), long] for i in range(20)], [3, 6], size=12)
+t = [next(x for x in s.shapes if x.has_table) for s in list(d.prs.slides)[-n:]]
+print(json.dumps([n, sum(len(x.table.rows) - 1 for x in t), all(r.cells[1].text.replace('\\u00a0', ' ') == long for x in t for r in list(x.table.rows)[1:]), max(x.top + x.height for x in t) / 914400, brief(huge, 40, 2)], ensure_ascii=False))`;
+  const py = process.env.VS3D_PYTHON || 'python', r = spawnSync(py, ['-c', code, findDeckKit(), JSON.stringify([long, huge])], { cwd: REPO, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } });
+  assert.equal(r.status, 0, r.stderr);
+  const [n, rows, whole, bottom, cut] = JSON.parse(r.stdout.trim().split(/\r?\n/).pop());
+  assert.ok(n >= 2); assert.equal(rows, 20); assert.ok(whole); assert.ok(bottom < 6.8, `表格底 ${bottom}`); assert.equal(cut, '第一句說明做法與條件，長度超過放得下的三分之一，所以收在這裡');
+});

@@ -215,13 +215,13 @@ export function techData(data, feas, d, red = s => s) {
   const bottleneck = cy.bottleneck != null && !/^\d+$/.test(String(cy.bottleneck)) ? String(cy.bottleneck)
     : longest ? `${longest[0]} ${(+longest[1]).toFixed(0)} s${tot ? `（${Math.round(longest[1] / tot * 100)}%）` : ''}` : '';
   const cycle = {
-    steps: steps.map(([name, sec]) => [red(clip(name, 30)), sec]),
+    steps: steps.map(([name, sec]) => [red(clip(name, 70)), sec]),
     total: motion?.result.total ?? null, target: motion?.result.target ?? cy.target ?? null,
-    estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: bottleneck ? red(clip(bottleneck, 40)) : '',
+    estimate: cy.estimate ?? null, schedule: cy.schedule ?? null, bottleneck: bottleneck ? red(clip(bottleneck, 70)) : '',
     notes: motion ? [] : pick(feas, /節拍/, 8).map(x => red(clip(x, 80))),
   };
-  const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(outward(x.reason), 50)), result: red(clip(outward(x.result), 60)) }));
-  const evidence = ev.filter(e => e?.topic).map(e => ({ topic: red(clip(e.topic, 20)), tool: TOOL_LABEL[e.tool] || red(e.tool || ''), summary: red(clip(e.summary || '', 60)), ok: e.result ? e.result.ok !== false : null }));
+  const physics = (Array.isArray(data.physics) ? data.physics : []).map(x => ({ item: red(x.item), use: !!x.use, reason: red(clip(outward(x.reason), 300)), result: red(clip(outward(x.result), 300)) }));
+  const evidence = ev.filter(e => e?.topic).map(e => ({ topic: red(clip(e.topic, 60)), tool: TOOL_LABEL[e.tool] || red(e.tool || ''), summary: red(clip(e.summary || '', 300)), ok: e.result ? e.result.ok !== false : null }));
   const chosen = (d.aoi || []).filter(a => a.status === 'chosen');
   const optics = chosen.map(a => { const rs = a.result?.results || [], n = k => rs.filter(r => r.status === k).length; return red(`${clip(a.name, 30)}：通過 ${n('ok')} 項、注意 ${n('warn')} 項、不通過 ${n('fail')} 項`); });
   // 模擬與實機的界線：固定說明＋依這個專案用到的計算補上
@@ -259,11 +259,11 @@ export function deckData(d, { names = [] } = {}) {
     process: pick(prop, /製程|流程/).map(x => red(clip(x))), layout: pick(prop, /站位|配置/).map(x => red(clip(x))),
     equipment: pick(prop, /選型|設備/, 8).map(x => red(clip(x))),
     layoutTable: redTable(layoutTable(d.proposal?.content)), equipmentTable: redTable(equipmentTable(d.proposal?.content)), scope: pick(prop, /範圍/).map(x => red(clip(x))),
-    requirement: pick(feas, /需求|指標/).map(x => red(clip(x))),
+    requirement: pick(feas, /需求|指標/).map(x => red(clip(x, 110))),
     cost: s ? { equipment: Math.round(s.equipment || 0), labor: Math.round(s.labor || 0), laborDays: s.laborDays || 0, option: Math.round(s.option || 0),
       contingency: Math.round(s.contingency || 0), total: Math.round(s.total || 0), low: Math.round(s.low || 0), high: Math.round(s.high || 0), taxed: Math.round(s.taxed || 0),
       contingencyRate: b.settings?.contingency ?? null, taxRate: b.settings?.tax ?? null, flags: s.flags || {}, sections, name: red(b.bom?.name || ''), updated: (b.bom?.updated_at || '').slice(0, 10) } : null,
-    lines: b ? b.lines.map(l => ({ line: red(l.line), section: red(l.section || ''), name: red(clip(l.name, 40)), code: l.code || '', spec: red(clip([l.model, l.spec].filter(Boolean).join('｜'), 40)),
+    lines: b ? b.lines.map(l => ({ line: red(l.line), section: red(l.section || ''), name: red(clip(l.name, 60)), code: l.code || '', spec: red(clip([l.model, l.spec].filter(Boolean).join('｜'), 200)),
       qty: l.qty, unit: red(l.unit || ''), unit_twd: l.unit_twd == null ? null : Math.round(l.unit_twd), subtotal: Math.round(l.subtotal || 0), grade: l.grade || '', noPrice: (l.flags || []).includes('noPrice') })) : [],
     // 技術評估（B7）：子系統評估、節拍分項（工程計算依據或可行性的節拍核算）、物理適用性、工程計算依據、模擬與實機的界線
     tech: techData(data, feas, d, red),

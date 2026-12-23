@@ -27,6 +27,8 @@ CREATE TABLE fx_rates (currency TEXT NOT NULL, rate REAL NOT NULL, date TEXT NOT
 export const COST_DEFAULTS = { engRate: 8000, techRate: 5500, contingency: 0.15, tax: 0.05, gradeRange: { A: 0.1, B: 0.2, C: 0.3 } };
 export const NATURES = { equipment: '設備與材料', labor: '工程人日', option: '選配' };
 export const LABOR = { eng: '工程師', tech: '技術員' };
+// 廠牌＋型號：型號欄已經以廠牌開頭（「Keyence SR-X 系列」）就不再重複一次
+export const brandModel = (brand, model) => { const b = String(brand || '').trim(), m = String(model || '').trim(); return b && m.toLowerCase().startsWith(b.toLowerCase()) ? m : [b, m].filter(Boolean).join(' '); };
 const ITEM_TEXT = ['line', 'section', 'grp', 'name', 'spec', 'model', 'reason', 'unit', 'note'];
 const text = v => v == null ? '' : String(v).trim();
 const today = () => new Date().toLocaleDateString('sv');
@@ -100,7 +102,7 @@ export function bomOps({ all, get, run, insert, update, tx, now, fail, findPart,
     return {
       id: it.id, sort: it.sort, line: it.line, section: it.section, grp: it.grp, nature: it.nature, labor: it.labor, part_id: it.part_id, part_version: it.part_version,
       code: part?.code || '', model_id: part?.model_id || '', latest_version: part?.version ?? null, newer: !!(part && it.part_version != null && part.version > it.part_version),
-      name: it.name || snap?.name || '', spec: it.spec || snap?.spec || '', model: it.model || [snap?.brand, snap?.model].filter(Boolean).join(' '), reason: it.reason,
+      name: it.name || snap?.name || '', spec: it.spec || snap?.spec || '', model: it.model || brandModel(snap?.brand, snap?.model), reason: it.reason,
       qty: it.qty, unit: it.unit || snap?.unit || (it.labor ? '人日' : ''), price, currency, fx, unit_twd: unitTwd, source, grade,
       subtotal, low: r2(subtotal * (1 - range)), high: r2(subtotal * (1 + range)), no_scene: !!it.no_scene, note: it.note, flags,
       // 這一行自己存的值（上面的 name 等是套上元件版本後的結果）：編輯表單用它預填，留白的欄位才會繼續跟著元件版本
