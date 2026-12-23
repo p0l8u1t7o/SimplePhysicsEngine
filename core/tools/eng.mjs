@@ -6,6 +6,7 @@
 //
 //   reach    手臂可達：core/robot/reach.js（DENSO 六軸用 IK、FANUC 用模型自己的解算器、SCARA 與 envelope 用包絡）
 //   motion   節拍分項：core/robot/motion.js（PTP 用 IK 解出的關節角＋型錄速度×使用率、直線、單軸梯形、等待），每步秒數與總和
+//            NACHI SRA166 有型錄手腕容許值，只算手腕靜態力矩與慣量（1.45.0）
 //   payload  負載：core/robot/dynamics.js（手腕靜態力矩與慣量；給了路徑再沿 PTP 軌跡做 MuJoCo 逆動力學，峰值扭矩）；目前只有 VS-068 有參數
 //   physics  剛體物料流：core/physics（烘焙）＋analysis.js（通過件數與產能、靜止時間、落點、料箱堆積、夾取滑移）
 //
@@ -32,7 +33,8 @@ async function three() {
 }
 
 // ---------------------------------------------------------------- 手臂
-// kind：ik6（DENSO 六軸，arm.ik.solve）、fanuc（arm.createSolver）、scara（包絡）
+// kind：ik6（DENSO 六軸，arm.ik.solve）、fanuc（大型六軸 FANUC／NACHI，arm.createSolver）、scara（包絡）
+// wrist：沒有動力學參數，但型錄的手腕容許力矩／慣量齊全（模組的 RATING），payload 只算手腕靜態負載
 const SIX = ['j1', 'j2', 'j3', 'j4', 'j5', 'j6'];
 export const ROBOTS = {
   'denso-vs068': { kind: 'ik6', file: 'denso-vs068.js', make: m => m.createVS068(), mount: a => a.tool, dynamics: 'denso-vs068.js' },
@@ -40,6 +42,7 @@ export const ROBOTS = {
   'denso-cobotta-pro900': { kind: 'ik6', file: 'denso-cobotta-pro900.js', make: m => m.createCobottaPro900(), mount: a => a.mount },
   'fanuc-m710ic': { kind: 'fanuc', file: 'fanuc-m710ic.js', make: m => m.createArm() },
   'fanuc-r2000ic': { kind: 'fanuc', file: 'fanuc-r2000ic.js', make: m => m.createArm() },
+  'nachi-sra166': { kind: 'fanuc', file: 'nachi-sra166.js', make: m => m.createArm(), wrist: true },
   'denso-hsr065': { kind: 'scara', file: 'denso-hsr065.js' },
 };
 
@@ -95,7 +98,7 @@ function solvePoint(R, p, ref = null, { tol = 1, iters = 120 } = {}) {
 }
 
 const degs = q => Object.fromEntries(Object.entries(q).map(([k, v]) => [k, r1(v * R2D)]));
-const limitHits = (R, q) => SIX.filter(n => R.limits?.[n] && (q[n] * R2D < R.limits[n][0] - 0.5 || q[n] * R2D > R.limits[n][1] + 0.5));
+const limitHits = (R, q) => R.mod.limitHits ? R.mod.limitHits(q) : SIX.filter(n => R.limits?.[n] && (q[n] * R2D < R.limits[n][0] - 0.5 || q[n] * R2D > R.limits[n][1] + 0.5));
 
 function envelopeOf(id, R) {
   if (id === 'denso-hsr065') {
@@ -131,7 +134,7 @@ export async function reach(input) {
     return { group: '可達', name: p.name, ok: ok && !hits.length, value: ok ? `誤差 ${r1(s.err)} mm` : s.err <= tol ? `姿態差 ${r1(s.angle)}°` : `差 ${r1(s.err)} mm`,
       note: !ok ? '工作點超出手臂範圍或姿態到不了（換位置、加高或換臂長）' : hits.length ? `關節超出範圍：${hits.join('、')}` : '' };
   });
-  return { method: R.def.kind === 'fanuc' ? 'fanuc-solver' : 'ik', robot: input.robot, ok: rows.every(r => r.ok), rows, joints };
+  return { method: R.def.kind === 'fanuc' ? 'model-solver' : 'ik', robot: input.robot, ok: rows.every(r => r.ok), rows, joints };
 }
 
 // ---------------------------------------------------------------- motion
@@ -178,9 +181,27 @@ export async function motion(input) {
 }
 
 // ---------------------------------------------------------------- payload
+// 只有型錄手腕容許值的手臂：靜態力矩與慣量（工具座標：+Z 是工具軸，原點在法蘭面；dynamicFactor 是加減速的放大係數，預設 1）
+async function wristPayload(input, def) {
+  const mod = await import(new URL(`../models/robots/${def.file}`, import.meta.url).href), { payloadWrist } = await import('../robot/dynamics.js');
+  const pl = input.payload, rating = mod.RATING, f = input.dynamicFactor ?? 1, rows = [];
+  if (!(pl?.mass > 0)) throw new Error('payload.mass 要大於 0（kg）');
+  if (input.path) throw new Error(`${input.robot} 沒有動力學參數，不能算路徑扭矩（拿掉 path，只算手腕靜態負載）`);
+  // j6 座標：x 是法蘭軸；工具 +Z → j6 +X
+  const spec = { tool: { pos: [mod.K.flange, 0, 0], quat: [Math.SQRT1_2, 0, Math.SQRT1_2, 0] }, links: [{ pos: [mod.K.wrist, 0, 0] }] }, w = payloadWrist(spec, pl);
+  rows.push({ group: '負載', name: '負載質量', ok: pl.mass <= rating.payload, value: pl.mass, note: `型錄最大可搬重量 ${rating.payload} kg` });
+  for (const k of ['j4', 'j5', 'j6']) {
+    const m = w.moment[k] * f;
+    rows.push({ group: '負載', name: `${k.toUpperCase()} 負載力矩`, ok: m <= rating.moment[k], value: r3(m), note: `容許 ${rating.moment[k]} N·m（${Math.round(m / rating.moment[k] * 100)}%，${rating.source}${f !== 1 ? `；含動態係數 ${f}` : ''}）` });
+    rows.push({ group: '負載', name: `${k.toUpperCase()} 負載慣量`, ok: w.inertia[k] <= rating.inertia[k], value: +w.inertia[k].toFixed(4), note: `容許 ${rating.inertia[k]} kg·m²（${Math.round(w.inertia[k] / rating.inertia[k] * 100)}%）` });
+  }
+  return { robot: input.robot, estimated: false, note: '手腕靜態負載對照型錄容許值；沒有這一型的動力學參數，關節扭矩要請原廠用負載資料確認', dynamicFactor: f,
+    wrist: { moment: Object.fromEntries(Object.entries(w.moment).map(([k, v]) => [k, r3(v)])), distance: Object.fromEntries(Object.entries(w.distance).map(([k, v]) => [k, r1(v)])) }, ok: rows.every(r => r.ok), rows };
+}
 // { robot: 'denso-vs068', payload: { mass, com: [x,y,z]（工具座標 mm）, inertia? }, path?: { base, tcp, points, sequence: ['A','B',…], use = 1, hz = 100 } }
 export async function payload(input) {
   const def = ROBOTS[input.robot];
+  if (def?.wrist) return wristPayload(input, def);
   if (!def?.dynamics) throw new Error(`${input.robot} 還沒有動力學參數（目前只有 ${Object.entries(ROBOTS).filter(([, d]) => d.dynamics).map(([k]) => k).join('、')}；其他型號見 PENDING B4）`);
   const dyn = await import(new URL(`../robot/dynamics/${def.dynamics}`, import.meta.url).href), spec = Object.values(dyn).find(v => v?.joints && v?.links);
   const { payloadWrist, inverseDynamics } = await import('../robot/dynamics.js');
@@ -248,7 +269,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const [name, src] = args;
   try {
     if (name === 'robots') {
-      console.log(JSON.stringify(Object.fromEntries(Object.entries(ROBOTS).map(([k, d]) => [k, { reach: d.kind === 'scara' ? 'envelope' : d.kind === 'fanuc' ? 'solver' : 'ik', motion: d.kind !== 'scara', payload: !!d.dynamics }])), null, 2));
+      console.log(JSON.stringify(Object.fromEntries(Object.entries(ROBOTS).map(([k, d]) => [k, { reach: d.kind === 'scara' ? 'envelope' : d.kind === 'fanuc' ? 'solver' : 'ik', motion: d.kind !== 'scara', payload: d.dynamics ? true : d.wrist ? 'wrist' : false }])), null, 2));
       process.exit(0);
     }
     if (!name || !src) { console.error('用法：node core/tools/eng.mjs <reach|motion|payload|physics> <輸入.json|-> [--out 結果.json]；node core/tools/eng.mjs robots'); process.exit(2); }

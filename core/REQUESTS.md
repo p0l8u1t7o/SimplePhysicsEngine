@@ -16,6 +16,12 @@
 
 ## 待處理
 
+### FANUC 兩支手臂模型改用共用的 `robot/offset-solver.js`
+- 提出：主 session（2026-12-23，加 NACHI SRA166 時）
+- 暫代：`fanuc-r2000ic.js`、`fanuc-m710ic.js` 各自留一份幾乎相同的 `createSolver`
+- 期望介面：兩支模型都呼叫 `offsetSolver({ root, j, q, apply, K, limits, options })`；換之前先用 `scene-dump` 確認 ChemicalTankWashing、SolarDismantling 的關節角逐位元相同
+- 影響：之後新增的大型六軸手臂
+
 ### 電控展示批次保留選取代理、連線高亮與原始工程幾何
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：batchStatic 會移除原網格，無法直接保留 electricalBody 選取與元件階層；cable 固定使用 64×8 分段，長直線仍有冗餘環。升降拖鏈停住時 set 仍逐格重建線材與鏈節。

@@ -16,6 +16,7 @@ export const MAT = {
   chrome: std(0xd8dde2, .12, 1),          // 拋光銷、鍍鉻件
   steelDark: std(0x3a4148, .5, .5), alu: std(0xc4ccd3, .35, .6), black: std(0x1d2126, .6, .2),
   yellow: std(0xf2c230, .45, .15), fanuc: std(0xf5c400, .4, .15), fanucDark: std(0x2d3136, .5, .4),
+  nachi: std(0xe9e4d0, .42, .08), hose: std(0xb9bfc4, .45, .55),          // NACHI 大型手臂的米白烤漆；手臂線束的鋁箔護套
   pallet: std(0x4a5560, .8), palletEmpty: std(0x56626e, .8),
   drum: new THREE.MeshPhysicalMaterial({ color: 0x1250bc, roughness: .36, metalness: 0, clearcoat: .28, clearcoatRoughness: .4 }), drumLid: std(0x1b58c0, .5, 0), cap: std(0xf2f4f6, .5, 0), hole: std(0x0d1726, .9),
   roller: std(0xb5bec6, .3, .8), belt: std(0x2a2f35, .9), pu: std(0xd9a441, .9),

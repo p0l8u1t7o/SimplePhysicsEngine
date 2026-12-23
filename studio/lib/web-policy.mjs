@@ -6,7 +6,7 @@ import { ALLOWED_TOOLS, DISALLOWED_TOOLS } from './adapters/claude.mjs';
 
 // 常見的設備、零件、光學廠商官網（可在系統設定改）
 export const DEFAULT_DOMAINS = [
-  'denso-wave.com', 'fanuc.com', 'abb.com', 'yaskawa.com', 'kuka.com', 'universal-robots.com', 'epson.com', 'mitsubishielectric.com', 'omron.com',
+  'denso-wave.com', 'fanuc.com', 'nachi-fujikoshi.co.jp', 'nachirobotics.com', 'abb.com', 'yaskawa.com', 'kuka.com', 'universal-robots.com', 'epson.com', 'mitsubishielectric.com', 'omron.com',
   'keyence.com', 'keyence.com.tw', 'sick.com', 'cognex.com', 'baslerweb.com', 'ids-imaging.com', 'edmundoptics.com', 'computar.com', 'ccs-grp.com', 'moritex.com',
   'smcworld.com', 'smc.com', 'festo.com', 'schunk.com', 'ati-ia.com', 'robotiq.com', 'piab.com', 'schmalz.com',
   'hiwin.com.tw', 'hiwin.tw', 'thk.com', 'misumi-ec.com', 'misumi.com.tw', 'boschrexroth.com', 'orientalmotor.com', 'iai-robot.co.jp',

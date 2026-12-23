@@ -215,6 +215,15 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-23：core 1.45.0 NACHI SRA166 手臂
+
+新案指定 NACHI 手臂，core 原本沒有這個廠牌，平台的可達、節拍與負載計算都不能用。
+
+- 新增 `models/robots/nachi-sra166.js`：臂長、關節範圍、最高速度、手腕容許力矩與慣量取自型錄 R7201E-3（2024-04）；模型算出的最大伸展、最高、最低與背側範圍和型錄外形圖相差 1.5 mm 以內（`models/test/nachi-sra166.test.mjs`）。型錄的 J3 是前臂對水平面的角度，模型的 `j3` 是相對上臂，連動限位用 `limitHits(q)` 檢查。`j3` 相對上臂的下限（−75°）是假設，外形是示意。
+- 新增 `robot/offset-solver.js`：大型六軸手臂的逆解，由 M-710iC 的解算器抽出，加上連動限位。兩支 FANUC 模型暫時沿用自己的一份，換用登記在 `core/REQUESTS.md`。
+- `eng.mjs` 支援 `nachi-sra166` 的 `reach`、`motion`、`payload`；`payload` 只算手腕靜態力矩與慣量（可加 `dynamicFactor`），沒有關節扭矩。大型手臂 `reach` 輸出的 `method` 由 `fanuc-solver` 改名 `model-solver`。
+- 只有新增：既有站沒有用到新模組，沒有重拍全站截圖。
+
 ## 2026-12-23：core 1.44.2 合併繪製 `ui/draw-batch.js`
 
 零件多的站每格要下成千上萬次繪製指令，瓶頸在 CPU，換畫質沒有用。`batchScene(scene)` 把同材質的不透明零件合成 `BatchedMesh` 一次畫完，只影響網頁的畫法，場景、動作與檢查都不變；`?batch=0` 關閉，比對用。寫法見 `core/README.md`「統一寫法」。
@@ -721,6 +730,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.45.0 | 2026-12-23 | NACHI SRA166 手臂模型、大型六軸手臂共用逆解 `robot/offset-solver.js`、`eng.mjs` 支援 |
 | 1.44.2 | 2026-12-23 | 合併繪製 `ui/draw-batch.js`（同材質零件一次畫完） |
 | 1.44.1 | 2026-12-23 | 一般新站範本改用外觀加工與畫質分級；第一批四個舊站換新外觀；淺色主題的 `sceneLight` 標記、`renderCamera` 的 `dark` |
 | 1.44.0 | 2026-12-23 | 展示電腦的幀率量測：網址 `?fps=1`、`export.mjs --measure`；`stage.setQuality` |

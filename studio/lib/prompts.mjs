@@ -122,7 +122,7 @@ const ASSESS_TASK = `另外寫可行性分析與 BOM（app 會先檢查格式，
 node ../../core/tools/eng.mjs robots                                                       支援的手臂與能用的工具
 node ../../core/tools/eng.mjs reach   .studio/plan/evidence/reach-in.json --out .studio/plan/evidence/reach.json     工作點可達（IK，各點關節角）
 node ../../core/tools/eng.mjs motion  .studio/plan/evidence/cycle-in.json --out .studio/plan/evidence/cycle.json     節拍分項（PTP／直線／單軸／等待）
-node ../../core/tools/eng.mjs payload .studio/plan/evidence/load-in.json  --out .studio/plan/evidence/load.json      手腕負載力矩與峰值扭矩（目前只有 VS-068）
+node ../../core/tools/eng.mjs payload .studio/plan/evidence/load-in.json  --out .studio/plan/evidence/load.json      手腕負載力矩與峰值扭矩（VS-068）；NACHI SRA166 只算手腕靜態力矩與慣量（給 dynamicFactor 放大加減速、不能給 path）
 node ../../core/tools/eng.mjs physics .studio/plan/evidence/flow-in.json  --out .studio/plan/evidence/flow.json      剛體物料流（產能、落點、料箱堆積、夾取滑移）
 \`\`\`
 

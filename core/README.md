@@ -11,7 +11,7 @@
 | `vendor/` | three.js r187（`three.module.js`＋`three.core.js`，r171 起拆成兩個檔，`three.module.js` 以相對路徑引用 `three.core.js`）與 addons（含 3D Tiles 用的 GLTF、DRACO、KTX2、meshopt 解碼器，清單見 `vendor/addons/README.md`），全站只有這一份；`rapier/`：Rapier 決定性版 0.21.0（剛體動力學，WebAssembly 內嵌，只由 `physics/` 引用）；`mujoco/`：MuJoCo 4.0.0（手臂動力學，wasm 瘦身後 gzip 內嵌，只由 `robot/dynamics.js` 引用）；`3d-tiles-renderer/`：0.5.3（3D Tiles 串流載入，只由 `geo/tiles.js` 引用）；`laz-perf/`：0.0.7（LAZ 點雲解壓，只由 `geo/laz.js` 引用）。各資料夾的 README 記來源、版本與更新步驟 |
 | `geom/` | `shapes.js`（統一形狀：block／blockBetween／cylinder／rod／tube／pipe／profile／rounded／bevelBox／screw／decal／plate／floorText／meshPanel 擴張網護板）、`materials.js`（共用材質表 MAT，含 `MAT.expandedMesh`）、`hardware.js`（倒角外殼、螺栓、腳座、馬達、感測器…）、`environment.js`（地面 `floor()`）、`finish.js`、`surfaces.js`、`perforated.js`、`codec.js`（typed array ⇄ base64 字串：匯入的 CAD 網格、逐面資料存成 JS 模組，1.24.0） |
 | `robot/` | `kinematics.js`：6 軸阻尼最小平方 IK（參數可調；`ik.solve(tcp, target, quat, iters, { near })` 解完把 J4、J6 這類連續旋轉軸平移整數圈到最接近 `near` 的等價解，環焊、繞圈點膠的 J6 不會跳一圈；同一套邏輯匯出 `unwrapToward(q, ref, limitsDeg)` 給排程規劃用；1.28.0）；`reach.js`：手臂可達檢查（IK 或工作空間包絡，回傳 layoutChecks 的列）；`dynamics.js`：MuJoCo 逆動力學（沿關節軌跡算各軸扭矩、負載的手腕力矩與慣量、對上限的比例，回傳 layoutChecks 的列；參數在 `dynamics/<手臂>.js`，目前有 VS-068，質量與扭矩上限是估計值）；`payload.js`：從 3D 工具模型估負載（`estimatePayload`、`combinePayloads`，給 `verify.dynamics` 用）；`motion.js`：移動計時（S 曲線 `sCurveTime`、點到點 `ptpTime`、直線 `linTime`、梯形 `trapezoid`／`trapEase`）與手臂標記 `tagArm`（core 手臂模型建立時寫入 `userData.robot`：關節、可動範圍、額定速度、`read()` 讀回目前關節值，給 `motion` 檢查用；1.24.0） |
-| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 88 個，清單見下方「共用模型」 |
+| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 89 個，清單見下方「共用模型」 |
 | `machine/` | 設計資料 `machine.json`：格式檢查、修改紀錄（套用、復原、版本衝突；1.29.0），以及編譯成場景與動作（`compileMachine`；1.31.0）；說明在 [`machine/README.md`](machine/README.md)，範例 `/core/examples/machine/` |
 | `migrations/` | 各版共用模型的換用對照（各站把自己畫的零件換成共用模型時照著改）：`1.10.0-vision.md`、`1.10.0-motion.md`、`1.10.0-equipment.md`、`1.10.0-transport.md`；1.9.0 的對照表在 `MIGRATION.md` |
 | `catalog/` | 模型目錄頁（發布在 Pages） |
@@ -146,13 +146,13 @@ export function createProject({ scene, headless }) {
 
 `window.sim` 至少提供：`seekTo(t)`、`setView(name, instant)`、`views`（視角名稱陣列）、`total`、`play()`、`pause()`。
 
-## 共用模型（`core/models/`，88 個）
+## 共用模型（`core/models/`，89 個）
 
 每個模型是 `{ meta, create(參數) → { root, params, 子物件…, set? } }`（較早的手臂、輸送線等是整個模組匯出 `meta`、`create`）。`meta.params` 是目錄頁可調的數值，`meta.options` 是程式才傳的選項，`meta.states` 是 `set()` 的狀態範圍，`meta.usage` 是用法範例。新增模型後在 `models/index.js` 登記，就會出現在目錄頁並納入 `models` 檢查。
 
 | 分類 | 檔案與模型 |
 |---|---|
-| 機械手臂 | `robots/`：`fanuc-r2000ic.js`、`fanuc-m710ic.js`（M-710iC/45M，另匯出型錄負載能力 `RATING`）、`denso-vs068.js`、`denso-vm60b1.js`、`denso-cobotta-pro900.js`、`denso-hsr065.js`（SCARA）、`abb-irb360.js`（並聯手臂；另匯出 `createIRB360`、`deltaIK`）。六軸與 SCARA 匯出 `RATING.speed`（各軸額定速度 rad/s）並在 root 標 `userData.robot`（`@core/robot/motion.js` 的 `tagArm`） |
+| 機械手臂 | `robots/`：`fanuc-r2000ic.js`、`fanuc-m710ic.js`（M-710iC/45M，另匯出型錄負載能力 `RATING`）、`nachi-sra166.js`（NACHI SRA166；臂長、限位、速度與手腕容許值取自型錄，另匯出 `limitHits` 檢查 J2／J3 連動限位）、`denso-vs068.js`、`denso-vm60b1.js`、`denso-cobotta-pro900.js`、`denso-hsr065.js`（SCARA）、`abb-irb360.js`（並聯手臂；另匯出 `createIRB360`、`deltaIK`）。六軸與 SCARA 匯出 `RATING.speed`（各軸額定速度 rad/s）並在 root 標 `userData.robot`（`@core/robot/motion.js` 的 `tagArm`） |
 | 輸送 | `conveyor.js`：滾筒輸送線；`transport.js`：平皮帶輸送機 `beltConveyor`、邊皮帶雙軌輸送段 `edgeBeltConveyor`、V 槽滾輪輸送線 `vRollerConveyor`、止擋 `stopper`、萬向球旋轉台 `ballTurntable` |
 | 供料 | `transport.js`：柔性供料盤 `flexFeeder` |
 | 搬運 | `gantry.js`：兩軸龍門＋平行夾爪；`transport-handling.js`：塑膠棧板 `pallet`（大量靜態棧板用 `pallet.instances()`）、棧板穿梭車 `shuttleCar`、穿梭車密集架 `shuttleRack`、懸臂吊 `jibCrane`、平台台車 `dolly`、AGV 充電櫃 `agvCharger` |

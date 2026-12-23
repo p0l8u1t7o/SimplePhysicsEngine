@@ -14,7 +14,7 @@ export const PHYSICS_ITEMS = [
   ['slip', '夾持滑移', '夾取或吸附在加減速時會不會滑', 'core/physics 的 grippers／holds，analysis.slip'],
   ['cable', '懸垂線', '拖鏈外的懸垂線、管線長度與下垂', 'core/physics/rope.js（XPBD 線材，physics 檢查看伸長率）'],
   ['fluid', '液體', '液面、晃動、灑出、填充', 'core/physics/fluid.js（PBF 粒子，physics 檢查看留在容器內的比例）'],
-  ['torque', '手臂扭矩', '手臂搬重物、長工具、快速移動', 'verify.dynamics（MuJoCo 逆動力學，目前只有 VS-068 有參數）'],
+  ['torque', '手臂扭矩', '手臂搬重物、長工具、快速移動', 'verify.dynamics（MuJoCo 逆動力學，目前只有 VS-068 有參數；nachi-sra166 用 eng.mjs payload 算手腕靜態力矩與慣量）'],
 ];
 const KEY = Object.fromEntries(PHYSICS_ITEMS.flatMap(([k, label]) => [[k, k], [label, k]]));
 const LABEL = Object.fromEntries(PHYSICS_ITEMS.map(([k, label]) => [k, label]));

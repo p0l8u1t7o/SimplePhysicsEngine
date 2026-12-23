@@ -16,6 +16,14 @@
     "zfight": []
   },
   {
+    "id": "nachi-sra166",
+    "name": "NACHI SRA166 六軸手臂",
+    "ok": true,
+    "meshes": 38,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
     "id": "denso-vs068",
     "name": "DENSO VS-068 六軸手臂",
     "ok": true,

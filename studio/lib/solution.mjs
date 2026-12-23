@@ -23,7 +23,7 @@ const SCENE_KIND = {
   hmi: 'hmi', 'signal-tower': 'tower', 'operator-pc': 'ipc',
   'linear-axis': 'servo', 'z-theta-spindle': 'servo', 'servo-nutrunner': 'servo', gantry: 'servo',
 };
-export const sceneKind = model => /^(denso|fanuc|abb|yaskawa|kuka|epson)-/.test(model) ? 'arm' : SCENE_KIND[model] || null;
+export const sceneKind = model => /^(denso|fanuc|nachi|abb|yaskawa|kuka|epson)-/.test(model) ? 'arm' : SCENE_KIND[model] || null;
 
 // 成本表一行可以同時是幾種（例如「PLC 與安全」）：只看名稱與型號（規格常寫「裝在手臂上」、章節名稱涵蓋整節，都會誤判）
 const BOM_KINDS = [

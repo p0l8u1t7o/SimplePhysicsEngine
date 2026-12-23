@@ -13,7 +13,7 @@ import { pickProjects, REPO } from './projects.mjs';
 import { loadSchemaIfPresent } from './twin-schema.mjs';
 import './register.mjs';
 
-const VENDOR = { denso: 'DENSO', fanuc: 'FANUC', abb: 'ABB', yaskawa: 'YASKAWA', kuka: 'KUKA', epson: 'EPSON' }, MODEL = { 'denso-vs068': 'VS-068', 'denso-vm60b1': 'VM-60B1', 'denso-cobotta-pro900': 'COBOTTA PRO 900', 'denso-hsr065': 'HSR065' };
+const VENDOR = { denso: 'DENSO', fanuc: 'FANUC', abb: 'ABB', yaskawa: 'YASKAWA', kuka: 'KUKA', epson: 'EPSON', nachi: 'NACHI' }, MODEL = { 'denso-vs068': 'VS-068', 'denso-vm60b1': 'VM-60B1', 'denso-cobotta-pro900': 'COBOTTA PRO 900', 'denso-hsr065': 'HSR065' };
 
 /** 站的設計資料 → 骨架。時間取自編譯後的專案（每個情境各編譯一次） */
 export async function skeletonOf(p) {

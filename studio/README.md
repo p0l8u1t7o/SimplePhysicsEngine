@@ -322,7 +322,7 @@ node studio/vs3d.mjs users token amy --label "筆電的 Claude Code"   # 個人 
 ### 工程計算工具（B2）
 
 - 計算在 core 的 `core/tools/eng.mjs`（core 1.25.0；輸入格式寫在檔案開頭），`vs3d tool <reach|motion|payload|physics|robots> <輸入.json|-> [--out 結果.json]` 另開 node 行程轉呼叫。JSON 進出、同一份輸入逐字相同，結束碼 0 通過、1 有不通過的列、2 輸入錯誤。
-  - `reach` 工作點可達（DENSO 六軸 IK、FANUC 解算器、SCARA 與自給 envelope 用包絡）；`motion` 節拍分項（PTP 用 IK 關節角＋型錄速度×使用率、直線、單軸梯形、等待）；`payload` 手腕負載力矩與峰值扭矩（目前只有 VS-068）；`physics` 剛體物料流（產能、靜止時間、落點、料箱堆積、夾取滑移）。
+  - `reach` 工作點可達（DENSO 六軸 IK、FANUC、NACHI 解算器、SCARA 與自給 envelope 用包絡）；`motion` 節拍分項（PTP 用 IK 關節角＋型錄速度×使用率、直線、單軸梯形、等待）；`payload` 手腕負載力矩與峰值扭矩（VS-068；NACHI SRA166 沒有動力學參數，只算手腕靜態力矩與慣量）；`physics` 剛體物料流（產能、靜止時間、落點、料箱堆積、夾取滑移）。
   - 光學仍用 `vs3d optics eval`（core/optics），元件選型與單價用 `vs3d parts search`。
 - 規劃角色（有評估＋成本的專案）的提示要求：節拍、可達、負載、物料流先算再寫，結果放 `.studio/plan/evidence/`，feasibility.json 加 `evidence: [{ topic, tool, file, summary }]`。
 - 平台檢查（`lib/assess.mjs`）：提案確認前核對依據檔在 `.studio/plan/` 底下、是該工具的輸出（錯了會退回）；有估算節拍但沒有 `motion`、有手臂但沒有 `reach` 時只提醒；計算結果不通過時提醒要說明對策。提案確認匯入資料庫時，每個依據的結果摘要（`evidenceDigest`）嵌進可行性分析的 `result`，工作區刪掉後仍看得到。審查角色也核對依據與 feasibility.md 的數字一致。
