@@ -8,7 +8,17 @@ const sides = [-1, 1];
 const unit = new THREE.BoxGeometry();
 const nut = new THREE.CylinderGeometry(8, 8, 10, 6);
 
+// core 的場景檢查會略過 InstancedMesh：檢查時（headless）改成一般網格，這些細節才驗得到干涉與閃爍；網頁仍用實例。
+let solid = false;
+export function expandRepeats(on) { solid = !!on; }
+
 function repeat(parent, name, geo, mat, rows) {
+  if (solid) {
+    for (const [x, y, z, w = 1, h = 1, d = 1] of rows) {
+      const m = new THREE.Mesh(geo, mat); m.name = name; m.position.set(x, y, z); m.scale.set(w, h, d); parent.add(m);
+    }
+    return;
+  }
   const mesh = new THREE.InstancedMesh(geo, mat, rows.length);
   mesh.name = name;
   rows.forEach(([x, y, z, w = 1, h = 1, d = 1], i) =>

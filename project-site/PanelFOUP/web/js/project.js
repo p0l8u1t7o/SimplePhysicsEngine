@@ -7,6 +7,7 @@ import { SPEC, val, layoutOf, UNITS, ZONES, G0 } from './spec.js';
 import { createSet } from './items.js';
 import { createRobots, ARMS } from './tools.js';
 import { createZ1, createZ2, createCarrier } from './front.js';
+import { expandRepeats } from './trim.js';
 import { createZ3, createZ4, createTray, createSite } from './back.js';
 import { buildSequence, GRASP, INTERLOCKS, STATIONS, SETS } from './sequence.js';
 import { JOINTS } from './kit.js';
@@ -14,9 +15,10 @@ import { bakeSlip } from './physics.js';
 
 export { STATIONS, UNITS, ZONES };
 
-export async function createProject({ scene, size = '510', ng = '', physics: withPhysics = true } = {}) {
+export async function createProject({ scene, headless = false, size = '510', ng = '', physics: withPhysics = true } = {}) {
   size = String(size); const L = layoutOf({ size }), idx = [0, 1, 2];
   floor(scene, { size: [25000, 18000], center: [6400, 2900], cell: 1000 });
+  expandRepeats(headless);
   const site = createSite(scene, L), z1 = createZ1(scene, L), z2 = createZ2(scene, L), z3 = createZ3(scene, L), z4 = createZ4(scene, L), robots = createRobots(scene, L);
   // 站內設備用到的共用小件（噴桿、風刀、起子、讀碼器…）算在所屬設備的成本裡：沒有自己的元件編號時沿用上層的
   scene.traverse(o => { if (!o.userData.coreModel || o.userData.partRef) return; for (let p = o.parent; p; p = p.parent) if (p.userData?.partRef) { o.userData.partRef = p.userData.partRef; return; } });
