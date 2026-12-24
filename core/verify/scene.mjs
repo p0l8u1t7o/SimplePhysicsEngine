@@ -48,7 +48,8 @@ export function verifyScene(project, scene, {
   // 關節：局部矩陣在動畫中會變的物件；剛體 = 最近的關節祖先
   const objs = []; scene.traverse(o => objs.push(o));
   const local0 = new Map(objs.map(o => [o, o.matrix.clone()])), joints = new Set();
-  const probes = Array.from({ length: nProbes }, (_, i) => total * (i + .5) / nProbes);
+  // verify.probeTimes（1.48.1）：流程很長（數十分鐘）的站，60 個等分時間點會漏掉只動幾秒的零件（腔門、氣缸），把它當成固定件；站可以另外給取樣時間
+  const probes = [...Array.from({ length: nProbes }, (_, i) => total * (i + .5) / nProbes), ...(cfg.probeTimes || []).filter(t => t >= 0 && t <= total)];
   for (const t of probes) { sample(t); for (const o of objs) if (!joints.has(o) && !o.matrix.equals(local0.get(o))) joints.add(o); }
   // 只在原地自轉的軸對稱零件（滾輪、輪轂）：世界中心與軸向都不變，視為固定。
   // 軸向也要比：繞別的軸公轉的關節殼（例如中心剛好在 J1 軸上的 J2 殼）中心不動但軸向會轉，它屬於上游剛體。
@@ -172,7 +173,10 @@ export function verifyScene(project, scene, {
   }
   const markStat = () => { for (const c of statCand) if (!c.seen && visible(c.a.m) && visible(c.b.m)) c.seen = true; };
 
-  for (let t = 0; t <= total + 1e-9; t += DT) {
+  // verify.sampleTimes（1.48.1）：等間隔之外再加的干涉取樣時間，給很長的流程在手臂擺動的那幾秒加密
+  const at = []; for (let t = 0; t <= total + 1e-9; t += DT) at.push(t);
+  if (cfg.sampleTimes?.length) { at.push(...cfg.sampleTimes.filter(t => t >= 0 && t <= total)); at.sort((a, b) => a - b); }
+  for (const t of at) {
     sample(t); samples++; markStat();
     const mov = moving.filter(visible).flatMap(toObbs), movGrid = grid(mov);
     const vis = new Map(), fixedVisible = m => { let v = vis.get(m); if (v === undefined) vis.set(m, v = visible(m)); return v; };

@@ -120,6 +120,8 @@ export function createProject({ scene, headless }) {
     layoutChecks() {},     // 選用：[{ group, name, ok, value, note }]
     verify: {              // 選用：全場檢查設定
       dt: .5,              //   動態取樣間隔（預設 total/400，至少 0.05 s）
+      sampleTimes: [],     //   選用：dt 之外再加的干涉取樣時間（流程很長時，在手臂擺動的那幾秒加密）
+      probeTimes: [],      //   選用：判斷「哪些零件會動」時另外多看的時間（預設 60 個等分點，只動幾秒的門與氣缸要補）
       skip(obj) {},        //   非實體（尺寸標註、地面分區、天花板…）→ true
       moduleOf(mesh) {},   //   模組名稱（預設：scene 第一層子物件的 name）
       stationOf(mesh) {},  //   同模組再分工位；不同工位的固定件穿插也算相撞

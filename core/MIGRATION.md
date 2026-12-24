@@ -215,6 +215,13 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.48.1 長流程的場景檢查取樣
+
+- `verify` 多兩個選用參數，給總長數十分鐘的流程（PanelFOUP 一輪約一小時）：
+  - `probeTimes: [秒…]`：判斷哪些零件會動時另外多看的時間點。預設只看 60 個等分時間點，只動幾秒的腔門、氣缸會被當成固定件而漏比或誤報。
+  - `sampleTimes: [秒…]`：等間隔 `dt` 之外再加的干涉取樣時間，用來在手臂擺動的那幾秒加密（PanelFOUP 點到點每 0.15 s 一點，抓到 1 s 間隔看不到的擦碰）。
+- 沒有給這兩個參數的站，取樣時間與結果和 1.48.0 完全相同，不用重驗。
+
 ## 2026-12-24：core 1.48.0 面板載具與面板 Load Port
 
 新增 `models/panel.js`，給 PanelEFEM、PanelFOUP 兩站共用（使用者拍板直接做進 core，不先在站內暫代）。既有模型與各站外觀不變，站端不用改。
