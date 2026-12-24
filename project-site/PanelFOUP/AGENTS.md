@@ -41,3 +41,4 @@
 - **D7 建站方式**：由開發機建站、跑檢查
 - **共用模型**：Panel FOUP 與 Panel Load Port 用 core 版（`core/models/panel.js`），本站不另外畫（2026-12-24）
 - **分工**：主 session 建站，完成後由 Codex 補強（2026-12-24）
+- **補強結果**：接受（主 session 審過 diff 與前後截圖，並展開 InstancedMesh 重驗四個情境）　<!-- vs3d-render-accept-r1 -->
