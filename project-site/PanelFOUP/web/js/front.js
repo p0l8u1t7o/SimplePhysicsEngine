@@ -1,5 +1,6 @@
 // 前排設備：射出機、去澆口、冷卻治具、尺寸量測、NG 料車（Z1）；清洗載具線、濕洗、除液、穿梭車、真空乾燥、傳遞窗（Z2）。
 // 外形都是示意。每個設備回傳 set(state) 與 seat（工件座：Object3D，工件掛在上面）。
+import { chamberTrim, guards, portal } from './trim.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, cylinder, decal, rod } from '@core/geom/shapes.js';
@@ -27,6 +28,7 @@ export function rollerBed(parent, name, axis, from, to, cross, width, top, { pos
   for (let i = 0; i < n; i++) { const c = new THREE.CylinderGeometry(24, 24, width - 24, 12); if (X) c.rotateX(R90); else c.rotateZ(R90); const s = from + (i + .5) * len / n; c.translate(X ? s : cross, top - 24, X ? cross : s); geos.push(c); }
   const m = new THREE.Mesh(mergeGeometries(geos), MAT.roller); m.name = 'conveyor rollers'; m.receiveShadow = true; g.add(m);
   for (const s of [-1, 1]) { const o = s * (width / 2 + 8); box(g, X ? [len, 90, 36] : [36, 90, len], X ? [mid, top - 53, cross + o] : [cross + o, top - 53, mid], MAT.frame, 'conveyor side'); }
+  guards(g, X, mid, len - (out ? 240 : 0), cross, width / 2 + 26, top - 53, 74);
   if (posts) for (const e of [from + 90, to - 90]) for (const s of [-1, 1]) { const o = s * (width / 2 + 8 + out), y = top - 98; if (out) box(g, X ? [44, 40, out - 1] : [out - 1, 40, 44], X ? [e, top - 60, cross + s * (width / 2 + 26 + out / 2)] : [cross + s * (width / 2 + 26 + out / 2), top - 60, e], MAT.frame, 'conveyor bracket'); box(g, [44, y - 10 + (out ? 60 : 0), 36], X ? [e, y / 2 + 5 + (out ? 30 : 0), cross + o] : [cross + o, y / 2 + 5 + (out ? 30 : 0), e], MAT.frame, 'conveyor leg'); box(g, [90, 10, 80], X ? [e, 5, cross + o] : [cross + o, 5, e], DARK, 'conveyor foot'); }
   return g;
 }
@@ -82,6 +84,8 @@ export function createZ1(scene, L) {
     const head = new THREE.Group(); head.name = 'measure head'; m.add(head); box(head, [64, 150, 120], [gx, H - 77, 0], MAT.steelBlue, 'measure head body');
     const lp = laserProfiler.create({ range: 150, fanW: 90 }); lp.root.rotation.x = R90; lp.root.position.set(gx, H - 190, 0); head.add(lp.root); const cam = visionCamera.create({}); cam.root.position.set(gx - dir * 105, H - 150, 0); head.add(cam.root); box(head, [60, 40, 50], [gx - dir * 65, H - 60, 0], DARK, 'camera arm'); box(head, [30, 100, 30], [gx - dir * 105, H - 90, 0], DARK, 'camera arm');
     const lights = [-1, 1].map(s => { const b = barLight.create({ length: 260 }); b.root.position.set(gx + s * 190, H - 70, 0); m.add(b.root); box(m, [140, 20, 40], [gx + s * 125, H + 20, 0], DARK, 'light arm'); box(m, [30, 90, 40], [gx + s * 190, H - 5, 0], DARK, 'light arm'); return b; });
+    portal(m, gx, d / 2 + 130, 90, 110, H, 190, 170);
+    for (const s of [-1, 1]) box(m, [6, 104, 18], [gx + dir * 58, H + 55, s * 222], MAT.steelBlue, 'measure legend rim');
     sign(m, label, [gx + dir * 57, H + 55, 0], [0, dir * R90, 0], 420, 90);
     const s = seat(car, { ...S, pos: [0, S.pos[1], 0] }); return { seat: s, cam, set: ({ slide = 0, scan = 0 }) => { car.position.x = dir * q * slide; head.position.z = scan * d * .34; lp.set({ laser: slide > .99 && scan ? 1 : 0 }); for (const b of lights) b.set({ light: slide > .9 ? 1 : 0 }); } };
   };
@@ -120,6 +124,7 @@ function chamber(parent, name, x, z, sx, sz, h, axis, bom, { y0 = 500, doors = [
   for (const a of [-1, 1]) for (const b of [-1, 1]) { box(g, [70, y0 - 12, 70], [a * (sx / 2 - 35), y0 / 2 + 6, b * (sz / 2 - 35)], MAT.frame, 'chamber leg'); box(g, [120, 12, 120], [a * (sx / 2 - 35), 6, b * (sz / 2 - 35)], DARK, 'chamber foot'); }
   const dy0 = 648, dh = top - dy0 - 10, dc = dy0 + dh / 2; const mk = s => { const d = box(g, X ? [24, dh, sz - 20] : [sx - 20, dh, 24], X ? [s * (sx / 2 + 14), dc, 0] : [0, dc, s * (sz / 2 + 14)], MACHINE, 'chamber door'); const w = box(d, X ? [2, h * .34, sz * .5] : [sx * .5, h * .34, 2], X ? [s * 13, h * .12, 0] : [0, h * .12, s * 13], MAT.window, 'chamber door glass'); w.userData.on = 'door'; return d; };
   const ds = Object.fromEntries(doors.map(s => [s, mk(s)])); for (const s of [-1, 1]) if (!doors.includes(s)) box(g, X ? [t, h, sz - 80] : [sx - 80, h, t], X ? [s * (sx / 2 - t / 2), y0 + h / 2, 0] : [0, y0 + h / 2, s * (sz / 2 - t / 2)], MACHINE, 'chamber wall');
+  chamberTrim(g, X, sx, sz, y0, top, doors);
   if (label) { const f = label.face; sign(g, label.text, label.pos ?? (X ? [0, y0 + 80, f * (sz / 2 + 2)] : [f * (sx / 2 + 2), y0 + 80, 0]), label.rot ?? (X ? [0, f > 0 ? 0 : Math.PI, 0] : [0, f * R90, 0]), 460, 120); }
   return { root: g, y0, top, door: (s, v) => { ds[s].position.y = dc + v * (dh + 8); } };
 }
@@ -144,6 +149,7 @@ export function createZ2(scene, L) {
   for (const [x, zz] of [[N.wash - 500, -1170], [N.wash + 500, -1170]]) rod(tank, [x - N.wash, 900, 330], [x - N.wash, 900, 940], 26, MAT.steel).name = 'wash pipe';
   // 穿梭車：沿 X 走在架高的軌道上，車上輥道讓載具往 ±Z 進出
   const track = group(g, 'shuttle track', 0, 0, { partRef: 'P-00462' }), sx0 = N.S - hw - 10, sx1 = N.winX + hw + 90, xs = Array.from({ length: Math.ceil((sx1 - sx0 - 60) / 1100) }, (_, i) => sx0 + 60 + 1100 * i); for (const s of [-1, 1]) { box(track, [sx1 - sx0, 60, 60], [(sx0 + sx1) / 2, 380, s * 470], MAT.steel, 'shuttle rail'); for (const x of s < 0 ? xs : [...xs.filter(q => q < N.winX - 880), sx1 - 40]) { box(track, [60, 338, 60], [x, 181, s * 470], MAT.frame, 'shuttle rail post'); box(track, [120, 12, 100], [x, 6, s * 470], DARK, 'shuttle foot'); } }
+  guards(track, true, (sx0 + sx1) / 2, sx1 - sx0, 0, 500, 380, 54);
   const car = group(g, 'shuttle car', 0, 0, { partRef: 'P-00462' }); box(car, [hw * 2, 60, 1000], [0, 460, 0], MAT.steelBlue, 'shuttle frame'); for (const x of [-1, 1]) for (const s of [-1, 1]) cyl(car, 20, 50, [x * (hw - 120), 430, s * 470], DARK, 'z', 'shuttle wheel'); rollerBed(car, 'shuttle rollers', 'z', -480, 480, 0, 1300, r, { posts: false }); for (const x of [-600, 600]) box(car, [60, 52, 900], [x, 516, 0], MAT.frame, 'shuttle riser');
   // 2-4 真空乾燥腔
   out.dry = N.dryX.map((x, k) => { const z = N.dryZ[k], s = Math.sign(z), c = chamber(g, `vacuum dryer ${k + 1}`, x, z, 1760, 1060, L.shellTop + 330, 'z', { partRef: 'P-00463' }, { doors: [-s], y0: 480, label: { text: `真空乾燥 ${k + 1}`, pos: [0, 480 + (L.shellTop + 330) * .5, s * 532], rot: [0, s > 0 ? 0 : Math.PI, 0] } }), p = vacuumPump.create({}); rollerBed(g, `dryer rollers ${k + 1}`, 'z', z - 470, z + 470, x, 1300, r, { posts: false });

@@ -1,4 +1,5 @@
 // 後排設備：無塵室組裝（Z3）與出廠測試、包裝、出貨（Z4）；另有廠房（潔淨牆、地面分區、圍籬）。外形都是示意。
+import { guards, partition, portal, testerTrim } from './trim.js';
 import * as THREE from 'three';
 import { MAT } from '@core/geom/materials.js';
 import { floorText } from '@core/geom/shapes.js';
@@ -42,6 +43,12 @@ export function createZ3(scene, L) {
   out.combSeat = out.combSeat.map(S => ({ ...S, node: seat(g, S) }));
   // 3-3 翻轉鎖附：背後立柱、兩支夾臂夾殼體側面抬高翻轉；龍門吸盤頭放底板、凸緣，雙軸鎖附
   const x = P(2), fs = group(g, 'flip and fasten station', x, zA, { partRef: 'P-00467' }), Ya = L.flipY, zc = -L.d / 2 - 260, sw = L.w / 2; for (const s of [-1, 1]) box(fs, [120, 2080, 100], [s * (sw + 130), 1052, zc], MACHINE, 'flip column'), box(fs, [200, 12, 220], [s * (sw + 130), 6, zc], DARK, 'flip foot'); box(fs, [2 * sw + 380, 90, 100], [0, 2137, zc], MACHINE, 'flip column top');
+  for (const s of [-1, 1]) {
+    const px = s * (sw + 130);
+    box(fs, [96, 1970, 6], [px, 1052, zc - 53], MAT.alu, 'flip column cover');
+    box(fs, [24, 1890, 4], [px, 1052, zc - 58], MAT.steelBlue, 'flip column channel');
+    for (const a of [-1, 1]) cyl(fs, 10, 12, [px + a * 78, 18, zc - 80], MAT.steel, 'y', 'flip anchor', 6);
+  }
   const ride = new THREE.Group(); ride.name = 'flip carriage'; fs.add(ride); const arms = [-1, 1].map(s => { const a = new THREE.Group(); a.name = 'flip arm'; ride.add(a); box(a, [70, 90, 38 - zc], [s * (sw + 130), 0, (zc + 52 + 90) / 2], MAT.steelBlue, 'flip arm beam'); return [a, s]; });
   const rot = new THREE.Group(); rot.name = 'flip rotor'; ride.add(rot); const pads = [-1, 1].map(s => { const p = new THREE.Group(); p.name = 'flip pad'; rot.add(p); cyl(p, 34, 60, [s * (sw + 65), 0, 0], MAT.steel, 'x', 'flip shaft', 28); box(p, [24, 200, 220], [s * (sw + 23), 0, 0], MAT.black, 'flip pad plate'); return [p, s]; });
   const mid = 30 + (L.shellTop - 30) / 2; out.flipSeat = new THREE.Object3D(); out.flipSeat.position.y = -mid; rot.add(out.flipSeat); out.flipMid = mid;
@@ -65,6 +72,9 @@ export function createZ3(scene, L) {
   const db = group(g, 'door conveyor', 0, 0, { partRef: 'P-00470' }), x0 = D.end - 420, x1 = D.D0 + 420, bz = L.dh / 2 - 60; for (const s of [-1, 1]) { box(db, [x1 - x0, 60, 50], [(x0 + x1) / 2, L.H - 30.5, zD + s * bz], MAT.belt, 'door belt'); box(db, [x1 - x0, 90, 30], [(x0 + x1) / 2, L.H - 62, zD + s * (bz + 42)], MAT.frame, 'door conveyor side'); }
   for (let q = x0 + 100; q < x1; q += 1450) { legs(db, [q], [zD - bz - 42, zD + bz + 42], L.H - 108); box(db, [40, 40, 2 * bz + 50], [q, L.H - 90, zD], MAT.frame, 'door conveyor cross'); }
   const nl = group(g, 'latch fasten station', D.lock, zD, { partRef: 'P-00471' }); for (const s of [-1, 1]) { box(nl, [90, 1360, 80], [0, 692, s * (L.dh / 2 + 160)], MACHINE, 'fasten column'); box(nl, [170, 12, 140], [0, 6, s * (L.dh / 2 + 160)], DARK, 'fasten foot'); } box(nl, [420, 90, L.dh + 400], [0, 1417, 0], MACHINE, 'fasten beam'); sign(nl, '門蓋板鎖附', [0, 1417, L.dh / 2 + 201], [0, 0, 0], 380, 80);
+  guards(db, true, (x0 + x1) / 2, x1 - x0, zD, bz + 57, L.H - 62, 72);
+  portal(nl, 0, L.dh / 2 + 160, 80, 90, 1372, 170, 140);
+  for (const s of [-1, 1]) box(nl, [12, 86, 6], [s * 199, 1417, L.dh / 2 + 203], MAT.steelBlue, 'fasten legend rim');
   const nz = new THREE.Group(); nz.name = 'latch fasten z'; nl.add(nz); box(nz, [400, 24, 90], [0, 1190, 0], MAT.steelBlue, 'fasten plate'); cyl(nz, 22, 190, [0, 1296, 0], MAT.chrome, 'y', 'fasten rod'); const nr = L.F.latch.map(q => { const m = nutrunner.create({ bodyR: 24, bodyL: 150, socketR: 12, socketH: 60 }); m.root.position.set(q, 960, 0); nz.add(m.root); return m; });
   out.people = { gasket: person(g, 'operator gasket', P(3) + 60, 5960 + (L.d - 620) / 2, Math.PI), filter: person(g, 'operator filter', P(4), 4400 - (L.d - 620) / 2, 0), latch: person(g, 'operator latch', D.latch + 60, zD + 540, Math.PI) };
   out.stage = { liftA: 0 };
@@ -78,7 +88,7 @@ export function createZ3(scene, L) {
 
 export function createZ4(scene, L) {
   const g = group(scene, 'z4'), S = L.st, out = {}, sw = L.w / 2, sd = L.d / 2;
-  const plinth = (name, s, bom, label, f) => { const m = group(g, name, s.pos[0], s.pos[2], bom); box(m, [L.w + 120, 40, L.d + 100], [0, L.H - 20, 0], MAT.alu, 'test bed'); box(m, [L.w + 60, L.H - 160, L.d + 40], [0, (L.H - 160) / 2 + 100, 0], MACHINE, 'test cabinet'); legs(m, [-sw + 60, sw - 60], [-sd + 60, sd - 60], 100, DARK, 60); if (label) sign(m, label, [0, 420, f * (sd + 21)], [0, f > 0 ? 0 : Math.PI, 0], 420, 110); return m; };
+  const plinth = (name, s, bom, label, f) => { const m = group(g, name, s.pos[0], s.pos[2], bom); box(m, [L.w + 120, 40, L.d + 100], [0, L.H - 20, 0], MAT.alu, 'test bed'); box(m, [L.w + 60, L.H - 160, L.d + 40], [0, (L.H - 160) / 2 + 100, 0], MACHINE, 'test cabinet'); legs(m, [-sw + 60, sw - 60], [-sd + 60, sd - 60], 100, DARK, 60); testerTrim(m, sw, sd, L.H); if (label) sign(m, label, [0, 420, f * (sd + 21)], [0, f > 0 ? 0 : Math.PI, 0], 420, 110); return m; };
   // 4-1 氣密測試：背面充氣接頭前推接上 purge 接頭；壓力表、電磁閥在旁邊立柱
   const lk = plinth('leak tester', S.leak, { partRef: 'P-00472' }, '氣密測試', -1); const noz = new THREE.Group(); noz.name = 'leak nozzle'; lk.add(noz); box(lk, [360, L.H + 60, 90], [0, (L.H + 60) / 2, -sd - 210], MACHINE, 'leak column'); box(noz, [320, 50, 60], [0, L.H + 95, -sd - 118], MAT.steelBlue, 'leak slide'); for (const s of [-1, 1]) cyl(noz, 16, 44, [s * 120, L.H + 95, -sd - 66], MAT.pu, 'z', 'leak cup', 24);
   const gg = gauge.create({}); gg.root.position.set(-90, L.H + 60, -sd - 230); lk.add(gg.root); const sv = solenoidValve.create({}); sv.root.position.set(90, L.H + 78, -sd - 225); lk.add(sv.root); const lamp = box(lk, [160, 22, 30], [0, L.H + 71, -sd - 180], DARK, 'leak lamp'); lamp.position.y = L.H - 60; lamp.position.z = -sd - 258;
@@ -108,8 +118,15 @@ export function createSite(scene, L) {
   for (const [r, c] of Z) { const p = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0).rotateX(-R90), zoneMat(c)); p.name = 'zone floor'; p.position.set((r.x0 + r.x1) / 2, y, (r.z0 + r.z1) / 2); p.receiveShadow = true; m.add(p); y += .5; const t = 60; for (const [w, d, x, z] of [[r.x1 - r.x0, t, 0, r.z0 + t / 2], [r.x1 - r.x0, t, 0, r.z1 - t / 2], [t, r.z1 - r.z0, r.x0 + t / 2, 0], [t, r.z1 - r.z0, r.x1 - t / 2, 0]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-R90), MAT.yellow); q.name = 'zone line'; q.position.set(x || (r.x0 + r.x1) / 2, y + .5, z || (r.z0 + r.z1) / 2); m.add(q); } }
   floorText(m, ['Z1 射出後段（一般區）'], -2500, 2400, 2700, 330); floorText(m, ['Z2 清洗乾燥（過渡區）'], 8000, 2560, 2700, 330); floorText(m, ['Z3 無塵室組裝'], 9800, 9150, 2700, 380); floorText(m, ['Z4 測試包裝（無塵室）'], 3300, 9500, 2900, 330);
   // 潔淨牆：低段實板＋玻璃；傳遞窗與出貨門留開口
-  const w = group(scene, 'cleanroom wall', 0, 0, { partRef: 'P-00476' }), c = L.clean, H = 2700, seg = (x0, z0, x1, z1) => { const lx = Math.abs(x1 - x0) || 60, lz = Math.abs(z1 - z0) || 60, X = (x0 + x1) / 2, zz = (z0 + z1) / 2; box(w, [lx, 900, lz], [X, 450, zz], MAT.wallBase, 'wall panel'); box(w, [lx === 60 ? 30 : lx, H - 980, lz === 60 ? 30 : lz], [X, 900 + (H - 980) / 2, zz], WIN, 'wall glass'); box(w, [lx, 80, lz], [X, H - 40, zz], MAT.wallBase, 'wall top'); };
+  const w = group(scene, 'cleanroom wall', 0, 0, { partRef: 'P-00476' }), c = L.clean, H = 2700, seg = (x0, z0, x1, z1) => { const lx = Math.abs(x1 - x0) || 60, lz = Math.abs(z1 - z0) || 60, X = (x0 + x1) / 2, zz = (z0 + z1) / 2; box(w, [lx, 900, lz], [X, 450, zz], MAT.wallBase, 'wall panel'); box(w, [lx === 60 ? 30 : lx, H - 980, lz === 60 ? 30 : lz], [X, 900 + (H - 980) / 2, zz], WIN, 'wall glass'); box(w, [lx, 80, lz], [X, H - 40, zz], MAT.wallBase, 'wall top');
+    partition(w, lz === 60, lz === 60 ? X : zz, Math.max(lx, lz), lz === 60 ? zz : X, H);
+  };
   const wx = L.line.winX, op = 905; seg(c.x0, c.z0, wx - op, c.z0); seg(wx + op, c.z0, c.x1, c.z0); box(w, [2 * op, H - (500 + L.shellTop + 420) - 10, 60], [wx, H - (H - (500 + L.shellTop + 420) - 10) / 2, c.z0], MAT.wallBase, 'wall panel'); seg(c.x0, c.z0 + 30, c.x0, L.pallet.z - 850); seg(c.x0, L.pallet.z + 850, c.x0, c.z1); box(w, [60, H - 2300, 1700], [c.x0, 2300 + (H - 2300) / 2, L.pallet.z], MAT.wallBase, 'wall panel');
+  const header = 500 + L.shellTop + 430;
+  for (const s of [-1, 1]) {
+    for (const a of [-1, 1]) box(w, [56, header, 12], [wx + a * (op + 28), header / 2, c.z0 + s * 36], MAT.steelBlue, 'transfer jamb');
+    box(w, [2 * op + 112, 56, 12], [wx, header + 28, c.z0 + s * 36], MAT.steelBlue, 'transfer header');
+  }
   const door = box(w, [30, 2280, 1680], [c.x0 - 50, 1145, L.pallet.z], MAT.window, 'shipping door');
   // 圍籬：Z1 兩個手臂區；人員從外側走道通過
   const f = group(scene, 'fence', 0, 0, { partRef: 'P-00083' }), run = (a, b) => { meshPanel(f, [a[0], 150, a[1]], [b[0], 1900, b[1]], { name: 'fence mesh' }); for (const p of [a, b]) box(f, [50, 1950, 50], [p[0], 975, p[1]], MAT.fence, 'fence post'); };
