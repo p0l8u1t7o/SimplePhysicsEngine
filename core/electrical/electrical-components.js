@@ -3,7 +3,10 @@ import * as THREE from 'three';
 const mat=(color,metalness=.15)=>new THREE.MeshStandardMaterial({color,metalness,roughness:.48});
 const metal=mat(0xaab8bf,.7),black=mat(0x25333d),white=mat(0xd8ddd9),green=mat(0x32887b),yellow=mat(0xdfba35),blue=mat(0x346b94);
 export const CIRCUITS={ac:{label:'動力／AC',color:0xe8a052},dc:{label:'24 VDC',color:0x4d9cec},network:{label:'通訊',color:0x53d3ba},safety:{label:'安全交握',color:0xefda57},signal:{label:'感測／I/O',color:0xc293ec}};
-function box(p,n,s,at,m=metal){const o=new THREE.Mesh(new THREE.BoxGeometry(...s),m);o.name=n;o.position.set(...at);o.castShadow=true;p.add(o);return o;}
+// 同尺寸的方塊共用一份幾何（線槽指片、梳齒、端子、散熱孔：一面電盤有上千個，1.52.0）；要改形狀時換一份新的，不要直接改頂點
+const boxes=new Map();
+export function sharedBox(size){const key=size.join();let g=boxes.get(key);if(!g)boxes.set(key,g=new THREE.BoxGeometry(...size));return g;}
+function box(p,n,s,at,m=metal){const o=new THREE.Mesh(sharedBox(s),m);o.name=n;o.position.set(...at);o.castShadow=true;p.add(o);return o;}
 function badge(p,text,w,h,at){
   if(typeof document==='undefined')return;
   const c=document.createElement('canvas'),ctx=c.getContext('2d');if(!ctx?.measureText)return;

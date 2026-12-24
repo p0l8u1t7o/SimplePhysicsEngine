@@ -4,7 +4,9 @@
 //   batch ? batch.draw(render) : render();                              // render 裡畫主畫面、相機子畫面都可以
 // 模型、位置與動作完全沿用原本的零件：每次繪製前照抄零件目前的世界矩陣與可見性（畫到一半切換 visible 也會跟上），畫的時候才用合併版代替；
 // 畫完就還原，所以其他工具（檢查、離線主圖、焦點、點選）看到的場景和沒有合併時相同。
-// 不合併：透明件（要各自排前後）、InstancedMesh、自訂圖層、淺色主題會換材質的物件（sceneLight、floor）；播放中換了材質或幾何的零件先個別繪製，換回來再合併。
+// perObjectFrustumCulled（1.52.0，預設關）：逐零件剔除畫面外的，三角面少很多、每次繪製多花 CPU；大場景常近拍或有相機子畫面、瓶頸在顯示卡時開。
+//   batchScene(scene, { perObjectFrustumCulled: true })
+// 不合併：透明件（要各自排前後）、InstancedMesh、每格改寫頂點的網格（userData.deforming 或 DynamicDrawUsage：拖鏈線芯、懸垂線）、自訂圖層、淺色主題會換材質的物件（sceneLight、floor）；播放中換了材質或幾何的零件先個別繪製，換回來再合併。
 import * as THREE from 'three';
 
 const HIDDEN = 0;      // 圖層遮罩 0：哪台相機都看不到
@@ -18,14 +20,14 @@ function hashOf(g) {
 }
 const sameShape = (a, b) => { const x = buffersOf(a), y = buffersOf(b); return x.every((list, k) => list.length === y[k].length && list.every((v, i) => v === y[k][i])); };
 
-export function batchScene(scene, { min = 3 } = {}) {
+export function batchScene(scene, { min = 3, perObjectFrustumCulled = false } = {}) {
   const groups = new Map(), entries = new Map(), root = new THREE.Group(); root.name = 'draw batches'; root.visible = false;
   scene.updateMatrixWorld(true);
   const collect = (o, mark) => {
-    mark ||= !!o.userData.sceneLight || o.name === 'floor';
+    mark ||= !!o.userData.sceneLight || o.name === 'floor' || !!o.userData.deforming;
     const m = o.material, g = o.geometry;
     if (o.isMesh && !mark && !o.isInstancedMesh && !o.isSkinnedMesh && !o.isBatchedMesh && !Array.isArray(m) && !m.transparent && !(m.transmission > 0) && !m.userData.sceneLight
-      && g.attributes.position && g.attributes.normal && !Object.keys(g.morphAttributes).length && !Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute) && g.drawRange.start === 0 && g.drawRange.count === Infinity
+      && g.attributes.position && g.attributes.normal && g.attributes.position.usage !== THREE.DynamicDrawUsage && !Object.keys(g.morphAttributes).length && !Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute) && g.drawRange.start === 0 && g.drawRange.count === Infinity
       && o.layers.mask === 1 && o.onBeforeRender === THREE.Object3D.prototype.onBeforeRender && !o.customDepthMaterial && o.matrixWorld.determinant() > 0) {
       const key = [m.uuid, o.castShadow, o.receiveShadow, o.renderOrder, layoutOf(g)].join('|');
       if (!groups.has(key)) groups.set(key, []); groups.get(key).push(o);
@@ -43,7 +45,7 @@ export function batchScene(scene, { min = 3 } = {}) {
     }
     let vertices = 0, indices = 0; for (const { g } of shapes) { vertices += g.attributes.position.count; indices += g.index?.count ?? 0; }
     const [first] = list, mesh = new THREE.BatchedMesh(list.length, vertices, indices, first.material);
-    Object.assign(mesh, { castShadow: first.castShadow, receiveShadow: first.receiveShadow, renderOrder: first.renderOrder, frustumCulled: false, perObjectFrustumCulled: false, sortObjects: false });
+    Object.assign(mesh, { castShadow: first.castShadow, receiveShadow: first.receiveShadow, renderOrder: first.renderOrder, frustumCulled: false, perObjectFrustumCulled, sortObjects: false });
     for (const { g, users } of shapes) { const id = mesh.addGeometry(g); for (const o of users) { const i = mesh.addInstance(id), last = new Float64Array(16); last[0] = NaN; mesh.setVisibleAt(i, false); entries.set(o, { mesh, i, last, on: false, material: o.material, geometry: o.geometry }); } }
     root.add(mesh);
   }

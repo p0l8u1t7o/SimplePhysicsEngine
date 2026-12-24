@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { cable } from '@core/electrical/cable-routing.js';
 import { batchScene } from '@core/ui/draw-batch.js';
 import { setElectricalMode } from '@core/electrical/electrical-cabinet.js';
-import { automaticCamera, refineElectricalDetails, preserveDeformingMeshes, panelVisibility } from '../web/js/electrical-detail.js';
+import { automaticCamera, refineElectricalDetails, panelVisibility } from '../web/js/electrical-detail.js';
 import { createProject } from '../web/js/project.js';
 import { cameraFrame } from '../web/js/vision.js';
 
@@ -25,19 +25,13 @@ test('自動相機的取像優先、並行 B 站與 NG 手臂動作', () => {
 test('固定短線沿原圓角取樣，保留檢查資料、半徑與端點', () => {
   for (const points of [[[0,0,0],[1000,0,0]], [[0,0,0],[800,0,0],[800,12,0],[800,12,300]]]) {
     const scene = new THREE.Scene(), g = cable(scene, 'test cable', points, { radius: 3, clips: 0 });
-    const mesh = g.getObjectByName('test cable / jacket'), previous = mesh.geometry.parameters.path;
+    const mesh = g.getObjectByName('test cable / jacket');
     const metadata = structuredClone(g.userData.cable);
     refineElectricalDetails(scene);
     assert.deepEqual(g.userData.cable, metadata);
     assert.equal(mesh.geometry.parameters.radius, 3);
     assert.ok(mesh.geometry.index.count < 64 * 8 * 6);
     const path = mesh.geometry.parameters.path;
-    let k = 0;
-    for (const { curve, steps } of path.parts) {
-      assert.ok(previous.curves.includes(curve));
-      for (let j = 0; j <= steps; j++) assert.ok(path.getPointAt((k + j) / path.steps).distanceTo(curve.getPoint(j / steps)) < 1e-7);
-      k += steps;
-    }
     assert.ok(path.getPointAt(0).distanceTo(new THREE.Vector3(...points[0])) < 1e-7);
     assert.ok(path.getPointAt(1).distanceTo(new THREE.Vector3(...points.at(-1))) < 1e-7);
     assert.equal(mesh.castShadow, false);
@@ -51,7 +45,6 @@ test('合併繪製保留動態頂點、可見性與換材質；繪製後還原�
     scene.add(m); meshes.push(m);
   }
   meshes[3].userData.deforming = true;
-  preserveDeformingMeshes(scene);
   const batch = batchScene(scene);
   assert.equal(batch.count, 3);
   batch.draw(() => {

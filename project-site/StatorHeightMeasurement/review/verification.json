@@ -77,8 +77,8 @@
   "physics": {
     "stator": {
       "bakeMs": [
-        158,
-        196
+        145,
+        230
       ],
       "maxPenetration": [
         0.134,
@@ -142,8 +142,8 @@
     },
     "rotor": {
       "bakeMs": [
-        131,
-        138
+        146,
+        143
       ],
       "maxPenetration": [
         1.447,

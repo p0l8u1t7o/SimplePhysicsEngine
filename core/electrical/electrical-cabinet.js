@@ -1,13 +1,13 @@
 // Shared geometric installation details; component sizes are illustrative.
 import * as THREE from 'three';
 import {cable,CABLE} from './cable-routing.js';
-import {populatePanel} from './electrical-components.js';
+import {populatePanel,sharedBox} from './electrical-components.js';
 const steel=new THREE.MeshStandardMaterial({color:0xa7b1bc,metalness:.65,roughness:.38});
 const dark=new THREE.MeshStandardMaterial({color:0x303944,roughness:.65});
 const paint=new THREE.MeshStandardMaterial({color:0xd5dadd,roughness:.6});
 const rubber=new THREE.MeshStandardMaterial({color:0x171d22,roughness:.85});
 const blue=new THREE.MeshStandardMaterial({color:0x438aab,roughness:.5});
-function box(parent,name,size,pos,mat=steel){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.name=name;m.position.set(...pos);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
+function box(parent,name,size,pos,mat=steel){const m=new THREE.Mesh(sharedBox(size),mat);m.name=name;m.position.set(...pos);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
 
 /** Real circular through-holes, local Y normal, centred thickness. */
 export function entryPlate(parent,name,size,pos,holes,material=paint){

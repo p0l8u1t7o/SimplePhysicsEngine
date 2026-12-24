@@ -18,7 +18,7 @@ import { setElectricalCutaway } from '@core/electrical/electrical-cabinet.js';
 import { routingLegend } from '@core/electrical/cable-routing.js';
 import { createVisionOverlay } from '@core/ui/vision-overlay.js';
 import { cameraFrame } from './vision.js';
-import { preserveDeformingMeshes, panelVisibility } from './electrical-detail.js';
+import { panelVisibility } from './electrical-detail.js';
 
 const qp = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -49,10 +49,8 @@ const workspace = createViewerWorkspace({
   onFocus: () => { viewMode(''); stage.cancelTween(); document.querySelectorAll('.views [data-view]').forEach(b => b.classList.remove('on')); },
 });
 installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
-preserveDeformingMeshes(scene);
-const batch = qp.get('batch') === '0' ? null : batchScene(scene);
 // 主鏡頭與夾具相機視野差異很大；逐物件剔除，避免子畫面也繪製整站。
-if (batch) for (const mesh of batch.root.children) mesh.perObjectFrustumCulled = true;
+const batch = qp.get('batch') === '0' ? null : batchScene(scene, { perObjectFrustumCulled: true });
 // 只控制網頁端背板：剖視與透視都需顯示；關門時不繪製櫃內細節與陰影。
 const updatePanelVisibility = panelVisibility(project.electrical.panel.group, project.electrical.shell.group);
 

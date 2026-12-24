@@ -35,6 +35,28 @@ function clampHosts(parent) {
   walk(parent,[]);return out;
 }
 
+// 管子的截面位置（1.52.0）：直線段只在兩端各一個，圓角依轉彎角度分段（每段約 11°、最多 8 段）。
+// 以前整條線等距取 64 個截面：短線浪費、長線的圓角落在兩個截面之間會被切掉
+class TubeSections extends THREE.Curve {
+  constructor(path) {
+    super();
+    this.parts=path.curves.map(curve=>({curve,steps:curve.isLineCurve3?1:THREE.MathUtils.clamp(Math.ceil(curve.getTangent(0).angleTo(curve.getTangent(1))/(Math.PI/16)-1e-6),1,8)}));
+    this.steps=this.parts.reduce((sum,p)=>sum+p.steps,0);
+  }
+  locate(t) {
+    let at=THREE.MathUtils.clamp(t,0,1)*this.steps;
+    for(const p of this.parts){if(at<=p.steps+1e-9)return [p.curve,Math.min(1,at/p.steps)];at-=p.steps;}
+    return [this.parts.at(-1).curve,1];
+  }
+  getPointAt(t,target=new THREE.Vector3()){const [c,k]=this.locate(t);return c.getPoint(k,target);}
+  getTangentAt(t,target=new THREE.Vector3()){const [c,k]=this.locate(t);return c.getTangent(k,target);}
+}
+function cableTube(path,radius) {
+  const sections=new TubeSections(path),geo=new THREE.TubeGeometry(sections,sections.steps,radius,8,false);
+  geo.parameters.path=path;   // 檢查與負載估算讀的是原本的路徑（直線＋圓角）
+  return geo;
+}
+
 /** Clamped, static relative to its parent; endpoints are connector centres. */
 export function cable(parent,name,points,{radius=2.5,color=CABLE.signal,clips=2,ends=true,backing=null}={}) {
   const g=mark(new THREE.Group(),'route');g.name=name;parent.add(g);
@@ -47,7 +69,7 @@ export function cable(parent,name,points,{radius=2.5,color=CABLE.signal,clips=2,
     curve.add(new THREE.LineCurve3(from,enter));curve.add(new THREE.QuadraticBezierCurve3(enter,at,leave));from=leave;
   }
   curve.add(new THREE.LineCurve3(from,vertices.at(-1)));
-  const tube=mark(new THREE.Mesh(new THREE.TubeGeometry(curve,64,radius,8,false),jacket(color)),'jacket');
+  const tube=mark(new THREE.Mesh(cableTube(curve,radius),jacket(color)),'jacket');
   tube.name=name+' / jacket';tube.castShadow=true;g.add(tube);
   g.userData.cable={radius,points:Array.from({length:129},(_,i)=>curve.getPoint(i/128).toArray()),length:curve.getLength(),type:'clamped'};
   const orient=(o,t)=>{o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),curve.getTangent(t).normalize());o.position.copy(curve.getPoint(t));g.add(o);};

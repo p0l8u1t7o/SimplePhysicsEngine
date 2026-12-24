@@ -52,24 +52,6 @@
         },
         {
           "rule": "instanced",
-          "first": 3.51,
-          "last": 3.77,
-          "worst": -4,
-          "a": "machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8",
-          "b": "machine/Box@(1492,1641,60) 3×2×24",
-          "count": 3
-        },
-        {
-          "rule": "instanced",
-          "first": 5.33,
-          "last": 5.46,
-          "worst": -4,
-          "a": "machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8",
-          "b": "machine/Box@(-1308,1641,60) 3×2×24",
-          "count": 2
-        },
-        {
-          "rule": "instanced",
           "first": 44.72,
           "last": 52,
           "worst": -3.6,
@@ -405,24 +387,6 @@
           "a": "machine/S4 / axis junction / jacket:Tube@(1506,1643,49) 11×8×8",
           "b": "machine/Box@(1508,1643,60) 3×2×24",
           "count": 6
-        },
-        {
-          "rule": "instanced",
-          "first": 3.55,
-          "last": 3.77,
-          "worst": -4,
-          "a": "machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8",
-          "b": "machine/Box@(1492,1641,60) 3×2×24",
-          "count": 4
-        },
-        {
-          "rule": "instanced",
-          "first": 5.25,
-          "last": 5.48,
-          "worst": -4,
-          "a": "machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8",
-          "b": "machine/Box@(-1308,1641,60) 3×2×24",
-          "count": 4
         },
         {
           "rule": "instanced",

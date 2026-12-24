@@ -13,6 +13,17 @@
       "dt": 0.06,
       "total": 91.04999999999998,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 5.94,
+          "last": 79.44,
+          "worst": -4.4,
+          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,882,313) 2×5×5",
+          "b": "drawer L/Box@(529,874,310) 12×16×16",
+          "count": 3678
+        }
+      ],
       "instances": 0,
       "instancesSkipped": 288,
       "static": [],
@@ -57,6 +68,17 @@
       "dt": 0.06,
       "total": 120.9999999999999,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 5.94,
+          "last": 109.38,
+          "worst": -4.4,
+          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,882,313) 2×5×5",
+          "b": "drawer L/Box@(529,874,310) 12×16×16",
+          "count": 5175
+        }
+      ],
       "instances": 0,
       "instancesSkipped": 288,
       "static": [],

@@ -34,3 +34,13 @@ test('換過材質的零件個別畫，換回來再合併', () => {
   parts[1].material = flash; batch.draw(() => { paint(); assert.equal(parts[1].layers.mask, 1); assert.equal(shown().filter(Boolean).length, 3); });
   parts[1].material = mat; batch.draw(() => { paint(); assert.equal(parts[1].layers.mask, 0); assert.equal(shown().filter(Boolean).length, 4); });
 });
+
+test('每格改寫頂點的網格不合併；逐零件剔除可以選', () => {
+  const scene = new THREE.Scene(), mat = new THREE.MeshStandardMaterial(), holder = new THREE.Group(); holder.userData.deforming = true; scene.add(holder);
+  const add = (parent, geo = new THREE.BoxGeometry()) => { const m = new THREE.Mesh(geo, mat); parent.add(m); return m; };
+  for (let i = 0; i < 3; i++) add(scene);
+  add(scene).userData.deforming = true; add(holder);                       // 自己標、祖先標
+  const g = new THREE.BoxGeometry(); g.attributes.position.setUsage(THREE.DynamicDrawUsage); add(scene, g);
+  const batch = batchScene(scene, { perObjectFrustumCulled: true });
+  assert.equal(batch.count, 3); assert.equal(batch.root.children[0].perObjectFrustumCulled, true);
+});

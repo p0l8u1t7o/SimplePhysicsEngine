@@ -3,8 +3,6 @@ SUSPECT container -9.4 1.17-53.43s machine/Box@(0,1620,-418) 12×16×32 <> machi
 SUSPECT container -9.4 1.3-51.87s machine/Box@(0,1620,417) 12×16×32 <> machine/A / moving head service / jacket:Tube@(-7,1624,419) 8×8×8
 SUSPECT instanced -5.6 5.46-5.72s machine/S4 / axis junction / jacket:Tube@(1465,1546,620) 92×8×8 <> machine/Box@(1464,1573,620) 3×2×24
 SUSPECT instanced -4.4 3.25-3.64s machine/S0 / axis junction / jacket:Tube@(-1335,1546,620) 92×8×8 <> machine/Box@(-1336,1588,620) 3×2×24
-SUSPECT instanced -4 3.51-3.77s machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8 <> machine/Box@(1492,1641,60) 3×2×24
-SUSPECT instanced -4 5.33-5.46s machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8 <> machine/Box@(-1308,1641,60) 3×2×24
 SUSPECT instanced -3.6 44.72-52s machine/A / moving head service / jacket:Tube@(173,1616,197) 8×8×8 <> machine/Box@(170,1614,195) 3×2×26
 SUSPECT instanced -3.5 32.24-41.73s machine/A / moving head service / jacket:Tube@(119,1616,273) 8×8×8 <> machine/Box@(116,1614,271) 3×2×26
 SUSPECT instanced -3.5 26.13-33.02s machine/A / moving head service / jacket:Tube@(64,1616,214) 8×8×8 <> machine/Box@(63,1614,212) 3×2×26
@@ -40,8 +38,6 @@ SUSPECT container -9.4 1.48-26.2s machine/Box@(0,1620,417) 12×16×32 <> machine
 SUSPECT instanced -5.6 5.48-5.7s machine/S4 / axis junction / jacket:Tube@(1465,1546,620) 92×8×8 <> machine/Box@(1465,1573,620) 3×2×24
 SUSPECT instanced -5.4 3.26-3.26s machine/S0 / axis junction / jacket:Tube@(-1335,1546,620) 92×8×8 <> machine/Box@(-1335,1588,620) 3×2×24
 SUSPECT instanced -5 3.48-3.85s machine/S4 / axis junction / jacket:Tube@(1506,1643,49) 11×8×8 <> machine/Box@(1508,1643,60) 3×2×24
-SUSPECT instanced -4 3.55-3.77s machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8 <> machine/Box@(1492,1641,60) 3×2×24
-SUSPECT instanced -4 5.25-5.48s machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8 <> machine/Box@(-1308,1641,60) 3×2×24
 SUSPECT instanced -3.5 21.46-26.34s machine/A / moving head service / jacket:Tube@(118,1616,234) 8×8×8 <> machine/Box@(116,1614,232) 3×2×26
 SUSPECT instanced -3.5 24.42-27.45s machine/A / moving head service / jacket:Tube@(173,1616,208) 8×8×8 <> machine/Box@(170,1614,206) 3×2×26
 SUSPECT instanced -3.5 23.61-27.23s machine/A / moving head service / jacket:Tube@(184,1616,208) 8×8×8 <> machine/Box@(188,1614,206) 3×2×26

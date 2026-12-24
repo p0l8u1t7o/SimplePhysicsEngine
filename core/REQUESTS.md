@@ -41,34 +41,6 @@
 - 期望介面：各手臂模組的 `RATING` 補 `payload`、`moment`、`inertia`（附型錄來源）；`eng.mjs payload` 比照 SRA166 只算手腕靜態負載；R-2000iC 的種子把底座轉角算進去
 - 影響：所有用這三型手臂的站
 
-### 電盤重複小件採用共用幾何或 InstancedMesh
-- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
-- 現象：CB1 背板約有 1177 個網格，duct finger、duct comb、vent slot、terminal plug 各自建立 Mesh；batchScene 可降低繪製次數，但不會減少三角面與模型建置成本。
-- 暫代：web/js/main.js 使用既有 batchScene，關門時僅在網頁端隱藏背板；web/js/electrical-detail.js refineElectricalDetails 關閉小件投影，保留所有電控標記與檢查物件。
-- 期望介面：controlPanel／electricalDevice 內重複細節使用 InstancedMesh 或共用幾何，保留 electricalBody、electrical、controlPanel 與端子座標。
-- 影響：第二段電盤元件與端子數量較多的展示站。
-
-### 固定 cable 依直線與圓角分配管狀分段
-- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
-- 現象：cable() 對兩點直線及短接線一律使用 TubeGeometry(64,8)，每條線 1024 面，線槽內雙色束線亦相同；全長等距降採樣又可能切掉短圓角。
-- 暫代：web/js/electrical-detail.js refineElectricalDetails 沿原 CurvePath 逐段取樣，直線 1 段、圓角 8 段，保持原半徑、端點及 cable 檢查點列；線夾與線套不投射陰影。
-- 期望介面：cable({segments:'adaptive',cornerTolerance}) 依路徑曲率選截面，保留轉角及既有檢查資料；可選小件 castShadow。
-- 影響：含多條外露短線、線槽內束線與電盤接線的第二段展示站。
-
-### batchScene 排除逐格變形幾何或同步其頂點
-- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
-- 現象：batchScene 目前只同步矩陣與可見性，carrier-cable 每格改寫同一份 BufferGeometry，合併後仍是建批次時的頂點。
-- 暫代：web/js/electrical-detail.js preserveDeformingMeshes 只在網頁端替 deforming 網格設定空的 onBeforeRender，利用 core 現有不合併自訂回呼的規則保留原線芯繪製。
-- 期望介面：batchScene 原生略過 userData.deforming／DynamicDrawUsage，或提供 exclude(object)；若要合併變形物件，需同步頂點版本。
-- 影響：有拖鏈線芯、懸垂線或其他逐格更新頂點的站。
-
-### batchScene 提供逐物件視錐剔除選項
-- 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
-- 現象：batchScene 預設 perObjectFrustumCulled=false，主畫面近拍及相機子畫面也送出畫面外的整站幾何；本站同一版效能量測啟用剔除後，最大三角面由 982750 降至 572278。
-- 暫代：web/js/main.js 在 batchScene 後對 batch.root.children 設 perObjectFrustumCulled=true；沿用 Three.js 原生剔除，不另外合併網格。
-- 期望介面：batchScene(scene, { perObjectFrustumCulled: true })，保留現有模式供 CPU／GPU 取捨，並覆蓋子畫面與陰影視錐。
-- 影響：大型場景同時顯示近拍主畫面與窄視野相機的展示站。
-
 ### controlPanel 支援可設定端子數量
 - 提出：ServerMigration（2026-12-23，3D工作室代理登記）
 - 現象：core controlPanel 固定建立 12 個端子，本站核准提案有 13 個穿板接頭，不能將第 13 條束線接回第一個入口。
@@ -109,14 +81,6 @@
 - 暫代：`fanuc-r2000ic.js`、`fanuc-m710ic.js` 各自留一份幾乎相同的 `createSolver`
 - 期望介面：兩支模型都呼叫 `offsetSolver({ root, j, q, apply, K, limits, options })`；換之前先用 `scene-dump` 確認 ChemicalTankWashing、SolarDismantling 的關節角逐位元相同
 - 影響：之後新增的大型六軸手臂
-
-### 電控展示批次保留選取代理、連線高亮與原始工程幾何
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：batchStatic 會移除原網格，無法直接保留 electricalBody 選取與元件階層；cable 固定使用 64×8 分段，長直線仍有冗餘環。升降拖鏈停住時 set 仍逐格重建線材與鏈節。
-- 暫代：web/js/electrical-batch.js 的 batchElectrical／compactTube 僅在 prepareDisplay 合併靜態電控與固定線材，保留原物件作選取代理、完整 userData 與工程幾何，連線使用原材質維持高亮；electrical.js 只在升降座標改變時呼叫 lift.set。
-- 期望介面：batchElectricalDisplay(root, { preserveSources: true, exclude, anchors }) 回傳來源頂點範圍與可釋放的展示批次；cable 提供保持輪廓的直線簡化或 segments 選項；carrier.set 在座標未變且參數不變時重用結果。
-- 影響：所有第二段含電盤背板、端子、線槽、銘牌、線材及電控檢視器的站。
-- 相關：下方「`cable()` 的管子分段依長度」（同一個 `cable` 分段參數，一個要加密轉角、一個要減少長直線的段數，要一起設計）。
 
 ### 檢視器提供相機顯示與電控元件選取 API
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
