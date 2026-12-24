@@ -6,15 +6,14 @@
 
 ### 1. core 與各站的後續
 
-- [ ] 5 個舊站的移動路徑穿過固定件（core 1.47.0 的 `scene` 檢查查出，列在各站 `review/scene-verification.txt` 的 `UNHOSTED`；目前只警告、不擋發布）：
+- [ ] 舊站的移動路徑穿過固定件（core 1.47.0 的 `scene` 檢查查出，列在各站 `review/scene-verification.txt` 的 `UNHOSTED`；目前只警告、不擋發布）：
   - StatorHeightMeasurement：料盒進下料機穿過光柵柱、立柱與 HMI（約 4～5 s，最深 118 mm），逐顆檢測時穿過檢測站立柱 116 mm，台車輪子擦過廢料坑邊緣 19 mm。要改料盒的搬運路徑。
   - WheelHangingAutomaticLine：62.7 s 手上的輪框穿過旁邊疊好的輪框 103 mm。要改放料的進入路徑。
-  - ChemicalTankWashing：AGV 車架與棧板底座互穿 40 mm（38.5～136 s）；車輪壓過 9 mm 高的地面標線（可把標線降到 1～2 mm）。
   - SolarDismantling：面板掃過圍籬柱 24 mm；拆下的長框擦過輸送滾筒 32 mm、收集箱側板與導板。
   - PlumbingFixtureInspection 鵝頸出水管情境：工件對螢幕框 57 mm、對出料盒薄板 35 mm；先用實際外形複核是不是外框偏大造成的誤報。
 - [ ] core 1.49.0 的 `scene` 疑似穿插（`suspects`，清單在各站 `review/scene-verification.txt` 的 `SUSPECT`；2026-12-24 全站量測；strict 站已修完並改成會擋，以下是舊站）：
-  - 舊站的大穿插：ParkingEMS（進場車穿過停放車約 330、吊車撐腳與平板車穿過圍籬、櫃基座互疊 74）、AutomaticAcid-BaseTitration（182～252 s 吸頭穿過檯面 67）、ChemicalTankWashing（開蓋機軸座對立柱 80、龍門 61、清洗區 40、荷重顯示器盒對柱 36）、TeflonWelding（工具架與快換盤最深 72、夾環 54）、StatorHeightMeasurement（止擋本體對滾筒 23，另有料盒路徑）、RecycleSorter 與 shutter assembly 的手臂護套 52（HSR065 模型，先查是不是模型本身）。
-  - 舊站約 10 mm 以下的（MilitaryGradePC、PCB-CopperAssembly、PlumbingFixtureInspection、SolarDismantling 等，多半是線材擦過拖鏈末端）之後再看。
+  - 舊站的大穿插：TeflonWelding（工具架與快換盤最深 72、夾環 54）、StatorHeightMeasurement（止擋本體對滾筒 23，另有料盒路徑）、RecycleSorter 與 shutter assembly 的手臂護套 52（HSR065 模型，先查是不是模型本身）。
+  - 舊站約 10 mm 以下的（AutomaticAcid-BaseTitration、MilitaryGradePC、PCB-CopperAssembly、PlumbingFixtureInspection、SolarDismantling 等，多半是線材擦過拖鏈末端）之後再看。
 - [ ] 第二批沒換的市購品：
   - 軍規的載具側夾氣缸、S3 翻轉治具的滑台與馬達（對照文件沒有涵蓋）。
   - 杯體量測站的相機、光源與運動元件（`spec.js` 的資料驅動幾何，和碰撞包絡同源，要一起處理）。
@@ -247,7 +246,7 @@
   - 頻閃光源控制器 LC1（2026-12-19 方案資料一致性檢查找到）：電路圖有 LC1 驅動上下視環形光 L01／L02，成本表沒有光源或光源控制器的行；規格摘要寫環形光含在相機組 P-00211／P-00212。要確認相機組報價是否含光源與控制器，沒有就補一行並詢價；含在內的話把 `elec-bom:light-controller` 加進本站 `studio.json` 的 `solutionIgnore`。
   - `review/*.png`：ng-reject、finished、blades、cables 等其餘截圖還是舊配置，下次重拍。
   - 評估：T3 改雙夾爪在電測治具直接交換（約省 1.5 s）；`docs/automation-plan.md` 還是 2026-11 的配置與節拍，要更新。
-- [ ] **ParkingEMS**：三種場型的車位數、設備位置、契約容量與充電需求都是假設；待候選場站現勘、12 個月帳單與 15 分鐘負載資料後重算（`sites.js`、`energy.js`）。尚未做、有設計依據時再擴充：預拌車澆置、吊車撐腳收放（會改變基準指紋）、櫃內電控與完整施工物流。
+- [ ] **ParkingEMS**：三種場型的車位數、設備位置、契約容量與充電需求都是假設；待候選場站現勘、12 個月帳單與 15 分鐘負載資料後重算（`sites.js`、`energy.js`）。尚未做、有設計依據時再擴充：預拌車澆置、櫃內電控與完整施工物流。
 - [ ] **ParkingEMS 車棚落水管夾**：管夾（75×35×110）在 H 型柱的開口側、沒碰到柱子，看起來浮著；要改成跨到翼板端面（注意面接觸與重合面）。2026-11-08 修落水管穿柱腳板時看到。
 - [ ] **ParkingEMS 實物對照**：取得有尺度的現場平面／設備 CAD、充電槍與線長資料後，校正車位、櫃體、車棚、槍座與人體操作淨空；目前照片只有外觀依據，程序模型與操作速度為示意。需在展示目標電腦做三場型全程播放與畫質確認（桌面目標持續 30 FPS），另驗實體手機自動低畫質；本機無頭瀏覽器及 GPU 查詢量測不代替此項。程序式車體／人物與電影級資產的視覺差距，仍須由使用者確認接受度。
 - [ ] **WorkpieceMeasurement**：規格 A 底孔、規格 C 口部是依圖面判讀的，待原始圖檔確認。

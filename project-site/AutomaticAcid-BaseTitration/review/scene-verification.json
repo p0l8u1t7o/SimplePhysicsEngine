@@ -2,13 +2,26 @@
   "variant": "預設",
   "params": {},
   "ok": true,
-  "meshes": 1094,
-  "moving": 315,
-  "joints": 142,
+  "meshes": 1122,
+  "moving": 341,
+  "joints": 168,
   "samples": 400,
   "dt": 14,
   "total": 5595.112745640399,
   "dynamic": [],
+  "suspects": [
+    {
+      "rule": "instanced",
+      "first": 1120,
+      "last": 1120,
+      "worst": -2.6,
+      "a": "lab/Box@(998,1606,160) 3×2×32",
+      "b": "lab/DOSE / separate fluid line 1 / jacket:Tube@(999,1605,147) 4×4×4",
+      "count": 2
+    }
+  ],
+  "instances": 28,
+  "instancesSkipped": 56,
   "static": [],
   "zfight": [],
   "envelope": {

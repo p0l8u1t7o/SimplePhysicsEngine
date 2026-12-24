@@ -66,7 +66,7 @@ export function createLab(scene) {
   const [bx0, bx1] = BENCH.x, [bz0, bz1] = BENCH.z, bw = bx1 - bx0, bd = bz1 - bz0;
   const benchPorts=[[-165,0,14],[-760,20,9],[1060,300,10]];
   const bench=perforated(root,[bw,40,bd],[0,Y0-20,0],[[ST.dock.x,ST.dock.z,22],[ST.tipChute.x,ST.tipChute.z,34],[ST.funnel.x,ST.funnel.z,10],...benchPorts],M.benchTop);bench.name='bench-with-service-bores';bench.userData.entryPlate=true;K('bench',bench);
-  const subplate=perforated(root,[bw-40,30,bd-40],[0,Y0-55,0],benchPorts,M.frame);subplate.name='bench-lower-entry-plate';subplate.userData.entryPlate=true;
+  const subplate=perforated(root,[bw-40,30,bd-40],[0,Y0-55,0],[[ST.dock.x,ST.dock.z,22],[ST.tipChute.x,ST.tipChute.z,34],[ST.funnel.x,ST.funnel.z,10],...benchPorts],M.frame);subplate.name='bench-lower-entry-plate';subplate.userData.entryPlate=true;
   for(const [i,[x,z,hole]] of benchPorts.entries())entryGland(root,'BENCH / sealed entry '+i,{at:[x,Y0,z],hole,wire:[6,2.5,3][i],thickness:70});
   for (const x of [bx0 + 40, 0, bx1 - 40]) for (const z of [bz0 + 40, bz1 - 40]) block(root, [50, Y0 - 70, 50], [x, (Y0 - 70) / 2, z], M.frame);
   block(root, [bw - 80, 20, bd - 120], [0, 180, 0], M.frame);                                   // 下層板

@@ -9,7 +9,7 @@
   "feedthroughs": {
     "plates": 4,
     "glands": 6,
-    "holeRays": 54,
+    "holeRays": 63,
     "wireCrossings": 18,
     "mountChecks": 4,
     "failures": []
@@ -193,7 +193,7 @@
         "feedthroughs": {
           "plates": 4,
           "glands": 6,
-          "holeRays": 54,
+          "holeRays": 63,
           "wireCrossings": 18,
           "mountChecks": 4,
           "failures": []
