@@ -61,6 +61,9 @@ export function createProject({ scene, product: pid = 'sleeve' } = {}) {
   // 產品姿態：轉接頭上、上料中（手上 → 套上）、下料中（定位座 → 料架）
   const onAdapter = s => { const a = adapters[s]; return { quat: a.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), Math.PI / 2)), pos: a.localToWorld(V(0, 0, ADAPTERS[kind].mount)) }; };
   const place = (g, p) => { g.position.copy(p.pos); g.quaternion.copy(p.quat); };
+  // 長件平放進 OK 料箱：轉 90° 後的外框中心對準箱中心（定位座上的姿態＝繞 X 轉 90°）
+  const geoBox = new THREE.Box3().setFromBufferAttribute(products.L.children[0].geometry.attributes.position), longPart = Math.max(...geoBox.getSize(V()).toArray()) > 300;
+  const binShift = geoBox.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(new THREE.Matrix4().makeRotationY(Math.PI / 2))).getCenter(V()).negate().setY(0);
   const _p = V(), _q = new THREE.Quaternion();
 
   const presentation = { signals: [], lines: [], hmi: '' };
@@ -85,9 +88,11 @@ export function createProject({ scene, product: pid = 'sleeve' } = {}) {
     if (st.outL > 0) {
       const u = st.outL, lift = held.pos.clone().add(V(0, 330, 0)),   // 先垂直抬過抽屜前板，再移到料架／料箱
          dest = (result === 'NG' ? RACK : BIN).clone().add(V(0, 0, 0));
-      const pos = u < .3 ? held.pos.clone().lerp(lift, u / .3) : lift.clone().lerp(dest.clone().add(V(0, 120 * (1 - (u - .3) / .7), 0)), (u - .3) / .7);
-      place(products.L, { quat: held.quat, pos });
-      if (u >= 1) place(products.L, { quat: held.quat, pos: dest });
+      const posAt = to => u < .3 ? held.pos.clone().lerp(lift, u / .3) : lift.clone().lerp(to.clone().add(V(0, 120 * (1 - (u - .3) / .7), 0)), (u - .3) / .7);
+      // 比料箱寬度長的件（鵝頸管 356 > 320）轉 90° 平放，長邊沿料箱長向
+      const quat = longPart && result !== 'NG' ? held.quat.clone().premultiply(_q.setFromAxisAngle(V(0, 1, 0), Math.PI / 2 * Math.min(1, Math.max(0, (u - .3) / .5)))) : held.quat;
+      if (longPart && result !== 'NG') dest.add(binShift);
+      place(products.L, { quat, pos: u >= 1 ? dest : posAt(dest) });
     } else if (st.mountL < 1) {
       const u = st.mountL, axis = V(0, 0, 1).applyQuaternion(adapters.L.quaternion), hand = held.pos.clone().add(V(0, 150, 60)), pre = held.pos.clone().addScaledVector(axis, 70);
       place(products.L, { quat: held.quat, pos: u < .55 ? hand.lerp(pre, u / .55) : pre.lerp(held.pos, (u - .55) / .45) });

@@ -7,11 +7,24 @@
       "ok": true,
       "meshes": 951,
       "moving": 79,
-      "joints": 42,
+      "joints": 46,
       "samples": 1518,
       "dt": 0.06,
       "total": 91.04999999999998,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 5.7,
+          "last": 79.68,
+          "worst": -4,
+          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,878,984) 2×5×5",
+          "b": "drawer L/Buffer@(526,892,655) 690×40×4",
+          "count": 7404
+        }
+      ],
+      "instances": 0,
+      "instancesSkipped": 288,
       "static": [],
       "zfight": [],
       "envelope": {
@@ -48,29 +61,24 @@
       "ok": true,
       "meshes": 939,
       "moving": 73,
-      "joints": 48,
-      "samples": 2018,
+      "joints": 52,
+      "samples": 2017,
       "dt": 0.06,
-      "total": 121.0199999999999,
+      "total": 120.9999999999999,
       "dynamic": [],
-      "unhosted": [
+      "suspects": [
         {
-          "first": 13.32,
-          "last": 100.14,
-          "worst": -56.7,
-          "a": "product L/product body:Buffer@(-286,1346,232) 199×356×32",
-          "b": "optics/screen bezel:Box@(-676,1399,199) 547×957×55",
-          "count": 329
-        },
-        {
-          "first": 114.12,
-          "last": 121.02,
-          "worst": -34.5,
-          "a": "product L/product body:Buffer@(1696,783,2057) 199×356×32",
-          "b": "output bin details/Box@(1650,760,2063) 500×45×8",
-          "count": 115
+          "rule": "container",
+          "first": 5.7,
+          "last": 109.62,
+          "worst": -4,
+          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,878,984) 2×5×5",
+          "b": "drawer L/Buffer@(526,892,655) 690×40×4",
+          "count": 10398
         }
       ],
+      "instances": 0,
+      "instancesSkipped": 288,
       "static": [],
       "zfight": [],
       "envelope": {

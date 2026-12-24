@@ -6,8 +6,6 @@
 
 ### 1. core 與各站的後續
 
-- [ ] 舊站的移動路徑穿過固定件（core 1.47.0 的 `scene` 檢查查出，列在各站 `review/scene-verification.txt` 的 `UNHOSTED`；目前只警告、不擋發布）：
-  - PlumbingFixtureInspection 鵝頸出水管情境：工件對螢幕框 57 mm、對出料盒薄板 35 mm；先用實際外形複核是不是外框偏大造成的誤報。
 - [ ] core 1.49.0 的 `scene` 疑似穿插（`suspects`，清單在各站 `review/scene-verification.txt` 的 `SUSPECT`；2026-12-24 全站量測；strict 站已修完並改成會擋，以下是舊站）：
   - 舊站的大穿插：TeflonWelding（工具架與快換盤最深 72、夾環 54）、RecycleSorter 與 shutter assembly 的手臂護套 52（HSR065 模型，先查是不是模型本身）。
   - 舊站約 10 mm 以下的（AutomaticAcid-BaseTitration、MilitaryGradePC、PCB-CopperAssembly、PlumbingFixtureInspection、SolarDismantling 等，多半是線材擦過拖鏈末端；SolarDismantling 另有短框落箱撞擊瞬間一格插進箱壁 13 mm，是剛體模擬一步的穿透）之後再看。

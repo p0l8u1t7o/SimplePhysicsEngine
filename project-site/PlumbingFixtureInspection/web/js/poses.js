@@ -1,7 +1,7 @@
 // 產品在機台各處的固定姿態（排程、轉檔工具的拍攝順序起點與空間檢核共用）。
 // 產品姿態 = { quat, pos }：產品座標（+Y 安裝軸、原點在安裝端面中心）到世界。
 import * as THREE from 'three';
-import { DRAWER, QC, ADAPTERS, SCAN, nestZ } from './layout.js';
+import { DRAWER, QC, ADAPTERS, SCAN, OPTICS, screenRects, nestZ } from './layout.js';
 import { PRODUCT_IN_TOOL } from './robot.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -22,4 +22,7 @@ export function productAt(anchor, axis, spin, point) {
 }
 // 3D 快掃：錨點在掃描位、產品軸往西傾 SCAN.tilt；兩個自轉角各掃一次（正面、背面）
 const SCAN_AXIS = V(-Math.sin(SCAN.tilt * Math.PI / 180), Math.cos(SCAN.tilt * Math.PI / 180), 0);
-export const scanPose = (anchor, spin = 0) => productAt(anchor, SCAN_AXIS, spin, V(...SCAN.spot));
+// 長件（鵝頸管）的末端會伸進南側條紋屏的東緣：整件往東移，讓末端停在屏緣外 25 mm
+const SCREEN_EAST = Math.max(...screenRects().filter(r => r.name !== 'west').map(r => r.c[0] + r.hw)) + OPTICS.screen.bezel;
+const scanShift = anchor => Math.max(0, SCREEN_EAST + 25 - (SCAN.spot[0] - anchor.y * Math.sin(SCAN.tilt * Math.PI / 180)));
+export const scanPose = (anchor, spin = 0) => productAt(anchor, SCAN_AXIS, spin, V(...SCAN.spot).add(V(scanShift(anchor), 0, 0)));

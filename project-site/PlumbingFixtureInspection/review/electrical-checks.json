@@ -396,7 +396,7 @@
         "report": [
           {
             "scenario": "鵝頸出水管",
-            "samples": 729,
+            "samples": 723,
             "routes": 33,
             "supports": 16,
             "carriers": 2,
