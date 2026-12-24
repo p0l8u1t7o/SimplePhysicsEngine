@@ -57,7 +57,7 @@ export const SITES = {
     bess: [{ x: F.east.x1 + 5600, z: 1800, kw: 100, kwh: 215, size: [1700, 2400, 1400], yaw: Math.PI / 2 }],
     msb: { x: F.east.x1 + 2200, z: -3600, size: [2400, 2000, 800] },
     transformer: { x: F.east.x1 + 6200, z: -3900, size: [1900, 1800, 1500] },
-    ems: { x: F.east.x1 + 3900, z: -3600 },
+    ems: { x: F.east.x1 + 4100, z: -3600 },
     pole: { x: F.east.x1 + 7600, z: F.z1 + STRIP - 700 },
     chargers: [
       ...[2, 3, 4, 5].flatMap((k, n) => [

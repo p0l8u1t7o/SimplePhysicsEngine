@@ -73,5 +73,8 @@ export function createConstructionDetails({scene,site,seq,reg,flows}) {
     cargo.position.copy(cargoStart).addScaledVector(approach,1-clamp(u/.45));
     cargo.rotation.y=yaw;
   }
-  return {root,pits,trenches,sign,marshal,installer,truck,cargo,deliveryStart,deliveryEnd,apply};
+  // 貨車通過圍籬的時段：門先開，車尾進到圍籬內再關
+  const parked=deliveryStart+(deliveryEnd-deliveryStart)*.45, ramp=(t,a,b)=>clamp((t-a)/(b-a));
+  const gateOpen=t=>ramp(t,deliveryStart-.5,deliveryStart-.05)*(1-ramp(t,parked+.05,parked+.5));
+  return {root,pits,trenches,sign,marshal,installer,truck,cargo,deliveryStart,deliveryEnd,gateOpen,apply};
 }

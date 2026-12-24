@@ -9,7 +9,7 @@ import { simulate, PERIOD_NAME, SESSIONS } from './energy.js';
 import { createSequence, hourAt, segmentAt, timeOfHour, DRIVE, STATIONS } from './sequence.js';
 import { createLot, gateGeom } from './lot.js';
 import { M, CAR_COLORS, createCar, createParkedFleet, createACCharger, createDCCharger, createBESS, createCabinet, createTransformer, createInverter, createFence, createCrane, createCarport } from './models.js';
-import { bezier, makePath, legsAt, yawOf, smoothstep, rounded } from './paths.js';
+import { makePath, legsAt, yawOf, smoothstep, rounded } from './paths.js';
 import { createDetails } from './details.js';
 import { wheelTravel, transactionAt, displaySoc } from './detail-state.js';
 import { createConstructionDetails } from './construction-details.js';
@@ -97,16 +97,26 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
   const works = grp('construction', scene);
   const zoneRect = {
     flagship: [[L.x0 + 6000 - 400, -13400], [L.halfX + 400, -13400], [L.halfX + 400, -2600], [L.x0 + 6000 - 400, -2600]],
-    mixed: [[L.x0 + 6000 + 3 * STALL.w, L.z0 - 1500], [L.x0 + 6000 + 15 * STALL.w, L.z0 - 1500], [L.x0 + 6000 + 15 * STALL.w, L.rows[0].z1 + 300], [L.x0 + 6000 + 3 * STALL.w, L.rows[0].z1 + 300]],
-    urban: [[L.x0 + 6000 + 9 * STALL.w, L.z0 - 1800], [site.yard.x1 + 300, L.z0 - 1800], [site.yard.x1 + 300, L.z1 + 1200], [L.x0 + 6000 + 9 * STALL.w, L.z1 + 1200]],
+    mixed: [[L.x0 + 6000 + 3 * STALL.w, L.z0 - 2200], [L.x0 + 6000 + 15 * STALL.w, L.z0 - 2200],   // 圍在路燈（z0 − 1500）外側
+      [L.x0 + 6000 + 15 * STALL.w, L.rows[0].z1 + 300], [L.x0 + 6000 + 3 * STALL.w, L.rows[0].z1 + 300]],
+    urban: [[L.x0 + 6000 + 9 * STALL.w, L.z0 - 1800], [site.yard.x1 + 300, L.z0 - 1800], [site.yard.x1 + 300, L.z1 + 1700], [L.x0 + 6000 + 9 * STALL.w, L.z1 + 1700]],
   }[site.id];
-  const fence = createFence('work fence', zoneRect); works.add(fence.root); add('fence', fence.root);
-  if (site.id === 'urban') { const f2 = createFence('work fence 2', [[site.lot.east.x0 + 200, L.z0 - 1800], [site.yard.x1 + 300, L.z0 - 1800], [site.yard.x1 + 300, L.z0 + 9000], [site.lot.east.x0 + 200, L.z0 + 9000]]); works.add(f2.root); add('fence2', f2.root); }
-  if (site.id === 'flagship') { const Y = site.yard; const f3 = createFence('yard work fence', [[Y.x0 - 1500, Y.z0 - 800], [Y.x1 + 600, Y.z0 - 800], [Y.x1 + 600, Y.z1 + 800], [Y.x0 - 1500, Y.z1 + 800]]); fence.root.add(f3.root); }
-  // 放樣樁：車棚柱位、能源區角點、充電樁位置
-  const stakePts = [...(site.carport ? site.carport.cols.map(x => [x, site.carport.zLine]) : []), [site.yard.x0 + 800, site.yard.z0 + 800], [site.yard.x1 - 800, site.yard.z0 + 800], [site.yard.x1 - 800, site.yard.z1 - 800], [site.yard.x0 + 800, site.yard.z1 - 800], ...chargers.map(k => [k.pose.x, k.pose.z])];
+  // 都會型：貨車從南側進堆料區，圍籬留對開門
+  const fence = createFence('work fence', zoneRect, site.id === 'urban' ? { gate: { side: 2, from: 2, count: 2 } } : {}); works.add(fence.root); add('fence', fence.root);
+  if (site.id === 'urban') { const f2 = createFence('work fence 2', zoneRect); works.add(f2.root); add('fence2', f2.root); }
+  if (site.id === 'flagship') {
+    const Y = site.yard, W = Y.x0 - 1500, E = Y.x1 + 600, N = Y.z0 - 800, S = Y.z1 + 800;
+    const f3 = createFence('yard work fence', [[W, N], [E, N], [E, S], [W, S]]); works.add(f3.root); add('yardFence', f3.root);
+    // 吊車就位後的範圍：封閉的車位（第 4、5 排東端）、充電島、堆料區與吊車撐腳都在圍籬內
+    const f4 = createFence('yard work fence wide', [[21400, -2100], [W, -2100], [W, N], [E, N], [E, S], [Y.x0 + 250, S], [Y.x0 + 250, 13300], [21400, 13300]]); works.add(f4.root); add('yardFenceWide', f4.root);
+  }
+  // 放樣樁：車棚柱位、能源區角點、充電樁位置；[x, z, 底面高, 拔除時刻]，該處開挖或安裝前拔掉
+  const startOf = key => seq.builds.find(b => b.key === key)?.t0 ?? Infinity;
+  const stakePts = [...(site.carport ? site.carport.cols.map((x, i) => [x, site.carport.zLine, 0, startOf(`footing${i}`) - 1.4]) : []), ...[[site.yard.x0 + 800, site.yard.z0 + 800], [site.yard.x1 - 800, site.yard.z0 + 800], [site.yard.x1 - 800, site.yard.z1 - 800], [site.yard.x0 + 800, site.yard.z1 - 800]].map(p => [...p, 0, startOf('bessPad') - 1.4]), ...chargers.filter(k => k.c.mount !== 'column').map(k => [k.pose.x, k.pose.z, k.pose.y, startOf(k.c.id)])];
   const stakes = new THREE.InstancedMesh(new THREE.CylinderGeometry(40, 40, 900, 8), M.stake, stakePts.length);
-  stakePts.forEach(([x, z], i) => stakes.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 450, z))); stakes.name = 'survey stakes'; works.add(stakes); add('stakes', stakes);
+  const _stake = new THREE.Matrix4();
+  const applyStakes = t => { stakePts.forEach(([x, z, y, until], i) => stakes.setMatrixAt(i, t < until ? _stake.makeTranslation(x, y + 450, z) : _stake.makeScale(0, 0, 0))); stakes.instanceMatrix.needsUpdate = true; };
+  applyStakes(0); stakes.name = 'survey stakes'; works.add(stakes); add('stakes', stakes);
   const C = seq.crane, crane = createCrane('crane', { boom: C.boom, scale: C.scale }); works.add(crane.root);
 
   // ---------------------------------------------------------------- 管線與能量流（效果，不進干涉檢查）
@@ -139,16 +149,18 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
   const fleetStalls = L.stalls.filter(s => !chargeKeys.has(`${s.row},${s.j}`));
   const fleet = createParkedFleet('parked fleet', fleetStalls.length); scene.add(fleet.root);
   const carsG = grp('cars', scene);
-  const parkYaw = S => yawOf(0, S.dir);
+  const parkYaw = S => yawOf(0, S.dir), LEAD = 1.3;
   const evCars = chargers.map(({ c, pose }, i) => {
     const car = createCar(`ev ${c.id}`, CAR_COLORS[(i * 3 + 1) % CAR_COLORS.length]); carsG.add(car.root);
-    const S = c.stall, aZ = S.aisleZ;
-    // 從車道靠該排的那一半開進來（兩側車位同時進車時不在同一條線上）
-    const lane = aZ + S.dir * 1300;
-    const pts = bezier([S.x - 7500, lane], [S.x - 3500, lane], [S.x, S.z - S.dir * 3500], [S.x, S.z]);
+    // 從車道靠該排的那一半開進來（兩側車位同時進車時不在同一條線上），以半徑 2.75 m 轉入車位；
+    // 車頭比路徑切線早轉正（LEAD），對左右鄰車（含停放偏差）至少留 280 mm
+    const S = c.stall, R = 2750, lane = S.aisleZ + S.dir * 1000, pts = [[S.x - 7500, lane]];
+    for (let j = 0; j <= 24; j++) { const a = j / 24 * Math.PI / 2; pts.push([S.x - R + R * Math.sin(a), lane + S.dir * R * (1 - Math.cos(a))]); }
+    pts.push([S.x, S.z]);
     return { c, car, path: makePath(pts), pose };
   });
   const hero = createCar('hero car', 0x2aa59a); carsG.add(hero.root);
+  for (const p of [lot.evPaint, lot.evPaintX]) if (p) p.userData.groundMark = true;   // 充電格鋪面是貼地塗料：車輪壓過、基座蓋住都不算干涉
   // 充電線：停妥後從槍座拉到車的充電口（離充電樁近的那一側）
   const cables = grp('cables', scene);
   const _v = new THREE.Vector3();
@@ -175,6 +187,8 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
     if (u < .75) { const e = ease((u - .25) / .5); return [px + (tx - px) * e, cy, pz + (tz - pz) * e]; }
     const e = ease((u - .75) / .25); return [tx, cy + (ty - cy) * e, tz];
   };
+  // 撐腳：移車前 0.4 s 縮回，就位後 0.2 s 伸出
+  const craneDeploy = t => { let d = 1; for (const m of seq.craneMoves) d = Math.min(d, t < m.t0 ? clamp01((m.t0 - t) / .4) : t < m.t1 ? 0 : clamp01((t - m.t1) / .2)); return d; };
   const craneStation = t => {
     const C0 = seq.crane.at;
     let k = 0;
@@ -210,6 +224,7 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
     crane.root.visible = on; if (!on) return;
     const st = craneStation(t);
     crane.root.position.set(st.x, 0, st.z); crane.root.rotation.set(0, st.yaw, 0); crane.root.updateMatrixWorld(true);
+    crane.deploy(craneDeploy(t));
     const lifts = seq.lifts;
     const act = lifts.find(l => t >= l.t0 && t <= l.t1);
     let hookW;
@@ -248,7 +263,7 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
       car.root.visible = vis; cab.mesh.visible = false;
       if (!vis) { car.setCharging(0, 'off'); car.setDetail(); continue; }
       const p = k.path.at(k.path.length * ease(drive));
-      car.root.position.set(p.x, 0, p.z); car.root.rotation.set(0, drive >= 1 ? parkYaw(k.c.stall) : p.yaw, 0);
+      car.root.position.set(p.x, 0, p.z); car.root.rotation.set(0, drive >= 1 ? parkYaw(k.c.stall) : Math.max(-Math.PI / 2, Math.min(Math.PI / 2, p.yaw * LEAD)), 0);
       car.root.userData.driving = drive < 1;
       const plugged = drive >= 1;
       cab.mesh.visible = plugged;
@@ -346,7 +361,7 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
   function apply(t) {
     presentation.time = t;
     const h = hourAt(seq, t), S = simAt(t), r = S.at(Math.max(0, h));
-    applyBuilds(t);
+    applyBuilds(t); applyStakes(t); fence.setGate(site.id === 'urban' ? constructionDetails.gateOpen(t) : 0);
     applyCrane(t);
     applyCars(t, h, S);
     applyFleet(t, h);
@@ -451,6 +466,8 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
         { why: '吊鉤掛著吊裝中的構件', test: (a, b) => pair(a, b, isHook, isLifted) },
         // 全天調度把 24 h 壓成 36 s，充電格的進出車只示意占用時段，車道上的會車不做路權模擬；停妥的車之間仍然檢查
         { why: '縮時段充電格車輛進出時的會車（示意）', test: (a, b) => { const A = carRoot(a), B = carRoot(b); return !!A && !!B && A !== B && (A.userData.driving === true || B.userData.driving === true); } },
+        // 車殼在門洞處有開口、不是封閉網格，射線奇偶判定會把貼在門洞上的車窗誤判成在車殼內（實測邊線與三角面沒有相交，2026-12-24）
+        { why: '車窗在同一輛車的門洞上（車殼有開口，內外判定不成立）', test: (a, b) => { const A = carRoot(a); return !!A && A === carRoot(b) && pair(a, b, m => m.name === 'car body', m => m.name === 'front door glass'); } },
         { why: '吊車鋼索穿過吊鉤（同一組吊具）', test: (a, b) => isHook(a) && isHook(b) },
         // 管溝剖面只在配管施工時顯示，是貼地 8 mm 的示意帶（實際管溝在地面下）；配管路線的起訖點就在電桿、設備基座、車棚基座，
         // 沿途經過分隔島緣石，施工中的吊車輪胎與支腿墊也壓在路面上。只放行「一路落到地面、穿過示意帶」的零件，離地的零件照常檢查

@@ -179,18 +179,20 @@ export function createUtilityPole(name, h = 11000) {
 }
 
 // ---------------------------------------------------------------- 施工
-// 施工圍籬：一列 InstancedMesh（不進干涉檢查），points 是封閉多邊形
-export function createFence(name, points, { mesh = M.fenceMesh, foot = M.fenceOrange, h = 1600, closed = true } = {}) {
-  const root = grp(name), segs = [];
+// 施工圍籬：一列 InstancedMesh，points 是封閉多邊形
+// gate：{ side, from, count } 把第 side 邊的幾片圍籬做成對開門（往外開，setGate(0～1)）
+export function createFence(name, points, { mesh = M.fenceMesh, foot = M.fenceOrange, h = 1600, closed = true, gate = null } = {}) {
+  const root = grp(name), segs = [], leaves = [[], []];
   for (let i = 0; i < points.length - (closed ? 0 : 1); i++) {
     const a = points[i], b = points[(i + 1) % points.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / 2200));
-    for (let k = 0; k < n; k++) segs.push({ x: a[0] + (b[0] - a[0]) * (k + .5) / n, z: a[1] + (b[1] - a[1]) * (k + .5) / n, w: len / n, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]) });
+    for (let k = 0; k < n; k++) (gate && i === gate.side && k >= gate.from && k < gate.from + gate.count ? leaves[k < gate.from + gate.count / 2 ? 0 : 1] : segs).push({ x: a[0] + (b[0] - a[0]) * (k + .5) / n, z: a[1] + (b[1] - a[1]) * (k + .5) / n, w: len / n, yaw: -Math.atan2(b[1] - a[1], b[0] - a[0]) });
   }
   // 網孔用透明度貼圖保留穿透視線；外框仍是實體鋼管。
   const data=new Uint8Array(64*64*4);
   for(let y=0;y<64;y++)for(let x=0;x<64;x++)data.set([255,255,255,x%8===0||y%8===0?255:0],(y*64+x)*4);
   const grid=new THREE.DataTexture(data,64,64);grid.needsUpdate=true;
   const wire=mesh.clone();wire.map=grid;wire.opacity=1;wire.transparent=false;wire.alphaTest=.5;wire.roughness=.8;
+  const build = (root, segs) => {
   const panel = new THREE.InstancedMesh(new THREE.BoxGeometry(1, h, 30), wire, segs.length);
   const frame = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,40),M.galv,segs.length*4);
   const feet = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 220, 300), foot, segs.length);
@@ -206,7 +208,18 @@ export function createFence(name, points, { mesh = M.fenceMesh, foot = M.fenceOr
     }
   });
   panel.name = 'fence panels'; frame.name='fence tubular frame';feet.name = 'fence feet'; feet.castShadow = true; root.add(panel, feet,frame);
-  return { root };
+  };
+  build(root, segs);
+  // 門扇鉸鏈在圍籬外側面（腳座半寬 150），往外轉 90° 時腳座不會掃到旁邊的圍籬
+  const doors = leaves.map((list, i) => {
+    if (!list.length) return null;
+    const s = i ? list.at(-1) : list[0], c = Math.cos(s.yaw), n = Math.sin(s.yaw), e = (i ? 1 : -1) * s.w / 2;
+    const hinge = grp(`fence gate ${i}`, root); hinge.position.set(s.x + e * c - 150 * n, 0, s.z - e * n - 150 * c); hinge.rotation.y = s.yaw;
+    const u = q => ({ x: (q.x - hinge.position.x) * c - (q.z - hinge.position.z) * n, z: (q.x - hinge.position.x) * n + (q.z - hinge.position.z) * c });
+    build(hinge, list.map(q => ({ ...u(q), w: q.w, yaw: 0 })));
+    return { hinge, yaw: s.yaw, dir: i ? -1 : 1 };
+  }).filter(Boolean);
+  return { root, setGate(open) { for (const d of doors) d.hinge.rotation.y = d.yaw + d.dir * open * Math.PI / 2; } };
 }
 // 車載伸臂吊車：車體＋外伸撐腳＋旋轉台＋伸臂（仰角、伸長）＋吊鉤
 // aim(hookWorld)：轉台朝向吊鉤、依水平距離算仰角，鋼索長度補到吊鉤；超出範圍時回傳 false
@@ -216,10 +229,14 @@ export function createCrane(name, { boom = 30000, pivotY = 3200, scale = 1 } = {
   box(root, 'crane carrier', [9000 * k, 1300 * k, 2500 * k], [0, 1150 * k, 0], M.craneDark);
   box(root, 'crane cab', [1800 * k, 1400 * k, 2400 * k], [3900 * k, 2350 * k, 0], M.crane);
   for (const x of [-3800, -1400, 2300, 3800]) for (const s of [-1, 1]) { const w = cylinder(root, 520 * k, 400 * k, [x * k, 520 * k, s * 1090 * k], M.tire, 'z', 16); w.name = 'crane wheel'; }
+  // 撐腳：左右前後錯開（縮回時才不會互撞），移車時縮回並收起支腿墊
+  const legs = [];
   for (const x of [-3600, 2800]) for (const s of [-1, 1]) {
-    box(root, 'crane outrigger', [300 * k, 260 * k, 2200 * k], [x * k, 900 * k, s * 2350 * k], M.crane);
-    box(root, 'crane outrigger pad', [700 * k, 120 * k, 700 * k], [x * k, 60 * k, s * 3400 * k], M.craneDark);
-    box(root, 'crane outrigger jack', [220 * k, 760 * k, 220 * k], [x * k, 500 * k, s * 3400 * k], M.crane);
+    const slide = grp('crane outrigger set', root), foot = grp('crane outrigger foot', slide); slide.position.x = (x + s * 160) * k; slide.userData.nested = root;
+    box(slide, 'crane outrigger', [300 * k, 260 * k, 2200 * k], [0, 900 * k, s * 2150 * k], M.crane).userData.nested = root;
+    box(foot, 'crane outrigger pad', [500 * k, 120 * k, 500 * k], [0, 60 * k, s * 3200 * k], M.craneDark).userData.nested = root;
+    box(foot, 'crane outrigger jack', [220 * k, 760 * k, 220 * k], [0, 500 * k, s * 3200 * k], M.crane).userData.nested = root;
+    legs.push({ slide, foot, s });
   }
   const turret = grp('crane turret', root); turret.position.set(-1800 * k, 1800 * k, 0); turret.userData.cableHost = false;
   box(turret, 'crane house', [3600 * k, 1300 * k, 2300 * k], [-600 * k, 650 * k, 0], M.crane);
@@ -241,6 +258,8 @@ export function createCrane(name, { boom = 30000, pivotY = 3200, scale = 1 } = {
   let L = Lmin;
   return {
     root, turret, luff, hook, boom: Lmax,
+    // 撐腳：0 縮回（半寬 1.81 m）、1 伸出（半寬 3.45 m）；先伸出再放下支腿墊
+    deploy(u) { const out = Math.min(1, u / .7), down = Math.max(0, (u - .7) / .3); for (const l of legs) { l.slide.position.z = -l.s * 1640 * k * (1 - out); l.foot.position.y = 300 * k * (1 - down); } },
     // hookLocal：吊鉤底（掛點）在 root 座標的位置
     aim(hookLocal) {
       const tx = hookLocal.x - (-1800 * k), tz = hookLocal.z;

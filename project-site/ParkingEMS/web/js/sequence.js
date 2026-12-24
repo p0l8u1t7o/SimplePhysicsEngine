@@ -17,7 +17,8 @@ export const DRIVE = .6;         // 全天調度時充電格進出車的動畫�
 
 // 吊車停放位置與堆料點（世界座標，mm；yaw 給 root.rotation.y）
 const CRANE = {
-  flagship: { scale: 1, boom: 30000, at: [{ x: 0, z: -16000, yaw: 0 }, { x: 34250, z: -2000, yaw: -Math.PI / 2 }], laydown: [[6000, -11000], [34250, 9500]] },
+  // 第一個停位的撐腳伸進北排已封閉的車位（|x| < 7.5 m），南側撐腳留在圍籬外；第二個停位在加大的能源區圍籬內
+  flagship: { scale: 1, boom: 30000, at: [{ x: 1800, z: -17150, yaw: 0 }, { x: 33700, z: 3800, yaw: -Math.PI / 2 }], laydown: [[6000, -11000], [35800, 10600], [7500, -8000]] },
   mixed: { scale: 1, boom: 26000, at: [{ x: 25500, z: 2500, yaw: -Math.PI / 2 }], laydown: [[25500, 12000]] },
   urban: { scale: .7, boom: 16000, at: [{ x: 14500, z: 0, yaw: 0 }], laydown: [[20500, 1500]] },
 };
@@ -59,16 +60,19 @@ export function createSequence(site, project) {
     const s2b = step(1, 9, '吊裝鋼柱（跨距 7.5 m，保留車道淨高）', '一次吊一支，吊車停在北側車道');
     cp.cols.forEach((x, i) => lift(`column${i}`, s2b.start + .1 + i * 1.1, 1.05, [x, 300, cp.zLine], { top: cp.colH - 300, clear: 1800, pickY: 300 }));
     const s3a = step(2, 6.5, '吊裝 T 型懸臂樑', '樑頂沿屋面 3° 斜度，模組朝南');
-    cp.cols.forEach((x, i) => lift(`beam${i}`, s3a.start + .1 + i * .8, .76, [x, 0, cp.zLine], { top: cp.colH + 360, clear: 1500, pickY: -3200 }));
+    cp.cols.forEach((x, i) => lift(`beam${i}`, s3a.start + .1 + i * .8, .76, [x, 0, cp.zLine], { top: cp.colH + 360, clear: 1500, pickY: -3200, laydown: 2 }));
     const s3b = step(2, 5.5, `光電模組分區裝設（${cp.nx * cp.ny} 片 × ${cp.mod.kw * 1000} Wp ≈ ${cp.kwp} kWp）`, '形成遮陽與發電車棚');
     stagger(cp.bays, s3b.start, 1.2, .6).forEach(([a, b], k) => build(`bay${k}`, a, b, 'drop', { dy: 1800 }));
     const s3c = step(2, 2, '逆變器與直流配線', '');
     build('inverter', s3c.start, s3c.start + .8, 'pop');
     const s4a = step(3, 2.5, '吊車移到能源區', '');
-    craneMoves.push({ t0: s4a.start + .2, t1: s4a.start + 2.3, from: 0, to: 1, via: [[34250, -16000]] });
+    craneMoves.push({ t0: s4a.start + .2, t1: s4a.start + 2.3, from: 0, to: 1, via: [[33700, -16000]] });
+    // 移車前能源區圍籬只圍場外空地；吊車就位後連同東側車道、充電島與堆料區一起圍起來
+    build('yardFence', s1c.start, s4a.start + 2.3, 'show');
+    build('yardFenceWide', s4a.start + 2.3, 64, 'show');
     const s4b = step(3, 2.2, '受電變壓器與低壓配電盤就位', '高壓受電與變壓器依台電供電方式確認');
-    lift('transformer', s4b.start + .05, 1.05, [site.transformer.x, 0, site.transformer.z], { top: 2060, laydown: 1, clear: 3000, pickY: 0 });
-    lift('msb', s4b.start + 1.1, 1.05, [site.msb.x, 0, site.msb.z], { top: 2200, laydown: 1, clear: 3000, pickY: 0 });
+    lift('transformer', s4b.start + .05, 1.05, [site.transformer.x, 0, site.transformer.z], { top: 2060, laydown: 1, clear: 3400, pickY: 0 });
+    lift('msb', s4b.start + 1.1, 1.05, [site.msb.x, 0, site.msb.z], { top: 2200, laydown: 1, clear: 3400, pickY: 0 });
     const s4c = step(3, 3.5, '吊裝儲能櫃 100 kW／215 kWh', '位置隔離、熱失控偵測、維修通路');
     lift('bess0', s4c.start + .2, 3, [site.bess[0].x, 0, site.bess[0].z], { top: 2600, laydown: 1, clear: 3200, pickY: 0 });
     const s4d = step(3, 2, 'EMS 櫃、接地與緊急停止', '');
