@@ -1,3 +1,21 @@
 # 預設
-
+SUSPECT container -9 6.96-6.96s stacker/Box@(-2000,870,-237) 440×12×24 <> stacker/axis base:Box@(-2000,875,-270) 80×1750×60
+SUSPECT container -9 343.65-344.52s stacker/Box@(2000,870,-237) 440×12×24 <> stacker/axis base:Box@(2000,875,-270) 80×1750×60
+SUSPECT instanced -5.5 15.66-15.66s cell/Box@(-915,2088,596) 3×2×34 <> cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12
+SUSPECT instanced -4.9 13.92-14.79s cell/Box@(-915,2087,440) 3×2×34 <> cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12
+SUSPECT instanced -4.6 0-347.13s cell/Box@(-915,2087,830) 3×2×34 <> cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12
+SUSPECT instanced -4 13.05-13.05s cell/Box@(-915,2094,693) 3×2×34 <> cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12
+SUSPECT instanced -2.7 13.05-13.05s cell/Box@(-915,2085,673) 3×2×34 <> cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12
+SUSPECT container -2.3 213.15-223.59s product/Extrude@(-75,831,-116) 97×3×24 <> product/Cylinder@(-32,826,-106) 3×8×3
+SUSPECT container -2.3 213.15-223.59s product/Extrude@(-75,831,-116) 97×3×24 <> product/Cylinder@(-118,826,-106) 3×8×3
+SUSPECT container -2.3 72.21-82.65s product/Extrude@(-160,833,-39) 71×3×24 <> product/Cylinder@(-151,826,-9) 3×8×3
+SUSPECT container -2.3 72.21-82.65s product/Extrude@(-160,833,-39) 71×3×24 <> product/Cylinder@(-151,826,-69) 3×8×3
+SUSPECT container -2.3 142.68-153.12s product/Extrude@(161,832,-5) 41×3×24 <> product/Cylinder@(152,826,10) 3×8×3
+SUSPECT container -2.3 142.68-153.12s product/Extrude@(161,832,-5) 41×3×24 <> product/Cylinder@(152,826,-20) 3×8×3
+SUSPECT container -2.2 106.14-117.45s product/Extrude@(-157,836,15) 33×3×24 <> product/Cylinder@(-151,826,26) 3×8×3
+SUSPECT container -2.2 106.14-117.45s product/Extrude@(-157,836,15) 33×3×24 <> product/Cylinder@(-151,826,4) 3×8×3
+SUSPECT container -2.1 178.35-189.66s product/Extrude@(155,837,-51) 47×3×24 <> product/Cylinder@(152,826,-33) 3×8×3
+SUSPECT container -2.1 178.35-189.66s product/Extrude@(155,837,-51) 47×3×24 <> product/Cylinder@(152,826,-69) 3×8×3
+SUSPECT container -2.1 262.74-274.05s product/Extrude@(76,837,-111) 97×3×24 <> product/Cylinder@(119,826,-106) 3×8×3
+SUSPECT container -2.1 262.74-274.05s product/Extrude@(76,837,-111) 97×3×24 <> product/Cylinder@(33,826,-106) 3×8×3
 # v2

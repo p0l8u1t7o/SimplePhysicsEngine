@@ -121,7 +121,7 @@ export function createProject({ scene, headless }) {
     verify: {              // 選用：全場檢查設定
       dt: .5,              //   動態取樣間隔（預設 total/400，至少 0.05 s）
       sampleTimes: [],     //   選用：dt 之外再加的干涉取樣時間（流程很長時，在手臂擺動的那幾秒加密）
-      probeTimes: [],      //   選用：判斷「哪些零件會動」時另外多看的時間（預設 60 個等分點，只動幾秒的門與氣缸要補）
+      probeTimes: [],      //   選用：判斷「哪些零件會動」時另外多看的時間（預設 60 個等分點加上全部干涉取樣時刻；動作短於 dt 的才要補）
       skip(obj) {},        //   非實體（尺寸標註、地面分區、天花板…）→ true
       moduleOf(mesh) {},   //   模組名稱（預設：scene 第一層子物件的 name）
       stationOf(mesh) {},  //   同模組再分工位；不同工位的固定件穿插也算相撞
@@ -328,7 +328,7 @@ layout、solar、bom、dynamics、motion、determinism 在同一個行程依序�
 | `imports` | ✓ | 從 index.html 走遍 import 圖，找不到的檔案（部署後才會壞的路徑） |
 | `determinism` | ✓ | 40 個時間點順序與倒序取樣，所有可見物件的世界矩陣必須相同 |
 | `layout` | ✓ | `layoutChecks()` 全數通過 |
-| `scene` | ✓ | 動態干涉、靜態架設相撞、重合面閃爍；結果寫入 `review/scene-verification.json/.txt`；曲面件以頂點加邊上每 20 mm 的點複核；會改 scale 的關節只對直接父群組放行；移動件直接掛在場景底下時不算「裝在某台設備上」，撞到固定件照樣算干涉，伸縮件對同樣直接掛著的移動件也是（1.47.0 起；舊站的列在 `unhosted` 只警告，`project.json` 有 `strict` 的新站會擋）；同模組的固定件預設不比，`verify.compareFixed(a, b, ctx)` 可以指定要比的組合 |
+| `scene` | ✓ | 動態干涉、靜態架設相撞、重合面閃爍；結果寫入 `review/scene-verification.json/.txt`；曲面件以頂點加邊上每 20 mm 的點複核；會改 scale 的關節只對直接父群組放行；移動件直接掛在場景底下時不算「裝在某台設備上」，撞到固定件照樣算干涉，伸縮件對同樣直接掛著的移動件也是（1.47.0 起；舊站的列在 `unhosted` 只警告，`project.json` 有 `strict` 的新站會擋）；同模組的固定件預設不比，`verify.compareFixed(a, b, ctx)` 可以指定要比的組合。結果的 `suspects`（1.49.0 起，只警告）列出放行規則蓋掉的疑似穿插：`container` 靠安裝關係放行、一開始沒碰後來才穿進去，`thin` 穿過薄板，`models` 同模組兩個模型實例互疊，`instanced` 牽涉 InstancedMesh（逐個實例比對，最大邊不到 20 mm 或超過 400 個的只記數量）。`userData.groundMark = true` 的貼地示意件（管溝、標線）不參與干涉，只檢查重合面 |
 | `physics` | ✓ | 用 `core/physics` 的站（`project.physics`）：再烘焙一次雜湊相同、靜止接觸穿透 ≤ 8 mm、烘焙時間 ≤ 10 s（`verify.physics` 可改）；結果寫入 `review/physics-checks.json`；沒有用物理就略過 |
 | `electrical` | ✓ | 場景有電控元件或電盤時：元件在櫃內、編號不重複、機身不重疊、櫃內連線不穿元件、穿板孔與接頭；`verify.cables` 有宣告時另做配線動態取樣（線路與拖鏈對障礙物；當下沒有顯示的件不算，隱藏但要算的碰撞體標 `userData.collider`，1.47.1 起）。結果寫入 `review/electrical-checks.json`；沒有電控就略過 |
 | `bom` | ✓ | 場景的共用模型（`userData.coreModel`，優先用 `partRef` 編號）對照平台的 BOM：場景有但沒列進成本、成本表有模型但場景沒畫（標 `noScene` 的除外）；標 `noBom` 的現場既有設備不算。舊站只警告；新站（`project.json` 的 `strict`）有落差、或沒有成本表就不通過，並提醒還沒產生評估簡報。本機沒有平台資料庫（例如 CI）就略過。結果寫入 `review/bom-checks.json` |

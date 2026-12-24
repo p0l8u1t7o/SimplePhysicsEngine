@@ -78,7 +78,8 @@ export function createSequence(site, project) {
     const s5a = step(4, 3, 'DC 60 kW × 2 吊裝到充電島', '需求足夠才建 DC 快充');
     site.chargers.filter(c => c.type === 'DC').forEach((c, i) => { const p = chargerPose(site, c); lift(c.id, s5a.start + .1 + i * 1.45, 1.35, [p.x, p.y, p.z], { top: 2050, laydown: 1, clear: 2600, pickY: 0 }); });
     const s5b = step(4, 3, 'AC 7 kW × 8 掛裝在車棚立柱', '月租、購物停留以 AC 慢充為主');
-    site.chargers.filter(c => c.type === 'AC').forEach((c, i) => build(c.id, s5b.start + i * .3, s5b.start + i * .3 + .6, 'drop', { dy: 500 }));
+    // 掛在車棚立柱上的樁從正面推入：同一根柱子上方已有逆變器，從上面放下來會穿過去
+    site.chargers.filter(c => c.type === 'AC').forEach((c, i) => build(c.id, s5b.start + i * .3, s5b.start + i * .3 + .6, ...(c.mount === 'column' ? ['push', { dz: -c.stall.dir * 500 }] : ['drop', { dy: 500 }])));
     const s5c = step(4, 2, '充電格標線與防撞設施', '');
     build('evPaint', s5c.start, s5c.start + 1, 'appear');
     step(4, 2, '吊車撤場', '');

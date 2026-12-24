@@ -12,6 +12,10 @@
   - ChemicalTankWashing：AGV 車架與棧板底座互穿 40 mm（38.5～136 s）；車輪壓過 9 mm 高的地面標線（可把標線降到 1～2 mm）。
   - SolarDismantling：面板掃過圍籬柱 24 mm；拆下的長框擦過輸送滾筒 32 mm、收集箱側板與導板。
   - PlumbingFixtureInspection 鵝頸出水管情境：工件對螢幕框 57 mm、對出料盒薄板 35 mm；先用實際外形複核是不是外框偏大造成的誤報。
+- [ ] core 1.49.0 的 `scene` 疑似穿插（`suspects`，清單在各站 `review/scene-verification.txt` 的 `SUSPECT`；2026-12-24 全站量測）：
+  - strict 站先修完，再把規則改成會擋：AluminumHydrogen（上門鉸鏈與門框對立柱 13.7 mm、氣彈簧、蠕動泵滾輪）、BarrelLidProcessing（主軸散熱片對吸屑罩 24）、DRAM-Inspection（電磁閥互疊 34、條光互疊 10、拖鏈末節）、MotorBodyAOI-1st（環形光切進左護板 32）、MotorBodyAOI-2nd（兩段輸送機腳柱互疊 40）、PanelFOUP（測試台滑座對床身 36、去澆口滑台對立柱 17、手臂 32／18）、ServerMigration（手臂外殼 13、止擋活塞、拖板車、台車定位氣缸）。
+  - 舊站的大穿插：ParkingEMS（進場車穿過停放車約 330、吊車撐腳與平板車穿過圍籬、櫃基座互疊 74）、AutomaticAcid-BaseTitration（182～252 s 吸頭穿過檯面 67）、ChemicalTankWashing（開蓋機軸座對立柱 80、龍門 61、清洗區 40、荷重顯示器盒對柱 36）、TeflonWelding（工具架與快換盤最深 72、夾環 54）、StatorHeightMeasurement（止擋本體對滾筒 23，另有料盒路徑）、RecycleSorter 與 shutter assembly 的手臂護套 52（HSR065 模型，先查是不是模型本身）。
+  - 舊站約 10 mm 以下的（MilitaryGradePC、PCB-CopperAssembly、PlumbingFixtureInspection、SolarDismantling 等，多半是線材擦過拖鏈末端）之後再看。
 - [ ] 第二批沒換的市購品：
   - 軍規的載具側夾氣缸、S3 翻轉治具的滑台與馬達（對照文件沒有涵蓋）。
   - 杯體量測站的相機、光源與運動元件（`spec.js` 的資料驅動幾何，和碰撞包絡同源，要一起處理）。
@@ -145,7 +149,6 @@
   - POC 要證明：薄拉板限扭限速的接觸力（超過限值就改安全門）；單軸對位 σ ≤ 0.33 mm（量不到、只能靠浮動與倒角吸收的項目佔變異 70%）；薄拉板拉出（摩擦係數、下垂）；側夾摩擦夾持；軟墊不留痕、不掉屑。
   - 成本：101 行是 C 級估價，待詢價；工程人日（9-02、9-03、9-08、9-10 與安全驗證）待工程師重估。成本表的「選型理由」欄是內部說明，給客戶前先刪。
   - 電路圖冊（76 頁，規劃用、不是施工圖，2026-12-24 產生，只留本機）給客戶前要改：圖框公司名是工具的預設字樣、設計／審核／核准欄是「待確認」、最後一頁列有內部檔名。
-  - 第二段的外觀補強還沒做（2026-12-24 審查必修 0 項、建議 14 項，清單在站的 `.studio/reviews/review-2.json`，用 `vs3d resume ServerMigration --repo --pick` 接續）：接地排與接地線、接線盒接頭與銘牌、線號套管、束線固定條、警告標示等；三角面仍是第一段的 3.2 倍（幀率比第一段高）。
   - 用戶名稱要由使用者加進本機 `.private/client-names.txt`，`names` 檢查才擋得到。
 
 - [ ] **BarrelLidProcessing（PTFE 襯裡桶蓋開孔焊接切平）**（2026-12-20 3D工作室真代理建站，第一段與第二段都完成，同日合併進 main 並推送）：

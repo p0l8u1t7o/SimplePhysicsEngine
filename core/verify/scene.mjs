@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { moduleAllowOf } from '../modules/contract.js';
 import { obb, gap } from '../geom/obb.js';
+import { countHits, plainMesh } from './tri-bvh.mjs';
 export { obb, gap };       // 站的檢查從這裡引用
 
 export const TOL = 2;                       // 預設穿插門檻 mm（設備尺度）
@@ -24,17 +25,27 @@ export function verifyScene(project, scene, {
 } = {}) {
   const cfg = project.verify || {}, total = project.total;
   const DT = dt ?? cfg.dt ?? Math.max(.05, +(total / 400).toPrecision(2));
-  const sample = t => { project.apply(t); scene.updateMatrixWorld(true); };
+  // InstancedMesh 逐個實例展開成代理網格（同一份幾何；parent 指向原物件，不加進場景），每次取樣後同步矩陣
+  const proxies = [], instOf = new Map();
+  const sample = t => { project.apply(t); scene.updateMatrixWorld(true); for (const p of proxies) { const I = instOf.get(p); I.im.getMatrixAt(I.i, p.matrix); p.matrixWorld.multiplyMatrices(I.im.matrixWorld, p.matrix); } };
   const skip = cfg.skip || (() => false);
 
   // ---------------------------------------------------------------- 零件清單與分類
   // userData.deforming（core 1.27.0）：每格都在變形的網格（core/physics 線材視圖等），t=0 的形狀不代表之後，不進這裡的比對；
   // 它的間隙由產生它的模擬自己量（例如 ropeStats、rope 的 maxPenetration），數量記在結果的 deforming
-  const meshes = []; let deforming = 0;
+  const meshes = []; let deforming = 0, instancesSkipped = 0;
   scene.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || !o.geometry) return;
+    if (!o.isMesh || !o.geometry) return;
     for (let p = o; p; p = p.parent) { const u = p.userData; if (u.fx || u.nonSolid || skip(p)) return; }
     for (let p = o; p; p = p.parent) if (p.userData.deforming) { deforming++; return; }
+    if (o.isInstancedMesh) {
+      // 小五金（最大邊 < INST_MIN）與數量太多的陣列不展開，只記數量
+      const n = o.instanceMatrix.count; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const size = Math.max(...o.geometry.boundingBox.getSize(new THREE.Vector3()).toArray()), M = new THREE.Matrix4(); o.getMatrixAt(0, M);
+      if (n > INST_MAX || size * Math.max(M.getMaxScaleOnAxis(), 1e-6) < INST_MIN) { instancesSkipped += n; return; }
+      for (let i = 0; i < n; i++) { const p = new THREE.Mesh(o.geometry, o.material); p.parent = o; p.matrixAutoUpdate = false; p.name = o.name; p.userData = o.userData; instOf.set(p, { im: o, i }); proxies.push(p); meshes.push(p); }
+      return;
+    }
     meshes.push(o);
   });
   // 設計資料（core/machine）的項目會掛在別的項目底下（手臂裝在底座上），所以以最近的項目（userData.machineItem）當一台設備；
@@ -46,11 +57,16 @@ export function verifyScene(project, scene, {
   const info = new Map(meshes.map(m => [m, { module: moduleOf(m), station: cfg.stationOf?.(m) ?? 'misc' }]));
 
   // 關節：局部矩陣在動畫中會變的物件；剛體 = 最近的關節祖先
-  const objs = []; scene.traverse(o => objs.push(o));
+  const objs = []; scene.traverse(o => objs.push(o)); objs.push(...proxies);
   const local0 = new Map(objs.map(o => [o, o.matrix.clone()])), joints = new Set();
   // verify.probeTimes（1.48.1）：流程很長（數十分鐘）的站，60 個等分時間點會漏掉只動幾秒的零件（腔門、氣缸），把它當成固定件；站可以另外給取樣時間
-  const probes = [...Array.from({ length: nProbes }, (_, i) => total * (i + .5) / nProbes), ...(cfg.probeTimes || []).filter(t => t >= 0 && t <= total)];
-  for (const t of probes) { sample(t); for (const o of objs) if (!joints.has(o) && !o.matrix.equals(local0.get(o))) joints.add(o); }
+  // verify.sampleTimes（1.48.1）：等間隔之外再加的干涉取樣時間，給很長的流程在手臂擺動的那幾秒加密
+  const at = []; for (let t = 0; t <= total + 1e-9; t += DT) at.push(t);
+  if (cfg.sampleTimes?.length) { at.push(...cfg.sampleTimes.filter(t => t >= 0 && t <= total)); at.sort((a, b) => a - b); }
+  // 探測時刻包含全部干涉取樣時刻：只看 60 個等分點時，長片裡 1～2 s 的伸出縮回會被當成固定件
+  const probes = [...Array.from({ length: nProbes }, (_, i) => total * (i + .5) / nProbes), ...(cfg.probeTimes || []).filter(t => t >= 0 && t <= total), ...at];
+  const sameMatrix = (a, b) => { for (let i = 0; i < 16; i++) if (Math.abs(a.elements[i] - b.elements[i]) > 1e-6) return false; return true; };   // 容差：浮點誤差不算會動
+  for (const t of probes) { sample(t); for (const o of objs) if (!joints.has(o) && !sameMatrix(o.matrix, local0.get(o))) joints.add(o); }
   // 只在原地自轉的軸對稱零件（滾輪、輪轂）：世界中心與軸向都不變，視為固定。
   // 軸向也要比：繞別的軸公轉的關節殼（例如中心剛好在 J1 軸上的 J2 殼）中心不動但軸向會轉，它屬於上游剛體。
   const AXI = new Set(['CylinderGeometry', 'LatheGeometry', 'SphereGeometry', 'TorusGeometry']);
@@ -68,7 +84,8 @@ export function verifyScene(project, scene, {
     }
     for (const o of objs) if (!o.scale.equals(s0.get(o))) stretch.add(o);
   }
-  const spinner = new Set(meshes.filter(m => AXI.has(m.geometry.type) && !moved.has(m)));
+  const stretched = m => { for (let p = m; p && p !== scene; p = p.parent) if (stretch.has(p)) return true; return false; };   // 以中心對稱伸縮的圓柱中心不動，但不是自轉件
+  const spinner = new Set(meshes.filter(m => AXI.has(m.geometry.type) && !moved.has(m) && !stretched(m)));
   // 快取：大型場景（數千個會動零件）每次重走子樹會讓檢查跑上數小時
   const sjCache = new Map(), bodyCache = new Map();
   const spinnerJoint = p => { if (sjCache.has(p)) return sjCache.get(p); let only = true; p.traverse(c => { if (c.isMesh && !spinner.has(c)) only = false; }); sjCache.set(p, only); return only; };
@@ -79,7 +96,7 @@ export function verifyScene(project, scene, {
   const parentBody = b => bodyOf(b.parent);
   const movingSet = new Set(meshes.filter(m => bodyOf(m) && !spinner.has(m)));
   const moving = [...movingSet], fixed = meshes.filter(m => !bodyOf(m) || spinner.has(m));   // 自轉件外框不變，以固定件取樣即可
-  const visible = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const visible = o => { const I = instOf.get(o); if (I && (I.i >= I.im.count || Math.abs(o.matrix.determinant()) < 1e-9)) return false; for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const ctx = { info, bodyOf, parentBody, moduleOf: m => info.get(m).module, scene };
   // 門檻可依模組調整（例如精密產品用 0.01 mm）：verify.thresholds = { 模組名: { tol, dist, area } }；兩零件取較嚴者
   const TH = cfg.thresholds || {};
@@ -116,7 +133,7 @@ export function verifyScene(project, scene, {
   // 共用模型的根群組（userData.coreModel）只是包裝：模型裡的移動件視為裝在「模型所在的那一台設備」上，
   // 所以往上跳過這些根群組再判斷。站把自己畫的零件換成共用模型（多一層 root）後，安裝關係和換用前相同。
   // 場景裡沒有 coreModel 標記時 hostOf(A) 就是 A.parent，和原本的判定完全一樣。
-  const hostOf = A => { let p = A.parent; while (p && p.userData.coreModel && !p.userData.machineItem && p.parent && p.parent !== scene) p = p.parent; return p; };
+  const hostOf = A => { let p = instOf.has(A) ? A.parent.parent : A.parent; while (p && p.userData.coreModel && !p.userData.machineItem && p.parent && p.parent !== scene) p = p.parent; return p; };
   // 會改 scale 的關節（液面、視管、伸縮件；液面通常連 position 一起改，讓底部固定）只對直接父群組（同一個模型實例）放行：
   // 之前一律跳過模型根群組往上找，儲槽的視管會對整個儲槽區（鄰槽）都放行（2026-11-08）
   // 移動件直接掛在場景底下：場景不是「裝著它的設備」，不能因此對所有固定件放行。
@@ -138,8 +155,8 @@ export function verifyScene(project, scene, {
     return moduleAllowOf(R.userData.coreModule).some(r => r.test(a, b, { ...ctx, root: R }));
   } }] : [];
   const ALLOW = [
-    { why: '同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && A === B) || (A && mountedOn(A, b)) || (B && mountedOn(B, a)); } },
-    { why: '伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && stretch.has(A) && (mountedOn(A, b) || (B && sameMount(A, B)))) || (B && stretch.has(B) && (mountedOn(B, a) || (A && sameMount(A, B)))); } },
+    { why: '同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）', mount: true, test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && A === B) || (A && mountedOn(A, b)) || (B && mountedOn(B, a)); } },
+    { why: '伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接', mount: true, test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return (A && stretch.has(A) && (mountedOn(A, b) || (B && sameMount(A, B)))) || (B && stretch.has(B) && (mountedOn(B, a) || (A && sameMount(A, B)))); } },
     { why: '線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責', late: cableEndOnly },
     { why: '線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上', test: (a, b) => !!(hardwareOf(a) || hardwareOf(b)) },
     { why: '套筒式伸縮軸：外管與內管標記為 nested', test: (a, b) => { const A = bodyOf(a), B = bodyOf(b); return !!(A && B && (A.userData.nested === B || B.userData.nested === A)); } },
@@ -148,6 +165,24 @@ export function verifyScene(project, scene, {
     ...(cfg.allow || []).map(r => ({ why: r.why, test: (a, b) => r.test(a, b, ctx) })),
   ];
   const allowed = (a, b) => ALLOW.find(r => r.test?.(a, b));
+  // 同一個 InstancedMesh 的實例彼此不比；同一個父群組的平行陣列，同編號的實例是同一台（停放車的車身、輪胎）；同一條拖鏈（carrier）的鏈節、線芯、端座是同一組件。其他陣列和它旁邊的東西照比
+  const carrierOf = m => { for (let p = m.parent; p && p !== scene; p = p.parent) if (p.userData.routingHardware === 'carrier') return p; return null; };
+  const sameInst = (a, b) => { const A = instOf.get(a), B = instOf.get(b); if (!A && !B) return false; if (A && B && (A.im === B.im || (A.im.parent === B.im.parent && A.i === B.i && A.im.instanceMatrix.count === B.im.instanceMatrix.count))) return true; const c = carrierOf(a); return !!c && c === carrierOf(b); };
+  // 只靠安裝關係放行（其他規則都不放行）、而且不是同一剛體
+  // 同一個共用模型裡的關節（手臂上臂對前臂、氣缸桿對缸體）由 core 的 models 檢查負責，不在這裡列
+  const mountOnly = (a, b) => { const A = bodyOf(a), B = bodyOf(b), M = modelOf(a); return !(A && A === B) && !(M && M === modelOf(b)) && !ALLOW.some(r => !r.mount && r.test?.(a, b)); };
+  // 貼地示意件（管溝、標線、施工剖面）：不參與干涉，只保留重合面檢查
+  const groundMark = o => { for (let p = o; p; p = p.parent) if (p.userData.groundMark) return true; return false; };
+  // 最近的共用模型根群組；兩個零件分屬兩個互不包含的模型實例
+  const modelOf = m => { for (let p = m.parent; p && p !== scene; p = p.parent) if (p.userData.coreModel) return p; return null; };
+  const twoModels = (a, b) => { const A = modelOf(a), B = modelOf(b); return !!(A && B && A !== B && !inside(A, B) && !inside(B, A)); };
+  // 疑似穿插（只警告）：rule＝container 靠安裝關係放行但後來才穿進去、thin 穿過薄板、models 同模組兩個模型實例互疊、instanced 牽涉 InstancedMesh
+  const suspects = new Map();
+  const suspect = (rule, t, a, b, g) => {
+    const key = a.m.id + '|' + b.m.id, cur = suspects.get(key), T = +t.toFixed(2);
+    if (!cur) suspects.set(key, { rule, first: T, last: T, worst: g, a: desc(a), b: desc(b), count: 1 });
+    else { cur.last = T; cur.count++; if (g < cur.worst) cur.worst = g; }
+  };
   const lateAllowed = (a, b, tol) => ALLOW.find(r => r.late?.(a, b, tol));      // 確定有穿插之後才判斷的規則（看穿插的位置）
 
   // ---------------------------------------------------------------- 1. 動態
@@ -155,21 +190,23 @@ export function verifyScene(project, scene, {
   const dyn = new Map(), free = new Map(); let samples = 0;
   // 固定件不會動，外框只算一次；但可見性會隨時間變（後來才出現的工件、治具、蓋板），所以每個取樣時刻各自判斷（2026-12-19：
   // 之前只收 t=0 看得到的固定件，之後才出現的固定件從來不和移動件比，t=0 之後被隱藏的反而照樣比）
-  sample(0); const fixedObbs = fixed.flatMap(toObbs), fixedGrid = grid(fixedObbs);
+  sample(0); const fixedObbs = fixed.filter(m => !groundMark(m)).flatMap(toObbs), fixedGrid = grid(fixedObbs);
   const desc = o => { const i = info.get(o.m); return `${i.module}${i.station !== 'misc' ? '/' + i.station : ''}/${o.m.name ? o.m.name + ':' : ''}${o.m.geometry.type.replace('Geometry', '')}@(${o.center.toArray().map(Math.round).join(',')}) ${o.half.map(h => Math.round(h * 2)).join('×')}`; };
 
   // 2. 靜態的候選（不同模組或同模組不同工位）：幾何和時間無關，先算一次；動態取樣時記下哪些組合曾經同時看得到
   const statCand = [];
   for (const a of fixedObbs) for (const b of fixedGrid.near(a)) {
-    if (b.m.id <= a.m.id || !aabbHit(a, b)) continue;
+    if (b.m.id <= a.m.id || !aabbHit(a, b) || sameInst(a.m, b.m)) continue;
     const ia = info.get(a.m), ib = info.get(b.m);
     const different = ia.module !== ib.module || (ia.station !== ib.station && ia.station !== 'misc' && ib.station !== 'misc');
     // 同模組同工位的固定件預設不比（組裝本來就互相接觸）；站可以用 verify.compareFixed(a, b, ctx) 指定要比的組合
-    if ((!different && !cfg.compareFixed?.(a.m, b.m, ctx)) || allowed(a.m, b.m)) continue;
+    const adj = !different && !cfg.compareFixed?.(a.m, b.m, ctx);
+    if ((adj && !twoModels(a.m, b.m)) || allowed(a.m, b.m)) continue;
     const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
-    if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;
+    const hit = !curved(a.m, b.m) || vertexInside(a.m, b.m, P.tol); if (!hit) continue;
     if (lateAllowed(a.m, b.m, P.tol)) continue;
-    statCand.push({ a, b, g, seen: false, free: !strict && oldFree(a.m, b.m) });   // 自轉件（轉盤）算固定件，但所屬群組會動，也要分流
+    const rule = instOf.has(a.m) || instOf.has(b.m) ? 'instanced' : adj ? 'models' : hit === 'thin' ? 'thin' : null;
+    statCand.push({ a, b, g, rule, seen: false, free: !strict && oldFree(a.m, b.m) });   // 自轉件（轉盤）算固定件，但所屬群組會動，也要分流
   }
   const markStat = () => { for (const c of statCand) if (!c.seen && visible(c.a.m) && visible(c.b.m)) c.seen = true; };
 
@@ -182,20 +219,31 @@ export function verifyScene(project, scene, {
     insideMemo.set(key, { ga: a.geometry, gb: b.geometry, va, vb, ma: a.matrixWorld.clone(), mb: b.matrixWorld.clone(), r });
     return r;
   };
-  // verify.sampleTimes（1.48.1）：等間隔之外再加的干涉取樣時間，給很長的流程在手臂擺動的那幾秒加密
-  const at = []; for (let t = 0; t <= total + 1e-9; t += DT) at.push(t);
-  if (cfg.sampleTimes?.length) { at.push(...cfg.sampleTimes.filter(t => t >= 0 && t <= total)); at.sort((a, b) => a - b); }
+  // 每個零件在哪些取樣點看得到（位元表）：安裝關係放行的組合第一次穿插時，用來判斷「之前同時看得到而且沒碰」
+  const words = Math.ceil(at.length / 32), seenBits = new Map(meshes.map(m => [m, new Uint32Array(words)]));
+  const clearBefore = (a, b, n) => { const A = seenBits.get(a), B = seenBits.get(b); for (let k = 0; k <= n >> 5; k++) { let w = A[k] & B[k]; if (k === n >> 5) w &= (1 << (n & 31)) - 1; if (w) return true; } return false; };
+  const mounted = new Map();     // 安裝關係放行的組合：true＝第一次看得到就接觸（安裝面），false＝之後才穿進去
   for (const t of at) {
-    sample(t); samples++; markStat();
-    const mov = moving.filter(visible).flatMap(toObbs), movGrid = grid(mov);
+    sample(t); const n = samples++; markStat();
+    for (const m of meshes) if (visible(m)) seenBits.get(m)[n >> 5] |= 1 << (n & 31);
+    const mov = moving.filter(m => visible(m) && !groundMark(m)).flatMap(toObbs), movGrid = grid(mov);
     const vis = new Map(), fixedVisible = m => { let v = vis.get(m); if (v === undefined) vis.set(m, v = visible(m)); return v; };
     for (const a of mov) for (const b of [...fixedGrid.near(a), ...movGrid.near(a)]) {
       if (b.m === a.m || (movingSet.has(b.m) && b.m.id < a.m.id)) continue;   // 會動對會動只算一次
       if (!movingSet.has(b.m) && !fixedVisible(b.m)) continue;                 // 這個時刻沒顯示的固定件不比
-      if (!aabbHit(a, b) || allowed(a.m, b.m)) continue;
+      if (!aabbHit(a, b) || sameInst(a.m, b.m)) continue;
+      const by = allowed(a.m, b.m), mk = by && a.m.id + '|' + b.m.id;
+      if (by && (!by.mount || mounted.get(mk) === true || (!mounted.has(mk) && !mountOnly(a.m, b.m)))) continue;
       const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
-      if (curved(a.m, b.m) && !insideCached(a.m, b.m, P.tol)) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
+      const hit = !curved(a.m, b.m) || insideCached(a.m, b.m, P.tol); if (!hit) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
       if (lateAllowed(a.m, b.m, P.tol)) continue;
+      if (by) {
+        if (!mounted.has(mk)) mounted.set(mk, !clearBefore(a.m, b.m, n));
+        if (!mounted.get(mk)) suspect(instOf.has(a.m) || instOf.has(b.m) ? 'instanced' : 'container', t, a, b, g);
+        continue;
+      }
+      if (instOf.has(a.m) || instOf.has(b.m)) { suspect('instanced', t, a, b, g); continue; }
+      if (hit === 'thin') { suspect('thin', t, a, b, g); continue; }
       const list = oldFree(a.m, b.m) && !strict ? free : dyn, key = a.m.id + '|' + b.m.id, cur = list.get(key);
       if (!cur) list.set(key, { first: +t.toFixed(2), last: +t.toFixed(2), worst: g, a: desc(a), b: desc(b), count: 1 });
       else { cur.last = +t.toFixed(2); cur.count++; if (g < cur.worst) cur.worst = g; }
@@ -203,8 +251,9 @@ export function verifyScene(project, scene, {
   }
 
   // ---------------------------------------------------------------- 2. 靜態（不同模組或同模組不同工位）：曾經同時顯示的候選
-  const stat = statCand.filter(c => c.seen && !c.free).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
-  for (const c of statCand) if (c.seen && c.free && !(free.get(c.a.m.id + '|' + c.b.m.id)?.worst <= c.g)) free.set(c.a.m.id + '|' + c.b.m.id, { first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
+  for (const c of statCand) if (c.seen && c.rule) suspects.set(c.a.m.id + '|' + c.b.m.id, { rule: c.rule, first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
+  const stat = statCand.filter(c => c.seen && !c.free && !c.rule).map(c => ({ worst: +c.g.toFixed(1), a: desc(c.a), b: desc(c.b) }));
+  for (const c of statCand) if (c.seen && c.free && !c.rule && !(free.get(c.a.m.id + '|' + c.b.m.id)?.worst <= c.g)) free.set(c.a.m.id + '|' + c.b.m.id, { first: 0, last: +total.toFixed(2), worst: c.g, a: desc(c.a), b: desc(c.b), count: 1 });
 
   // ---------------------------------------------------------------- 3. 重合面（閃爍）
   const zf = new Map();
@@ -212,7 +261,7 @@ export function verifyScene(project, scene, {
   const zTimes = Array.from({ length: zfightTimes }, (_, i) => total * i / Math.max(1, zfightTimes - 1));
   for (const t of zTimes) {
     sample(t);
-    const all = meshes.filter(visible).filter(m => !(m.material?.transparent && m.material.depthWrite === false)).map(m => ({ ...obb(m), F: faces(m) })).filter(o => o.F.length);
+    const all = meshes.filter(m => !instOf.has(m) && visible(m)).filter(m => !(m.material?.transparent && m.material.depthWrite === false)).map(m => ({ ...obb(m), F: faces(m) })).filter(o => o.F.length);
     const gd = grid(all, 400);
     for (const a of all) for (const b of gd.near(a)) {
       if (b.m.id <= a.m.id || !aabbHit(a, b, 1) || a.m.material === b.m.material || look(a.m) === look(b.m)) continue;   // 外觀相同的面重合看不出差異
@@ -247,6 +296,8 @@ export function verifyScene(project, scene, {
     meshes: meshes.length, ...(deforming ? { deforming } : {}), moving: moving.length, joints: joints.size, samples, dt: DT, total,
     dynamic: worstFirst(dyn),
     ...(free.size ? { unhosted: worstFirst(free) } : {}),
+    ...(suspects.size ? { suspects: worstFirst(suspects) } : {}),
+    ...(proxies.length || instancesSkipped ? { instances: proxies.length, instancesSkipped } : {}),
     static: stat.sort((a, b) => a.worst - b.worst),
     zfight: [...zf.values()],
     envelope,
@@ -258,7 +309,7 @@ export function verifyScene(project, scene, {
 
 export function sceneText(r) {
   const dyn = tag => d => `${tag} ${d.worst} ${d.first}-${d.last}s ${d.a} <> ${d.b}`;
-  return [...r.dynamic.map(dyn('DYN')), ...(r.unhosted || []).map(dyn('UNHOSTED')), ...r.static.map(d => `STA ${d.worst} ${d.a} <> ${d.b}`), ...r.zfight.map(z => `ZF ${z.area}mm2 t=${z.t} ${z.a} <> ${z.b}`)].join('\n');
+  return [...r.dynamic.map(dyn('DYN')), ...(r.unhosted || []).map(dyn('UNHOSTED')), ...(r.suspects || []).map(d => dyn('SUSPECT ' + d.rule)(d)), ...r.static.map(d => `STA ${d.worst} ${d.a} <> ${d.b}`), ...r.zfight.map(z => `ZF ${z.area}mm2 t=${z.t} ${z.a} <> ${z.b}`)].join('\n');
 }
 
 // ---------------------------------------------------------------- 幾何工具
@@ -286,9 +337,10 @@ function grid(list, cell = 600) {
 const isBox = m => ['BoxGeometry', 'ExtrudeGeometry'].includes(m.geometry.type);
 const holed = m => m.geometry.type === 'ExtrudeGeometry' && [m.geometry.parameters.shapes].flat().some(sh => sh?.holes?.length);
 const curved = (a, b) => !isBox(a) || !isBox(b) || holed(a) || holed(b);   // 曲面件與有開孔的擠出件：外框偏保守，以頂點複核
-const ray = new THREE.Raycaster(), dirs = [new THREE.Vector3(1, .013, .007).normalize(), new THREE.Vector3(-.011, 1, .017).normalize()];
+const _inv = new THREE.Matrix4(), _ray = new THREE.Ray(), ray = new THREE.Raycaster(), dirs = [new THREE.Vector3(1, .013, .007).normalize(), new THREE.Vector3(-.011, 1, .017).normalize()];
 function inside(p, target, tol = TOL) {
   if (target.geometry.type === 'BoxGeometry') { const l = target.worldToLocal(p.clone()), q = target.geometry.parameters; return Math.abs(l.x) < q.width / 2 - tol && Math.abs(l.y) < q.height / 2 - tol && Math.abs(l.z) < q.depth / 2 - tol; }
+  if (plainMesh(target)) { const inv = _inv.copy(target.matrixWorld).invert(); return dirs.every(d => countHits(target.geometry, _ray.set(p, d).applyMatrix4(inv)) % 2 === 1); }
   const mat = Array.isArray(target.material) ? target.material[0] : target.material, side = mat.side; mat.side = THREE.DoubleSide;
   let odd = true; for (const d of dirs) { ray.set(p, d); if (ray.intersectObject(target, false).length % 2 === 0) odd = false; }
   mat.side = side; return odd;
@@ -296,6 +348,37 @@ function inside(p, target, tol = TOL) {
 // 複核取樣點：頂點，加上三角形邊上每 EDGE_STEP mm 一點（2026-11-08 起）。只看頂點時，長方塊穿過圓柱、兩邊都沒有頂點
 // 落在對方體內就會漏報（化學桶的側樑整支穿過收集桶就是這樣漏的）。每個網格最多 MAX_SAMPLES 點，超過就等距抽樣。
 const EDGE_STEP = 20, MAX_SAMPLES = 1500;
+const INST_MIN = 20, INST_MAX = 400;        // InstancedMesh 展開的下限（最大邊 mm）與數量上限
+// 三角形的邊（本地座標，每 6 個數一條）：薄板落在兩個取樣點之間時，改用線段對方塊的相交
+const edgeCache = new WeakMap();
+function localEdges(geo) {
+  if (edgeCache.has(geo)) return edgeCache.get(geo);
+  const pos = geo.attributes.position, idx = geo.index, n = idx ? idx.count : pos.count, seen = new Set(), out = [], id = i => idx ? idx.getX(i) : i;
+  for (let t = 0; t + 2 < n; t += 3) for (const [u, w] of [[0, 1], [1, 2], [2, 0]]) {
+    const i = id(t + u), j = id(t + w), k = Math.min(i, j) * pos.count + Math.max(i, j); if (seen.has(k)) continue; seen.add(k);
+    out.push(pos.getX(i), pos.getY(i), pos.getZ(i), pos.getX(j), pos.getY(j), pos.getZ(j));
+  }
+  const r = new Float32Array(out); edgeCache.set(geo, r); return r;
+}
+// m 的邊有沒有穿進薄方塊 t：厚度大於 2 倍門檻的方向內縮門檻；更薄的方向要整個穿透才算（只貼著表面不算）
+function edgeThroughBox(m, t, tol, toT, skip) {
+  const q = t.geometry.parameters, h = [q.width / 2, q.height / 2, q.depth / 2], thin = h.map(x => x <= tol), lim = h.map((x, k) => thin[k] ? x : x - tol);
+  const E = localEdges(m.geometry), A = new THREE.Vector3(), B = new THREE.Vector3();
+  for (let e = 0; e < E.length; e += 6) {
+    A.set(E[e], E[e + 1], E[e + 2]).applyMatrix4(toT); B.set(E[e + 3], E[e + 4], E[e + 5]).applyMatrix4(toT);
+    let lo = 0, hi = 1;
+    for (let k = 0; k < 3 && lo < hi; k++) {
+      const a = A.getComponent(k), d = B.getComponent(k) - a;
+      if (Math.abs(d) < 1e-9) { if (Math.abs(a) >= lim[k]) hi = -1; continue; }
+      const u = (-lim[k] - a) / d, v = (lim[k] - a) / d; lo = Math.max(lo, Math.min(u, v)); hi = Math.min(hi, Math.max(u, v));
+    }
+    if (lo >= hi) continue;
+    if (thin.includes(true) && ![0, 1, 2].some(k => thin[k] && Math.abs(B.getComponent(k) - A.getComponent(k)) * (hi - lo) > 1.9 * h[k])) continue;
+    if (skip && skip(A.clone().lerp(B, (lo + hi) / 2).applyMatrix4(t.matrixWorld))) continue;
+    return true;
+  }
+  return false;
+}
 const sampleCache = new WeakMap();
 function localSamples(geo) {
   if (sampleCache.has(geo)) return sampleCache.get(geo);
@@ -330,6 +413,10 @@ function vertexInside(a, b, tol = TOL, skip = null) {
       if (skip && skip(w)) continue;
       if (inside(w, t, tol)) return true;
     }
+  }
+  for (const [m, t] of [[a, b], [b, a]]) {
+    const q = t.geometry.type === 'BoxGeometry' && t.geometry.parameters; if (!q || Math.min(q.width, q.height, q.depth) >= EDGE_STEP || !m.geometry.attributes.position) continue;
+    if (edgeThroughBox(m, t, tol, new THREE.Matrix4().copy(t.matrixWorld).invert().multiply(m.matrixWorld), skip)) return 'thin';
   }
   return false;
 }

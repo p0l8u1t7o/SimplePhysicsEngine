@@ -3,7 +3,7 @@
     "id": "fanuc-r2000ic",
     "name": "FANUC R-2000iC/165F 六軸手臂",
     "ok": true,
-    "meshes": 32,
+    "meshes": 36,
     "dynamic": [],
     "zfight": []
   },
@@ -11,7 +11,7 @@
     "id": "fanuc-m710ic",
     "name": "FANUC M-710iC/45M 六軸手臂",
     "ok": true,
-    "meshes": 22,
+    "meshes": 26,
     "dynamic": [],
     "zfight": []
   },
@@ -19,7 +19,7 @@
     "id": "nachi-sra166",
     "name": "NACHI SRA166 六軸手臂",
     "ok": true,
-    "meshes": 38,
+    "meshes": 46,
     "dynamic": [],
     "zfight": []
   },
@@ -51,7 +51,7 @@
     "id": "denso-hsr065",
     "name": "DENSO HSR065 SCARA",
     "ok": true,
-    "meshes": 62,
+    "meshes": 111,
     "dynamic": [],
     "zfight": []
   },
@@ -67,7 +67,7 @@
     "id": "conveyor",
     "name": "滾筒輸送線",
     "ok": true,
-    "meshes": 34,
+    "meshes": 58,
     "dynamic": [],
     "zfight": []
   },
@@ -75,7 +75,7 @@
     "id": "belt-conveyor",
     "name": "平皮帶輸送機",
     "ok": true,
-    "meshes": 13,
+    "meshes": 21,
     "dynamic": [],
     "zfight": []
   },
@@ -123,7 +123,7 @@
     "id": "gantry",
     "name": "兩軸龍門＋平行夾爪",
     "ok": true,
-    "meshes": 23,
+    "meshes": 31,
     "dynamic": [],
     "zfight": []
   },
@@ -147,7 +147,7 @@
     "id": "shuttle-rack",
     "name": "穿梭車密集架",
     "ok": true,
-    "meshes": 72,
+    "meshes": 108,
     "dynamic": [],
     "zfight": []
   },
@@ -155,7 +155,7 @@
     "id": "jib-crane",
     "name": "懸臂吊（電動葫蘆＋夾桶具）",
     "ok": true,
-    "meshes": 26,
+    "meshes": 30,
     "dynamic": [],
     "zfight": []
   },
@@ -419,7 +419,7 @@
     "id": "foot",
     "name": "腳座（含地腳螺栓）",
     "ok": true,
-    "meshes": 1,
+    "meshes": 5,
     "dynamic": [],
     "zfight": []
   },
@@ -699,7 +699,7 @@
     "id": "pv-fixed-rack",
     "name": "固定式光伏支架（依地形）",
     "ok": true,
-    "meshes": 0,
+    "meshes": 258,
     "dynamic": [],
     "zfight": []
   },
@@ -707,7 +707,7 @@
     "id": "pv-tracker",
     "name": "單軸追日支架（依地形）",
     "ok": true,
-    "meshes": 0,
+    "meshes": 603,
     "dynamic": [],
     "zfight": []
   },

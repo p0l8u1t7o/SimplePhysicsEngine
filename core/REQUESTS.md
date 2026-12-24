@@ -253,29 +253,6 @@
 - 影響：所有有配線的站（外觀與 scene 結果都會變，要跑全站截圖與 scene）
 - 相關：上方「電控展示批次保留選取代理…」（BarrelLidProcessing 要的是長直線少分段）。
 
-### scene 干涉檢查：放行規則還有的漏洞（穿插存在、檢查 0 筆）
-- 提出：ServerMigration 審查（2026-12-23，core 1.47.0 之後；每一項都用最小場景重現並經第二人複核）
-- 有實站穿插被蓋掉的（優先）：
-  1. **移動件掛在大容器群組**（`cell`、`machine`、`lab`）底下，或共用模型（`coreModel`）放在容器裡：`hostOf` 落到容器，對容器內所有固定件放行，strict 站也不報。17 站是這種寫法。實例：ServerMigration 的擋塊與滾筒、關把手撥桿與推板；ChemicalTankWashing 開蓋橫樑與立柱（t 299～303 s）；酸鹼滴定吸頭穿過檯面（t 186.5 s）；ParkingEMS 兩個櫃基座。
-  2. **關節只用 60 個時刻探測**：片長 240 s 以上時，1～2 s 的伸出縮回多半不會被認成移動件。ParkingEMS 改 400 點後多出 5 筆（變流器外殼對充電樁 142 mm）。
-  3. **曲面件穿過 4 mm 以下的薄板**：板側判定用「半厚 − 2 mm」，恆為否。實例：MotorBodyAOI-1st 的環形燈切進左側護板 4×10×57 mm。
-  4. **同模組、分屬兩個不同模型實例的固定件不比，也沒有提示**：DRAM-Inspection 電磁閥互疊 34 mm（中心距 26、寬 60）、MotorBodyAOI-2nd 兩段輸送機腳柱 40 mm、StatorHeightMeasurement 擋塊與滾筒 23 mm。
-- 目前沒有實站受影響的：以中心對稱伸縮的圓柱被當成自轉件（只用 t＝0 的大小比）；多支軸共用預設導軌 id；五金 `support` 不分長度整類放行；大片 `PlaneGeometry` 與兩個 `openEnded` 圓筒互撞；同一會動載台上的兩台設備互穿；容器裡的伸縮件對同容器移動件放行。
-- 暫代：主 session 用偵測腳本逐站找（條件：只靠安裝關係放行、第一次同時看得到時沒碰、之後才穿插）；ServerMigration 三種機型 25 秒，沒有誤報到真正的安裝面
-- 期望：
-  - 第 1 項用上述條件記到 `unhosted`（strict 擋、舊站警告）；第 4 項先只警告。
-  - 探測時刻和動態取樣相同，比對矩陣加 1e-6 容差（不加的話 WorkpieceMeasurement 會多出浮點誤差造成的假關節）。
-  - 薄板在板中面取格點；伸縮件不算自轉件；結果列出略過的 InstancedMesh 數量。
-  - 先量全部站，再決定各站修正順序；strict 站（DRAM-Inspection、MotorBodyAOI-1st、MotorBodyAOI-2nd）要先修站再擋。
-- 影響：所有站（只會多報，不影響外觀）
-
-### scene 干涉檢查：InstancedMesh 不檢查、薄板可能落在取樣點之間
-- 提出：MilitaryGradePC（2026-11-08，修 S1 相機線時看到）
-- 現象：`verify/scene.mjs` 只收一般網格，拖鏈的鏈節（`carrier` 用 InstancedMesh）完全不在檢查範圍；相機線原本垂直穿過下層鏈也沒被抓到。另外沿邊取樣每 20 mm 一點，8 mm 的薄導板剛好落在兩點之間時，線材斜穿過它也會漏（雙方都沒有取樣點在對方體內）。
-- 暫代：站已改線路避開，沒有靠檢查；PanelFOUP（2026-12-24）的重複五金在 `headless` 時改成一般網格（`web/js/trim.js` 的 `expandRepeats`），網頁仍用實例
-- 期望：InstancedMesh 逐個實例展開成有向包圍盒（數量多時只取外框）；薄件（任一邊 < 取樣間距）改用線段對方塊的相交測試，或取樣間距依對方最薄的邊縮小
-- 影響：所有用拖鏈、InstancedMesh 陣列（光伏板、料件）的站
-
 ### ABB OmniCore C30 控制器與 DSQC I/O 的電控元件外觀
 - 提出：core 1.10.0 整合（2026-10-05，RecycleSorter 的既有分選站；已拍板不做成 `core/models`，因為它們是電控元件）
 - 暫代：`project-site/RecycleSorter/web/js/frontline.js` 的 `abbDevice()` 與其後的 DSQC 2000（`CTM1`）、OmniCore C30（`ABB1`）兩段在站內自己畫（`userData.electrical`、`electricalBody`；機身置中、轉 180° 朝門）。RC8A 用 core 的 `robotController()`，放進 `electrical.js` 轉 180° 的安裝座 `RC1 安裝座`
@@ -345,12 +322,6 @@
 - 期望介面（還沒有的）：`@core/robot` 加 `moveTime(arm, from, to, { speedUse, accTime })` 與 `lineChain(arm, pts, opts)`，時間軸直接用；`@core/verify` 加 `meshGap(a, b)`；`@core/optics` 加瑕疵可辨識度模擬（輸入網格、相機、光源、瑕疵尺寸，輸出 ΔGL／CNR／像素數）
 - 影響：所有手臂持件或手臂取像的站（MotorBodyAOI-2nd、MotorBodyAOI-1st、PlumbingFixtureInspection、WorkpieceMeasurement）；只限速度不限加速度時 dynamics 會抓到扭矩尖峰（本站 244%）
 
-
-### scene 檢查：貼地示意件（管溝、地面標線、施工剖面）的標記
-- 提出：ParkingEMS（2026-12-19，core 的 scene 檢查開始比對 t=0 隱藏、之後才出現的固定件之後）
-- 暫代：`web/js/project.js` 的 verify allow：`trench cut section`（貼地 8 mm 的管溝示意帶）和落到地面的零件重疊時放行
-- 期望介面：`userData.groundMark = true`：不參與干涉檢查，但保留重合面（閃爍）檢查
-- 影響：有施工、配管、地面標線示意的站（ParkingEMS、AluminumHydrogen 的戶外段）
 
 ### scene 動態干涉的取樣間隔跟著動作速度調整（固定間隔漏掉短暫碰撞）
 - 提出：BarrelLidProcessing（2026-12-20，主 session 審查時發現）

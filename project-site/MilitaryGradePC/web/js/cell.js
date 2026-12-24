@@ -169,7 +169,8 @@ export function createCell(scene) {
   for (const x of [-1450,...stationX.slice(1,4),1450]) {
     // 止擋（共用模型）：原點在輸送面高度；氣缸本體 45×70×70 在下方，黃色擋板 10×24×68 降下時頂面與輸送面齊平、升起 28 mm
     const stop=stopper.create({stroke:28,up:0,blade:{size:[10,24,68],y:14},body:{size:[45,70,70],pos:[0,-35,0]}});
-    stop.root.position.set(x+225,top,0);g.add(stop.root);
+    // 出料端（x 1450）的載具前緣中央是堆料架的拉料鞋（z ±60），止擋擋在鞋的旁邊
+    stop.root.position.set(x+225,top,x===1450?100:0);g.add(stop.root);
     // 到位感測器（盒型光電＋動作指示燈）：指示燈中心在機身中心上方 11 mm
     const sensor=boxSensor.create({ledY:11});sensor.root.position.set(x,top+12,210);g.add(sensor.root);
     stops.push({x,stop,led:sensor.led});

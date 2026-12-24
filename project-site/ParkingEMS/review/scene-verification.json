@@ -5,13 +5,2789 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 1107,
-      "moving": 519,
-      "joints": 199,
+      "meshes": 7331,
+      "moving": 4385,
+      "joints": 3751,
       "samples": 1574,
       "dt": 0.1,
       "total": 157.3034137778918,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31899,900,-12196) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-12320) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31901,900,-5796) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-5840) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31899,900,-9980) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-10160) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31901,900,-3580) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-3680) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36,
+          "last": 36,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31899,900,-8153) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-8000) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 55.9,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31899,900,-6774) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-5840) 2100×1600×30",
+          "count": 199
+        },
+        {
+          "rule": "instanced",
+          "first": 34.3,
+          "last": 34.5,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(-3297,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(-2183,1020,-13400) 2123×1600×30",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 34.4,
+          "last": 34.5,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(3975,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(4366,1020,-13400) 2123×1600×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(8353,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(8731,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(17774,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(17462,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(17806,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(17462,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(24206,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(24010,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(24358,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(24010,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(30758,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(30559,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.7,
+          "last": 35.7,
+          "worst": -810,
+          "a": "construction/crane outrigger:Box@(31901,900,-8338) 300×260×2200",
+          "b": "construction/fence panels:Box@(31650,1020,-8000) 2100×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -750.8,
+          "a": "construction/crane outrigger:Box@(11374,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(10914,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -684.7,
+          "a": "construction/crane outrigger:Box@(14753,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(15279,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.6,
+          "worst": -579,
+          "a": "construction/crane outrigger:Box@(5354,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.7,
+          "last": 34.7,
+          "worst": -546.4,
+          "a": "construction/crane outrigger:Box@(9396,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(8731,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.3,
+          "last": 35.3,
+          "worst": -480.8,
+          "a": "construction/crane outrigger:Box@(21097,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(21828,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -477.6,
+          "a": "construction/crane outrigger:Box@(14546,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(15279,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.1,
+          "last": 20.1,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.9,
+          "last": 20.9,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 21.7,
+          "last": 21.7,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 22.5,
+          "last": 22.5,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 23.3,
+          "last": 23.3,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.1,
+          "last": 24.1,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.9,
+          "last": 24.9,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 25.7,
+          "last": 25.7,
+          "worst": -466.2,
+          "a": "carport/carport beam flange:Box@(6000,550,-10991) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.1,
+          "last": 20.1,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.9,
+          "last": 20.9,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 21.7,
+          "last": 21.7,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 22.5,
+          "last": 22.5,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 23.3,
+          "last": 23.3,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.1,
+          "last": 24.1,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.9,
+          "last": 24.9,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 25.7,
+          "last": 25.7,
+          "worst": -446.2,
+          "a": "carport/carport beam web:Box@(6000,380,-11000) 16×320×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.6,
+          "worst": -430.7,
+          "a": "construction/crane outrigger:Box@(-1046,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(0,1020,-13400) 2123×1600×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.7,
+          "last": 34.7,
+          "worst": -398.1,
+          "a": "construction/crane outrigger:Box@(2996,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(2183,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.3,
+          "last": 35.3,
+          "worst": -332.5,
+          "a": "construction/crane outrigger:Box@(27497,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(28376,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -329.4,
+          "a": "construction/crane outrigger:Box@(20946,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(21828,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 84.1,
+          "worst": -310.1,
+          "a": "cars/car body:Buffer@(-4125,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(-4961,541,-10566) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 84.1,
+          "worst": -303.4,
+          "a": "cars/front door skin:Buffer@(-4550,603,-12780) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(-4961,541,-10566) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 8.1,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(-26250,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(-26250,450,-8000) 80×900×80",
+          "count": 139
+        },
+        {
+          "rule": "instanced",
+          "first": 8.4,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(-18750,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(-18750,450,-8000) 80×900×80",
+          "count": 136
+        },
+        {
+          "rule": "instanced",
+          "first": 8.7,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(-11250,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8000) 80×900×80",
+          "count": 133
+        },
+        {
+          "rule": "instanced",
+          "first": 9,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(-3750,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8000) 80×900×80",
+          "count": 130
+        },
+        {
+          "rule": "instanced",
+          "first": 9.3,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(3750,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8000) 80×900×80",
+          "count": 127
+        },
+        {
+          "rule": "instanced",
+          "first": 9.6,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(11250,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8000) 80×900×80",
+          "count": 124
+        },
+        {
+          "rule": "instanced",
+          "first": 9.9,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(18750,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(18750,450,-8000) 80×900×80",
+          "count": 121
+        },
+        {
+          "rule": "instanced",
+          "first": 10.2,
+          "last": 21.9,
+          "worst": -300,
+          "a": "carport/carport pedestal:Box@(26250,6,-8000) 600×13×600",
+          "b": "construction/survey stakes:Cylinder@(26250,450,-8000) 80×900×80",
+          "count": 118
+        },
+        {
+          "rule": "instanced",
+          "first": 34.7,
+          "last": 34.7,
+          "worst": -278.8,
+          "a": "construction/crane outrigger jack:Box@(9396,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(9948,541,-21493) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -268.2,
+          "a": "cars/car body:Buffer@(8376,541,-2420) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(7489,541,-5457) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -266.9,
+          "a": "construction/crane outrigger jack:Box@(14546,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(15072,541,-21494) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -266.1,
+          "a": "construction/crane outrigger jack:Box@(14753,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(15072,541,-21494) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 55.9,
+          "worst": -265.9,
+          "a": "construction/crane outrigger:Box@(36599,900,-6775) 300×260×2200",
+          "b": "construction/fence panels:Box@(35750,1020,-6257) 2026×1600×30",
+          "count": 199
+        },
+        {
+          "rule": "instanced",
+          "first": 36,
+          "last": 36.1,
+          "worst": -265.7,
+          "a": "construction/crane outrigger:Box@(36601,900,-1754) 300×260×2200",
+          "b": "lot/fence panels:Box@(37450,1120,-1083) 2107×1800×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -265.7,
+          "a": "construction/crane outrigger:Box@(36601,900,-5797) 300×260×2200",
+          "b": "lot/fence panels:Box@(37450,1120,-5417) 2107×1800×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -265.7,
+          "a": "construction/crane outrigger:Box@(36601,900,-3581) 300×260×2200",
+          "b": "lot/fence panels:Box@(37450,1120,-3250) 2107×1800×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.2,
+          "last": 55.9,
+          "worst": -265.7,
+          "a": "construction/crane outrigger:Box@(36601,900,496) 300×260×2200",
+          "b": "lot/fence panels:Box@(37450,1120,1083) 2107×1800×30",
+          "count": 198
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 93.2,
+          "worst": -265.4,
+          "a": "cars/car body:Buffer@(23375,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(22530,541,5480) 4500×703×1820",
+          "count": 13
+        },
+        {
+          "rule": "instanced",
+          "first": 36.2,
+          "last": 55.9,
+          "worst": -265,
+          "a": "construction/crane outrigger:Box@(36599,900,-5904) 300×260×2200",
+          "b": "lot/fence panels:Box@(37450,1120,-5417) 2107×1800×30",
+          "count": 198
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 55.9,
+          "worst": -265,
+          "a": "construction/crane outrigger:Box@(36601,900,-375) 300×260×2200",
+          "b": "construction/fence panels:Box@(35750,1020,0) 2026×1600×30",
+          "count": 199
+        },
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -264.4,
+          "a": "construction/crane outrigger:Box@(36601,900,-5797) 300×260×2200",
+          "b": "construction/fence panels:Box@(35750,1020,-6257) 2026×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -264.4,
+          "a": "construction/crane outrigger:Box@(36601,900,-3581) 300×260×2200",
+          "b": "construction/fence panels:Box@(35750,1020,-4171) 2026×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36,
+          "last": 36,
+          "worst": -264.4,
+          "a": "construction/crane outrigger:Box@(36601,900,-1754) 300×260×2200",
+          "b": "construction/fence panels:Box@(35750,1020,-2086) 2026×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -262.5,
+          "a": "cars/front door skin:Buffer@(7950,603,-3220) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(7489,541,-5457) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 12.1,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(-26250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-26250,450,-8000) 80×900×80",
+          "count": 99
+        },
+        {
+          "rule": "instanced",
+          "first": 13.2,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(-18750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-18750,450,-8000) 80×900×80",
+          "count": 88
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(-11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8000) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(-3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8000) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8000) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8000) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 18.7,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(18750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(18750,450,-8000) 80×900×80",
+          "count": 33
+        },
+        {
+          "rule": "instanced",
+          "first": 19.8,
+          "last": 21.9,
+          "worst": -260,
+          "a": "carport/carport base plate:Box@(26250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(26250,450,-8000) 80×900×80",
+          "count": 22
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 93.2,
+          "worst": -258.7,
+          "a": "cars/front door skin:Buffer@(22950,603,3220) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(22530,541,5480) 4500×703×1820",
+          "count": 13
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -252.5,
+          "a": "construction/crane outrigger jack:Box@(11940,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(12431,541,-21502) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 81.1,
+          "last": 87.1,
+          "worst": -249,
+          "a": "cars/car body:Buffer@(11730,541,-12840) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(9969,541,-10544) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 84.8,
+          "last": 125.3,
+          "worst": -245.8,
+          "a": "cars/car body:Buffer@(4230,541,-12840) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(2578,541,-10418) 4500×703×1820",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 81.1,
+          "last": 87.1,
+          "worst": -242.2,
+          "a": "cars/front door skin:Buffer@(11097,603,-12194) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(9969,541,-10544) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 84.8,
+          "last": 125.3,
+          "worst": -239,
+          "a": "cars/front door skin:Buffer@(3597,603,-12194) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(2578,541,-10418) 4500×703×1820",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 89.3,
+          "worst": -236.9,
+          "a": "cars/car body:Buffer@(-5769,541,-3159) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(-7425,541,-5591) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 89.3,
+          "worst": -231.2,
+          "a": "cars/front door skin:Buffer@(-6403,603,-3806) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(-7425,541,-5591) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -213.1,
+          "a": "construction/crane outrigger jack:Box@(17807,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(17452,541,-21546) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -212.8,
+          "a": "construction/crane outrigger jack:Box@(17775,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(17452,541,-21546) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 84.1,
+          "worst": -211.8,
+          "a": "cars/car body:Buffer@(-4125,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(-4493,615,-12826) 24×76×450",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -203,
+          "a": "construction/crane outrigger:Box@(5540,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -195,
+          "a": "construction/crane outrigger jack:Box@(8353,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(7553,541,-21570) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 8.8,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(-11250,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8150) 80×900×80",
+          "count": 132
+        },
+        {
+          "rule": "instanced",
+          "first": 8.8,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(-11250,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-7850) 80×900×80",
+          "count": 132
+        },
+        {
+          "rule": "instanced",
+          "first": 9.1,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(-3750,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8150) 80×900×80",
+          "count": 129
+        },
+        {
+          "rule": "instanced",
+          "first": 9.1,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(-3750,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-7850) 80×900×80",
+          "count": 129
+        },
+        {
+          "rule": "instanced",
+          "first": 9.4,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(3750,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8150) 80×900×80",
+          "count": 126
+        },
+        {
+          "rule": "instanced",
+          "first": 9.4,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(3750,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-7850) 80×900×80",
+          "count": 126
+        },
+        {
+          "rule": "instanced",
+          "first": 9.7,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(11250,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8150) 80×900×80",
+          "count": 123
+        },
+        {
+          "rule": "instanced",
+          "first": 9.7,
+          "last": 21.9,
+          "worst": -190,
+          "a": "carport/carport pedestal:Box@(11250,23,-8000) 600×47×600",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-7850) 80×900×80",
+          "count": 123
+        },
+        {
+          "rule": "instanced",
+          "first": 34.6,
+          "last": 34.6,
+          "worst": -188.3,
+          "a": "construction/crane outrigger jack:Box@(7181,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(7553,541,-21570) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -185.3,
+          "a": "construction/crane outrigger:Box@(11940,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(10914,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -171.8,
+          "a": "cars/car body:Buffer@(8376,541,-2420) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(7986,615,-3204) 24×76×450",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -166.6,
+          "a": "construction/crane outrigger jack:Box@(30758,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(29957,541,-21589) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 93.2,
+          "worst": -166.6,
+          "a": "cars/car body:Buffer@(23375,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(22991,615,3219) 24×76×450",
+          "count": 13
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.5,
+          "worst": -165,
+          "a": "construction/crane outrigger:Box@(-1046,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(-1051,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 84.1,
+          "worst": -162.4,
+          "a": "cars/car body:Buffer@(-4125,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(-4968,305,-12818) 36×120×1220",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -156.7,
+          "a": "construction/crane outrigger jack:Box@(24358,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(24984,541,-21593) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -152.9,
+          "a": "construction/crane outrigger jack:Box@(24207,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(24984,541,-21593) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.3,
+          "last": 34.3,
+          "worst": -152.4,
+          "a": "construction/crane outrigger:Box@(-3297,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(-3314,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -150,
+          "a": "lot/island curb:Box@(25000,75,10300) 2500×150×4600",
+          "b": "construction/survey stakes:Cylinder@(25000,450,8600) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -150,
+          "a": "lot/island curb:Box@(27500,75,10300) 2500×150×4600",
+          "b": "construction/survey stakes:Cylinder@(27500,450,8600) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 81.1,
+          "last": 87.1,
+          "worst": -149.1,
+          "a": "cars/car body:Buffer@(11730,541,-12840) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(10418,615,-12807) 24×76×450",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -144.7,
+          "a": "construction/crane outrigger:Box@(11940,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(11965,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -127,
+          "a": "construction/crane outrigger:Box@(5540,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(5497,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.1,
+          "last": 20.1,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 20.9,
+          "last": 20.9,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 21.7,
+          "last": 21.7,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 22.5,
+          "last": 22.5,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 23.3,
+          "last": 23.3,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.1,
+          "last": 24.1,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 24.9,
+          "last": 24.9,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 25.7,
+          "last": 25.7,
+          "worst": -126.2,
+          "a": "carport/carport beam flange:Box@(6000,210,-11009) 240×20×9485",
+          "b": "construction/fence panels:Box@(6548,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -123.4,
+          "a": "cars/car body:Buffer@(8376,541,-2420) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(7511,305,-3205) 36×120×1220",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.6,
+          "last": 34.6,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(7181,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(7553,541,-21570) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(8353,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(7553,541,-21570) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.9,
+          "last": 34.9,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(14753,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(15072,541,-21494) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(14546,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(15072,541,-21494) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(20946,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(20037,541,-21524) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.7,
+          "last": 34.7,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(9396,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(9948,541,-21493) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(11940,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(12431,541,-21502) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(17775,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(17452,541,-21546) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -122.7,
+          "a": "construction/crane outrigger:Box@(17807,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(17452,541,-21546) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(28960,60,-20123) 700×120×700",
+          "b": "parked fleet/fleet car tire:Torus@(29156,330,-20183) 660×660×212",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(26498,60,-13785) 700×120×700",
+          "b": "construction/fence feet:Box@(26193,110,-13400) 2123×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.6,
+          "last": 35.6,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(32085,60,-9581) 700×120×700",
+          "b": "construction/fence feet:Box@(31650,110,-10160) 2100×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 36.1,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37649,60,-6776) 700×120×700",
+          "b": "lot/fence feet:Box@(38550,110,-6500) 2140×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 55.9,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37649,60,-6776) 700×120×700",
+          "b": "lot/fence feet:Box@(37450,110,-5417) 2107×220×300",
+          "count": 199
+        },
+        {
+          "rule": "instanced",
+          "first": 36.2,
+          "last": 55.9,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37651,60,496) 700×120×700",
+          "b": "lot/fence feet:Box@(37450,110,1083) 2107×220×300",
+          "count": 198
+        },
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37651,60,-5797) 700×120×700",
+          "b": "lot/fence feet:Box@(37450,110,-5417) 2107×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37651,60,-3582) 700×120×700",
+          "b": "lot/fence feet:Box@(37450,110,-3250) 2107×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36,
+          "last": 36.1,
+          "worst": -120,
+          "a": "construction/crane outrigger pad:Box@(37651,60,-1755) 700×120×700",
+          "b": "lot/fence feet:Box@(37450,110,-1083) 2107×220×300",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 82.6,
+          "worst": -119.4,
+          "a": "cars/car floor:Box@(-4292,320,-13688) 2300×150×1440",
+          "b": "parked fleet/fleet car body:Buffer@(-4961,541,-10566) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 93.2,
+          "worst": -116.9,
+          "a": "cars/car body:Buffer@(23375,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(22516,305,3228) 36×120×1220",
+          "count": 13
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 84.1,
+          "worst": -113.3,
+          "a": "cars/front door skin:Buffer@(22950,603,3220) 1140×415×5",
+          "b": "parked fleet/fleet car taillight:Extrude@(22991,615,3219) 24×76×450",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 35.1,
+          "last": 35.1,
+          "worst": -110.2,
+          "a": "construction/crane outrigger jack:Box@(20946,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(20037,541,-21524) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(-11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8150) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(-11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-7850) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(-3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8150) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(-3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-7850) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8150) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(3750,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-7850) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8150) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -110,
+          "a": "carport/carport base plate:Box@(11250,486,-8000) 440×30×440",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-7850) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 84.8,
+          "last": 125.3,
+          "worst": -108.6,
+          "a": "cars/car body:Buffer@(4230,541,-12840) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(3047,615,-12677) 24×76×450",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 34.3,
+          "last": 34.3,
+          "worst": -107.6,
+          "a": "construction/crane outrigger:Box@(-3297,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(-3234,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -106.9,
+          "a": "construction/crane outrigger:Box@(30758,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(29957,541,-21589) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.5,
+          "worst": -106.8,
+          "a": "construction/crane outrigger:Box@(5354,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(5417,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 82.6,
+          "last": 82.6,
+          "worst": -103.1,
+          "a": "cars/car body:Buffer@(-4125,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet car reverse light:Box@(-4528,577,-12826) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -101,
+          "a": "cars/front door skin:Buffer@(7950,603,-3220) 1140×415×5",
+          "b": "parked fleet/fleet car taillight:Extrude@(7986,615,-3204) 24×76×450",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 87.1,
+          "last": 87.1,
+          "worst": -99.1,
+          "a": "cars/car body:Buffer@(10875,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(9943,305,-12796) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -97.6,
+          "a": "construction/crane outrigger:Box@(24358,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(24984,541,-21593) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -93.8,
+          "a": "construction/crane outrigger:Box@(24207,900,-18350) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(24984,541,-21593) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 89.3,
+          "worst": -91.3,
+          "a": "cars/car body:Buffer@(-5769,541,-3159) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(-6926,615,-3339) 24×76×450",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.5,
+          "worst": -85,
+          "a": "construction/crane outrigger:Box@(-1046,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(-1131,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -82.4,
+          "a": "construction/crane outrigger jack:Box@(24358,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(24933,305,-19341) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 84,
+          "last": 84,
+          "worst": -79.4,
+          "a": "cars/car tire:Torus@(-4143,330,-12876) 660×660×212",
+          "b": "parked fleet/fleet car body:Buffer@(-4961,541,-10566) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -77.9,
+          "a": "construction/crane outrigger jack:Box@(28960,500,-20123) 220×760×220",
+          "b": "parked fleet/fleet wheel recess:Cylinder@(29037,330,-20182) 294×24×294",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 106.3,
+          "last": 106.3,
+          "worst": -75.7,
+          "a": "cars/car body:Buffer@(-28939,541,111) 4500×703×1820",
+          "b": "cars/front door glass:Buffer@(-28589,1104,832) 1360×573×210",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 42.5,
+          "last": 157.3,
+          "worst": -73.7,
+          "a": "energy/cabinet plinth:Box@(39450,75,-3600) 2600×150×1000",
+          "b": "energy/cabinet plinth:Box@(41150,70,-3600) 838×140×745",
+          "count": 1149
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -72.9,
+          "a": "construction/crane outrigger jack:Box@(24207,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(24458,615,-19346) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -72.1,
+          "a": "construction/crane outrigger jack:Box@(24358,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(24458,615,-19346) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -64.7,
+          "a": "construction/crane outrigger:Box@(11940,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(12045,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.1,
+          "last": 36.1,
+          "worst": -64.3,
+          "a": "construction/crane outrigger:Box@(31899,900,-6774) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(31650,1020,-6880) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -63.9,
+          "a": "construction/crane outrigger jack:Box@(28960,500,-20123) 220×760×220",
+          "b": "parked fleet/fleet wheel rim:Cylinder@(29049,330,-20182) 392×20×392",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -61.6,
+          "a": "construction/crane outrigger:Box@(28580,900,-19145) 300×260×2200",
+          "b": "parked fleet/fleet car body:Buffer@(29957,541,-21589) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 36.2,
+          "last": 55.9,
+          "worst": -60.9,
+          "a": "construction/crane outrigger jack:Box@(37649,500,-5904) 220×760×220",
+          "b": "lot/fence feet:Box@(37450,110,-5417) 2107×220×300",
+          "count": 198
+        },
+        {
+          "rule": "instanced",
+          "first": 36.2,
+          "last": 55.9,
+          "worst": -60,
+          "a": "construction/crane outrigger jack:Box@(37651,500,496) 220×760×220",
+          "b": "lot/fence feet:Box@(37450,110,1083) 2107×220×300",
+          "count": 198
+        },
+        {
+          "rule": "instanced",
+          "first": 36,
+          "last": 36.1,
+          "worst": -59.4,
+          "a": "construction/crane outrigger jack:Box@(37651,500,-1755) 220×760×220",
+          "b": "lot/fence feet:Box@(37450,110,-1083) 2107×220×300",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.8,
+          "last": 35.8,
+          "worst": -59.4,
+          "a": "construction/crane outrigger jack:Box@(37651,500,-5797) 220×760×220",
+          "b": "lot/fence feet:Box@(37450,110,-5417) 2107×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.9,
+          "last": 35.9,
+          "worst": -59.4,
+          "a": "construction/crane outrigger jack:Box@(37651,500,-3582) 220×760×220",
+          "b": "lot/fence feet:Box@(37450,110,-3250) 2107×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 84.1,
+          "worst": -57.4,
+          "a": "cars/car body:Buffer@(23375,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car reverse light:Box@(22956,577,3219) 20×28×130",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -54.7,
+          "a": "construction/crane outrigger:Box@(11940,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(13097,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -53.1,
+          "a": "construction/crane outrigger jack:Box@(28960,500,-20123) 220×760×220",
+          "b": "parked fleet/fleet car tire:Torus@(29156,330,-20183) 660×660×212",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 12.1,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(-26250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-26250,450,-8000) 80×900×80",
+          "count": 99
+        },
+        {
+          "rule": "instanced",
+          "first": 13.2,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(-18750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-18750,450,-8000) 80×900×80",
+          "count": 88
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(-11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8000) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(-3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8000) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8000) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8000) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 18.7,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(18750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(18750,450,-8000) 80×900×80",
+          "count": 33
+        },
+        {
+          "rule": "instanced",
+          "first": 19.8,
+          "last": 21.9,
+          "worst": -49,
+          "a": "carport/carport column web:Box@(26250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(26250,450,-8000) 80×900×80",
+          "count": 22
+        },
+        {
+          "rule": "instanced",
+          "first": 34.6,
+          "last": 34.6,
+          "worst": -48.8,
+          "a": "construction/crane outrigger jack:Box@(7181,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(7541,305,-19318) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -47,
+          "a": "construction/crane outrigger:Box@(5540,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(5417,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.5,
+          "last": 35.5,
+          "worst": -46.5,
+          "a": "construction/crane outrigger jack:Box@(28960,500,-20123) 220×760×220",
+          "b": "parked fleet/fleet car body:Buffer@(29957,541,-21589) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 125.3,
+          "last": 125.3,
+          "worst": -43.7,
+          "a": "cars/car body:Buffer@(4125,541,-12962) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(2572,305,-12670) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 84.1,
+          "worst": -42.7,
+          "a": "cars/front door skin:Buffer@(22950,603,3220) 1140×415×5",
+          "b": "parked fleet/fleet car reverse light:Box@(22956,577,3219) 20×28×130",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -40.3,
+          "a": "construction/crane outrigger jack:Box@(24358,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car reverse light:Box@(24493,577,-19345) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(-11250,2031,-8140) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8150) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(-11250,2031,-7860) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-7850) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(-3750,2031,-8140) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8150) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(-3750,2031,-7860) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-7850) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(3750,2031,-8140) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8150) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(3750,2031,-7860) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-7850) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(11250,2031,-8140) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8150) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -40,
+          "a": "carport/carport column flange:Box@(11250,2031,-7860) 300×3060×20",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-7850) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 37.1,
+          "last": 55.9,
+          "worst": -40,
+          "a": "construction/crane house:Box@(33841,2450,-4239) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1820,-4171) 2046×40×40",
+          "count": 127
+        },
+        {
+          "rule": "instanced",
+          "first": 37.2,
+          "last": 42.7,
+          "worst": -40,
+          "a": "construction/crane house:Box@(33673,2450,-3964) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(31650,1820,-3680) 2120×40×40",
+          "count": 22
+        },
+        {
+          "rule": "instanced",
+          "first": 46.9,
+          "last": 55.9,
+          "worst": -40,
+          "a": "construction/crane house:Box@(34390,2450,-4384) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1820,-6257) 2046×40×40",
+          "count": 85
+        },
+        {
+          "rule": "instanced",
+          "first": 46.9,
+          "last": 55.9,
+          "worst": -40,
+          "a": "construction/crane house:Box@(34390,2450,-4384) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1020,-5174) 40×1640×40",
+          "count": 85
+        },
+        {
+          "rule": "instanced",
+          "first": 46.9,
+          "last": 55.9,
+          "worst": -40,
+          "a": "construction/crane house:Box@(34390,2450,-4384) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1020,-5254) 40×1640×40",
+          "count": 85
+        },
+        {
+          "rule": "instanced",
+          "first": 34.3,
+          "last": 34.3,
+          "worst": -39.3,
+          "a": "construction/crane outrigger:Box@(3103,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(3234,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 87.1,
+          "last": 87.1,
+          "worst": -39.1,
+          "a": "cars/car body:Buffer@(10875,541,-13579) 4500×703×1820",
+          "b": "parked fleet/fleet car reverse light:Box@(10383,577,-12807) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.8,
+          "last": 34.8,
+          "worst": -37,
+          "a": "construction/crane outrigger:Box@(5540,900,-13650) 300×260×2200",
+          "b": "construction/fence panels:Box@(4366,1020,-13400) 2123×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.6,
+          "last": 34.6,
+          "worst": -36.8,
+          "a": "construction/crane outrigger jack:Box@(7181,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(7066,615,-19315) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.6,
+          "last": 34.6,
+          "worst": -34.8,
+          "a": "construction/crane outrigger jack:Box@(7181,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car reverse light:Box@(7101,577,-19314) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 87.1,
+          "last": 87.1,
+          "worst": -32.4,
+          "a": "cars/front door skin:Buffer@(10450,603,-12780) 1140×415×5",
+          "b": "parked fleet/fleet car reverse light:Box@(10383,577,-12807) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 90.1,
+          "worst": -32.1,
+          "a": "cars/front door skin:Buffer@(7950,603,-3220) 1140×415×5",
+          "b": "parked fleet/fleet car reverse light:Box@(7951,577,-3204) 20×28×130",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 40.4,
+          "last": 44.2,
+          "worst": -30.5,
+          "a": "construction/crane house:Box@(34002,2450,-4346) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1020,-3169) 40×1640×40",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 84,
+          "last": 84,
+          "worst": -30.2,
+          "a": "cars/car tire:Torus@(-4143,330,-12876) 660×660×212",
+          "b": "parked fleet/fleet car taillight:Extrude@(-4493,615,-12826) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 34.5,
+          "last": 34.5,
+          "worst": -26.8,
+          "a": "construction/crane outrigger:Box@(5354,900,-13650) 300×260×2200",
+          "b": "construction/fence tubular frame:Box@(5497,1020,-13400) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-26250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-26250,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-18750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-18750,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8150) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-7850) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8150) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(-3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-7850) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8150) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(3750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-7850) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8150) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(11250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-7850) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(18750,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(18750,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 157.3,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(26250,18,-8000) 1100×16×1100",
+          "b": "construction/survey stakes:Cylinder@(26250,450,-8000) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -24.2,
+          "a": "construction/crane outrigger jack:Box@(17775,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(17461,305,-19294) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -23.8,
+          "a": "construction/crane outrigger jack:Box@(17807,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(17461,305,-19294) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 89.3,
+          "worst": -23.5,
+          "a": "cars/car body:Buffer@(-5769,541,-3159) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(-7401,305,-3340) 36×120×1220",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 35.4,
+          "last": 35.4,
+          "worst": -23.4,
+          "a": "construction/crane outrigger jack:Box@(30758,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(30447,615,-19334) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 125.3,
+          "last": 125.3,
+          "worst": -23.1,
+          "a": "cars/front door skin:Buffer@(3533,603,-12277) 1140×415×5",
+          "b": "parked fleet/fleet car taillight:Extrude@(3047,615,-12677) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(-11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-8150) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 14.3,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(-11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-11250,450,-7850) 80×900×80",
+          "count": 77
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(-3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-8150) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 15.4,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(-3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(-3750,450,-7850) 80×900×80",
+          "count": 66
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-8150) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 16.5,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(3750,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(3750,450,-7850) 80×900×80",
+          "count": 55
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-8150) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 17.6,
+          "last": 21.9,
+          "worst": -20,
+          "a": "carport/carport column web:Box@(11250,2031,-8000) 18×3060×260",
+          "b": "construction/survey stakes:Cylinder@(11250,450,-7850) 80×900×80",
+          "count": 44
+        },
+        {
+          "rule": "instanced",
+          "first": 37.1,
+          "last": 55.9,
+          "worst": -20,
+          "a": "construction/crane house:Box@(33841,2450,-4239) 3600×1300×2300",
+          "b": "construction/fence panels:Box@(35750,1020,-4171) 2026×1600×30",
+          "count": 127
+        },
+        {
+          "rule": "instanced",
+          "first": 37.2,
+          "last": 42.7,
+          "worst": -20,
+          "a": "construction/crane house:Box@(33673,2450,-3964) 3600×1300×2300",
+          "b": "construction/fence panels:Box@(31650,1020,-3680) 2100×1600×30",
+          "count": 22
+        },
+        {
+          "rule": "instanced",
+          "first": 46.9,
+          "last": 55.9,
+          "worst": -20,
+          "a": "construction/crane house:Box@(34390,2450,-4384) 3600×1300×2300",
+          "b": "construction/fence panels:Box@(35750,1020,-6257) 2026×1600×30",
+          "count": 85
+        },
+        {
+          "rule": "instanced",
+          "first": 44.3,
+          "last": 44.3,
+          "worst": -16.6,
+          "a": "construction/crane house:Box@(34041,2450,-4362) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1020,-3089) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 44.3,
+          "last": 44.3,
+          "worst": -16.6,
+          "a": "construction/crane house:Box@(34041,2450,-4362) 3600×1300×2300",
+          "b": "construction/fence tubular frame:Box@(35750,1820,-2086) 2046×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -12.2,
+          "a": "construction/crane outrigger jack:Box@(17775,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(17936,615,-19290) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -11.8,
+          "a": "construction/crane outrigger jack:Box@(17807,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car taillight:Extrude@(17936,615,-19290) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 44.3,
+          "last": 44.3,
+          "worst": -11.6,
+          "a": "construction/crane house:Box@(34041,2450,-4362) 3600×1300×2300",
+          "b": "construction/fence panels:Box@(35750,1020,-2086) 2026×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -10.2,
+          "a": "construction/crane outrigger jack:Box@(17775,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car reverse light:Box@(17901,577,-19290) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35.2,
+          "last": 35.2,
+          "worst": -9.8,
+          "a": "construction/crane outrigger jack:Box@(17807,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet car reverse light:Box@(17901,577,-19290) 20×28×130",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 35,
+          "last": 35,
+          "worst": -6.4,
+          "a": "construction/crane outrigger jack:Box@(17775,500,-19400) 220×760×220",
+          "b": "parked fleet/fleet rear license recess:Box@(17461,460,-19284) 28×120×420",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(-11250,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(-12500,2,-5500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(-11250,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(-10000,2,-10500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(-3750,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(-2500,2,-10500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(-3750,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(-5000,2,-5500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(3750,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(2500,2,-5500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(3750,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(5000,2,-10500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(11250,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(12500,2,-10500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 52.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "carport/carport pedestal:Box@(11250,150,-8000) 600×300×600",
+          "b": "lot/ev stall paint:Box@(10000,2,-5500) 2340×4×4840",
+          "count": 1052
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-10894,330,-12136) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-10000,2,-10500) 2340×4×4840",
+          "count": 761
+        },
+        {
+          "rule": "instanced",
+          "first": 75.8,
+          "last": 95.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(24106,330,3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(25000,2,5500) 2340×4×4840",
+          "count": 15
+        },
+        {
+          "rule": "instanced",
+          "first": 75.9,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-8991,330,-10984) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-10000,2,-10500) 2340×4×4840",
+          "count": 758
+        },
+        {
+          "rule": "instanced",
+          "first": 75.9,
+          "last": 93.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(26009,330,5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(25000,2,5500) 2340×4×4840",
+          "count": 11
+        },
+        {
+          "rule": "instanced",
+          "first": 76,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-9268,330,-12131) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-10000,2,-10500) 2340×4×4840",
+          "count": 754
+        },
+        {
+          "rule": "instanced",
+          "first": 76,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-10886,330,-12048) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-10000,2,-10500) 2340×4×4840",
+          "count": 754
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-5477,330,-4750) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-5000,2,-5500) 2340×4×4840",
+          "count": 702
+        },
+        {
+          "rule": "instanced",
+          "first": 76.3,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-4245,330,-3698) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-5000,2,-5500) 2340×4×4840",
+          "count": 702
+        },
+        {
+          "rule": "instanced",
+          "first": 76.4,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-6044,330,-3504) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-5000,2,-5500) 2340×4×4840",
+          "count": 700
+        },
+        {
+          "rule": "instanced",
+          "first": 76.4,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-4438,330,-3288) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-5000,2,-5500) 2340×4×4840",
+          "count": 700
+        },
+        {
+          "rule": "instanced",
+          "first": 76.6,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-12977,330,-4750) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-12500,2,-5500) 2340×4×4840",
+          "count": 714
+        },
+        {
+          "rule": "instanced",
+          "first": 76.6,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-11745,330,-3698) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-12500,2,-5500) 2340×4×4840",
+          "count": 714
+        },
+        {
+          "rule": "instanced",
+          "first": 76.7,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-13544,330,-3504) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-12500,2,-5500) 2340×4×4840",
+          "count": 712
+        },
+        {
+          "rule": "instanced",
+          "first": 76.7,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-11938,330,-3288) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-12500,2,-5500) 2340×4×4840",
+          "count": 712
+        },
+        {
+          "rule": "instanced",
+          "first": 77,
+          "last": 96.4,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(26606,330,3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 17
+        },
+        {
+          "rule": "instanced",
+          "first": 77.1,
+          "last": 93.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(28509,330,5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 13
+        },
+        {
+          "rule": "instanced",
+          "first": 77.3,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(1606,330,-3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(2500,2,-5500) 2340×4×4840",
+          "count": 710
+        },
+        {
+          "rule": "instanced",
+          "first": 77.4,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(3509,330,-5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(2500,2,-5500) 2340×4×4840",
+          "count": 709
+        },
+        {
+          "rule": "instanced",
+          "first": 77.5,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(1614,330,-3952) 660×660×212",
+          "b": "lot/ev stall paint:Box@(2500,2,-5500) 2340×4×4840",
+          "count": 707
+        },
+        {
+          "rule": "instanced",
+          "first": 77.5,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(3232,330,-3869) 660×660×212",
+          "b": "lot/ev stall paint:Box@(2500,2,-5500) 2340×4×4840",
+          "count": 707
+        },
+        {
+          "rule": "instanced",
+          "first": 78.1,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-1745,330,-12302) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-2500,2,-10500) 2340×4×4840",
+          "count": 699
+        },
+        {
+          "rule": "instanced",
+          "first": 78.1,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2977,330,-11250) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-2500,2,-10500) 2340×4×4840",
+          "count": 701
+        },
+        {
+          "rule": "instanced",
+          "first": 78.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-1938,330,-12712) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-2500,2,-10500) 2340×4×4840",
+          "count": 693
+        },
+        {
+          "rule": "instanced",
+          "first": 78.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-3544,330,-12496) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-2500,2,-10500) 2340×4×4840",
+          "count": 693
+        },
+        {
+          "rule": "instanced",
+          "first": 78.8,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(9106,330,-3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(10000,2,-5500) 2340×4×4840",
+          "count": 685
+        },
+        {
+          "rule": "instanced",
+          "first": 78.9,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(11009,330,-5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(10000,2,-5500) 2340×4×4840",
+          "count": 683
+        },
+        {
+          "rule": "instanced",
+          "first": 79,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(9114,330,-3952) 660×660×212",
+          "b": "lot/ev stall paint:Box@(10000,2,-5500) 2340×4×4840",
+          "count": 681
+        },
+        {
+          "rule": "instanced",
+          "first": 79,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(10732,330,-3869) 660×660×212",
+          "b": "lot/ev stall paint:Box@(10000,2,-5500) 2340×4×4840",
+          "count": 681
+        },
+        {
+          "rule": "instanced",
+          "first": 79.6,
+          "last": 125.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(5755,330,-12302) 660×660×212",
+          "b": "lot/ev stall paint:Box@(5000,2,-10500) 2340×4×4840",
+          "count": 357
+        },
+        {
+          "rule": "instanced",
+          "first": 79.6,
+          "last": 125.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(4523,330,-11250) 660×660×212",
+          "b": "lot/ev stall paint:Box@(5000,2,-10500) 2340×4×4840",
+          "count": 357
+        },
+        {
+          "rule": "instanced",
+          "first": 79.7,
+          "last": 125.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(5562,330,-12712) 660×660×212",
+          "b": "lot/ev stall paint:Box@(5000,2,-10500) 2340×4×4840",
+          "count": 352
+        },
+        {
+          "rule": "instanced",
+          "first": 79.7,
+          "last": 125.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(3956,330,-12496) 660×660×212",
+          "b": "lot/ev stall paint:Box@(5000,2,-10500) 2340×4×4840",
+          "count": 352
+        },
+        {
+          "rule": "instanced",
+          "first": 80.1,
+          "last": 96.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(25857,330,3124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(25000,2,5500) 2340×4×4840",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 81.1,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(13255,330,-12302) 660×660×212",
+          "b": "lot/ev stall paint:Box@(12500,2,-10500) 2340×4×4840",
+          "count": 684
+        },
+        {
+          "rule": "instanced",
+          "first": 81.1,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12023,330,-11250) 660×660×212",
+          "b": "lot/ev stall paint:Box@(12500,2,-10500) 2340×4×4840",
+          "count": 685
+        },
+        {
+          "rule": "instanced",
+          "first": 81.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(13062,330,-12712) 660×660×212",
+          "b": "lot/ev stall paint:Box@(12500,2,-10500) 2340×4×4840",
+          "count": 680
+        },
+        {
+          "rule": "instanced",
+          "first": 81.2,
+          "last": 157.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(11456,330,-12496) 660×660×212",
+          "b": "lot/ev stall paint:Box@(12500,2,-10500) 2340×4×4840",
+          "count": 680
+        },
+        {
+          "rule": "instanced",
+          "first": 85.6,
+          "last": 85.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(28232,330,3869) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 85.6,
+          "last": 85.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(26614,330,3952) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 109.1,
+          "last": 149.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(27082,330,3265) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 401
+        },
+        {
+          "rule": "instanced",
+          "first": 109.2,
+          "last": 149.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(28474,330,3719) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 400
+        },
+        {
+          "rule": "instanced",
+          "first": 109.6,
+          "last": 148.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(28308,330,3334) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 390
+        },
+        {
+          "rule": "instanced",
+          "first": 109.6,
+          "last": 148.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(26688,330,3336) 660×660×212",
+          "b": "lot/ev stall paint:Box@(27500,2,5500) 2340×4×4840",
+          "count": 390
+        }
+      ],
+      "instances": 6224,
+      "instancesSkipped": 0,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -37,13 +2813,584 @@
         "site": "mixed"
       },
       "ok": true,
-      "meshes": 566,
-      "moving": 324,
-      "joints": 183,
+      "meshes": 842,
+      "moving": 446,
+      "joints": 196,
       "samples": 1241,
       "dt": 0.1,
       "total": 124.07700130488021,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -220,
+          "a": "lot/light pole:Cylinder@(11500,3500,-17500) 180×7000×180",
+          "b": "construction/fence feet:Box@(11786,110,-17500) 2083×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -131.4,
+          "a": "lot/light pole:Cylinder@(-6500,3500,-17500) 180×7000×180",
+          "b": "construction/fence feet:Box@(-7500,110,-17500) 2083×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -110,
+          "a": "lot/light pole:Cylinder@(11500,3500,-17500) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(11786,220,-17500) 2103×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -110,
+          "a": "lot/light pole:Cylinder@(11500,3500,-17500) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(11786,1820,-17500) 2103×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -110,
+          "a": "lot/light pole:Cylinder@(-6500,3500,-17500) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(-7500,220,-17500) 2103×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -110,
+          "a": "lot/light pole:Cylinder@(-6500,3500,-17500) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(-7500,1820,-17500) 2103×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -105,
+          "a": "lot/light pole:Cylinder@(11500,3500,-17500) 180×7000×180",
+          "b": "construction/fence panels:Box@(11786,1020,-17500) 2083×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -105,
+          "a": "lot/light pole:Cylinder@(-6500,3500,-17500) 180×7000×180",
+          "b": "construction/fence panels:Box@(-7500,1020,-17500) 2083×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 124.08,
+          "worst": -78.6,
+          "a": "lot/light pole:Cylinder@(-6500,3500,-17500) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(-6469,1020,-17500) 40×1640×40",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 76.5,
+          "last": 76.5,
+          "worst": -75.7,
+          "a": "cars/car body:Buffer@(-3499,541,-8047) 4500×703×1820",
+          "b": "cars/front door glass:Buffer@(-3165,1104,-7318) 1360×573×210",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-12060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-11250,2,-13500) 2340×4×4840",
+          "count": 570
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.4,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-10440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-11250,2,-13500) 2340×4×4840",
+          "count": 569
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-12060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-11250,2,-13500) 2340×4×4840",
+          "count": 578
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-10440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-11250,2,-13500) 2340×4×4840",
+          "count": 577
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-9560,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-8750,2,-13500) 2340×4×4840",
+          "count": 461
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-7940,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-8750,2,-13500) 2340×4×4840",
+          "count": 461
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-9560,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-8750,2,-13500) 2340×4×4840",
+          "count": 470
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-7940,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-8750,2,-13500) 2340×4×4840",
+          "count": 469
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-7060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-6250,2,-13500) 2340×4×4840",
+          "count": 812
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-5440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-6250,2,-13500) 2340×4×4840",
+          "count": 812
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-7060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-6250,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-5440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-6250,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 123.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-4560,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-3750,2,-13500) 2340×4×4840",
+          "count": 523
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 123.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2940,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-3750,2,-13500) 2340×4×4840",
+          "count": 523
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 123.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-4560,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-3750,2,-13500) 2340×4×4840",
+          "count": 534
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 123.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2940,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-3750,2,-13500) 2340×4×4840",
+          "count": 532
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 68.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 268
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 68.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 268
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 68.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 277
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 68.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 276
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(1250,2,-13500) 2340×4×4840",
+          "count": 282
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(2060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(1250,2,-13500) 2340×4×4840",
+          "count": 282
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(1250,2,-13500) 2340×4×4840",
+          "count": 292
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101.4,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(2060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(1250,2,-13500) 2340×4×4840",
+          "count": 290
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(2940,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(3750,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(4560,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(3750,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(2940,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(3750,2,-13500) 2340×4×4840",
+          "count": 824
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(4560,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(3750,2,-13500) 2340×4×4840",
+          "count": 824
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 102.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(5440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(6250,2,-13500) 2340×4×4840",
+          "count": 328
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 102.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(7060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(6250,2,-13500) 2340×4×4840",
+          "count": 328
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 102.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(5440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(6250,2,-13500) 2340×4×4840",
+          "count": 335
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 102.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(7060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(6250,2,-13500) 2340×4×4840",
+          "count": 335
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 100.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(7940,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(8750,2,-13500) 2340×4×4840",
+          "count": 270
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 100.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(9560,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(8750,2,-13500) 2340×4×4840",
+          "count": 270
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(7940,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(8750,2,-13500) 2340×4×4840",
+          "count": 280
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 101,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(9560,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(8750,2,-13500) 2340×4×4840",
+          "count": 278
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(10440,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-13500) 2340×4×4840",
+          "count": 812
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12060,330,-12100) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-13500) 2340×4×4840",
+          "count": 812
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(10440,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 33,
+          "last": 124,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12060,330,-14900) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-13500) 2340×4×4840",
+          "count": 818
+        },
+        {
+          "rule": "instanced",
+          "first": 42,
+          "last": 59.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(7107,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(6250,2,-13500) 2340×4×4840",
+          "count": 5
+        },
+        {
+          "rule": "instanced",
+          "first": 42.9,
+          "last": 64.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-393,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 6
+        },
+        {
+          "rule": "instanced",
+          "first": 43.5,
+          "last": 92.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(4607,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(3750,2,-13500) 2340×4×4840",
+          "count": 7
+        },
+        {
+          "rule": "instanced",
+          "first": 44.4,
+          "last": 60.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(9607,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(8750,2,-13500) 2340×4×4840",
+          "count": 6
+        },
+        {
+          "rule": "instanced",
+          "first": 44.7,
+          "last": 61.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-7893,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-8750,2,-13500) 2340×4×4840",
+          "count": 6
+        },
+        {
+          "rule": "instanced",
+          "first": 45,
+          "last": 61.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(2107,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(1250,2,-13500) 2340×4×4840",
+          "count": 6
+        },
+        {
+          "rule": "instanced",
+          "first": 46.8,
+          "last": 61.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2893,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-3750,2,-13500) 2340×4×4840",
+          "count": 7
+        },
+        {
+          "rule": "instanced",
+          "first": 48.3,
+          "last": 101.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-10393,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-11250,2,-13500) 2340×4×4840",
+          "count": 7
+        },
+        {
+          "rule": "instanced",
+          "first": 49.5,
+          "last": 93.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-5393,330,-11124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-6250,2,-13500) 2340×4×4840",
+          "count": 5
+        },
+        {
+          "rule": "instanced",
+          "first": 76.8,
+          "last": 116.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-1673,330,-11254) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 401
+        },
+        {
+          "rule": "instanced",
+          "first": 76.9,
+          "last": 116.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-288,330,-11633) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 401
+        },
+        {
+          "rule": "instanced",
+          "first": 77.3,
+          "last": 116.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-2062,330,-11130) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 390
+        },
+        {
+          "rule": "instanced",
+          "first": 77.3,
+          "last": 116.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(-442,330,-11128) 660×660×212",
+          "b": "lot/ev stall paint:Box@(-1250,2,-13500) 2340×4×4840",
+          "count": 390
+        }
+      ],
+      "instances": 276,
+      "instancesSkipped": 2440,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -69,13 +3416,692 @@
         "site": "urban"
       },
       "ok": true,
-      "meshes": 442,
-      "moving": 319,
-      "joints": 137,
+      "meshes": 1724,
+      "moving": 938,
+      "joints": 740,
       "samples": 1437,
       "dt": 0.1,
       "total": 143.63750146750257,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -830,
+          "a": "construction details/flatbed deck:Box@(20500,1040,11008) 4700×100×2400",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -765,
+          "a": "construction details/flatbed chassis:Box@(20500,820,10158) 6700×330×2200",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -660,
+          "a": "construction details/flatbed deck:Box@(20500,1040,11008) 4700×100×2400",
+          "b": "construction/fence tubular frame:Box@(21060,1020,9200) 40×1640×40",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -580,
+          "a": "construction details/flatbed deck:Box@(20500,1040,11008) 4700×100×2400",
+          "b": "construction/fence tubular frame:Box@(21140,1020,9200) 40×1640×40",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -570,
+          "a": "construction details/flatbed deck:Box@(20500,1040,11008) 4700×100×2400",
+          "b": "construction/fence panels:Box@(22250,1020,9200) 2240×1600×30",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -560,
+          "a": "construction details/flatbed chassis:Box@(20500,820,10158) 6700×330×2200",
+          "b": "construction/fence tubular frame:Box@(21060,1020,9200) 40×1640×40",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.3,
+          "worst": -532,
+          "a": "construction details/crate skid:Box@(20020,1320,9826) 1320×90×100",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.3,
+          "worst": -527,
+          "a": "construction details/delivery crate:Box@(20500,1950,9826) 1300×1700×1200",
+          "b": "construction/fence tubular frame:Box@(19950,1820,9200) 2260×40×40",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.3,
+          "worst": -522,
+          "a": "construction details/delivery crate:Box@(20500,1950,9826) 1300×1700×1200",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -515,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence panels:Box@(20790,1020,1000) 2000×1600×30",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -480,
+          "a": "construction details/flatbed chassis:Box@(20500,820,10158) 6700×330×2200",
+          "b": "construction/fence tubular frame:Box@(21140,1020,9200) 40×1640×40",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 5.7,
+          "last": 6.5,
+          "worst": -470,
+          "a": "construction details/flatbed chassis:Box@(20500,820,10158) 6700×330×2200",
+          "b": "construction/fence panels:Box@(22250,1020,9200) 2240×1600×30",
+          "count": 9
+        },
+        {
+          "rule": "instanced",
+          "first": 6.4,
+          "last": 6.4,
+          "worst": -420.8,
+          "a": "construction details/delivery wheel:Cylinder@(21590,440,9177) 858×250×880",
+          "b": "construction/fence panels:Box@(22250,1020,9200) 2240×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 6.4,
+          "last": 6.4,
+          "worst": -420.8,
+          "a": "construction details/delivery wheel:Cylinder@(19410,440,9177) 858×250×880",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -329.3,
+          "a": "cars/car body:Buffer@(12125,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car body:Buffer@(11232,541,5407) 4500×703×1820",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -322.5,
+          "a": "cars/front door skin:Buffer@(11700,603,3220) 1140×415×5",
+          "b": "parked fleet/fleet car body:Buffer@(11232,541,5407) 4500×703×1820",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.2,
+          "worst": -287,
+          "a": "construction details/delivery wheel:Cylinder@(19410,440,9526) 858×250×880",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.2,
+          "worst": -287,
+          "a": "construction details/delivery wheel:Cylinder@(21590,440,9526) 858×250×880",
+          "b": "construction/fence panels:Box@(22250,1020,9200) 2240×1600×30",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -270,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence tubular frame:Box@(19800,1020,1000) 40×1640×40",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -226.1,
+          "a": "cars/car body:Buffer@(12125,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car taillight:Extrude@(11758,615,3160) 24×76×450",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.2,
+          "worst": -220,
+          "a": "construction details/delivery wheel:Cylinder@(19410,440,9526) 858×250×880",
+          "b": "construction/fence feet:Box@(19950,110,9200) 2240×220×300",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.2,
+          "worst": -220,
+          "a": "construction details/delivery wheel:Cylinder@(21590,440,9526) 858×250×880",
+          "b": "construction/fence feet:Box@(22250,110,9200) 2240×220×300",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 6.3,
+          "last": 6.4,
+          "worst": -220,
+          "a": "construction details/delivery wheel:Cylinder@(21590,440,9660) 858×250×880",
+          "b": "construction/fence feet:Box@(22250,110,9200) 2240×220×300",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 6.4,
+          "last": 6.4,
+          "worst": -220,
+          "a": "construction details/delivery wheel:Cylinder@(19410,440,9177) 858×250×880",
+          "b": "construction/fence feet:Box@(19950,110,9200) 2240×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -190,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence tubular frame:Box@(19720,1020,1000) 40×1640×40",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -180,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence panels:Box@(18730,1020,1000) 2000×1600×30",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -174.7,
+          "a": "cars/car body:Buffer@(12125,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(11283,305,3156) 36×120×1220",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 123.9,
+          "worst": -164.9,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence feet:Box@(20790,110,1000) 2000×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 123.9,
+          "worst": -164.9,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence feet:Box@(18730,110,1000) 2000×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 143.64,
+          "worst": -140,
+          "a": "lot/light pole:Cylinder@(7500,3500,9300) 180×7000×180",
+          "b": "construction/fence feet:Box@(8450,110,9200) 2240×220×300",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.3,
+          "worst": -140,
+          "a": "construction details/crate skid:Box@(20980,1320,9826) 1320×90×100",
+          "b": "construction/fence panels:Box@(19950,1020,9200) 2240×1600×30",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 94.8,
+          "worst": -138.5,
+          "a": "cars/car floor:Box@(11958,320,2312) 2300×150×1440",
+          "b": "parked fleet/fleet car body:Buffer@(11232,541,5407) 4500×703×1820",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -114.6,
+          "a": "cars/car body:Buffer@(12125,541,2421) 4500×703×1820",
+          "b": "parked fleet/fleet car reverse light:Box@(11723,577,3160) 20×28×130",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 57.7,
+          "last": 57.7,
+          "worst": -82.2,
+          "a": "cars/car tire:Torus@(12107,330,3124) 660×660×212",
+          "b": "parked fleet/fleet car body:Buffer@(11232,541,5407) 4500×703×1820",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 74.3,
+          "last": 74.3,
+          "worst": -75.7,
+          "a": "cars/car body:Buffer@(14396,541,-150) 4500×703×1820",
+          "b": "cars/front door glass:Buffer@(14843,1104,515) 1360×573×210",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -70,
+          "a": "energy/bess body:Extrude@(20500,1305,1500) 1100×2100×1000",
+          "b": "construction/fence tubular frame:Box@(20790,1820,1000) 2020×40×40",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 124.2,
+          "worst": -65,
+          "a": "energy/bess body:Extrude@(20500,1305,1500) 1100×2100×1000",
+          "b": "construction/fence panels:Box@(20790,1020,1000) 2000×1600×30",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 6.1,
+          "last": 6.3,
+          "worst": -60,
+          "a": "construction details/delivery crate:Box@(20500,1950,9826) 1300×1700×1200",
+          "b": "construction/fence tubular frame:Box@(21060,1020,9200) 40×1640×40",
+          "count": 3
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 123.9,
+          "worst": -55.1,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence tubular frame:Box@(20790,220,1000) 2020×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 123.9,
+          "last": 123.9,
+          "worst": -55.1,
+          "a": "energy/bess pad:Box@(20500,155,1500) 2000×200×1900",
+          "b": "construction/fence tubular frame:Box@(18730,220,1000) 2020×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 134.3,
+          "last": 134.3,
+          "worst": -52.1,
+          "a": "cars/front door skin:Buffer@(11522,603,3106) 1140×415×5",
+          "b": "parked fleet/fleet car taillight:Extrude@(11758,615,3160) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 57.7,
+          "last": 57.7,
+          "worst": -38.2,
+          "a": "cars/car tire:Torus@(12107,330,3124) 660×660×212",
+          "b": "parked fleet/fleet car taillight:Extrude@(11758,615,3160) 24×76×450",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 143.64,
+          "worst": -26,
+          "a": "construction details/foundation excavation section:Box@(26200,18,-6900) 2200×16×2100",
+          "b": "construction/survey stakes:Cylinder@(26900,450,-7200) 80×900×80",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 57.7,
+          "last": 57.7,
+          "worst": -11.2,
+          "a": "cars/car tire:Torus@(12107,330,3124) 660×660×212",
+          "b": "parked fleet/fleet rear lower bumper:Extrude@(11283,305,3156) 36×120×1220",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 143.64,
+          "worst": -10,
+          "a": "lot/light pole:Cylinder@(7500,3500,9300) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(8450,220,9200) 2260×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 143.64,
+          "worst": -10,
+          "a": "lot/light pole:Cylinder@(7500,3500,9300) 180×7000×180",
+          "b": "construction/fence tubular frame:Box@(8450,1820,9200) 2260×40×40",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 143.64,
+          "worst": -5,
+          "a": "lot/light pole:Cylinder@(7500,3500,9300) 180×7000×180",
+          "b": "construction/fence panels:Box@(8450,1020,9200) 2240×1600×30",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 42.2,
+          "last": 142.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12856,330,-3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 417
+        },
+        {
+          "rule": "instanced",
+          "first": 43,
+          "last": 64.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14607,330,-3124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 8
+        },
+        {
+          "rule": "instanced",
+          "first": 43.1,
+          "last": 143.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15356,330,-3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 59
+        },
+        {
+          "rule": "instanced",
+          "first": 44.1,
+          "last": 134.3,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12856,330,3864) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,5500) 2340×4×4840",
+          "count": 442
+        },
+        {
+          "rule": "instanced",
+          "first": 44.2,
+          "last": 134.2,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14759,330,5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,5500) 2340×4×4840",
+          "count": 439
+        },
+        {
+          "rule": "instanced",
+          "first": 44.3,
+          "last": 134.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14482,330,3869) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,5500) 2340×4×4840",
+          "count": 435
+        },
+        {
+          "rule": "instanced",
+          "first": 44.3,
+          "last": 134.1,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12864,330,3952) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,5500) 2340×4×4840",
+          "count": 435
+        },
+        {
+          "rule": "instanced",
+          "first": 44.8,
+          "last": 44.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14607,330,3124) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,5500) 2340×4×4840",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 44.9,
+          "last": 132.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(17005,330,3698) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,5500) 2340×4×4840",
+          "count": 131
+        },
+        {
+          "rule": "instanced",
+          "first": 44.9,
+          "last": 132.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15773,330,4750) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,5500) 2340×4×4840",
+          "count": 133
+        },
+        {
+          "rule": "instanced",
+          "first": 45,
+          "last": 132.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(16812,330,3288) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,5500) 2340×4×4840",
+          "count": 128
+        },
+        {
+          "rule": "instanced",
+          "first": 45,
+          "last": 132.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15206,330,3504) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,5500) 2340×4×4840",
+          "count": 128
+        },
+        {
+          "rule": "instanced",
+          "first": 55.9,
+          "last": 143.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(17259,330,-5016) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 40
+        },
+        {
+          "rule": "instanced",
+          "first": 58.4,
+          "last": 142.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14505,330,-3698) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 399
+        },
+        {
+          "rule": "instanced",
+          "first": 74.5,
+          "last": 113.4,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15806,330,-3203) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 390
+        },
+        {
+          "rule": "instanced",
+          "first": 74.6,
+          "last": 113.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(17157,330,-3814) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 390
+        },
+        {
+          "rule": "instanced",
+          "first": 74.9,
+          "last": 112.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15438,330,-3116) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 380
+        },
+        {
+          "rule": "instanced",
+          "first": 74.9,
+          "last": 112.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(17058,330,-3114) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 380
+        },
+        {
+          "rule": "instanced",
+          "first": 95.7,
+          "last": 142.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12826,330,-3894) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 386
+        },
+        {
+          "rule": "instanced",
+          "first": 95.7,
+          "last": 142.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14441,330,-3769) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 386
+        },
+        {
+          "rule": "instanced",
+          "first": 132.1,
+          "last": 141.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12358,330,-3144) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-5500) 2340×4×4840",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 133.9,
+          "last": 143.5,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(14858,330,-3144) 660×660×212",
+          "b": "lot/ev stall paint:Box@(13750,2,-5500) 2340×4×4840",
+          "count": 4
+        },
+        {
+          "rule": "instanced",
+          "first": 134,
+          "last": 143.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(15367,330,-4034) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 27
+        },
+        {
+          "rule": "instanced",
+          "first": 134,
+          "last": 143.6,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(16984,330,-3951) 660×660×212",
+          "b": "lot/ev stall paint:Box@(16250,2,-5500) 2340×4×4840",
+          "count": 27
+        },
+        {
+          "rule": "instanced",
+          "first": 135.6,
+          "last": 140.9,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(10522,330,-4065) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-5500) 2340×4×4840",
+          "count": 24
+        },
+        {
+          "rule": "instanced",
+          "first": 135.7,
+          "last": 140.8,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(12266,330,-5303) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-5500) 2340×4×4840",
+          "count": 20
+        },
+        {
+          "rule": "instanced",
+          "first": 135.8,
+          "last": 140.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(10367,330,-4034) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-5500) 2340×4×4840",
+          "count": 16
+        },
+        {
+          "rule": "instanced",
+          "first": 135.8,
+          "last": 140.7,
+          "worst": -4,
+          "a": "cars/car tire:Torus@(11984,330,-3951) 660×660×212",
+          "b": "lot/ev stall paint:Box@(11250,2,-5500) 2340×4×4840",
+          "count": 16
+        }
+      ],
+      "instances": 1282,
+      "instancesSkipped": 0,
       "static": [],
       "zfight": [],
       "envelope": {},

@@ -115,3 +115,9 @@
   - 16 站都換完後再推送 `main`。
 - 2026-12-24 檢查取樣參數（選項對話）：`core/verify/scene.mjs` 的 `verify.probeTimes`、`verify.sampleTimes`（1.48.1）同意保留，給流程很長的站在手臂擺動時加密取樣。
 - 各站的拍板紀錄在各站的 `AGENTS.md`。
+
+## 2026-12-24：消化 core 需求（選項對話）
+
+- 主軸是消化 `core/REQUESTS.md`，四類都做，順序：檢查的漏洞 → 效能 → 共用模型（先做兩站以上會用到的）→ 電控展示。
+- `scene` 的疑似穿插（`suspects`）：strict 的站修完後改成會擋，舊站維持只警告。
+- 這一輪的修正範圍：strict 站全部，加上舊站明顯的大穿插；舊站約 10 mm 以下的先記在 `PENDING.md`。

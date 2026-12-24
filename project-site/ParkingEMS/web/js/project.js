@@ -201,6 +201,7 @@ export function createProject({ scene, site: siteId = 'flagship' } = {}) {
       if (!o.visible) continue;
       if (b.mode === 'rise') o.scale.y = Math.max(1e-3, ease(u));
       else if (b.mode === 'drop') o.position.y = R.pos.y + (b.dy || 1500) * (1 - ease(u));
+      else if (b.mode === 'push') o.position.z = R.pos.z + b.dz * (1 - ease(u));      // 從前方推入（上方已有別的設備時不能用 drop）
       else if (b.mode === 'pop') { const s = Math.max(.01, outBack(u)); o.scale.setScalar(s); }
     }
   }

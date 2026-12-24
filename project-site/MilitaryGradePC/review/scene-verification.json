@@ -5,13 +5,188 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 5365,
-      "moving": 3942,
-      "joints": 53,
+      "meshes": 5568,
+      "moving": 4139,
+      "joints": 249,
       "samples": 400,
       "dt": 0.87,
       "total": 347.74999999999983,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 6.96,
+          "last": 6.96,
+          "worst": -9,
+          "a": "stacker/Box@(-2000,870,-237) 440×12×24",
+          "b": "stacker/axis base:Box@(-2000,875,-270) 80×1750×60",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 343.65,
+          "last": 344.52,
+          "worst": -9,
+          "a": "stacker/Box@(2000,870,-237) 440×12×24",
+          "b": "stacker/axis base:Box@(2000,875,-270) 80×1750×60",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 15.66,
+          "last": 15.66,
+          "worst": -5.5,
+          "a": "cell/Box@(-915,2088,596) 3×2×34",
+          "b": "cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 13.92,
+          "last": 14.79,
+          "worst": -4.9,
+          "a": "cell/Box@(-915,2087,440) 3×2×34",
+          "b": "cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12",
+          "count": 2
+        },
+        {
+          "rule": "instanced",
+          "first": 0,
+          "last": 347.13,
+          "worst": -4.6,
+          "a": "cell/Box@(-915,2087,830) 3×2×34",
+          "b": "cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12",
+          "count": 396
+        },
+        {
+          "rule": "instanced",
+          "first": 13.05,
+          "last": 13.05,
+          "worst": -4,
+          "a": "cell/Box@(-915,2094,693) 3×2×34",
+          "b": "cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12",
+          "count": 1
+        },
+        {
+          "rule": "instanced",
+          "first": 13.05,
+          "last": 13.05,
+          "worst": -2.7,
+          "a": "cell/Box@(-915,2085,673) 3×2×34",
+          "b": "cell/S1 / rear-of-post feed / jacket:Tube@(-915,2090,634) 488×12×12",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 213.15,
+          "last": 223.59,
+          "worst": -2.3,
+          "a": "product/Extrude@(-75,831,-116) 97×3×24",
+          "b": "product/Cylinder@(-32,826,-106) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 213.15,
+          "last": 223.59,
+          "worst": -2.3,
+          "a": "product/Extrude@(-75,831,-116) 97×3×24",
+          "b": "product/Cylinder@(-118,826,-106) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 72.21,
+          "last": 82.65,
+          "worst": -2.3,
+          "a": "product/Extrude@(-160,833,-39) 71×3×24",
+          "b": "product/Cylinder@(-151,826,-9) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 72.21,
+          "last": 82.65,
+          "worst": -2.3,
+          "a": "product/Extrude@(-160,833,-39) 71×3×24",
+          "b": "product/Cylinder@(-151,826,-69) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 142.68,
+          "last": 153.12,
+          "worst": -2.3,
+          "a": "product/Extrude@(161,832,-5) 41×3×24",
+          "b": "product/Cylinder@(152,826,10) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 142.68,
+          "last": 153.12,
+          "worst": -2.3,
+          "a": "product/Extrude@(161,832,-5) 41×3×24",
+          "b": "product/Cylinder@(152,826,-20) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 106.14,
+          "last": 117.45,
+          "worst": -2.2,
+          "a": "product/Extrude@(-157,836,15) 33×3×24",
+          "b": "product/Cylinder@(-151,826,26) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 106.14,
+          "last": 117.45,
+          "worst": -2.2,
+          "a": "product/Extrude@(-157,836,15) 33×3×24",
+          "b": "product/Cylinder@(-151,826,4) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 178.35,
+          "last": 189.66,
+          "worst": -2.1,
+          "a": "product/Extrude@(155,837,-51) 47×3×24",
+          "b": "product/Cylinder@(152,826,-33) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 178.35,
+          "last": 189.66,
+          "worst": -2.1,
+          "a": "product/Extrude@(155,837,-51) 47×3×24",
+          "b": "product/Cylinder@(152,826,-69) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 262.74,
+          "last": 274.05,
+          "worst": -2.1,
+          "a": "product/Extrude@(76,837,-111) 97×3×24",
+          "b": "product/Cylinder@(119,826,-106) 3×8×3",
+          "count": 2
+        },
+        {
+          "rule": "container",
+          "first": 262.74,
+          "last": 274.05,
+          "worst": -2.1,
+          "a": "product/Extrude@(76,837,-111) 97×3×24",
+          "b": "product/Cylinder@(33,826,-106) 3×8×3",
+          "count": 2
+        }
+      ],
+      "instances": 203,
+      "instancesSkipped": 64,
       "static": [],
       "zfight": [],
       "envelope": {
