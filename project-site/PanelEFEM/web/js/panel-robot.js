@@ -4,11 +4,12 @@
 // 外形、臂長、行程都是示意，待原廠型號確認。局部座標：root 在走行軸中央地面；θ＝0 時手臂朝 −Z（Load Port），θ＝90 朝 +X（對位站）。
 import * as THREE from 'three';
 import { block, cylinder, bevelBox } from '@core/geom/shapes.js';
-import { MAT } from '@core/geom/materials.js';
+import { finishAxes } from './finish-detail.js';
+import { MAT, finished } from '@core/geom/materials.js';
 import { TINE, SPEC, val } from './spec.js';
 
 export const ARM = { L: 330, half: 28 };
-const WHITE = new THREE.MeshStandardMaterial({ color: 0xe9ecee, roughness: .38, metalness: .12 });
+const WHITE = finished(new THREE.MeshStandardMaterial({ color: 0xe9ecee, roughness: .38, metalness: .12 }), 'polymer');
 const CARBON = new THREE.MeshStandardMaterial({ color: 0x24292e, roughness: .42, metalness: .25 });
 const PAD = new THREE.MeshStandardMaterial({ color: 0x4a5258, roughness: .8 });
 const named = (m, n) => { m.name = n; return m; };
@@ -16,7 +17,11 @@ const sub = (parent, name) => { const g = new THREE.Group(); g.name = name; g.us
 
 // 一節手臂：兩端圓頭的長條，沿 +Z' 方向（局部 −Z 是徑向外側）
 function link(parent, len, y, t, half, name) {
-  named(block(parent, [half * 2, t, len], [0, y, -len / 2], WHITE), name);
+  const body = named(bevelBox(half * 2, t, len, WHITE, 3), name);
+  body.position.set(0, y, -len / 2); parent.add(body);
+  for (const s of [-1, 1]) {
+    named(block(parent, [1, 6, len - 2 * half - 20], [s * (half + .5), y, -len / 2], MAT.frame), name + ' seam');
+  }
   named(cylinder(parent, half, t, [0, y, 0], WHITE, 'y', 32), name + ' joint');
   named(cylinder(parent, half, t, [0, y, -len], WHITE, 'y', 32), name + ' joint');
 }
@@ -27,7 +32,7 @@ export function createPanelRobot(L) {
   // ---- 走行軸（固定）
   named(block(root, [len, 70, 460], [0, 45, 0], MAT.frame), 'walk base');
   for (const s of [-1, 1]) {
-    const r = named(block(root, [len - 40, 18, 28], [0, 89, s * 180], MAT.steel), 'walk rail'); r.userData.guide = 'walk';
+    const r = named(block(root, [len - 40, 18, 28], [0, 89, s * 180], finished(MAT.steel)), 'walk rail'); r.userData.guide = 'walk';
     for (let k = 0; k < 4; k++) named(cylinder(root, 26, 10, [-len / 2 + 90 + k * (len - 180) / 3, 5, s * 190], MAT.black, 'y', 20), 'walk foot');
   }
   named(block(root, [len - 60, 12, 60], [0, 86, 0], MAT.steelDark), 'walk rack');
@@ -37,6 +42,7 @@ export function createPanelRobot(L) {
   for (const s of [-1, 1]) for (const k of [-1, 1]) { const b = named(block(walk, [90, 22, 50], [k * 190, 94, s * 180], MAT.steelDark), 'walk slider'); b.userData.on = 'walk'; }
   named(cylinder(walk, 128, 430, [0, 353, 0], WHITE, 'y', 40), 'z outer'); named(cylinder(walk, 150, 22, [0, 151, 0], MAT.steelDark, 'y', 40), 'z flange');
   named(block(walk, [150, 220, 120], [-190, 248, 0], MAT.steelDark), 'z drive');
+  finishAxes(walk, root, len);
   const mid = sub(walk, 'robot z mid'); mid.userData.nested = walk; named(cylinder(mid, 112, 420, [0, 0, 0], MAT.alu, 'y', 40), 'z middle');
   const z = sub(walk, 'robot z'); z.userData.nested = mid;
   // z 群組原點＝下手吸附面高度；以下高度都相對它
@@ -58,6 +64,9 @@ export function createPanelRobot(L) {
     named(cylinder(hand, 34, y - 14 - (base + 64.5), [0, (y - 14 + base + 64.5) / 2, 0], MAT.steelDark, 'y', 32), `arm ${id} wrist`);
     named(block(hand, [2 * TINE.x + TINE.w, 7, 150], [0, y - 10.5, -45], CARBON), `arm ${id} palm`);
     named(block(hand, [90, 9, 56], [0, y - 2.4, -6], MAT.steelDark), `arm ${id} vacuum block`);
+    for (const s of [-1, 1]) {
+      named(cylinder(hand, 6, 2, [s * TINE.x, y - 6, -68], MAT.alu, 'y', 6), `arm ${id} palm bolt`);
+    }
     const tip = -(L.palm + D / 2 - 45), t0 = -118;
     for (const s of [-1, 1]) {
       const tine = named(block(hand, [TINE.w, 5.6, t0 - tip], [s * TINE.x, y - val(SPEC.robot.forkT) + 2.8, (t0 + tip) / 2], CARBON), `arm ${id} tine`); tine.userData.fork = id;

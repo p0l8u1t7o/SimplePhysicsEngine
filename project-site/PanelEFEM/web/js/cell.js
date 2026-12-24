@@ -1,7 +1,8 @@
 // EFEM 機台：框架、面板、FFU、安全門、操作面板、離子風棒、對位站；以及載具型 AGV（站內暫代，已登記 core/REQUESTS.md）。
 import * as THREE from 'three';
 import { block, cylinder, decal, plate, bevelBox } from '@core/geom/shapes.js';
-import { MAT } from '@core/geom/materials.js';
+import { finishWindows, finishTable } from './finish-detail.js';
+import { MAT, finished } from '@core/geom/materials.js';
 import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { ionizer } from '@core/models/equipment.js';
 import { doorSwitch } from '@core/models/motion.js';
@@ -13,15 +14,15 @@ import { tagPart } from '@core/models/parts.js';
 
 const named = (m, n) => { m.name = n; return m; };
 const group = (parent, name) => { const g = new THREE.Group(); g.name = name; parent.add(g); return g; };
-const SKIN = new THREE.MeshStandardMaterial({ color: 0xe6eaec, roughness: .5, metalness: .1 });
-const CLEAR = new THREE.MeshStandardMaterial({ color: 0xb9d6e4, roughness: .08, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide });
-CLEAR.userData.sceneLight = { color: 0x7fa9bd, opacity: .2 };
+const SKIN = finished(new THREE.MeshStandardMaterial({ color: 0xe6eaec, roughness: .5, metalness: .1 }), 'polymer');
+const CLEAR = new THREE.MeshStandardMaterial({ color: 0xb6dce0, roughness: .14, transparent: true, opacity: .085, depthWrite: false, side: THREE.DoubleSide });
+CLEAR.userData.sceneLight = { color: 0x8fb9be, opacity: .12 };
 const FFU_BODY = new THREE.MeshStandardMaterial({ color: 0xd5dadd, roughness: .5, metalness: .2 });
 const FILTER = new THREE.MeshStandardMaterial({ color: 0xf5f8f9, roughness: .9 });
 
 export function createEfem(scene, L) {
   const root = group(scene, 'efem'), E = L.efem, p = E.post, xm = L.lpX[1] + LOAD_PORT.width / 2 + 2.5, zIn = LOAD_PORT.plate, topY = 2090;
-  const { x0, x1, z1 } = E, bar = (size, pos) => named(block(root, size, pos, MAT.frame), 'frame');
+  const { x0, x1, z1 } = E, bar = (size, pos) => named(block(root, size, pos, finished(MAT.frame)), 'frame');
   // ---- 框架：前排立柱退到介面板後方，框架與 Load Port 介面板不重疊
   const zf = zIn + 1 + p / 2, zb = z1 - p / 2, y0 = 60;
   const xs = [x0 + p / 2, xm + p / 2 + 1, x1 - p / 2];
@@ -42,6 +43,7 @@ export function createEfem(scene, L) {
   }
   sheet([x1 - x0, 820, w], [(x0 + x1) / 2, 480, z1 + w / 2], SKIN, 'back skin'); sheet([x1 - x0, topY - 895, w], [(x0 + x1) / 2, (topY + 895) / 2, z1 + w / 2], CLEAR, 'back window');
   // 製程機台介面（預留）：封板
+  finishWindows(root, E, zIn, topY);
   const bx = 0, blank = sheet([900, 420, 8], [bx, 1130, z1 + w + 5], MAT.steelDark, 'tool interface blank'); void blank;
   for (const sx of [-1, 1]) for (const sy of [-1, 1]) named(cylinder(root, 9, 8, [bx + sx * 420, 1130 + sy * 180, z1 + w + 13], MAT.steel, 'z', 16), 'blank bolt');
   decal(root, 640, 120, [bx, 1130, z1 + w + 11], [0, 0, 0], ['製程機台介面（預留）'], { bg: '#3a4148', fg: '#ffffff' });
@@ -90,6 +92,7 @@ export function createAligner(scene, L) {
   named(cylinder(chuck, 62, 12, [0, y - 6.7, 0], MAT.black, 'y', 40), 'aligner chuck pad'); named(cylinder(chuck, 26, 56, [0, y - 40, 0], MAT.steel, 'y', 28), 'aligner chuck stem');
   for (const s of [-1, 1]) for (const k of [-1, 1]) { named(cylinder(pins, 9, 8, [s * armX, y - 4.7, k * D * .27], MAT.black, 'y', 20), 'aligner pin pad'); named(cylinder(pins, 6, 50, [s * armX, y - 33, k * D * .27], MAT.steel, 'y', 16), 'aligner pin'); }
   // 相機架：立柱在面板側邊（不在 fork 進出的方向），懸臂伸到兩個對角角落與 ID 讀碼器上方
+  finishTable(xy, rot, y);
   const cam = [], hy = y + 330, zb = D / 2 + 40, xp = W / 2 + 70;
   for (const s of [-1, 1]) named(block(root, [40, hy + 105, 40], [xp, (hy + 105) / 2, s * (D / 2 - 40)], MAT.frame), 'camera post');
   named(block(root, [40, 40, 2 * zb + 40], [xp, hy + 125, 0], MAT.frame), 'camera rail');

@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "objects": 617,
+      "objects": 740,
       "samples": 40,
       "failures": []
     },
@@ -15,7 +15,7 @@
         "size": "600"
       },
       "ok": true,
-      "objects": 617,
+      "objects": 740,
       "samples": 40,
       "failures": []
     },
@@ -25,7 +25,7 @@
         "warp": 3
       },
       "ok": true,
-      "objects": 617,
+      "objects": 740,
       "samples": 40,
       "failures": []
     },
@@ -35,7 +35,7 @@
         "warp": 12
       },
       "ok": true,
-      "objects": 617,
+      "objects": 740,
       "samples": 40,
       "failures": []
     },
@@ -46,7 +46,7 @@
         "slots": 6
       },
       "ok": true,
-      "objects": 575,
+      "objects": 674,
       "samples": 40,
       "failures": []
     }

@@ -7,6 +7,7 @@ import { panelFoup, panelLoadPort, LOAD_PORT } from '@core/models/panel.js';
 import { tagPart } from '@core/models/parts.js';
 import { reachByEnvelope } from '@core/robot/reach.js';
 import { SPEC, val, layoutOf, panelMass, warpAt, warpAllow, warpCases, freeGap, need, TINE, G0 } from './spec.js';
+import { finishPort } from './finish-detail.js';
 import { createPanelRobot, ARM } from './panel-robot.js';
 import { createEfem, createAligner, createAgv } from './cell.js';
 import { buildSequence, STATIONS, INTERLOCKS } from './sequence.js';
@@ -42,6 +43,7 @@ export async function createProject({ scene, size = '510', slots = 12, warp = 0,
   const cell = createEfem(scene, L), aligner = createAligner(scene, L), robot = createPanelRobot(L); scene.add(robot.root);
   const lp = L.lpX.map((x, k) => { const m = panelLoadPort.create({ size: +size, label: `LP${k + 1}`, name: `load port ${k + 1}` }); m.root.position.x = x; scene.add(m.root); return tagPart(m, 'P-00443'); });
   const foup = [0, 1].map(k => { const m = panelFoup.create({ size: +size, slots, pitch: L.foup.pitch, name: `foup ${k + 1}` }); m.root.userData.noBom = '面板載具由載具製造商提供（展示用），不列入本機成本'; scene.add(m.root); return m; });
+  lp.forEach((port, i) => finishPort(port, foup[i]));
   const agv = [0, 1].map(k => createAgv(scene, `agv ${k + 1}`, L));
   const panels = Q.warps.map((w, i) => { const p = createPanel(L, i, w, Q.reject[i]); scene.add(p); return p; });
   const zone = new THREE.Group(); zone.name = 'floor marks'; scene.add(zone); floorText(zone, ['AGV 走道（示意）'], 0, L.agvZ - 640, 1500, 180, { rot: Math.PI }); floorText(zone, ['EFEM'], 370, L.efem.z1 + 330, 700, 160, { rot: Math.PI });
