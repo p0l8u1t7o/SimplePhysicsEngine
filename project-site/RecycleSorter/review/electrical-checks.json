@@ -314,10 +314,11 @@
         110
       ],
       "role": "io",
-      "category": "signal",
+      "description": "接在 OmniCore C30 上的擴充模組：輸送帶編碼器與相機同步觸發由這裡進控制器，做 conveyor tracking。整合後改接新視覺的觸發與座標。",
       "source": null,
+      "category": "signal",
       "model": "DSQC 2000（現場照片判讀，接線待確認）",
-      "description": "接在 OmniCore C30 上的擴充模組：輸送帶編碼器與相機同步觸發由這裡進控制器，做 conveyor tracking。整合後改接新視覺的觸發與座標。"
+      "look": "dsqc-io"
     },
     {
       "id": "ABB1",
@@ -329,10 +330,11 @@
         443
       ],
       "role": "motion",
-      "category": "ac",
+      "description": "IRB 360 並聯手臂的控制器（現場既有）。搭配 DSQC 2000 I/O 擴充做輸送帶追蹤；整合後由新視覺主機送目標座標與放行清單。",
       "source": null,
+      "category": "ac",
       "model": "OmniCore C30（現場既有）",
-      "description": "IRB 360 並聯手臂的控制器（現場既有）。搭配 DSQC 2000 I/O 擴充做輸送帶追蹤；整合後由新視覺主機送目標座標與放行清單。"
+      "look": "omnicore-c30"
     },
     {
       "id": "RC1",

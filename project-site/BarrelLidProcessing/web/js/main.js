@@ -56,11 +56,10 @@ installShell({ stage });   // 工具列的主題按鈕；3D 背景跟著換
 
 const visionOverlay = createVisionOverlay(), visionPresentation = createVisionPresentation(project);
 // 使用共用視窗的顯示 checkbox；手動開關／獨立視窗優先，不在下一格被自動模式蓋回。
-const autoCamera = $('autoCamera'), showCamera = $('showPip');
+const autoCamera = $('autoCamera');
 const manualCamera = () => { autoCamera.checked = false; stage.invalidate(); };
-document.querySelector('.viewer-tools [aria-label="顯示／隱藏相機視窗"]').addEventListener('click', manualCamera);
 document.querySelector('.camera-actions').addEventListener('click', manualCamera);
-showCamera.addEventListener('change', manualCamera);
+workspace.onCameraVisibilityChange((visible, { by }) => { if (by === 'user') manualCamera(); });
 autoCamera.addEventListener('change', () => stage.invalidate());
 // 主畫面的視野錐、量測光束等說明效果不應出現在感測器影像內。
 const visionEffects = [];
@@ -94,11 +93,7 @@ function setView(name, instant = false, { preserveElectricalSelection = false } 
   selectedView = name;
   workspace.stopFollowing();
   // 總覽選回櫃內總開關；元件特寫仍保留使用者選的遠端接線盒。
-  if (name === 'electrical' && !preserveElectricalSelection) {
-    const select = document.querySelector('#electrical-inspector select');
-    const mainSwitch = [...(select?.options || [])].find(o => o.textContent.startsWith('QS1 ·'));
-    if (mainSwitch) select.value = mainSwitch.value;
-  }
+  if (name === 'electrical' && !preserveElectricalSelection) electricalInspector.selectById('QS1');
   setElectricalCutaway(scene, name === 'electrical');
   closeUp = name === 'weld'; closeX = 550;
   stage.goTo(v[0], v[1], instant);
@@ -181,8 +176,7 @@ const player = createPlayer({
 
 window.addEventListener('electrical-view',e=>project.electrical.setDuctView(e.detail.mode!=='shell'));
 const electricalInspector = createElectricalInspector({ scene, camera, controls, canvas,
-  onEnter: () => setView('electrical', true, { preserveElectricalSelection: true }), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）' });
-document.querySelector('#electrical-inspector [data-overview]').onclick = () => setView('electrical', true);
+  onEnter: () => setView('electrical', true, { preserveElectricalSelection: true }), onExit: () => setView('iso', true), title:'桶蓋襯板加工站（配置示意）', overviewId: 'QS1' });
 let movieTime = null;
 const silhouette = new THREE.MeshBasicMaterial({color:0x17232e,side:THREE.DoubleSide});
 const surfaces = [];
@@ -192,8 +186,8 @@ project.lid.root.traverse(m => {
 function render() {
   const time = movieTime ?? player.T, v = visionPresentation(time), cam = project.visionCamera;
   electricalInspector.update({time,playing:player.playing,action:ui.action.textContent,motion:player.playing,vision:v.capture});
-  if (autoCamera.checked) showCamera.checked = v.capture && !['section', 'electrical'].includes(selectedView)
-    && !document.body.classList.contains('viewer-compact');
+  if (autoCamera.checked) workspace.setCameraVisible(v.capture && !['section', 'electrical'].includes(selectedView)
+    && !document.body.classList.contains('viewer-compact'));
   if (v.scanTurn !== null) {
     workspace.renderImage({...v, time, aspect:cam.aspect, draw:(ctx,w,h)=>drawScan(ctx,w,h,v,project.lid.holes)});
   } else {

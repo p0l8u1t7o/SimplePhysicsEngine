@@ -5,7 +5,7 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 4677,
+      "meshes": 4678,
       "deforming": 17,
       "moving": 1998,
       "joints": 310,
@@ -48,7 +48,7 @@
         "rack": "B"
       },
       "ok": true,
-      "meshes": 4677,
+      "meshes": 4678,
       "deforming": 17,
       "moving": 1998,
       "joints": 310,
@@ -91,7 +91,7 @@
         "server": "1U"
       },
       "ok": true,
-      "meshes": 4554,
+      "meshes": 4555,
       "deforming": 17,
       "moving": 1875,
       "joints": 310,

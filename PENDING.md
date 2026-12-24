@@ -12,7 +12,6 @@
 - [ ] 第二批沒換的市購品：
   - 軍規的載具側夾氣缸、S3 翻轉治具的滑台與馬達（對照文件沒有涵蓋）。
   - 杯體量測站的相機、光源與運動元件（`spec.js` 的資料驅動幾何，和碰撞包絡同源，要一起處理）。
-  - ABB OmniCore C30 與 DSQC 2000 屬電控元件，在 `core/electrical` 做（已登記 `core/REQUESTS.md`）。
 - [ ] 光伏共用模型（core 1.20.2 的 `models/pv.js`：`pvModule`、`pvArray`、`stringInverter`）：ParkingEMS、SolarDismantling 站內的暫代程式還沒改用（各站驗證後再換，見 `core/MIGRATION.md` 1.20.2）。
 - [ ] RobotArmPressSSD 手腕相機的標籤還在站裡自己畫（`web/js/robot.js`）：core 已改成建立當下判斷 `hasDom()`，可以交給 `visionCamera` 的標籤；換用時照「換用 core 模型時三樣都要比」。
 - [ ] ParkingEMS 的 HDR 載入器（`web/assets/vendor/RGBELoader.js`）還是 three r160 的複本，core 已升到 r187（r187 改名 `HDRLoader`）；目前可用，下次動 ParkingEMS 渲染時一起換。
@@ -153,7 +152,7 @@
 - [ ] **BarrelLidProcessing（PTFE 襯裡桶蓋開孔焊接切平）**（2026-12-20 3D工作室真代理建站，第一段與第二段都完成，同日合併進 main 並推送）：
   - 待客戶：CAD（孔數、孔位、管徑、錐面夾角與深度、接管長度）；70°／120°／140° 是夾角還是單邊角；襯板厚度公差與膠層（「保留 1 mm」的基準）；襯板孔與 SUS 管孔的偏心；1-1/3" 還是 1-1/2"；焊接參數與樣品手寫記號的意思；焊接強度與洩漏的驗收標準；節拍目標、產量與換型；廠內天車涵蓋範圍、吊鉤高度與荷重；氣源、排氣、地面承重（電源已確認三相 220 V 60 Hz）。
   - POC：渦電流隔 6～7 mm PTFE 量 SUS 面的精度、熱風焊條環焊參數、乾切 PTFE 的毛邊與平面度、相機掃描找桶蓋方向的可靠度。
-  - core 需求在 `core/REQUESTS.md`（提出者含 BarrelLidProcessing 的 9 筆：電控展示批次、檢視器相機與電控選取 API、cabinetShell 雙門、伺服旋轉台（和 MilitaryGradePC 那筆合併）、ATC 主軸、快換工具架、熱風焊槍、背光盤等小件、VM-60B1 動力學參數，以及 scene 動態干涉取樣），待主 session 判斷；站內暫代程式在 `web/js/`。
+  - core 需求在 `core/REQUESTS.md`（提出者含 BarrelLidProcessing 的：ATC 主軸、快換工具架、熱風焊槍、背光盤等小件、VM-60B1 動力學參數、scene 動態干涉取樣），只有一站用到的等第二站需要再做；站內暫代程式在 `web/js/`。
 - [ ] **MilitaryGradePC 第一階段修訂方案**（2026-12-16，客戶回覆簡報在站的 `docs/`；規劃書 `docs/OQA第一階段_修訂方案規劃書_2026-12-16.md`，只留本機）：
   - 已拍板：人工預開側蓋＋托盤護蓋壓條固定後才進檢測區、人工關蓋＋掃 SN 紀錄；雙料車（15 格 ×2）＋取放軸；DENSO VS-068 固定座＋轉台（2026-12-16 `reachByIK`：五種包絡全部可達，不用轉台時遠側拍不到）；不翻面、底視相機由下往上拍；試拍只列規劃與選型，費用之後再定。
   - 待找回：原提案簡報（客戶引用第 22、32 頁、120 s／台、每疊 6 台）、QII 原檔（核對 Gap／Step 規格）。

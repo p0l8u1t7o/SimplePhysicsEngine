@@ -49,7 +49,7 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
     for(const [panel] of panelButtons)if(panel.id!==id)panel.hidden=true;
     if(id!=='topbar')document.body.classList.remove('viewer-nav-open');
     if(id!=='bottombar')document.body.classList.remove('viewer-playback-open');
-    if(id!=='pipFrame'){show.checked=false;updateVisibility();}
+    if(id!=='pipFrame'){show.checked=false;as('layout',updateVisibility);}
     const legend=$('routing-legend');if(legend&&id!=='routing-legend')legend.open=false;
     layout();
   }
@@ -158,7 +158,19 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
   title.addEventListener('pointermove', e => { if (!drag) return; moved = true; frame.style.left = e.clientX-drag.x+'px'; frame.style.top = e.clientY-drag.y+'px'; clampFrame(); });
   const endDrag = () => { drag = null; }; title.addEventListener('pointerup', endDrag); title.addEventListener('pointercancel', endDrag); title.addEventListener('lostpointercapture', endDrag);
   title.addEventListener('keydown', e => { const d = {ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[e.key]; if (!d) return; e.preventDefault(); moved=true; const r=frame.getBoundingClientRect(); frame.style.left=r.left+d[0]+'px'; frame.style.top=r.top+d[1]+'px'; clampFrame(); });
+  // 相機視窗的顯示狀態（1.54.0）：by 是 'user'（按鈕、勾選、獨立視窗）、'program'（setCameraVisible）或 'layout'（版面切換、其他抽屜打開）
+  const visibilityListeners = new Set(); let lastVisible = null, by = 'user';
+  const as = (who, f) => { const was = by; by = who; try { return f(); } finally { by = was; } };
+  const cameraVisible = () => show.checked || !!(popup && !popup.closed);
+  function setCameraVisible(on) {
+    on = !!on; if (on === cameraVisible()) return;
+    if (!on && popup && !popup.closed) return;                       // 使用者拉出去的獨立視窗不由程式關掉
+    as('program', () => { if (on) announce('pipFrame'); show.checked = on; updateVisibility(); });
+  }
+  function onCameraVisibilityChange(f) { visibilityListeners.add(f); return () => visibilityListeners.delete(f); }
   function updateVisibility() {
+    const visible = cameraVisible();
+    if (visible !== lastVisible) { const first = lastVisible === null; lastVisible = visible; if (!first) for (const f of visibilityListeners) f(visible, { by }); }
     frame.hidden = !show.checked || !!(popup && !popup.closed);
     cameraButton.setAttribute('aria-pressed', String(!frame.hidden || !!(popup && !popup.closed)));
     if(!popup || popup.closed) cameraButton.title='顯示／隱藏相機視窗';
@@ -234,7 +246,7 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
     if(e.matches){for(const [panel] of panelButtons){desktopPanels.set(panel.id,panel.hidden);panel.hidden=true;}desktopCamera=show.checked;show.checked=false;}
     else {for(const [panel] of panelButtons)panel.hidden=desktopPanels.get(panel.id);show.checked=desktopCamera;}
     compact=e.matches;document.body.classList.toggle('viewer-compact',compact);
-    document.body.classList.remove('viewer-nav-open','viewer-playback-open');moved=false;updateVisibility();layout();
+    document.body.classList.remove('viewer-nav-open','viewer-playback-open');moved=false;as('layout',updateVisibility);layout();
   });
   window.visualViewport?.addEventListener('resize',layout);
   const observer = new ResizeObserver(() => resize()); observer.observe(canvas);
@@ -277,6 +289,6 @@ export function createViewerWorkspace({camera, controls, canvas, resize, getFocu
     sourceSelect.value = sourceValue;
   }
   let onChangeSource = () => { };
-  return {follow, stopFollowing, startFollowing: () => setFollowing(true), renderOverview, renderCamera, renderImage, setSources,
-    get source(){return sourceValue;}, set source(v){sourceValue=v;if(sourceSelect)sourceSelect.value=v;}, get following(){return tracking;}};
+  return {follow, stopFollowing, startFollowing: () => setFollowing(true), renderOverview, renderCamera, renderImage, setSources, setCameraVisible, onCameraVisibilityChange,
+    get cameraVisible(){return cameraVisible();},    get source(){return sourceValue;}, set source(v){sourceValue=v;if(sourceSelect)sourceSelect.value=v;}, get following(){return tracking;}};
 }

@@ -12,6 +12,7 @@ import { barLight } from '@core/models/lights.js';
 import { beltConveyor } from '@core/models/transport.js';
 import { airCompressor, airTank, airManifold, cabinetFan, teachPendant } from '@core/models/equipment.js';
 import { cable, cableTray, CABLE } from '@core/electrical/cable-routing.js';
+import { component, electricalDevice } from '@core/electrical/electrical-components.js';
 import { beltTexture, createLightPatch, SURFACE } from './appearance.js';
 import { laneAt } from './schedule.js';
 import { createDelta } from './delta.js';
@@ -206,24 +207,18 @@ export function createFrontLine(scene, L, belt) {
   for (const y of railY) block(cab, [ax1 - ax0 - 80, 35, 8], [(ax0 + ax1) / 2, y, pz - 6], MAT.steel);     // DIN 軌
   for (const y of ductY) block(cab, [ax1 - ax0 - 60, 50, 60], [(ax0 + ax1) / 2, y, pz - 32], DUCT);        // 橫向線槽
   // 一排元件：由下游端（照片左邊）往上游排；[寬, 高, 深, 材質, 間隔]
-  const TEAL = std(0x4f9c92, .5, .1), PSU = std(0x6fae8a, .5, .3), WHITE = std(0xe4e6e3, .5, 0), ORANGE = std(0xd9792b, .5, 0);
+  const TEAL = std(0x4f9c92, .5, .1), PSU = std(0x6fae8a, .5, .3), WHITE = std(0xe4e6e3, .5, 0);
   const row = (y, list) => { let x = ax1 - 60; for (const [w, h, d, m, gap = 2] of list) { x -= w / 2; block(cab, [w, h, d], [x, y, pz - 10 - d / 2], m); x -= w / 2 + gap; } return x; };
   row(railY[0], [[14, 90, 40, MAT.black, 30], [52, 82, 85, MAT.black, 6], ...Array.from({ length: 8 }, () => [18, 82, 68, TEAL]), [4, 1, 1, GREY, 10],
     [45, 78, 80, MAT.black], [45, 78, 80, MAT.black, 14], [40, 95, 100, PSU], [40, 95, 100, PSU, 16], ...Array.from({ length: 4 }, () => [18, 70, 60, WHITE])]);
   row(railY[1], [...Array.from({ length: 10 }, () => [10, 46, 44, WHITE, 1]), [4, 1, 1, GREY, 60], [18, 70, 60, TEAL], [18, 70, 60, TEAL, 70], [30, 60, 55, MAT.black, 420]]);
   block(cab, [50, 80, 24], [ax0 + 90, railY[1] - 70, pz - 15], WHITE);                                      // 插座（在下排軌道下方）
   /** 可點選的 ABB 元件：群組的本地 +Z 是正面，轉 180° 朝門；size＝[寬, 高, 深] */
-  const abbDevice = (id, title, size, at, description, model, kind = 'robot', role = 'motion', category = 'ac') => {
-    const g = new THREE.Group(); g.name = `${id} / ${title}`; g.position.set(...at); g.rotation.y = back; cab.add(g);
-    g.userData.electrical = { id, kind, title, size, role, category, source: null, model, description };
-    return g;
-  };
+  // 外形是 core 的 electricalDevice（look）；at 是背面中心，轉 180° 朝門
+  const abbDevice = (spec, at) => { const g = electricalDevice(cab, component(spec), at); g.rotation.y = back; return g; };
   // DSQC 2000：照片上排最右邊那顆（灰色機身、上下兩排綠色端子）
-  const ctm = abbDevice('CTM1', 'ABB DSQC 2000 I/O 擴充', [70, 110, 110], [ax0 + 110, railY[0], pz - 10 - 55],
-    '接在 OmniCore C30 上的擴充模組：輸送帶編碼器與相機同步觸發由這裡進控制器，做 conveyor tracking。整合後改接新視覺的觸發與座標。', 'DSQC 2000（現場照片判讀，接線待確認）', 'io', 'io', 'signal');
-  block(ctm, [70, 110, 110], [0, 0, 0], std(0xd6d9da, .5, .1)).userData.electricalBody = true;
-  for (const y of [-40, 40]) block(ctm, [56, 14, 10], [0, y, 58], std(0x3f9a5a, .5, 0));
-  block(ctm, [40, 26, 2], [0, 0, 56], MAT.black);
+  abbDevice({ id: 'CTM1', kind: 'io', look: 'dsqc-io', title: 'ABB DSQC 2000 I/O 擴充', size: [70, 110, 110], role: 'io', category: 'signal', model: 'DSQC 2000（現場照片判讀，接線待確認）',
+    description: '接在 OmniCore C30 上的擴充模組：輸送帶編碼器與相機同步觸發由這裡進控制器，做 conveyor tracking。整合後改接新視覺的觸發與座標。' }, [ax0 + 110, railY[0], pz - 17]);   // 固定座（厚 7）夾在軌道前面
 
   // ---- 控制器鐵架（上層上游端）：下層 OmniCore C30、上層 RC8A（RC8A 由 electrical.js 放上去），頂板放教導器
   const R = K.rack, rx0 = R.x - R.w / 2, rx1 = R.x + R.w / 2, rz0 = zi0 + 100, rz1 = rz0 + R.d, RACK = MAT.steelDark;   // 正面留 100 mm 給接頭與線的彎曲
@@ -234,17 +229,8 @@ export function createFrontLine(scene, L, belt) {
   decal(cab, 300, 30, [R.x, K.shelf + R.tier[1] - 23, rz0 - 1], [0, back, 0], '控制器鐵架：上 RC8A（DENSO）／下 OmniCore C30（ABB）', { center: true, color: '#e8eef1', bg: '#22313b' });
   // OmniCore C30（449 × 170 × 443）：正面朝門，接頭都在正面（照片）
   const C30 = [449, 170, 443], cy = K.shelf + R.tier[0] + C30[1] / 2, cfz = rz0 + 10;
-  const c30 = abbDevice('ABB1', 'ABB 手臂控制器 OmniCore C30', C30, [R.x, cy, cfz + C30[2] / 2],
-    'IRB 360 並聯手臂的控制器（現場既有）。搭配 DSQC 2000 I/O 擴充做輸送帶追蹤；整合後由新視覺主機送目標座標與放行清單。', 'OmniCore C30（現場既有）');
-  block(c30, C30, [0, 0, 0], std(0xdfe2e3, .5, .15)).userData.electricalBody = true;
-  const fz = C30[2] / 2;                                                                                    // 正面（本地 +Z）
-  block(c30, [56, 70, 46], [-180, 14, fz + 23], MAT.steel);                                                 // X1 動力接頭
-  for (const [x, y] of [[-120, 40], [-80, 40], [-120, -40]]) cylinder(c30, 17, 34, [x, y, fz + 17], MAT.steel, 'z', 16);   // X4／X2／X0
-  block(c30, [34, 74, 10], [-30, 16, fz + 5], std(0x3f9a5a, .5, 0));                                        // I/O 端子
-  for (const x of [20, 90]) block(c30, [62, 16, 12], [x, 46, fz + 6], ORANGE);                              // 安全端子（橘）
-  block(c30, [120, 16, 6], [150, -52, fz + 3], MAT.black);                                                  // 乙太網路埠
-  decal(c30, 84, 30, [178, 46, fz + 1], [0, 0, 0], 'ABB', { center: true, bold: true, color: '#d8232a' });
-  decal(c30, 150, 18, [70, 6, fz + 1], [0, 0, 0], 'OmniCore C30', { center: true, color: '#33414a' });
+  abbDevice({ id: 'ABB1', kind: 'robot', look: 'omnicore-c30', title: 'ABB 手臂控制器 OmniCore C30', size: C30, role: 'motion', category: 'ac', model: 'OmniCore C30（現場既有）',
+    description: 'IRB 360 並聯手臂的控制器（現場既有）。搭配 DSQC 2000 I/O 擴充做輸送帶追蹤；整合後由新視覺主機送目標座標與放行清單。' }, [R.x, cy, cfz + C30[2]]);
   // 教導器（FlexPendant）與座：core 模型，原點在掛座底面中心（鐵架頂板上）；材質沿用本櫃的灰與白
   const pendant = teachPendant.create({ holderMaterial: GREY, bodyMaterial: WHITE });
   pendant.root.position.set(R.x - 60, K.shelf + R.top, rz0 + 130); cab.add(pendant.root);

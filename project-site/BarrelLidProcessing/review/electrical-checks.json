@@ -539,7 +539,7 @@
       {
         "scenario": "預設",
         "samples": 2368,
-        "routes": 86,
+        "routes": 84,
         "supports": 58,
         "carriers": 2,
         "feedthroughs": {

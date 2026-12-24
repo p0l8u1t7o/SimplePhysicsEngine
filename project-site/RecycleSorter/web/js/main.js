@@ -96,8 +96,7 @@ function setView(name, instant = false, automatic = false) {
   if (!automatic) userView = true;
   setElectricalCutaway(scene, name === 'electrical');
   // 電盤視角收起相機子畫面，免得蓋住櫃子（需要時按 ▣ 再開）
-  const pip = document.getElementById('showPip');
-  if (name === 'electrical' && pip?.checked) { pip.checked = false; pip.dispatchEvent(new Event('change')); }
+  if (name === 'electrical') workspace.setCameraVisible(false);
   workspace.stopFollowing();
   stage.goTo(view[0], view[1], instant, .9, view[2] || {});
   document.querySelectorAll('.views [data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === name));

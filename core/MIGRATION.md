@@ -215,6 +215,21 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.54.0 電控展示
+
+沒用新選項的站畫面不變。
+
+- `controlPanel`：`terminalCount`（預設 12）、`terminalPitch`；整排置中，`ports` 由左到右。放不進 DIN 軌會報錯；櫃內連線與接地線跟著實際的端子位置走。
+- `cabinetShell`：`doors` 指定門片數；雙數時左右對開，把手在中間、鉸鏈在外側。不給時照舊依寬度。
+- `controllerLeads(parent, controller, panel, { sideClearance, terminal, servicePlane, radius })`：控制器放低層板、機身比線槽寬時，線沿機身外側走到前緣；起點可以是端子序號或櫃內元件 id。
+- `robotController({ model: 'omnicore-c30' })` 與 `component({ look: 'omnicore-c30' | 'dsqc-io' })`：ABB OmniCore C30（449 × 170 × 443）與 DSQC 2000 的外形。原點在背面中心、正面朝 +Z；要朝別的方向時，放進轉過的群組，或直接轉元件。
+- `workspace.setCameraVisible(v)`、`workspace.cameraVisible`、`workspace.onCameraVisibilityChange((visible, { by }) => …)`：`by` 是 `'user'`、`'program'` 或 `'layout'`，自動展開的站可以據此讓手動操作優先。使用者拉出去的獨立視窗，程式不會關掉。
+- `createElectricalInspector` 回傳多了 `selectById(id, { focus })`、`overview()`、`selectedId`、`open`；選項 `overviewId` 指定按「電盤總覽」時選回哪個元件。
+- 改用的站：
+  - BarrelLidProcessing：雙門、控制器側線、相機自動展開、總覽選回 QS1。門片由鋁色改成和櫃體同色。
+  - ServerMigration：13 個端子；整排置中，每個端子比以前左移 12.5 mm。
+  - RecycleSorter：ABB 控制器與 DSQC 模組、電盤視角收起相機。
+
 ## 2026-12-24：core 1.53.0 四個共用模型
 
 模型數 91 → 95，都是兩站以上會用到的：
@@ -861,6 +876,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.54.0 | 2026-12-24 | 電控展示：端子數、雙門、控制器側線、ABB 外形；相機視窗與電控元件選取的 API |
 | 1.53.0 | 2026-12-24 | 新模型：安全圍籬、伺服旋轉台、點雷射位移計、離子風棒 |
 | 1.52.0 | 2026-12-24 | `cable()` 截面依路徑分配；`batchScene` 不合併變形網格、加視錐剔除選項；電盤小方塊共用幾何 |
 | 1.51.0 | 2026-12-24 | `carrier` 線芯標變形、`bom` 盤點裝在模型上的採購件、截圖工具的情境參數、HSR065 花鍵軸標導軌 |

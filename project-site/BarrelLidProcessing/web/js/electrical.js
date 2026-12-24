@@ -1,6 +1,6 @@
 // 第二段：電盤、固定線槽、移動端配線。沿用第一段所有機構與座標；不建立新落地支架。
 import * as THREE from 'three';
-import { component, electricalDevice, robotController } from '@core/electrical/electrical-components.js';
+import { component, electricalDevice, robotController, controllerLeads } from '@core/electrical/electrical-components.js';
 import { cabinetShell, controlPanel, entryGland, panelFeed } from '@core/electrical/electrical-cabinet.js';
 import { cable, cableTray, support, carrier, solidMeshes, CABLE } from '@core/electrical/cable-routing.js';
 import { block, plate } from '@core/geom/shapes.js';
@@ -17,16 +17,8 @@ const partIds = { PLC1: 'P-00065', IO1: 'P-00067', MC1: 'P-00066', SC1: 'P-00078
 export function createElectrical(scene, { cell, arm, tools }) {
   const root = new THREE.Group(); root.name = 'electrical'; scene.add(root);
   const cab = new THREE.Group(); cab.name = 'CB1'; cab.position.set(...E.cabinet.center); cab.rotation.y = -Math.PI / 2; root.add(cab);
-  const shell = cabinetShell(cab, 'CB1 / 電控櫃', { center: [0, 0, 0], size: E.cabinet.size, entries: E.cabinet.entries, thickness: 20 });
-  // 提案指定雙門；核心在 W600 只建單門，本站改成兩片可拆門（維修半徑各 300）。
-  const singleDoor = shell.group.children.find(g => g.name.includes('removable door'));
-  shell.group.remove(singleDoor);
-  for (const x of [-150, 150]) {
-    const door = new THREE.Group(); door.userData.electricalCover = true; shell.group.add(door);
-    block(door, [292, 1670, 3], [x, -10, 248.5], MAT.alu).name = 'CB1 / split door';
-    block(door, [14, 140, 16], [x < 0 ? -30 : 30, 100, 258], MAT.black);
-  }
-  const pocket=shell.group.children.at(-1);
+  const shell = cabinetShell(cab, 'CB1 / 電控櫃', { center: [0, 0, 0], size: E.cabinet.size, entries: E.cabinet.entries, thickness: 20, doors: 2 });   // 提案指定雙門（維修半徑各 300）
+  const pocket=shell.group.children.find(g => g.name.endsWith('removable door 1'));   // 圖袋裝在右門內側
   block(pocket,[222,222,4],[150,-370,244.5],MAT.steelDark);
   block(pocket,[204,268,1],[150,-340,242],MAT.alu);
   block(pocket,[220,142,3],[150,-410,239.5],MAT.black);
@@ -43,11 +35,8 @@ export function createElectrical(scene, { cell, arm, tools }) {
   };
   const pin = id => { const d=panel.devices.get(id), s=d.userData.electrical;
     return [d.position.x+s.size[0]*.28,170+d.position.y-s.size[1]/2-3,-190+s.size[2]*.65]; };
-  // RC8A 的前方端子下引後才繞向背板；核心 controllerLeads 對此低層板會穿過機身。
-  for (const [i, from] of ['QF1','SW1'].entries()) {
-    const p = pin(from), x = -292 - i * 2, y = p[1]-15;
-    net(`RC1 / ${i ? '網路' : '電源'}`,from,'RC1',[p,[p[0],y,p[2]],[p[0],y,-185],[x,y,-185],[x,-835,-185],[x,-835,-25],[-110,-835,-25],[-110,-830,-25]],i ? 'network' : 'ac');
-  }
+  // RC8A 在櫃底層板、機身左緣幾乎貼櫃壁：側線沿機身外側走到前緣，再下引到端子
+  controllerLeads(cab, rc, panel, { sideClearance: 3.5, terminal: ['QF1', 'SW1'], servicePlane: -185, radius: 1.5 });
   const ups = electricalDevice(cab, component(spec('UPS1')), [195, -728, -240]); tagPart(ups, 'P-00077');
   block(cab, [154, 4, 404], [195, -845, -40], MAT.steelDark).name = 'UPS shelf';
   { const p=pin('QF5'),y=p[1]-15; net('UPS1 / 控制支路','QF5','UPS1',[p,[p[0],y,p[2]],[p[0],y,-185],[-278,y,-185],[-278,-700,-185],[-278,-700,175],[195,-700,175],[195,-700,164]],'ac'); }

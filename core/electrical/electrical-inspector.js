@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import {setElectricalMode} from './electrical-cabinet.js';
 import {CIRCUITS,electricalActivity} from './electrical-components.js';
 
-/** Inspector consumes the main simulation clock; it never starts its own timeline. */
-export function createElectricalInspector({scene,camera,controls,canvas,onEnter,onExit,title}){
+/** Inspector consumes the main simulation clock; it never starts its own timeline.
+ * overviewId：按「電盤總覽」時選回的元件（例如總開關），之前選了遠端接線盒也不會把標記留在櫃子上（1.54.0）。
+ * 回傳 { update, selectById(id, { focus }), overview(), selectedId, open }。 */
+export function createElectricalInspector({scene,camera,controls,canvas,onEnter,onExit,title,overviewId=null}){
   const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('./electrical-inspector.css',import.meta.url);document.head.append(css);
   const devices=[],wires=[];scene.traverse(o=>{if(o.userData.electrical)devices.push(o);if(o.userData.electricalWire)wires.push(o);});
   const panel=document.createElement('section');panel.id='electrical-inspector';panel.hidden=true;panel.setAttribute('aria-label','電控規劃檢視');
@@ -37,9 +39,16 @@ export function createElectricalInspector({scene,camera,controls,canvas,onEnter,
     const facing=selected.getWorldQuaternion(new THREE.Quaternion());
     controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(size.x*.12,size.y*.10,distance).applyQuaternion(facing));camera.near=.5;camera.updateProjectionMatrix();controls.update();
   }
+  /** 依元件 id 選取（選單、標記、連線高亮一起換）；focus: true 時鏡頭也移過去。找不到時回傳 false */
+  function selectById(id,{focus:zoom=false}={}){
+    const index=devices.findIndex(o=>o.userData.electrical.id===id);if(index<0)return false;
+    if(panel.hidden&&!zoom){selected=devices[index];select.value=String(index);return true;}   // 面板沒開：先記著，開啟時才亮
+    choose(index);if(zoom)focus();return true;
+  }
+  function overview(){const previous=mode;if(overviewId)selectById(overviewId);onEnter();displayMode(previous);}
   toggle.onclick=()=>{if(panel.hidden){onEnter();show();}else{onExit();hide();}};
   panel.querySelector('[data-close]').onclick=()=>{onExit();hide();toggle.focus();};
-  panel.querySelector('[data-focus]').onclick=focus;panel.querySelector('[data-overview]').onclick=()=>{const previous=mode;onEnter();displayMode(previous);};
+  panel.querySelector('[data-focus]').onclick=focus;panel.querySelector('[data-overview]').onclick=overview;
   select.onchange=()=>{choose(+select.value);focus();};
   panel.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>displayMode(b.dataset.mode));
   window.addEventListener('electrical-view',e=>{if(e.detail.mode==='shell')hide();else show();});
@@ -56,7 +65,7 @@ export function createElectricalInspector({scene,camera,controls,canvas,onEnter,
     const data={project:title,scope:'電控配置與功能連接示意；非施工接線圖',components:devices.map(o=>o.userData.electrical),connections:wires.map(o=>o.userData.electricalWire)};
     const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='electrical-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-  return {update(state){
+  return {selectById,overview,get selectedId(){return selected?.userData.electrical.id??null;},get open(){return !panel.hidden;},update(state){
     for(const o of devices){if(o.userData.electricalLed)o.userData.electricalLed.material.emissiveIntensity=electricalActivity(o.userData.electrical.role,state)?.7:.06;}
     if(panel.hidden||!selected)return;
     scene.updateMatrixWorld(true);bounds.setFromObject(selected);outline.visible=mode!=='shell';

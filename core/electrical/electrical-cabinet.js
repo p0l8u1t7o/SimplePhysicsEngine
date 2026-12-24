@@ -35,8 +35,9 @@ export function entryGland(parent,name,{at,hole=12,wire=4,thickness=20}){
   return g;
 }
 
-/** Hollow cabinet. Entries use cabinet-local X/Z; top stays visible in cutaway. */
-export function cabinetShell(parent,name,{center,size,entries=[],thickness=12,material=paint}){
+/** Hollow cabinet. Entries use cabinet-local X/Z; top stays visible in cutaway.
+ * doors：門片數（1.54.0）；不給時依寬度每 650 mm 一片。指定雙數時左右對開，把手在中間、鉸鏈在外側。 */
+export function cabinetShell(parent,name,{center,size,entries=[],thickness=12,material=paint,doors:doorCount}){
   const g=new THREE.Group();g.name=name;g.position.set(...center);parent.add(g);
   const [w,h,d]=size,solids=[];
   g.userData.electricalEnclosure={min:[-w/2+3,-h/2+4,-d/2+3],max:[w/2-3,h/2-thickness,d/2-3]};
@@ -44,13 +45,13 @@ export function cabinetShell(parent,name,{center,size,entries=[],thickness=12,ma
   solids.push(box(g,name+' / floor',[w,4,d],[0,-h/2+2,0],material));
   solids.push(box(g,name+' / back',[w-6,h-thickness-4,3],[0,-thickness/2,-d/2+1.5],material));
   for(const x of [-w/2+1.5,w/2-1.5]){const m=box(g,name+' / side',[3,h-thickness-4,d],[x,-thickness/2,0],material);m.userData.electricalCover=true;solids.push(m);}
-  const doors=Math.max(1,Math.ceil(w/650));
+  const doors=doorCount??Math.max(1,Math.ceil(w/650)),paired=doorCount>1&&doorCount%2===0;
   for(let i=0;i<doors;i++){
     const dg=new THREE.Group();dg.name=name+' / removable door '+i;dg.userData.electricalCover=true;g.add(dg);
-    const x=-w/2+(i+.5)*w/doors;
+    const x=-w/2+(i+.5)*w/doors,s=paired&&i%2?-1:1;
     solids.push(box(dg,name+' / door',[w/doors-3,h-thickness-6,3],[x,-thickness/2,d/2-1.5],material));
-    box(dg,'door latch',[8,Math.min(42,h*.2),8],[x+w/doors*.35,0,d/2+3],dark);
-    for(const y of [-h*.3,h*.3])box(dg,'door hinge',[9,22,6],[x-w/doors*.45,y,d/2+2],steel);
+    box(dg,'door latch',[8,Math.min(42,h*.2),8],[x+s*w/doors*(paired?.42:.35),0,d/2+3],dark);
+    for(const y of [-h*.3,h*.3])box(dg,'door hinge',[9,22,6],[x-s*w/doors*.45,y,d/2+2],steel);
   }
   // Backplate bolts and cabinet feet remain visible when doors are removed.
   for(const x of [-w*.4,w*.4])for(const z of [-d*.35,d*.35])box(g,'cabinet plinth',[36,8,36],[x,-h/2+4.8,z],dark);   // 底面高於櫃底板 0.8 mm，不共面
@@ -59,8 +60,9 @@ export function cabinetShell(parent,name,{center,size,entries=[],thickness=12,ma
 
 /** DIN rail / terminal / PLC mounting panel with genuinely connected wiring.
  * Coordinates are in the caller's frame, so feeds never attach to a moving axis.
+ * terminalCount／terminalPitch：端子台的端子數與節距（1.54.0；預設 12 個、依寬度最多 25 mm），整排置中，ports 依序由左到右。
  */
-export function controlPanel(parent,name,{center,width=700,height=430,backZ,profile,schedule}){
+export function controlPanel(parent,name,{center,width=700,height=430,backZ,profile,schedule,terminalCount=12,terminalPitch}){
   const g=new THREE.Group();g.name=name;g.position.set(...center);parent.add(g);
   box(g,name+' / mounting backplate',[width,height,4],[0,0,0]);
   if(!Number.isFinite(backZ)||backZ>=center[2]-2)throw new Error(name+': rear wall mounting surface required');
@@ -77,25 +79,27 @@ export function controlPanel(parent,name,{center,width=700,height=430,backZ,prof
     box(g,'DIN rail spine',[railWidth,6,5],[0,y,6]);
     for(const dy of [-16,16])box(g,'DIN rail lip',[railWidth,3,9],[0,y+dy,8]);
   }
-  const pitch=Math.min(25,width/18),terminalY=row+12;
-  for(let i=0;i<12;i++){
-    const x=(i-5.5)*pitch;
+  const n=terminalCount,mid=(n-1)/2,pitch=terminalPitch??Math.min(25,width/18,n>12?railWidth/n:Infinity),terminalY=row+12;
+  if(!(n>=1)||pitch<8||n*pitch>railWidth+1e-6)throw new Error(name+`：${n} 個端子（節距 ${pitch.toFixed(1)} mm）放不進 ${Math.round(railWidth)} mm 的 DIN 軌`);
+  const terminals=Array.from({length:n},(_,i)=>(i-mid)*pitch);
+  for(let i=0;i<n;i++){
+    const x=terminals[i];
     box(g,'terminal '+(i+1),[pitch-2,30,22],[x,row,20],i<4?dark:blue);
     box(g,'terminal entry '+(i+1),[6,3,6],[x,terminalY,20],rubber);
     const screw=new THREE.Mesh(new THREE.CylinderGeometry(2.3,2.3,1,6),steel);screw.rotation.x=Math.PI/2;screw.position.set(x,row,31.5);g.add(screw);
   }
-  const devices=profile||schedule?populatePanel(g,{profile,schedule,width,height}):new Map();
+  const devices=profile||schedule?populatePanel(g,{profile,schedule,width,height,terminals}):new Map();
   // Slotted side ducts, open at the front so wire placement can be inspected.
   for(const x of [-width*.45,width*.45]){
     for(const y of [-height*.35,height*.35])box(g,'duct mounting foot',[12,12,5],[x,y,4.5]);
     box(g,'slotted duct base',[25,height*.85,3],[x,0,8],dark);
     for(let y=-height*.4;y<height*.4;y+=16)for(const s of [-1,1])box(g,'duct finger',[2,10,22],[x+s*12,y,19],dark);
   }
-  const ports=Array.from({length:12},(_,i)=>[center[0]+(i-5.5)*pitch,center[1]+terminalY+1.5,center[2]+20]);
+  const ports=terminals.map(x=>[center[0]+x,center[1]+terminalY+1.5,center[2]+20]);
   // Protective-earth bonding to the backplate stud; no simulated electrical logic.
   const stud=new THREE.Mesh(new THREE.CylinderGeometry(4,4,6,6),steel);
   stud.name='PE bonding stud';stud.rotation.x=Math.PI/2;stud.position.set(-width*.35,-height*.36,5);g.add(stud);
-  cable(g,'PE / chassis bond',[[-width*.35,-height*.36,7],[-width*.42,-height*.32,28],[-width*.42,row,28],[-5.5*pitch,row+15,20]],{radius:1.5,color:CABLE.earth,clips:3,ends:false});
+  cable(g,'PE / chassis bond',[[-width*.35,-height*.36,7],[-width*.42,-height*.32,28],[-width*.42,row,28],[terminals[0],row+15,20]],{radius:1.5,color:CABLE.earth,clips:3,ends:false});
   g.userData.controlPanel={ports,width,height,backZ};return {group:g,ports,devices};
 }
 

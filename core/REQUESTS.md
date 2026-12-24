@@ -41,13 +41,6 @@
 - 期望介面：各手臂模組的 `RATING` 補 `payload`、`moment`、`inertia`（附型錄來源）；`eng.mjs payload` 比照 SRA166 只算手腕靜態負載；R-2000iC 的種子把底座轉角算進去
 - 影響：所有用這三型手臂的站
 
-### controlPanel 支援可設定端子數量
-- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
-- 現象：core controlPanel 固定建立 12 個端子，本站核准提案有 13 個穿板接頭，不能將第 13 條束線接回第一個入口。
-- 暫代：web/js/electrical.js createElectrical 在既有 DIN rail 加 terminal 13、terminal entry 13，並追加 panel.ports；每個 G 對應獨立 X1 端子。
-- 期望介面：controlPanel({terminalCount,terminalPitch}) 自動產生對應數量的幾何與 ports，原預設維持 12。
-- 影響：進線數量較多、需逐孔對應端子的大型設備。
-
 ### NACHI SRA166 的動力學參數（verify.dynamics 內建型號）
 - 提出：ServerMigration（2026-12-23，3D工作室代理登記）
 - 現象：physics.json 的「手臂扭矩」標 use:true；core/robot/dynamics 只有 denso-vs068，SRA166 沒有連桿質量與慣量，verify.dynamics 只能略過（快速檢查列在「略過的物理與工程計算」）
@@ -81,20 +74,6 @@
 - 暫代：`fanuc-r2000ic.js`、`fanuc-m710ic.js` 各自留一份幾乎相同的 `createSolver`
 - 期望介面：兩支模型都呼叫 `offsetSolver({ root, j, q, apply, K, limits, options })`；換之前先用 `scene-dump` 確認 ChemicalTankWashing、SolarDismantling 的關節角逐位元相同
 - 影響：之後新增的大型六軸手臂
-
-### 檢視器提供相機顯示與電控元件選取 API
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：待機相機長時間遮住主畫面；電盤總覽沿用遠端接線盒選取時，穿透標記容易被誤認成櫃內元件。目前只能透過共用 DOM 控制顯示與選取。
-- 暫代：web/js/main.js 的 render 以 showPip 控制取像時自動展開，手動操作優先；setView 在電盤總覽把選單設回 QS1，元件特寫保留選取。
-- 期望介面：workspace.setCameraVisible(boolean)、onCameraVisibilityChange；electricalInspector.selectById(id)、overview()，與選單及標記同步。
-- 影響：所有使用相機子畫面及電控檢視器的第二段展示站。
-
-### cabinetShell 支援指定雙門及低層板控制器接線
-- 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
-- 現象：600 mm 櫃需要雙門；controllerLeads 的側線在 RC8A 左緣內，低層板布置會穿過機身。
-- 暫代：web/js/electrical.js 建雙片可剖視門，RC1 線路沿機身外側與底部接端子，並保留 electricalWire 檢查。
-- 期望介面：cabinetShell({doors:2})；controllerLeads 可指定 sideClearance、terminal 與 servicePlane。
-- 影響：600 mm 狹窄電盤、櫃底放 RC8A 或 UPS 的站。
 
 ### 新模型：ATC 電主軸（含可縮回吸屑罩）與 ATC 刀座、對刀器
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
@@ -161,12 +140,6 @@
 - 暫代：`project-site/WaferInspection/web/js/sequence.js` 的 `buildSchedule`（梯形速度、緩衝滿時等待、處理執行緒池，同一份時序給動畫與週期估算）
 - 期望介面：`core/anim` 或 `core/optics` 提供 `stopAndGo({ positions, motion, camera, interface, processing })` → 每個位置的曝光、傳輸、處理時間與關鍵路徑分項
 - 影響：多視野拼接的 AOI 站
-
-### ABB OmniCore C30 控制器與 DSQC I/O 的電控元件外觀
-- 提出：core 1.10.0 整合（2026-10-05，RecycleSorter 的既有分選站；已拍板不做成 `core/models`，因為它們是電控元件）
-- 暫代：`project-site/RecycleSorter/web/js/frontline.js` 的 `abbDevice()` 與其後的 DSQC 2000（`CTM1`）、OmniCore C30（`ABB1`）兩段在站內自己畫（`userData.electrical`、`electricalBody`；機身置中、轉 180° 朝門）。RC8A 用 core 的 `robotController()`，放進 `electrical.js` 轉 180° 的安裝座 `RC1 安裝座`
-- 期望介面：`core/electrical/electrical-components.js` 的 `robotController`（目前只有 RC8A 與 `crc: true` 的 CRC9M 兩種外形）加 ABB OmniCore C30 的外觀與朝向參數，`electricalDevice` 加 DSQC 類 I/O 擴充模組的外觀；原點與朝向照 core 的慣例（背面在 z = 0、正面朝本地 +Z）
-- 影響：之後用 ABB 手臂的站都會用到。電控檢視器的「聚焦元件」已在 1.20.4 改成依元件朝向取景，轉 180° 的元件不必再翻面暫代
 
 ### 長方形棧板與木棧板
 - 提出：SolarDismantling（2026-10-07）

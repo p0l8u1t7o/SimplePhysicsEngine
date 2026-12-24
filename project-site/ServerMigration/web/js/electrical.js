@@ -44,13 +44,8 @@ export function createElectrical(scene, { robot, lift, line, controls, ngPort, f
     for(const [x0,y0,x1,y1]of rects)rigid(door.parent,'CB1 door section',[x1-x0,y1-y0,p.depth],[(x0+x1)/2-C.center[0],(y0+y1)/2-C.center[1],door.position.z],door.material);
     door.parent.remove(door);door.geometry.dispose();
   }
-  const panel = controlPanel(root, 'CB1 背板', { center: [550, 990, 895], width: C.panel[0], height: C.panel[1], backZ, schedule: SCHEDULE });
-  // core 目前固定 12 個端子；本站有 13 個進線孔，另加獨立端子，不共用電源與燈號入口。
-  const lastPort=panel.ports.at(-1),extraPort=[lastPort[0]+25,lastPort[1],lastPort[2]];
-  panel.ports.push(extraPort);
-  rigid(panel.group,'terminal 13',[23,30,22],[162.5,450,20],MAT.steelBlue);
-  rigid(panel.group,'terminal entry 13',[6,3,6],[162.5,462,20],MAT.black);
-  for (let i = 0; i < 13; i++) plate(panel.group, [`X1:${i + 1}`], 22, 10, [(i - 5.5) * 25, 470, 34], 0);
+  const panel = controlPanel(root, 'CB1 背板', { center: [550, 990, 895], width: C.panel[0], height: C.panel[1], backZ, schedule: SCHEDULE, terminalCount: C.entries.length });   // 每個進線孔各接一個端子，不共用
+  panel.ports.forEach((p, i) => plate(panel.group, [`X1:${i + 1}`], 22, 10, [p[0] - panel.group.position.x, 470, 34], 0));
   plate(panel.group, ['CB1 · 220 V / 三菱 iQ-R · SIM'], 600, 38, [0, 645, 4], 0);
   const devices = new Map(panel.devices), glands = new Map();
   C.entries.forEach((e, i) => {
