@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "objects": 3246,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "600x600",
+      "params": {
+        "size": "600"
+      },
+      "ok": true,
+      "objects": 3247,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "ng-dim",
+      "params": {
+        "ng": "dim"
+      },
+      "ok": true,
+      "objects": 3246,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "ng-leak",
+      "params": {
+        "ng": "leak"
+      },
+      "ok": true,
+      "objects": 3246,
+      "samples": 40,
+      "failures": []
+    },
+    {
+      "variant": "ng-aoi",
+      "params": {
+        "ng": "aoi"
+      },
+      "ok": true,
+      "objects": 3246,
+      "samples": 40,
+      "failures": []
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Panel FOUP 生產線自動化規劃",
+  "summary": "射出後段、清洗乾燥、無塵室組裝、出廠測試四段的產線自動化評估：手臂可達與負載、干涉、各站節拍與瓶頸（參數為展示假設）",
+  "order": 51,
+  "coreVersion": "1.48.2",
+  "strict": true,
+  "gates": ["motion"],
+  "checks": { "quick": ["tools/verify.mjs"], "full": [] },
+  "variants": [
+    { "name": "600x600", "params": { "size": "600" } },
+    { "name": "ng-dim", "params": { "ng": "dim" } },
+    { "name": "ng-leak", "params": { "ng": "leak" } },
+    { "name": "ng-aoi", "params": { "ng": "aoi" } }
+  ]
+}

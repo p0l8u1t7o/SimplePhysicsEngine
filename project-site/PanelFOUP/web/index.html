@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel FOUP 生產線自動化規劃 — 3D 設備模擬</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
+<script type="importmap">
+{ "imports": {
+    "three": "../core/vendor/three.module.js",
+    "three/addons/": "../core/vendor/addons/",
+    "@core/": "../core/"
+} }
+</script>
+</head>
+<body>
+<!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，桌面版面在 core/ui/shell/shell.css -->
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">Panel FOUP 生產線自動化規劃</div>
+      <div class="sub">射出後段、清洗乾燥、無塵室組裝、出廠測試四段的產線自動化評估（參數為展示假設）</div>
+    </div>
+    <nav id="stations" aria-label="區段"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="top">俯視</button>
+      <button data-view="molding">射出後段</button>
+      <button data-view="cleaning">清洗乾燥</button>
+      <button data-view="assembly">組裝</button>
+      <button data-view="test">測試包裝</button>
+      <button data-view="operator">人工站</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section class="card">
+      <h3>目前動作 <span class="hint" id="stationName"></span></h3>
+      <div id="action" class="action">待命</div>
+      <div id="substep" class="substep"></div>
+      <div id="alarm" class="alarm" hidden></div>
+    </section>
+    <section class="card">
+      <h3>情境 <span class="hint">參數為展示假設</span></h3>
+      <nav id="variants" class="variants" aria-label="情境"></nav>
+    </section>
+    <section class="card">
+      <h3>工站節拍 <span class="hint" id="zoneName"></span></h3>
+      <ul id="units" class="units"></ul>
+      <p class="note">秒數是每顆佔用時間 ÷ 並行工位數；橫條是相對瓶頸站的比例，綠點是正在作業。點上方區段可切換。</p>
+    </section>
+    <section class="card">
+      <h3>產能與需求</h3>
+      <dl id="capacity" class="live"></dl>
+      <p class="note">設備能力是連續生產、未扣稼動損失的數字；日產量目標未定，不和需求比較。</p>
+    </section>
+    <section class="card">
+      <h3>在製品</h3>
+      <dl id="live" class="live"></dl>
+    </section>
+    <section class="card">
+      <h3>空間與能力檢核 <span class="hint" id="checkCount"></span></h3>
+      <ul id="checks" class="checks"></ul>
+    </section>
+    <section class="card">
+      <h3>參數與來源</h3>
+      <table class="tbl" id="params"></table>
+    </section>
+  </aside>
+
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+      <label class="chk"><input id="skip" type="checkbox" checked> 手臂待機時快轉</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+
+  <input id="showPip" type="checkbox" hidden><!-- 量測相機視窗預設收起，工具列可打開 -->
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

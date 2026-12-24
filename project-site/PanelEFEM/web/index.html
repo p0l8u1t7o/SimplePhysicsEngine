@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../core/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel EFEM 示範線 — 3D 設備模擬</title>
+<!-- 新版展示外殼：主題（跟隨系統／淺色／深色）與桌面版面；站自己的樣式寫在 css/style.css，用外殼的變數（--panel、--fg、--accent…） -->
+<script src="../core/ui/shell/boot.js"></script>
+<link rel="stylesheet" href="../core/ui/shell/shell.css">
+<link rel="stylesheet" href="css/style.css">
+<!-- 共用版面（精簡版面、相機視窗、工具列）的樣式 core/ui/viewer-workspace.css 由 createViewerWorkspace 自動載入 -->
+<script type="importmap">
+{ "imports": {
+    "three": "../core/vendor/three.module.js",
+    "three/addons/": "../core/vendor/addons/",
+    "@core/": "../core/"
+} }
+</script>
+</head>
+<body>
+<!-- 標準骨架（core/README.md「小螢幕與觸控」）：#topbar（.brand、#stations、.views）、#side、#bottombar（.ctl、.stepRow、#timeline、#clock）；
+     窄螢幕與觸控裝置的精簡版面由 createViewerWorkspace 處理，桌面版面在 core/ui/shell/shell.css -->
+<div id="app">
+  <canvas id="c"></canvas>
+
+  <header id="topbar">
+    <div class="brand">
+      <div class="title">Panel EFEM 示範線</div>
+      <div class="sub">兩個 Load Port 互傳面板的 EFEM 示範線評估：AGV 送 FOUP、開門 mapping、取片、對位、放片（參數為展示假設）</div>
+    </div>
+    <nav id="stations" aria-label="站別"></nav>
+    <div class="views">
+      <button data-view="iso">全景</button>
+      <button data-view="front">正面</button>
+      <button data-view="top">俯視</button>
+      <button data-view="robot">機器人</button>
+      <button data-view="slot">槽內</button>
+      <button data-view="aligner">對位站</button>
+      <button data-view="agv">AGV</button>
+    </div>
+  </header>
+
+  <aside id="side">
+    <section class="card">
+      <h3>目前動作 <span class="hint" id="stationName"></span></h3>
+      <div id="action" class="action">待命</div>
+      <div id="substep" class="substep"></div>
+      <div id="alarm" class="alarm" hidden></div>
+    </section>
+    <section class="card">
+      <h3>情境 <span class="hint">參數為展示假設</span></h3>
+      <nav id="variants" class="variants" aria-label="情境"></nav>
+    </section>
+    <section class="card">
+      <h3>槽位 <span class="hint" id="slotHint"></span></h3>
+      <div class="slotWrap"><div><b>LP1 來源盒</b><div id="mapSrc" class="slots"></div></div><div><b>LP2 目的盒</b><div id="mapDst" class="slots"></div></div></div>
+      <div class="legend"><span><i class="full"></i>有片</span><span><i class="move"></i>搬送中</span><span><i class="empty"></i>空</span><span><i class="bad"></i>翹曲超限</span></div>
+    </section>
+    <section class="card">
+      <h3>即時數值</h3>
+      <dl id="live" class="live"></dl>
+    </section>
+    <section class="card">
+      <h3>搬送交握 <span class="hint">E84 示意</span></h3>
+      <div id="e84" class="e84"></div>
+    </section>
+    <section class="card">
+      <h3>翹曲與間隙 <span class="hint">±12 mm，單位 mm</span></h3>
+      <table class="tbl" id="warpTable"></table>
+      <p class="note">扣掉 fork 厚度與兩側安全間隙後的餘裕，負值代表 fork 進不去。反向：相鄰兩片一上拱一下垂（最壞）；同向：兩片同方向同量；隔槽：每隔一槽放一片。</p>
+    </section>
+    <section class="card">
+      <h3>空間檢核 <span class="hint" id="checkCount"></span></h3>
+      <ul id="checks" class="checks"></ul>
+    </section>
+    <section class="card">
+      <h3>參數與來源</h3>
+      <table class="tbl" id="params"></table>
+    </section>
+  </aside>
+
+  <footer id="bottombar">
+    <div class="ctl">
+      <button id="playBtn" class="primary">⏸ 暫停</button>
+      <button id="restartBtn">↺ 重播</button>
+      <label>速度 <input id="speed" type="range" aria-label="播放速度"><span id="speedVal">1×</span></label>
+      <label class="chk"><input id="loop" type="checkbox" checked> 循環播放</label>
+    </div>
+    <div class="stepRow"><button id="previous" aria-label="上一步">‹</button><select id="stepSelect" aria-label="動作步驟"></select><button id="next" aria-label="下一步">›</button><span id="cycleTime"></span></div>
+    <input id="timeline" aria-label="流程時間" type="range">
+    <div id="clock" class="clock">00:00.0</div>
+  </footer>
+
+  <div id="loading">載入 3D 場景中…</div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

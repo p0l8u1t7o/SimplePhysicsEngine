@@ -215,6 +215,27 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.48.2 場景檢查加速
+
+- `core/verify/scene.mjs` 的曲面頂點複核會記住上次結果：兩個零件的世界矩陣與幾何都和上次完全相同時直接沿用，其他情況照常重算。判定規則、取樣時間與報告內容不變，站端不用改。
+- PanelFOUP 五個情境由約 24 分鐘降到 5.4 分鐘，CI 的快速檢查才不會超過單一工作 30 分鐘的上限。
+
+## 2026-12-24：core 1.48.1 長流程的場景檢查取樣
+
+- `verify` 多兩個選用參數，給總長數十分鐘的流程（PanelFOUP 一輪約一小時）：
+  - `probeTimes: [秒…]`：判斷哪些零件會動時另外多看的時間點。預設只看 60 個等分時間點，只動幾秒的腔門、氣缸會被當成固定件而漏比或誤報。
+  - `sampleTimes: [秒…]`：等間隔 `dt` 之外再加的干涉取樣時間，用來在手臂擺動的那幾秒加密（PanelFOUP 點到點每 0.15 s 一點，抓到 1 s 間隔看不到的擦碰）。
+- 沒有給這兩個參數的站，取樣時間與結果和 1.48.0 完全相同，不用重驗。
+
+## 2026-12-24：core 1.48.0 面板載具與面板 Load Port
+
+新增 `models/panel.js`，給 PanelEFEM、PanelFOUP 兩站共用（使用者拍板直接做進 core，不先在站內暫代）。既有模型與各站外觀不變，站端不用改。
+
+- **`panelFoup`**（`panel-foup`）：510×515／600×600 面板用的前開式載具。`create({ size, slots, pitch, door, combs, base, flange, shellMaterial, name })`；門是可拆的群組 `door`，`set({ latch })` 轉鎖舌；`geo.slotY(i)`、`geo.panelZ` 給槽位位置。原點在底部支承面中心，+Z 是門。內裝可以逐項關掉，給組裝線的半成品用。
+- **`panelLoadPort`**（`panel-load-port`）：`create({ size, loadH, label, name })`；`set({ dock, clamp, latch, pull, down, map, lamps })`；`foupPos(dock)` 是載具的位置、`doorOffset({ pull, down })` 是門跟著開門機構走的位移、`mapY(down)` 是掃描高度。原點在地面、介面板前表面，+Z 是設備內側。
+- 匯出 `PANEL_SIZES`、`foupGeometry(p)`、`LOAD_PORT`，站可以只取尺寸。
+- **尺寸依據**：510 用載具的外形、槽距與 Load Port 的寬、高取公開規格；600 用外形是等比放大。門、定位銷、支撐的細部是示意，還沒有 SEMI E181／E182 本文，不可當成標準尺寸。
+
 ## 2026-12-23：core 1.47.1 電控檢查的三種誤判
 
 伺服器自動上機站做第二段電控時查出來的，都是檢查把沒有碰到的東西報成相撞。站端不用改。
@@ -781,6 +802,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.48.0 | 2026-12-24 | 面板載具 `panelFoup`、面板 Load Port `panelLoadPort`（`models/panel.js`） |
 | 1.47.0 | 2026-12-23 | `scene` 檢查：直接掛在場景底下的移動件撞到固定件也要報（新站擋、舊站警告 `unhosted`） |
 | 1.47.1 | 2026-12-23 | `electrical` 檢查的誤判：沒有顯示的件不當障礙物、拖鏈用實際截面、斜裝元件用有向包圍盒確認重疊 |
 | 1.46.0 | 2026-12-23 | 步驟特寫截圖 `core/tools/steps.mjs`（簡報的步驟流程用）；`ui/stage.js` 的 `currentStage` |

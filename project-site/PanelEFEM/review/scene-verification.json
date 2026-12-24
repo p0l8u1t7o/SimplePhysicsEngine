@@ -1,0 +1,214 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "meshes": 614,
+      "moving": 358,
+      "joints": 52,
+      "samples": 1249,
+      "dt": 0.25,
+      "total": 312.00358276304956,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "panel robot": {
+          "minX": -805,
+          "maxX": 1438,
+          "minY": 0,
+          "maxY": 1447,
+          "minZ": -547,
+          "maxZ": 1237
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "面板放在 FOUP 支撐上（只限支撐片，不含殼體與其他面板）",
+        "面板放在 fork 的吸附墊上（只限吸附墊，不含 fork 本體）",
+        "面板放在對位站的吸盤與支撐墊上",
+        "FOUP 底板落在 Load Port 定位銷、夾持爪上",
+        "FOUP 底板由 AGV 移載叉承托",
+        "FOUP 門由 Load Port 的吸盤與 latch key 承接"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.25 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    },
+    {
+      "variant": "600x600",
+      "params": {
+        "size": "600"
+      },
+      "ok": true,
+      "meshes": 614,
+      "moving": 358,
+      "joints": 52,
+      "samples": 1260,
+      "dt": 0.25,
+      "total": 314.9592030612596,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "panel robot": {
+          "minX": -805,
+          "maxX": 1480,
+          "minY": 0,
+          "maxY": 1447,
+          "minZ": -656,
+          "maxZ": 1237
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "面板放在 FOUP 支撐上（只限支撐片，不含殼體與其他面板）",
+        "面板放在 fork 的吸附墊上（只限吸附墊，不含 fork 本體）",
+        "面板放在對位站的吸盤與支撐墊上",
+        "FOUP 底板落在 Load Port 定位銷、夾持爪上",
+        "FOUP 底板由 AGV 移載叉承托",
+        "FOUP 門由 Load Port 的吸盤與 latch key 承接"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.25 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    },
+    {
+      "variant": "warp3",
+      "params": {
+        "warp": 3
+      },
+      "ok": true,
+      "meshes": 614,
+      "moving": 358,
+      "joints": 54,
+      "samples": 1249,
+      "dt": 0.25,
+      "total": 312.00527303292733,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "panel robot": {
+          "minX": -805,
+          "maxX": 1438,
+          "minY": 0,
+          "maxY": 1445,
+          "minZ": -547,
+          "maxZ": 1237
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "面板放在 FOUP 支撐上（只限支撐片，不含殼體與其他面板）",
+        "面板放在 fork 的吸附墊上（只限吸附墊，不含 fork 本體）",
+        "面板放在對位站的吸盤與支撐墊上",
+        "FOUP 底板落在 Load Port 定位銷、夾持爪上",
+        "FOUP 底板由 AGV 移載叉承托",
+        "FOUP 門由 Load Port 的吸盤與 latch key 承接"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.25 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    },
+    {
+      "variant": "warp12-12slots",
+      "params": {
+        "warp": 12
+      },
+      "ok": true,
+      "meshes": 614,
+      "moving": 358,
+      "joints": 52,
+      "samples": 1097,
+      "dt": 0.25,
+      "total": 274.1063315672754,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "panel robot": {
+          "minX": -805,
+          "maxX": 1438,
+          "minY": 0,
+          "maxY": 1447,
+          "minZ": -547,
+          "maxZ": 1237
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "面板放在 FOUP 支撐上（只限支撐片，不含殼體與其他面板）",
+        "面板放在 fork 的吸附墊上（只限吸附墊，不含 fork 本體）",
+        "面板放在對位站的吸盤與支撐墊上",
+        "FOUP 底板落在 Load Port 定位銷、夾持爪上",
+        "FOUP 底板由 AGV 移載叉承托",
+        "FOUP 門由 Load Port 的吸盤與 latch key 承接"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.25 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    },
+    {
+      "variant": "warp12-6slots",
+      "params": {
+        "warp": 12,
+        "slots": 6
+      },
+      "ok": true,
+      "meshes": 560,
+      "moving": 304,
+      "joints": 48,
+      "samples": 791,
+      "dt": 0.25,
+      "total": 197.60102316077743,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "panel robot": {
+          "minX": -805,
+          "maxX": 1438,
+          "minY": 0,
+          "maxY": 1413,
+          "minZ": -547,
+          "maxZ": 1237
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "面板放在 FOUP 支撐上（只限支撐片，不含殼體與其他面板）",
+        "面板放在 fork 的吸附墊上（只限吸附墊，不含 fork 本體）",
+        "面板放在對位站的吸盤與支撐墊上",
+        "FOUP 底板落在 Load Port 定位銷、夾持爪上",
+        "FOUP 底板由 AGV 移載叉承托",
+        "FOUP 門由 Load Port 的吸盤與 latch key 承接"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.25 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    }
+  ]
+}

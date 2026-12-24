@@ -11,7 +11,7 @@
 | `vendor/` | three.js r187（`three.module.js`＋`three.core.js`，r171 起拆成兩個檔，`three.module.js` 以相對路徑引用 `three.core.js`）與 addons（含 3D Tiles 用的 GLTF、DRACO、KTX2、meshopt 解碼器，清單見 `vendor/addons/README.md`），全站只有這一份；`rapier/`：Rapier 決定性版 0.21.0（剛體動力學，WebAssembly 內嵌，只由 `physics/` 引用）；`mujoco/`：MuJoCo 4.0.0（手臂動力學，wasm 瘦身後 gzip 內嵌，只由 `robot/dynamics.js` 引用）；`3d-tiles-renderer/`：0.5.3（3D Tiles 串流載入，只由 `geo/tiles.js` 引用）；`laz-perf/`：0.0.7（LAZ 點雲解壓，只由 `geo/laz.js` 引用）。各資料夾的 README 記來源、版本與更新步驟 |
 | `geom/` | `shapes.js`（統一形狀：block／blockBetween／cylinder／rod／tube／pipe／profile／rounded／bevelBox／screw／decal／plate／floorText／meshPanel 擴張網護板）、`materials.js`（共用材質表 MAT，含 `MAT.expandedMesh`）、`hardware.js`（倒角外殼、螺栓、腳座、馬達、感測器…）、`environment.js`（地面 `floor()`）、`finish.js`、`surfaces.js`、`perforated.js`、`obb.js`（有向包圍盒與間隙，檢查與網頁即時干涉共用，1.45.1）、`codec.js`（typed array ⇄ base64 字串：匯入的 CAD 網格、逐面資料存成 JS 模組，1.24.0） |
 | `robot/` | `kinematics.js`：6 軸阻尼最小平方 IK（參數可調；`ik.solve(tcp, target, quat, iters, { near })` 解完把 J4、J6 這類連續旋轉軸平移整數圈到最接近 `near` 的等價解，環焊、繞圈點膠的 J6 不會跳一圈；同一套邏輯匯出 `unwrapToward(q, ref, limitsDeg)` 給排程規劃用；1.28.0）；`reach.js`：手臂可達檢查（IK 或工作空間包絡，回傳 layoutChecks 的列）；`dynamics.js`：MuJoCo 逆動力學（沿關節軌跡算各軸扭矩、負載的手腕力矩與慣量、對上限的比例，回傳 layoutChecks 的列；參數在 `dynamics/<手臂>.js`，目前有 VS-068，質量與扭矩上限是估計值）；`payload.js`：從 3D 工具模型估負載（`estimatePayload`、`combinePayloads`，給 `verify.dynamics` 用）；`motion.js`：移動計時（S 曲線 `sCurveTime`、點到點 `ptpTime`、直線 `linTime`、梯形 `trapezoid`／`trapEase`）與手臂標記 `tagArm`（core 手臂模型建立時寫入 `userData.robot`：關節、可動範圍、額定速度、`read()` 讀回目前關節值，給 `motion` 檢查用；1.24.0） |
-| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 89 個，清單見下方「共用模型」 |
+| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 91 個，清單見下方「共用模型」 |
 | `machine/` | 設計資料 `machine.json`：格式檢查、修改紀錄（套用、復原、版本衝突；1.29.0），以及編譯成場景與動作（`compileMachine`；1.31.0）；說明在 [`machine/README.md`](machine/README.md)，範例 `/core/examples/machine/` |
 | `migrations/` | 各版共用模型的換用對照（各站把自己畫的零件換成共用模型時照著改）：`1.10.0-vision.md`、`1.10.0-motion.md`、`1.10.0-equipment.md`、`1.10.0-transport.md`；1.9.0 的對照表在 `MIGRATION.md` |
 | `catalog/` | 模型目錄頁（發布在 Pages） |
@@ -120,6 +120,8 @@ export function createProject({ scene, headless }) {
     layoutChecks() {},     // 選用：[{ group, name, ok, value, note }]
     verify: {              // 選用：全場檢查設定
       dt: .5,              //   動態取樣間隔（預設 total/400，至少 0.05 s）
+      sampleTimes: [],     //   選用：dt 之外再加的干涉取樣時間（流程很長時，在手臂擺動的那幾秒加密）
+      probeTimes: [],      //   選用：判斷「哪些零件會動」時另外多看的時間（預設 60 個等分點，只動幾秒的門與氣缸要補）
       skip(obj) {},        //   非實體（尺寸標註、地面分區、天花板…）→ true
       moduleOf(mesh) {},   //   模組名稱（預設：scene 第一層子物件的 name）
       stationOf(mesh) {},  //   同模組再分工位；不同工位的固定件穿插也算相撞
@@ -146,7 +148,7 @@ export function createProject({ scene, headless }) {
 
 `window.sim` 至少提供：`seekTo(t)`、`setView(name, instant)`、`views`（視角名稱陣列）、`total`、`play()`、`pause()`。
 
-## 共用模型（`core/models/`，89 個）
+## 共用模型（`core/models/`，91 個）
 
 每個模型是 `{ meta, create(參數) → { root, params, 子物件…, set? } }`（較早的手臂、輸送線等是整個模組匯出 `meta`、`create`）。`meta.params` 是目錄頁可調的數值，`meta.options` 是程式才傳的選項，`meta.states` 是 `set()` 的狀態範圍，`meta.usage` 是用法範例。新增模型後在 `models/index.js` 登記，就會出現在目錄頁並納入 `models` 檢查。
 
@@ -167,6 +169,7 @@ export function createProject({ scene, headless }) {
 | 電控周邊 | `equipment.js`：櫃側散熱風扇 `cabinetFan`、教導器與掛座 `teachPendant`（控制器、I/O 模組等電控元件在 `core/electrical`，不在這裡） |
 | 實驗室儀器 | `equipment-lab.js`：分析天平 `analyticalBalance`、自動進樣器 `autosampler`、電位滴定儀 `titrator`、機器人用移液模組 `pipetteModule`、移液吸頭 `pipetteTip`、廢液桶 `wasteCanister` |
 | 製程設備 | `equipment-process.js`：貼標機 `labeler`、翻桶機 `upender`、秤重顯示器 `weighIndicator`、風刀 `airKnife`、沖洗噴槍 `sprayLance`、熱風機 `hotAirBlower`、真空泵 `vacuumPump`、PE 儲槽 `storageTank`、離心泵 `centrifugalPump`、氣動隔膜泵 `diaphragmPump`、切換閥 `valve`、清運接頭 `transferCoupling`；`equipment.js`：離子風嘴 `ionizer` |
+| 面板級封裝 | `panel.js`：面板載具 `panelFoup`（510×515／600×600，12 槽或 6 槽，門可拆）、面板 Load Port `panelLoadPort`（載台前進、夾持、開鎖、門內拉下降、mapping） |
 | 光伏 | `pv.js`：太陽能板 `pvModule`（鋁框、電池片貼圖、背面接線盒）、大量板片 `pvArray(parent, modules)`（吃 core/solar 陣列配置的 `{ o, a, b }`，InstancedMesh）、組串式變流器 `stringInverter`（`set({ state })`）；支架是 `structure/build.js` 的 `pvFixedRack`、`pvTracker`（依地形逐支計算） |
 | 人物 | `people.js`：作業員 `operator`（走路擺腿、以髖部彎腰、兩手 IK 伸到目標點、頭轉向手的目標；root 標 `operatorProxy`（各站全場檢查慣例上略過）與 `noBom`） |
 

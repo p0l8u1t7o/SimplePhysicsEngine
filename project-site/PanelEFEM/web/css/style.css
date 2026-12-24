@@ -1,0 +1,28 @@
+/* 本站自己的樣式。桌面版面、顏色與淺色／深色主題在 core/ui/shell/shell.css，精簡版面在 core/ui/viewer-workspace.css。
+   顏色一律用外殼的變數，兩個主題才都看得清楚。 */
+.alarm { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--bad-soft); color: var(--bad); font-weight: 700; font-size: 13px; }
+.variants { display: flex; flex-wrap: wrap; gap: 6px; }
+.variants a { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--fg); text-decoration: none; font-size: 12.5px; line-height: 1.3; background: var(--panel2); }
+.variants a.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.slotWrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 12px; }
+.slotWrap b { font-weight: 600; color: var(--muted); }
+.slots { display: grid; gap: 2px; margin-top: 4px; }
+.slots div { display: flex; justify-content: space-between; padding: 1px 7px; font-size: 11.5px; line-height: 15px; border-radius: 3px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.slots .full, .legend .full { background: var(--accent-soft); color: var(--fg); }
+.slots .move, .legend .move { background: var(--warn-soft); color: var(--fg); border-color: var(--warn); }
+.slots .bad, .legend .bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 10px; margin-right: 4px; border: 1px solid var(--line); border-radius: 2px; }
+.live { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0; font-size: 13px; }
+.live dt { color: var(--muted); } .live dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.live dd.bad { color: var(--bad); }
+.e84 { display: grid; grid-template-columns: 34px repeat(4, 1fr); gap: 4px; font-size: 11px; align-items: center; }
+.e84 span { text-align: center; padding: 3px 2px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+.e84 span.on { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); font-weight: 700; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th, .tbl td { padding: 4px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 600; } .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl td.neg { color: var(--bad); font-weight: 700; }
+.tag { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 10.5px; line-height: 16px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+.tag.pub { color: var(--ok); border-color: var(--ok); } .tag.tbd { color: var(--warn); border-color: var(--warn); }
+.note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }

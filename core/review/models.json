@@ -192,6 +192,22 @@
     "zfight": []
   },
   {
+    "id": "panel-foup",
+    "name": "Panel FOUP（面板級封裝載具）",
+    "ok": true,
+    "meshes": 55,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
+    "id": "panel-load-port",
+    "name": "Panel FOUP Load Port",
+    "ok": true,
+    "meshes": 52,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
     "id": "camera",
     "name": "工業相機＋鏡頭＋環形光源",
     "ok": true,

@@ -16,6 +16,31 @@
 
 ## 待處理
 
+### 面板搬送機器人（走行軸＋升降＋旋轉＋雙臂）
+- 提出：PanelEFEM（2026-12-24）
+- 暫代：`project-site/PanelEFEM/web/js/panel-robot.js` 的 `createPanelRobot(L)`
+- 期望介面：`panelRobot.create({ travel, reach, handOffset, fork })`，`set({ x, y, th, A, B })`、`pose(state, 'A'|'B')`、`limits`；型號拍板後再做，現在的外形與行程是假設值
+- 影響：其他面板級封裝設備的站；PanelFOUP 不搬面板，用不到
+
+### 載具型 AGV（移載叉）
+- 提出：PanelEFEM（2026-12-24）
+- 暫代：`project-site/PanelEFEM/web/js/cell.js` 的 `createAgv(scene, name, L)`；core 的 `agvForklift` 是堆高型，不合用
+- 期望介面：`agvCarrier.create({ deckH, forkSpan })`，`set({ x, z, fork, ext, on })`
+- 影響：PanelFOUP（站間搬送 FOUP）、其他用 AGV 搬料盒的站
+
+### 射出後段、清洗乾燥與測試設備的示意外形
+- 提出：PanelFOUP（2026-12-24）
+- 暫代：`project-site/PanelFOUP/web/js/front.js`（射出機、去澆口站、冷卻治具、清洗腔、真空乾燥腔、傳遞窗、滾筒輸送段 `rollerBed`）與 `back.js`（氣密測試台、門功能測試台、包裝台）
+- 期望介面：先做最可能重複用到的兩個：`injectionMoulder.create({ platen, tieBar, open })`（`set({ open })`）、`processChamber.create({ w, h, l, doors })`（`set({ in, out })`）；其餘等第二個站要用再做
+- 影響：之後的射出、清洗、乾燥、氣密測試站
+
+### 六軸手臂的負載資料與 eng 工具支援
+- 提出：PanelFOUP（2026-12-24）
+- 現象：M-710iC、R-2000iC、VM-60B1 沒有動力學參數，不能算關節峰值扭矩；R-2000iC 模型沒有額定負載與手腕容許力矩，VM-60B1 沒有手腕容許力矩；`eng.mjs payload` 不支援這三型；R-2000iC 的解算種子假設底座不旋轉
+- 暫代：`project-site/PanelFOUP/web/js/tools.js` 的 `R2_RATING`（型錄概略值）、`kit.js` 的 `wrapArm`（自己帶解算種子），手腕靜態力矩 × 1.5 放在 `layoutChecks`
+- 期望介面：各手臂模組的 `RATING` 補 `payload`、`moment`、`inertia`（附型錄來源）；`eng.mjs payload` 比照 SRA166 只算手腕靜態負載；R-2000iC 的種子把底座轉角算進去
+- 影響：所有用這三型手臂的站
+
 ### 電盤重複小件採用共用幾何或 InstancedMesh
 - 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
 - 現象：CB1 背板約有 1177 個網格，duct finger、duct comb、vent slot、terminal plug 各自建立 Mesh；batchScene 可降低繪製次數，但不會減少三角面與模型建置成本。
@@ -247,7 +272,7 @@
 ### scene 干涉檢查：InstancedMesh 不檢查、薄板可能落在取樣點之間
 - 提出：MilitaryGradePC（2026-11-08，修 S1 相機線時看到）
 - 現象：`verify/scene.mjs` 只收一般網格，拖鏈的鏈節（`carrier` 用 InstancedMesh）完全不在檢查範圍；相機線原本垂直穿過下層鏈也沒被抓到。另外沿邊取樣每 20 mm 一點，8 mm 的薄導板剛好落在兩點之間時，線材斜穿過它也會漏（雙方都沒有取樣點在對方體內）。
-- 暫代：站已改線路避開，沒有靠檢查
+- 暫代：站已改線路避開，沒有靠檢查；PanelFOUP（2026-12-24）的重複五金在 `headless` 時改成一般網格（`web/js/trim.js` 的 `expandRepeats`），網頁仍用實例
 - 期望：InstancedMesh 逐個實例展開成有向包圍盒（數量多時只取外框）；薄件（任一邊 < 取樣間距）改用線段對方塊的相交測試，或取樣間距依對方最薄的邊縮小
 - 影響：所有用拖鏈、InstancedMesh 陣列（光伏板、料件）的站
 
