@@ -22,15 +22,15 @@ export const SPEC = {
     cond: pub('280–300／100–120', '°C', '熔膠溫度／模溫；除濕乾燥 3～5 小時（公開射出資料，僅說明）'),
     open: est(6, 's', '開模'), close: est(6, 's', '合模'),
   },
-  z1: { degate: est(40, 's', '定位＋切除澆口'), cool: est(600, 's', '治具上靜置冷卻整形'), coolN: est(3, '工位', '殼體、門各 3 工位'), measure: est(90, 's', '尺寸量測，每件') },
+  z1: { degate: est(40, 's', '定位＋切除澆口'), cool: est(600, 's', '治具上靜置冷卻整形'), coolN: est(3, '工位', '殼體、門各 3 工位'), measure: est(90, 's', '尺寸量測，每件'), aoi: est(45, 's', '外觀檢測：毛邊、缺料、黑點、刮傷；接在尺寸量測後，同一站') },
   z2: { wash: est(180, 's', '每批（1 殼體＋1 門）'), drain: est(60, 's', '風刀除液'), dry: est(900, 's', '真空乾燥，每批'), dryN: est(4, '腔', '真空乾燥腔數'), window: est(30, 's', '傳遞窗換氣') },
   z3: {
-    screw: est(4, 's', '每鎖一點'), flipLock: est(16, 's', '每組 4 點鎖附'), gasket: est(110, 's', '人工：門框墊圈'), filter: est(100, 's', '人工：濾網與 purge 接頭'),
+    screw: est(4, 's', '每鎖一點'), flipLock: est(16, 's', '每組 4 點鎖附'), gasket: est(110, 's', '人工：門框墊圈'), filter: est(100, 's', '人工：濾網與 purge 接頭'), turnUp: est(2, 's', '濾網站轉盤頂升或降下'), turn: est(3, 's', '濾網站轉盤轉 180°，作業前後各一次'),
     latch: est(90, 's', '人工：門 latch 細件'), latchLock: est(24, 's', '門蓋板自動鎖附'), rfid: est(20, 's', '貼附＋讀取驗證'), lock: est(3, 's', '合門後上鎖'),
   },
   z4: {
     leak: est(120, 's', '充氣、穩壓、量壓降'), func: est(60, 's', 'latch 開鎖、取門、裝回、上鎖'), lpOpen: pub(20, 's', 'Load Port 開門（含 mapping）'), lpClose: pub(15, 's', 'Load Port 關門'),
-    lpHandle: est(4.5, 's', 'docking＋夾持（單程）'), pack: est(90, 's', '人工：潔淨袋＋裝箱'), lpRated: est(60, 'kg', 'Load Port 載台額定'),
+    lpHandle: est(4.5, 's', 'docking＋夾持（單程）'), aoiShot: est(6, 's', '成品 AOI 每個面取像'), pack: est(90, 's', '人工：潔淨袋＋裝箱'), lpRated: est(60, 'kg', 'Load Port 載台額定'),
   },
   robot: {
     use: est(0.7, '', '動作時間用型錄最高關節速度的 70%'), line: est(700, 'mm/s', '直線進出的速度上限'), near: est(220, 'mm/s', '接觸前後的速度上限'), grip: est(0.6, 's', '建立／破除真空'),
@@ -46,15 +46,37 @@ export const val = o => o?.v;
 export const ZONES = ['射出後段', '清洗乾燥', '無塵室組裝', '測試包裝'];
 const u = (id, zone, name, mode, n = 1) => ({ id, zone, name, mode, n });
 export const UNITS = {
-  immS: u('1-1', 0, '殼體射出機', '既有'), R1: u('1-2', 0, '殼體取出與搬運 R1', '自動'), degS: u('1-3', 0, '殼體去澆口', '自動'), coolS: u('1-4', 0, '殼體冷卻整形', '自動', val(SPEC.z1.coolN)), measS: u('1-5', 0, '殼體尺寸量測', '自動'), ngS: u('1-6', 0, '殼體 NG 料車', '自動'),
-  immD: u('1-7', 0, '門射出機', '既有'), R2: u('1-8', 0, '門取出與搬運 R2', '自動'), degD: u('1-9', 0, '門去澆口', '自動'), coolD: u('1-10', 0, '門冷卻整形', '自動', val(SPEC.z1.coolN)), measD: u('1-11', 0, '門尺寸量測', '自動'), ngD: u('1-12', 0, '門 NG 料車', '自動'),
+  immS: u('1-1', 0, '殼體射出機', '既有'), R1: u('1-2', 0, '殼體取出與搬運 R1', '自動'), degS: u('1-3', 0, '殼體去澆口', '自動'), coolS: u('1-4', 0, '殼體冷卻整形', '自動', val(SPEC.z1.coolN)), measS: u('1-5', 0, '殼體尺寸與外觀檢測', '自動'), ngS: u('1-6', 0, '殼體 NG 料車', '自動'),
+  immD: u('1-7', 0, '門射出機', '既有'), R2: u('1-8', 0, '門取出與搬運 R2', '自動'), degD: u('1-9', 0, '門去澆口', '自動'), coolD: u('1-10', 0, '門冷卻整形', '自動', val(SPEC.z1.coolN)), measD: u('1-11', 0, '門尺寸與外觀檢測', '自動'), ngD: u('1-12', 0, '門 NG 料車', '自動'),
   load: u('2-1', 1, '上清洗載具', '自動', 2), wash: u('2-2', 1, '濕洗', '自動'), drain: u('2-3', 1, '除液', '自動'), shuttle: u('2-4a', 1, '載具穿梭車', '自動'), dry: u('2-4', 1, '真空乾燥', '自動', val(SPEC.z2.dryN)), window: u('2-5', 1, '傳遞窗', '自動'),
   R3: u('3-1', 2, '殼體上托盤 R3', '自動'), comb: u('3-2', 2, '支撐齒排安裝 R4', '自動'), flip: u('3-3', 2, '底板與凸緣鎖附', '自動'), gasket: u('3-4', 2, '墊圈安裝', '人工'), filter: u('3-5', 2, '濾網與 purge 接頭', '人工'),
   latch: u('3-6a', 2, '門 latch 細件', '人工'), latchLock: u('3-6b', 2, '門蓋板鎖附', '自動'), rfid: u('3-7', 2, 'RFID 貼附讀取', '自動'), close: u('3-8', 2, '合門 R5', '自動'),
-  R6: u('4-0', 3, '成品搬運 R6', '自動'), leak: u('4-1', 3, '氣密測試', '自動'), func: u('4-2', 3, '門開閉功能測試', '自動'), lp: u('4-3', 3, 'Load Port 相容測試', '自動'), repair: u('4-4', 3, 'NG 返修', '人工'), pack: u('4-5', 3, '包裝', '人工'), ship: u('4-6', 3, '出貨', '自動'),
+  R6: u('4-0', 3, '成品搬運 R6', '自動'), leak: u('4-1', 3, '氣密測試', '自動'), func: u('4-2', 3, '門開閉功能測試', '自動'), lp: u('4-3', 3, 'Load Port 相容測試', '自動'), aoi: u('4-3b', 3, '成品外觀 AOI（R6 持件）', '自動'), repair: u('4-4', 3, 'NG 返修', '人工'), pack: u('4-5', 3, '包裝', '人工'), ship: u('4-6', 3, '出貨', '自動'),
 };
 
 // ---------------------------------------------------------------- 配置（mm；+X 是前排的流向，+Y 上；前排 z≈0 是射出與清洗，後排 z>3000 是無塵室，往 −X 流回左側出貨）
+// 圍籬走線：run 圍籬、gate 附鎖定的維修門（a 是門鎖側）、opening 輸送開口（h 門楣高）。手臂分三區，穿梭車一區；人工站都在區外。
+function guardLines({ roomX, wallZ, zA, box, pack, repair }) {
+  const xA = 10430, xL = 11500, xE = 16700, zN = 7790, xB = 7480, o0 = zA - 610, o1 = zA + 610, d0 = 6930, zp = pack.z + box.d / 2 + 110, zr = repair.z + repair.d / 2 + 130, xj = 5310, xr = 4110;
+  const run = (a, b) => ({ kind: 'run', a, b }), gate = (a, b) => ({ kind: 'gate', a, b }), opening = (a, b, h) => ({ kind: 'opening', a, b, h });
+  return {
+    curtain: { pack: { z: zp, x0: pack.x - (box.w + 230) / 2, x1: xB - 55 }, repair: { z: zr } },
+    lines: [
+      // 射出區（R1、R2）：前側沿走道，背面補到射出機與濕洗腔
+      run([-3400, -1450], [-3400, 2040]), run([-3400, 2040], [700, 2040]), gate([700, 2040], [1900, 2040]), run([1900, 2040], [2180, 2040]), run([2180, 720], [2180, 2040]),
+      run([-3400, -1640], [-3400, -1450]), run([-3400, -1640], [-1930, -1640]), run([2180, 2040], [2650, 2040]), run([4240, -1640], [5590, -1640]), gate([6680, 1930], [6680, 660]),
+      // 清洗段穿梭車尾端
+      run([13480, -900], [15530, -900]), gate([15530, 560], [15530, -620]), run([15530, -900], [15530, -620]), run([15530, 560], [15530, 1760]),
+      // 無塵室 R3、R4、翻轉鎖附站
+      run([xA, wallZ], [xA, o0]), opening([xA, o0], [xA, o1], 1400), run([xA, o1], [xA, d0]), run([xA, d0], [xL, d0]), opening([xL, d0], [xL, zN], 1050), run([xL, zN], [15560, zN]), gate([15560, zN], [xE, zN]), run([xE, wallZ], [xE, zN]),
+      // 無塵室 R5、R6 與測試站：返修台、包裝台前是光柵
+      run([xB, wallZ], [xB, o0]), opening([xB, o0], [xB, o1], 1400), run([xB, o1], [xB, d0]), opening([xB, d0], [xB, zN], 1050), run([xB, zN], [xB, zp]), run([xj, zp], [xj, zr]), run([2620, zr], [xr, zr]), gate([roomX + 50, zr], [2620, zr]),
+    ],
+    // 各區的外框（檢查手臂在區內、作業員在區外）
+    areas: { R1: [[-3400, -1640], [6680, -1640], [6680, 1930], [2650, 2040], [-3400, 2040]], R3: [[xA, wallZ], [xE, wallZ], [xE, zN], [xL, zN], [xL, d0], [xA, d0]], R5: [[roomX, wallZ], [xB, wallZ], [xB, zp], [xj, zp], [xj, zr], [roomX, zr]] },
+  };
+}
+
 export function layoutOf({ size = '510' } = {}) {
   const F = foupGeometry({ size, slots: 12, pitch: 25 }), { w, d, h, shellTop } = F, dw = 2 * F.door.x, dh = F.door.y1 - F.door.y0;
   const H = 700, roll = 640, low = 180, cz = 30, big = size === '600';         // H 工作高度、roll 輸送面、low 下層回流面、cz 殼體底面在 FOUP 座標的高度
@@ -77,6 +99,10 @@ export function layoutOf({ size = '510' } = {}) {
     measOut: 1150, coolIn: 760, carS, carD, carL: 1620, carW: 800, carT: 60,
     line: { W0: 1750 - carS, WD: 4300 - carD, wash: 6500, drain: 8500, S: 10600, dryX: [10600, 10600, 12500, 12500], dryZ: [-1350, 1350, -1350, 1350], winX: 14500, winZ: 2400, U: 4200 },
     P, zA, zD, D: { D0: 15000, latch: 10700, lock: 9400, q2: 8560, q1: 7780, end: 7000 },
+    guard: guardLines({ roomX: 1430, wallZ: 3060, zA, box: { w: w + 60, d: d + 60 }, pack: { x: 5900, z: big ? 8035 : 8000 }, repair: { x: 4700, z: 8500, d } }),
+    stile: { part: 'P-00482', x0: 7540, x1: 8140, z0: 6450, z1: 7760, legZ: 7085, width: 640, top: 950, tread: 220, rise: 237.5, steps: 3 },      // 跨越梯：跨過門輸送線（門頂 735 mm）
+    turn: { part: 'P-00480', lift: 40 },                                          // 濾網站頂升轉盤：頂升 40 mm 讓托盤離開滾筒與側板
+    aoi: { pos: [3060, 1700, 6500], mastX: 1620, lowY: 960 },                      // 成品 AOI：R6 把成品停在這裡（底面高 1700）轉四面，相機固定
     lp: { x: 3200, z: 8100 + d / 2, y: LOAD_PORT.loadH }, flipY: 1480, stackZ: 6130, flangeZ: 6610,
     pallet: pal, box: { w: w + 60, d: d + 60, h: h + 70 },
     clean: { x0: 1400, x1: 17000, z0: 3000, z1: 9900 }, trans: { x0: 5450, x1: 15500, z0: -2600, z1: 3000 }, general: { x0: -4200, x1: 5450, z0: -4100, z1: 3000 },
@@ -89,7 +115,7 @@ export const PARAM_ROWS = [
   ['FOUP 外形', L => L.size === '510' ? pub(`${L.w}×${L.d}×${L.h}`, 'mm', '公開產品規格') : est(`${L.w}×${L.d}×${L.h}`, 'mm', S.product.scale600.note)], ['600×600 用外形', () => S.product.scale600], ['成品空重', L => L.size === '510' ? S.product.empty : calc(+(val(S.product.empty) * L.kg).toFixed(1), 'kg', '依外形表面積比放大')],
   ['殼體／門質量', L => est(`${(val(S.product.shell) * L.kg).toFixed(1)}／${(val(S.product.door) * L.kg).toFixed(1)}`, 'kg')], ['結構材料', () => S.product.material],
   ['射出機（殼體）', () => S.mould.tonnage], ['熔膠／模溫', () => S.mould.cond], ['射出週期（殼體／門）', () => est(`${val(S.mould.shellCycle)}／${val(S.mould.doorCycle)}`, 's')],
-  ['冷卻整形', () => est(`${val(S.z1.cool)} s × ${val(S.z1.coolN)}`, '工位')], ['尺寸量測', () => S.z1.measure], ['濕洗／除液', () => est(`${val(S.z2.wash)}／${val(S.z2.drain)}`, 's')], ['真空乾燥', () => est(`${val(S.z2.dry)} s × ${val(S.z2.dryN)}`, '腔')],
-  ['墊圈／濾網（人工）', () => est(`${val(S.z3.gasket)}／${val(S.z3.filter)}`, 's')], ['氣密／門功能', () => est(`${val(S.z4.leak)}／${val(S.z4.func)}`, 's')], ['Load Port 開／關門', () => pub(`${val(S.z4.lpOpen)}／${val(S.z4.lpClose)}`, 's')], ['包裝（人工）', () => S.z4.pack],
+  ['冷卻整形', () => est(`${val(S.z1.cool)} s × ${val(S.z1.coolN)}`, '工位')], ['尺寸量測／外觀檢測', () => est(`${val(S.z1.measure)}／${val(S.z1.aoi)}`, 's')], ['濕洗／除液', () => est(`${val(S.z2.wash)}／${val(S.z2.drain)}`, 's')], ['真空乾燥', () => est(`${val(S.z2.dry)} s × ${val(S.z2.dryN)}`, '腔')],
+  ['墊圈／濾網（人工）', () => est(`${val(S.z3.gasket)}／${val(S.z3.filter)}`, 's')], ['氣密／門功能', () => est(`${val(S.z4.leak)}／${val(S.z4.func)}`, 's')], ['Load Port 開／關門', () => pub(`${val(S.z4.lpOpen)}／${val(S.z4.lpClose)}`, 's')], ['成品 AOI', () => est(`${val(S.z4.aoiShot)} s × 4 面`, '')], ['包裝（人工）', () => S.z4.pack],
   ['手臂速度使用率', () => est(val(S.robot.use) * 100, '%')], ['日產量目標', () => S.demand.daily], ['每日工時', () => S.demand.hours], ['無塵室等級', () => S.site.iso], ['廠房面積', () => S.site.area], ['無塵室人數上限', () => S.site.staff],
 ];

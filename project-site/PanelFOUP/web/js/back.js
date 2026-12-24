@@ -1,18 +1,19 @@
 // 後排設備：無塵室組裝（Z3）與出廠測試、包裝、出貨（Z4）；另有廠房（潔淨牆、地面分區、圍籬）。外形都是示意。
 import { guards, partition, portal, testerTrim } from './trim.js';
+import { createFinalAoi } from './aoi.js';
+import { createGuards, createStile, createTurntable } from './guard.js';
 import * as THREE from 'three';
 import { MAT } from '@core/geom/materials.js';
 import { floorText } from '@core/geom/shapes.js';
 import { panelLoadPort } from '@core/models/panel.js';
 import { operator } from '@core/models/people.js';
-import { nutrunner, solenoidValve, doorSwitch } from '@core/models/motion.js';
+import { nutrunner, solenoidValve } from '@core/models/motion.js';
 import { codeReader } from '@core/models/vision.js';
 import { gauge } from '@core/models/hardware.js';
 import { pallet } from '@core/models/transport-handling.js';
 import { create as createAgv } from '@core/models/agv-forklift.js';
 import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { lightCurtain } from '@core/models/sensors.js';
-import { meshPanel } from '@core/geom/shapes.js';
 import { SPEC, val } from './spec.js';
 import { tagPart } from '@core/models/parts.js';
 import { group, box, cyl, seat, legs, sign, rollerBed, MACHINE, R90 } from './front.js';
@@ -34,7 +35,7 @@ const bench = (g, w, d, top, bom, name) => { const b = group(g, name, 0, 0, bom)
 export function createZ3(scene, L) {
   const g = group(scene, 'z3'), { P, zA, zD, D } = L, r = L.roll, out = {}, cw = L.w + 90, at = (o, x, z) => { o.position.x = x; o.position.z = z; return o; };
   // 殼體組裝線：上層送托盤、下層回流；兩端是升降台
-  const n6 = P(6) + 560, n0 = P(0) - 560; rollerBed(g, 'tray conveyor', 'x', n6, n0, zA, cw, r, { pitch: 150, out: 90 }); rollerBed(g, 'tray return lane', 'x', P(6) + 520, P(0) - 520, zA, cw, L.low, { pitch: 300 });
+  const n6 = P(6) + 560, n0 = P(0) - 560; rollerBed(g, 'tray conveyor', 'x', n6, n0, zA, cw, r, { pitch: 150, out: 90, skip: [P(4), 110] }); out.turn = createTurntable(g, L, P(4), cw); rollerBed(g, 'tray return lane', 'x', P(6) + 520, P(0) - 520, zA, cw, L.low, { pitch: 300 });
   const lift = (name, x) => { const m = group(g, name, x, zA, { partRef: 'P-00458' }), t = new THREE.Group(); t.name = 'lift table'; m.add(t); for (const s of [-1, 1]) { box(m, [90, r + 40, 60], [s * 300, (r + 40) / 2, -cw / 2 - 90], MACHINE, 'lift column'); box(t, [60, 50, cw + 60], [s * 300, -25, -28], MAT.steelBlue, 'lift arm'); } return y => { t.position.y = y; }; };
   out.liftA = lift('tray lift start', P(0)); out.liftB = lift('tray lift end', P(6));
   // 3-2 齒排料架（6 支，前端朝 R4）
@@ -65,7 +66,7 @@ export function createZ3(scene, L) {
   out.flangeSeat = [0, 1, 2].map(k => mk([x, top + (2 - k) * 38 - L.shellTop, L.flangeZ], false)); out.standTop = top;
   // 3-4、3-5 人工站的工具台（工件不離開托盤）；3-7 RFID 由下方貼附
   const side = (name, px, pz, bom, label, f) => { const b = bench(at(group(g, name + ' area'), px, pz), 620, 380, 850, bom, name); sign(b, label, [0, 760, f * 192], [0, f > 0 ? 0 : Math.PI, 0], 260, 80); box(b, [300, 100, 6], [0, 760, f * 185], MACHINE, 'bench sign plate'); box(b, [360, 60, 240], [0, 880, 0], MAT.steelBlue, 'part tote'); return b; };
-  side('gasket bench', P(3) - 680, 6000, { partRef: 'P-00468' }, '墊圈', 1); side('filter bench', P(4) - 700, 4350, { partRef: 'P-00468' }, '濾網', -1); side('latch bench', D.latch - 750, zD + 750, { partRef: 'P-00468' }, 'latch 細件', 1);
+  side('gasket bench', P(3) - 680, 6000, { partRef: 'P-00468' }, '墊圈', 1); side('filter bench', P(4) - 700, 6000, { partRef: 'P-00468' }, '濾網', 1); side('latch bench', D.latch - 750, zD + 750, { partRef: 'P-00468' }, 'latch 細件', 1);
   const nR = Math.floor((n0 - n6) / 150), pR = (n0 - n6) / nR, rfX = n6 + Math.round((P(5) - n6) / pR) * pR, rf = group(g, 'rfid station', rfX, zA, { partRef: 'P-00469' }), rz = new THREE.Group(); rz.name = 'rfid applicator'; rf.add(rz); for (const z of [-1, 1]) { box(rf, [60, 400, 40], [280, 200 + 12, z * (cw / 2 + 60)], MACHINE, 'rfid post'); box(rf, [110, 12, 90], [280, 6, z * (cw / 2 + 60)], DARK, 'rfid foot'); } box(rf, [60, 50, cw + 160], [280, 440, 0], MACHINE, 'rfid beam'); box(rf, [330, 40, 90], [115, 440, -60], MACHINE, 'rfid bracket');
   box(rz, [70, 120, 60], [0, 520, -60], MAT.steelBlue, 'rfid cylinder'); box(rz, [44, 12, 30], [0, 586, -60], MAT.ppSolid, 'rfid pad'); out.tagSeat = new THREE.Object3D(); out.tagSeat.position.set(0, 595, -60); out.tagDx = rfX - P(5); rz.add(out.tagSeat); const rd = codeReader.create({ beamL: 80 }); rd.root.rotation.x = -R90; rd.root.position.set(-120, 480, -60); rf.add(rd.root); box(rf, [80, 26, 80], [-120, 446, -60], DARK, 'reader plate'); box(rf, [60, 26, 60], [-70, 446, -60], DARK, 'reader arm');
   // 門線：雙皮帶，門平放（外側朝上）
@@ -76,10 +77,11 @@ export function createZ3(scene, L) {
   portal(nl, 0, L.dh / 2 + 160, 80, 90, 1372, 170, 140);
   for (const s of [-1, 1]) box(nl, [12, 86, 6], [s * 199, 1417, L.dh / 2 + 203], MAT.steelBlue, 'fasten legend rim');
   const nz = new THREE.Group(); nz.name = 'latch fasten z'; nl.add(nz); box(nz, [400, 24, 90], [0, 1190, 0], MAT.steelBlue, 'fasten plate'); cyl(nz, 22, 190, [0, 1296, 0], MAT.chrome, 'y', 'fasten rod'); const nr = L.F.latch.map(q => { const m = nutrunner.create({ bodyR: 24, bodyL: 150, socketR: 12, socketH: 60 }); m.root.position.set(q, 960, 0); nz.add(m.root); return m; });
-  out.people = { gasket: person(g, 'operator gasket', P(3) + 60, 5960 + (L.d - 620) / 2, Math.PI), filter: person(g, 'operator filter', P(4), 4400 - (L.d - 620) / 2, 0), latch: person(g, 'operator latch', D.latch + 60, zD + 540, Math.PI) };
+  out.people = { gasket: person(g, 'operator gasket', P(3) + 60, 5960 + (L.d - 620) / 2, Math.PI), filter: person(g, 'operator filter', P(4) + 40, 5960 + (L.d - 620) / 2, Math.PI), latch: person(g, 'operator latch', D.latch + 60, zD + 540, Math.PI) };
+  out.stile = createStile(g, L);
   out.stage = { liftA: 0 };
   Object.assign(out, { spin, set(s) {
-    out.liftA(s.liftA.y); out.liftB(s.liftB.y); const f = s.flip; ride.position.y = f.y; rot.rotation.x = f.rot * Math.PI; for (const [p, q] of pads) p.position.x = q * (1 - f.grip) * 70; for (const [a, q] of arms) a.position.x = q * (1 - f.grip) * 70;
+    out.liftA(s.liftA.y); out.liftB(s.liftB.y); out.turn.set(s.turn); const f = s.flip; ride.position.y = f.y; rot.rotation.x = f.rot * Math.PI; for (const [p, q] of pads) p.position.x = q * (1 - f.grip) * 70; for (const [a, q] of arms) a.position.x = q * (1 - f.grip) * 70;
     head.position.z = f.gz - zA; zax.position.y = f.gy; for (const q of spin) { q.q.position.set(q.s * f.px, 95 - f.drive * 125, 0); q.m.set({ turns: f.turn }); } rz.position.y = s.rfid.up * 117; rd.set({ scan: s.rfid.scan });
     nz.position.y = -s.latchLock.down * 222; for (const m of nr) m.set({ turns: s.latchLock.turn }); for (const k of ['gasket', 'filter', 'latch']) work(out.people[k], s[k], k === 'latch' ? 860 : 960);
   } });
@@ -103,11 +105,12 @@ export function createZ4(scene, L) {
   const rp = group(g, 'repair bench area', S.repair.pos[0], S.repair.pos[2]), rb = bench(rp, L.w + 160, L.d + 60, L.H, { partRef: 'P-00468' }, 'repair bench'); sign(rb, '返修台', [0, L.H - 90, -sd - 32], [0, Math.PI, 0], 300, 80); box(rb, [360, 110, 8], [0, L.H - 90, -sd - 25], MAT.red.clone(), 'bench sign plate').material.emissiveIntensity = .1; out.repair = { seat: seat(g, S.repair) };
   const pk = group(g, 'pack bench area', S.pack.pos[0], S.pack.pos[2]), pb = bench(pk, L.box.w + 60, L.box.d + 40, L.H - 20, { partRef: 'P-00474' }, 'pack bench'); sign(pb, '包裝台', [0, L.H - 110, -L.box.d / 2 - 22], [0, Math.PI, 0], 300, 80); box(pb, [360, 110, 8], [0, L.H - 110, -L.box.d / 2 - 15], MACHINE, 'bench sign plate');
   out.pack = { seat: seat(g, S.pack) }; out.lidX = L.box.w + 130; const lr = group(g, 'box lid stand', S.pack.pos[0] + out.lidX, S.pack.pos[2], { partRef: 'P-00474' }); box(lr, [L.box.w + 40, 30, L.box.d - 60], [0, 155, 0], MAT.alu, 'lid stand top'); legs(lr, [-L.box.w / 2 + 60, L.box.w / 2 - 60], [-L.box.d / 2 + 90, L.box.d / 2 - 90], 140);
-  const lc = (name, x, z, w) => { const m = lightCurtain.create({ span: w, height: 1200 }); m.root.position.set(x, 0, z); g.add(m.root); m.root.name = name; tagPart(m, 'P-00081'); return m; }; out.curtains = [lc('light curtain repair', S.repair.pos[0], S.repair.pos[2] + sd + 130, L.w + 330), lc('light curtain pack', S.pack.pos[0], S.pack.pos[2] + L.box.d / 2 + 110, L.box.w + 230)];
+  const lc = (name, x, z, w) => { const m = lightCurtain.create({ span: w, height: 1200 }); m.root.position.set(x, 0, z); g.add(m.root); m.root.name = name; tagPart(m, 'P-00081'); return m; }; const cp = L.guard.curtain.pack; out.curtains = [lc('light curtain repair', S.repair.pos[0], S.repair.pos[2] + sd + 130, L.w + 330), lc('light curtain pack', (cp.x0 + cp.x1) / 2, cp.z, cp.x1 - cp.x0)];
   out.people = { repair: person(g, 'operator repair', S.repair.pos[0], S.repair.pos[2] + sd + 490, Math.PI), pack: person(g, 'operator pack', S.pack.pos[0] + 60, S.pack.pos[2] + L.box.d / 2 + 490, Math.PI) };
   // 4-6 出貨：棧板與堆高 AGV
   const pl = { root: group(scene, 'ship pallet', 0, 0, { noBom: '出貨棧板為耗材' }) }, pm = pallet.create({ size: L.pallet.size }); pm.root.rotation.y = R90; pl.root.add(pm.root); out.pallet = pl; const agv = createAgv({ palletX: L.agvPal, forkEnd: L.agvPal + 560, palletHalf: L.pallet.size / 2 }); agv.root.name = 'forklift agv'; scene.add(agv.root); tagPart(agv, 'P-00475'); out.agv = agv;
-  out.set = s => { out.leak.set(s.leak); out.func.set(s.func); lp.set(s.lp); agv.set({ x: s.agv.x, z: L.pallet.z, fork: s.agv.fork }); pl.root.position.set(s.agv.has ? s.agv.x + L.agvPal : L.pallet.x, s.agv.has ? s.agv.fork - 120 : 0, L.pallet.z); for (const k of ['repair', 'pack']) work(out.people[k], s[k]); };
+  out.aoi = createFinalAoi(g, L);
+  out.set = s => { out.leak.set(s.leak); out.aoi.set(s.aoi); out.func.set(s.func); lp.set(s.lp); agv.set({ x: s.agv.x, z: L.pallet.z, fork: s.agv.fork }); pl.root.position.set(s.agv.has ? s.agv.x + L.agvPal : L.pallet.x, s.agv.has ? s.agv.fork - 120 : 0, L.pallet.z); for (const k of ['repair', 'pack']) work(out.people[k], s[k]); };
   return out;
 }
 
@@ -128,20 +131,14 @@ export function createSite(scene, L) {
     box(w, [2 * op + 112, 56, 12], [wx, header + 28, c.z0 + s * 36], MAT.steelBlue, 'transfer header');
   }
   const door = box(w, [30, 2280, 1680], [c.x0 - 50, 1145, L.pallet.z], MAT.window, 'shipping door');
-  // 圍籬：Z1 兩個手臂區；人員從外側走道通過
-  const f = group(scene, 'fence', 0, 0, { partRef: 'P-00083' }), run = (a, b) => { meshPanel(f, [a[0], 150, a[1]], [b[0], 1900, b[1]], { name: 'fence mesh' }); for (const p of [a, b]) box(f, [50, 1950, 50], [p[0], 975, p[1]], MAT.fence, 'fence post'); };
-  const fz = 2040;
-  for (const [a, b] of [[[-3400, -1450], [-3400, fz]], [[-3400, fz], [-600, fz]], [[-600, fz], [700, fz]], [[1900, fz], [2180, fz]], [[2180, 720], [2180, fz]]]) run(a, b);
-  // 維修門（NG 料車也從這裡推出）：門框＋擴張網，附鎖定的安全門鎖
-  const gx0 = 735, gx1 = 1865; for (const y of [175, 1000, 1875]) box(f, [gx1 - gx0 - 84, 40, 40], [(gx0 + gx1) / 2, y, fz], MAT.steelBlue, 'gate rail'); for (const x of [gx0 + 21, gx1 - 21]) box(f, [40, 1740, 40], [x, 1025, fz], MAT.steelBlue, 'gate stile');
-  meshPanel(f, [gx0 + 42, 196, fz], [gx1 - 42, 979, fz], { name: 'gate mesh' }); meshPanel(f, [gx0 + 42, 1021, fz], [gx1 - 42, 1854, fz], { name: 'gate mesh' }); cyl(f, 11, 260, [gx0 + 21, 1180, fz + 42], MAT.steelDark, 'y', 'gate handle');
-  const sw = doorSwitch.create({ w: 40, h: 120, d: 34 }); sw.root.position.set(700, 1450, fz + 43); f.add(sw.root); tagPart(sw, 'P-00082');
-  const towers = [[-3400, -1450], [2180, fz]].map(([x, z]) => { const t = signalTower.create({}); t.root.position.set(x, 1950, z); f.add(t.root); tagPart(t, 'P-00084'); return t; });
+  // 圍籬與維修門（guard.js）；塔燈裝在射出區圍籬的立柱上
+  const guard = createGuards(scene, L), f = guard.root;
+  const towers = [[-3400, -1450], [2180, 2040]].map(([x, z]) => { const t = signalTower.create({}); t.root.position.set(x, 1950, z); f.add(t.root); tagPart(t, 'P-00084'); return t; });
   // 操作站：每段一座立柱式操作面板（HMI＋急停），面向走道
-  const CON = [['射出後段', -300, 2330, 0], ['清洗乾燥', 9700, 2150, 0], ['無塵室組裝', 12300, 8950, 0], ['測試包裝', 7700, 8750, 0]];
+  const CON = [['射出後段', -300, 2330, 0], ['清洗乾燥', 9700, 2150, 0], ['無塵室組裝', 12300, 8950, 0], ['測試包裝', 8950, 8750, 0]];
   const consoles = CON.map(([name, x, z, yaw], i) => {
     const g = group(scene, `console ${i + 1}`, x, z, { noBom: '操作站立柱併入整線機構加工' }); g.rotation.y = yaw; box(g, [300, 14, 260], [0, 7, 0], DARK, 'console foot'); box(g, [90, 1086, 70], [0, 557, -20], MAT.frame, 'console post');
     box(g, [430, 420, 40], [0, 1310, -6], MACHINE, 'console head'); const at = (m, px, py, pz, code) => { m.root.position.set(x + px, py, z + pz); scene.add(m.root); tagPart(m, code); return m; };
     const p = at(hmi.create({ display: true, name: `hmi ${i + 1}` }), 0, 1370, 40, 'P-00075'); p.drawText([`Z${i + 1} ${name}`, '自動運轉', '急停、門鎖：正常', '參數為展示假設']); at(estop.create({ name: `estop ${i + 1}` }), 120, 1160, 14, 'P-00080'); return g; });
-  return { marks: m, wall: w, fence: f, towers, consoles, setDoor: v => { door.position.z = L.pallet.z - v * 1690; } };
+  return { marks: m, wall: w, fence: f, guard, towers, consoles, setDoor: v => { door.position.z = L.pallet.z - v * 1690; } };
 }

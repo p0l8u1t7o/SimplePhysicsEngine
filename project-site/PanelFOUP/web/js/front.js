@@ -1,6 +1,7 @@
 // 前排設備：射出機、去澆口、冷卻治具、尺寸量測、NG 料車（Z1）；清洗載具線、濕洗、除液、穿梭車、真空乾燥、傳遞窗（Z2）。
 // 外形都是示意。每個設備回傳 set(state) 與 seat（工件座：Object3D，工件掛在上面）。
 import { chamberTrim, guards, portal } from './trim.js';
+import { shellAppearance } from './aoi.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { block, cylinder, decal, rod } from '@core/geom/shapes.js';
@@ -23,9 +24,9 @@ export const legs = (p, xs, zs, y, m = MAT.frame, s = 50) => { for (const x of x
 export const sign = (p, text, pos, rot = [0, 0, 0], w = 300, h = 90) => decal(p, w, h, pos, rot, [text], { bg: '#24566b', color: '#ffffff', center: true, bold: true });
 
 // 滾筒輸送段：合併成一個網格；axis 'x'｜'z'
-export function rollerBed(parent, name, axis, from, to, cross, width, top, { posts = true, out = 0, bom = { partRef: 'P-00477' }, pitch = 150 } = {}) {
+export function rollerBed(parent, name, axis, from, to, cross, width, top, { posts = true, out = 0, bom = { partRef: 'P-00477' }, pitch = 150, skip = null } = {}) {
   const g = group(parent, name, 0, 0, bom), len = to - from, mid = (from + to) / 2, n = Math.max(2, Math.floor(len / pitch)), geos = [], X = axis === 'x';
-  for (let i = 0; i < n; i++) { const c = new THREE.CylinderGeometry(24, 24, width - 24, 12); if (X) c.rotateX(R90); else c.rotateZ(R90); const s = from + (i + .5) * len / n; c.translate(X ? s : cross, top - 24, X ? cross : s); geos.push(c); }
+  for (let i = 0; i < n; i++) { const c = new THREE.CylinderGeometry(24, 24, width - 24, 12); if (X) c.rotateX(R90); else c.rotateZ(R90); const s = from + (i + .5) * len / n; if (skip && Math.abs(s - skip[0]) < skip[1]) continue; c.translate(X ? s : cross, top - 24, X ? cross : s); geos.push(c); }
   const m = new THREE.Mesh(mergeGeometries(geos), MAT.roller); m.name = 'conveyor rollers'; m.receiveShadow = true; g.add(m);
   for (const s of [-1, 1]) { const o = s * (width / 2 + 8); box(g, X ? [len, 90, 36] : [36, 90, len], X ? [mid, top - 53, cross + o] : [cross + o, top - 53, mid], MAT.frame, 'conveyor side'); }
   guards(g, X, mid, len - (out ? 240 : 0), cross, width / 2 + 26, top - 53, 74);
@@ -87,10 +88,11 @@ export function createZ1(scene, L) {
     portal(m, gx, d / 2 + 130, 90, 110, H, 190, 170);
     for (const s of [-1, 1]) box(m, [6, 104, 18], [gx + dir * 58, H + 55, s * 222], MAT.steelBlue, 'measure legend rim');
     sign(m, label, [gx + dir * 57, H + 55, 0], [0, dir * R90, 0], 420, 90);
-    const s = seat(car, { ...S, pos: [0, S.pos[1], 0] }); return { seat: s, cam, set: ({ slide = 0, scan = 0 }) => { car.position.x = dir * q * slide; head.position.z = scan * d * .34; lp.set({ laser: slide > .99 && scan ? 1 : 0 }); for (const b of lights) b.set({ light: slide > .9 ? 1 : 0 }); } };
+    const look = S.flat ? null : shellAppearance(g, { x: S.pos[0] + dir * (q - w / 2), z: S.pos[2], half: d / 2, y: top + hObj / 2 });      // 門是平板，正面由量測頭的相機看完
+    const s = seat(car, { ...S, pos: [0, S.pos[1], 0] }); return { seat: s, cam, set: ({ slide = 0, scan = 0, aoi = 0 }) => { car.position.x = dir * q * slide; head.position.z = scan * d * .34; lp.set({ laser: slide > .99 && scan ? 1 : 0 }); for (const b of lights) b.set({ light: slide > .9 || aoi ? 1 : 0 }); if (look) look.set(aoi); } };
   };
-  out.measS = measure('shell measuring station', st.measS, -1, L.w, L.d, L.shellTop, { partRef: 'P-00453' }, '殼體量測');
-  out.measD = measure('door measuring station', st.measD, -1, L.dw, L.dh, 40, { partRef: 'P-00454' }, '門量測');
+  out.measS = measure('shell measuring station', st.measS, -1, L.w, L.d, L.shellTop, { partRef: 'P-00453' }, '尺寸＋外觀');
+  out.measD = measure('door measuring station', st.measD, -1, L.dw, L.dh, 40, { partRef: 'P-00454' }, '尺寸＋外觀');
   // 1-6、1-12 NG 料車
   const cart = (name, S, size, y) => { const c = group(g, name, S.pos[0], S.pos[2], { partRef: 'P-00455' }), m = platformDolly.create({ size, height: 140, handle: 900 }); m.root.rotation.y = R90; c.add(m.root); box(c, [size * .8, y - 175, size * .8], [0, 140 + (y - 175) / 2, 0], MAT.red.clone(), 'ng tote'); c.children.at(-1).material.emissiveIntensity = .15; box(c, [size * .92, 35, size * .92], [0, y - 17.5, 0], MAT.ppSolid, 'ng tote top'); return { seat: seat(g, S) }; };
   out.ngS = cart('shell ng cart', st.ngS, 700, st.ngS.pos[1] + 30); out.ngD = cart('door ng cart', st.ngD, 460, st.ngD.pos[1] - 32);

@@ -5,12 +5,12 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 2476,
-      "moving": 846,
-      "joints": 185,
-      "samples": 3962,
+      "meshes": 2683,
+      "moving": 848,
+      "joints": 186,
+      "samples": 4202,
       "dt": 3,
-      "total": 3569.0426120643606,
+      "total": 3665.959243126905,
       "dynamic": [],
       "static": [],
       "zfight": [],
@@ -19,20 +19,20 @@
           "minX": -1985,
           "maxX": 1889,
           "minY": 500,
-          "maxY": 2628,
+          "maxY": 2625,
           "minZ": -2885,
-          "maxZ": 1452
+          "maxZ": 1335
         },
         "R2 arm": {
           "minX": 3180,
           "maxX": 5421,
           "minY": 500,
-          "maxY": 1660,
+          "maxY": 1679,
           "minZ": -240,
           "maxZ": 2515
         },
         "R3 arm": {
-          "minX": 13734,
+          "minX": 13743,
           "maxX": 16306,
           "minY": 500,
           "maxY": 2642,
@@ -45,13 +45,13 @@
           "minY": 500,
           "maxY": 1758,
           "minZ": 5394,
-          "maxZ": 7016
+          "maxZ": 6870
         },
         "R5 arm": {
-          "minX": 5588,
+          "minX": 5660,
           "maxX": 7240,
           "minY": 500,
-          "maxY": 1528,
+          "maxY": 1509,
           "minZ": 5500,
           "maxZ": 7515
         },
@@ -59,9 +59,9 @@
           "minX": 2263,
           "maxX": 6049,
           "minY": 500,
-          "maxY": 2835,
+          "maxY": 2808,
           "minZ": 4116,
-          "maxZ": 8652
+          "maxZ": 8179
         }
       },
       "allowances": [
@@ -83,29 +83,29 @@
         "size": "600"
       },
       "ok": true,
-      "meshes": 2476,
-      "moving": 846,
-      "joints": 185,
-      "samples": 4038,
+      "meshes": 2684,
+      "moving": 848,
+      "joints": 186,
+      "samples": 4288,
       "dt": 3,
-      "total": 3576.636320481784,
+      "total": 3674.0716510693514,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "R1 arm": {
-          "minX": -1993,
+          "minX": -1985,
           "maxX": 1889,
           "minY": 500,
-          "maxY": 2628,
+          "maxY": 2618,
           "minZ": -2885,
-          "maxZ": 1541
+          "maxZ": 1454
         },
         "R2 arm": {
-          "minX": 3179,
+          "minX": 3180,
           "maxX": 5421,
           "minY": 500,
-          "maxY": 1652,
+          "maxY": 1690,
           "minZ": -240,
           "maxZ": 2515
         },
@@ -118,28 +118,28 @@
           "maxZ": 7539
         },
         "R4 arm": {
-          "minX": 12303,
-          "maxX": 13607,
+          "minX": 12290,
+          "maxX": 13546,
           "minY": 500,
           "maxY": 1758,
           "minZ": 5424,
-          "maxZ": 6871
+          "maxZ": 6941
         },
         "R5 arm": {
-          "minX": 5614,
+          "minX": 5583,
           "maxX": 7240,
           "minY": 500,
-          "maxY": 1539,
+          "maxY": 1516,
           "minZ": 5555,
           "maxZ": 7515
         },
         "R6 arm": {
-          "minX": 2018,
+          "minX": 2263,
           "maxX": 6049,
           "minY": 500,
-          "maxY": 2845,
+          "maxY": 2854,
           "minZ": 4060,
-          "maxZ": 8548
+          "maxZ": 8184
         }
       },
       "allowances": [
@@ -161,29 +161,29 @@
         "ng": "dim"
       },
       "ok": true,
-      "meshes": 2476,
-      "moving": 796,
-      "joints": 173,
-      "samples": 3293,
+      "meshes": 2683,
+      "moving": 798,
+      "joints": 174,
+      "samples": 3463,
       "dt": 3,
-      "total": 3572.6368343463564,
+      "total": 3662.4006110062114,
       "dynamic": [],
       "static": [],
       "zfight": [],
       "envelope": {
         "R1 arm": {
-          "minX": -2010,
+          "minX": -1985,
           "maxX": 1889,
           "minY": 500,
-          "maxY": 2627,
+          "maxY": 2628,
           "minZ": -2885,
           "maxZ": 1335
         },
         "R2 arm": {
-          "minX": 3180,
-          "maxX": 5421,
+          "minX": 3179,
+          "maxX": 5463,
           "minY": 500,
-          "maxY": 1660,
+          "maxY": 1674,
           "minZ": -240,
           "maxZ": 2515
         },
@@ -191,33 +191,33 @@
           "minX": 13765,
           "maxX": 16306,
           "minY": 500,
-          "maxY": 2643,
+          "maxY": 2629,
           "minZ": 3965,
           "maxZ": 7539
         },
         "R4 arm": {
-          "minX": 12347,
-          "maxX": 13535,
+          "minX": 12379,
+          "maxX": 13508,
           "minY": 500,
           "maxY": 1758,
-          "minZ": 5394,
-          "maxZ": 6852
+          "minZ": 5405,
+          "maxZ": 6857
         },
         "R5 arm": {
-          "minX": 5657,
+          "minX": 5659,
           "maxX": 7240,
           "minY": 500,
-          "maxY": 1519,
+          "maxY": 1514,
           "minZ": 5500,
           "maxZ": 7515
         },
         "R6 arm": {
-          "minX": 2158,
+          "minX": 2263,
           "maxX": 6049,
           "minY": 500,
           "maxY": 2790,
           "minZ": 4116,
-          "maxZ": 8556
+          "maxZ": 8179
         }
       },
       "allowances": [
@@ -239,12 +239,12 @@
         "ng": "leak"
       },
       "ok": true,
-      "meshes": 2476,
-      "moving": 858,
-      "joints": 192,
-      "samples": 3744,
+      "meshes": 2683,
+      "moving": 860,
+      "joints": 193,
+      "samples": 3914,
       "dt": 3,
-      "total": 3567.868155843418,
+      "total": 3657.631932503273,
       "dynamic": [],
       "static": [],
       "zfight": [],
@@ -253,41 +253,119 @@
           "minX": -1985,
           "maxX": 1889,
           "minY": 500,
-          "maxY": 2628,
+          "maxY": 2627,
           "minZ": -2885,
-          "maxZ": 1502
+          "maxZ": 1416
         },
         "R2 arm": {
           "minX": 3180,
           "maxX": 5421,
           "minY": 500,
-          "maxY": 1660,
-          "minZ": -240,
+          "maxY": 1681,
+          "minZ": -241,
           "maxZ": 2515
         },
         "R3 arm": {
-          "minX": 13478,
+          "minX": 13765,
           "maxX": 16306,
           "minY": 500,
-          "maxY": 2641,
+          "maxY": 2643,
           "minZ": 3965,
           "maxZ": 7539
         },
         "R4 arm": {
           "minX": 12324,
-          "maxX": 13508,
+          "maxX": 13516,
           "minY": 500,
           "maxY": 1758,
-          "minZ": 5405,
+          "minZ": 5394,
+          "maxZ": 6856
+        },
+        "R5 arm": {
+          "minX": 5589,
+          "maxX": 7240,
+          "minY": 500,
+          "maxY": 1543,
+          "minZ": 5500,
+          "maxZ": 7515
+        },
+        "R6 arm": {
+          "minX": 2263,
+          "maxX": 6049,
+          "minY": 500,
+          "maxY": 2790,
+          "minZ": 4116,
+          "maxZ": 8632
+        }
+      },
+      "allowances": [
+        "同一剛體或直接相連的關節（導軌、滑座、轉軸裝在上游零件上）",
+        "伸縮連桿（鏈條、活塞桿等長度會變的零件）與同一載體上的零件相接",
+        "線材（core/electrical cable）端點接入接頭、端子或格蘭頭（只放行端點附近「半徑＋30 mm」的穿插，沿線其他地方照常檢查）；線材沿線間隙由各專案的配線檢查負責",
+        "線夾、格蘭頭、護套、支撐柱等小型配線五金（userData.routingHardware）夾在安裝面上",
+        "套筒式伸縮軸：外管與內管標記為 nested",
+        "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）",
+        "作業員是人物示意：同一個人的軀幹與手臂在關節處重疊（不含人對設備、對手臂）",
+        "產品零件之間的組裝接觸（齒排、底板、凸緣、門、墊圈、濾網、RFID、包裝箱裝在殼體上）"
+      ],
+      "thresholds": {},
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 3 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+    },
+    {
+      "variant": "ng-aoi",
+      "params": {
+        "ng": "aoi"
+      },
+      "ok": true,
+      "meshes": 2683,
+      "moving": 860,
+      "joints": 193,
+      "samples": 4060,
+      "dt": 3,
+      "total": 3659.5506506933434,
+      "dynamic": [],
+      "static": [],
+      "zfight": [],
+      "envelope": {
+        "R1 arm": {
+          "minX": -1985,
+          "maxX": 1889,
+          "minY": 500,
+          "maxY": 2627,
+          "minZ": -2885,
+          "maxZ": 1444
+        },
+        "R2 arm": {
+          "minX": 3179,
+          "maxX": 5421,
+          "minY": 500,
+          "maxY": 1669,
+          "minZ": -241,
+          "maxZ": 2515
+        },
+        "R3 arm": {
+          "minX": 13765,
+          "maxX": 16306,
+          "minY": 500,
+          "maxY": 2642,
+          "minZ": 3965,
+          "maxZ": 7539
+        },
+        "R4 arm": {
+          "minX": 12324,
+          "maxX": 13507,
+          "minY": 500,
+          "maxY": 1758,
+          "minZ": 5394,
           "maxZ": 7033
         },
         "R5 arm": {
-          "minX": 5487,
+          "minX": 5532,
           "maxX": 7240,
           "minY": 500,
           "maxY": 1505,
           "minZ": 5500,
-          "maxZ": 7524
+          "maxZ": 7535
         },
         "R6 arm": {
           "minX": 2263,

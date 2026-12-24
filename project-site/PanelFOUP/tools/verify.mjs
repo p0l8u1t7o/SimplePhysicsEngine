@@ -10,10 +10,10 @@ import { ARRIVAL, INTERLOCKS } from '../web/js/sequence.js';
 import { SPEC, val, UNITS } from '../web/js/spec.js';
 import { JOINTS } from '../web/js/kit.js';
 
-const CASES = [['510', {}], ['600x600', { size: '600' }], ['ng-dim', { ng: 'dim' }], ['ng-leak', { ng: 'leak' }]];
+const CASES = [['510', {}], ['600x600', { size: '600' }], ['ng-dim', { ng: 'dim' }], ['ng-leak', { ng: 'leak' }], ['ng-aoi', { ng: 'aoi' }]];
 const failures = [], cases = [], D = 180 / Math.PI;
 // 每條互鎖的反例：把設備改成沒到位，規則一定要擋得下來（沒擋到代表規則沒有作用）
-const BREAK = [s => s.immS.o = .5, s => s.immD.o = .5, s => s.lift0.y = s.L.low, s => s.measS.slide = 1, null, null, null, s => s.liftU.y = s.L.low, s => [0, 1, 2].forEach(k => s['tray' + k].x += 300), s => [0, 1, 2].forEach(k => s['tray' + k].x += 300), s => s.lp.dock = .5, s => s.lp.clamp = 0];
+const BREAK = [s => s.immS.o = .5, s => s.immD.o = .5, s => s.lift0.y = s.L.low, s => s.measS.slide = 1, null, null, null, s => s.liftU.y = s.L.low, s => [0, 1, 2].forEach(k => s['tray' + k].x += 300), s => [0, 1, 2].forEach(k => s['tray' + k].x += 300), s => s.lp.dock = .5, s => s.lp.clamp = 0, s => s.R6.zone = '', s => [0, 1, 2].forEach(k => s['tray' + k].x += 300), s => s.turn.r = .5];
 
 for (const [name, params] of CASES) {
   const p = await createProject({ scene: new THREE.Scene(), ...params }), { plan: Q, timeline: tl, layout: L, robots } = p, fail = m => failures.push(`${name}：${m}`), S = t => Object.assign(tl.sample(t), { L });
@@ -24,10 +24,10 @@ for (const [name, params] of CASES) {
   for (const k of idx) if (Q.prod[k].si !== null && end['d' + k].on !== `S${Q.prod[k].si}.door`) fail(`第 ${k + 1} 扇門最後在 ${end['d' + k].on}`);
   if (tl.stationStart.length !== 4) fail('步驟沒有涵蓋四個區段');
   // NG 件經過的座：尺寸 NG 不進清洗載具，氣密 NG 不進包裝台與棧板
-  if (bad !== null) { const seen = new Set(tl.tracks['s' + bad].steps.map(x => x.end.on)); const no = params.ng === 'dim' ? /^(car|tray)/ : /^(lp|pack|pal)/; for (const on of seen) if (no.test(on)) fail(`NG 件經過 ${on}`); }
+  if (bad !== null) { const seen = new Set(tl.tracks['s' + bad].steps.map(x => x.end.on)); const no = params.ng === 'dim' ? /^(car|tray)/ : params.ng === 'aoi' ? /^(pack|pal)/ : /^(lp|pack|pal)/; for (const on of seen) if (no.test(on)) fail(`NG 件經過 ${on}`); }
   // ---- 長時間的站不剪接：動畫裡的在站時間＝spec.js 的設定值
   const dwell = (re, sec, what, n) => { const e = tl.events.filter(x => re.test(x.action)); if (e.length < n || e.some(x => Math.abs(x.dur - sec) > 1e-6)) fail(`${what}的時間不等於設定值 ${sec} s（${e.map(x => x.dur).join('、')}）`); };
-  dwell(/^殼體 \d：冷卻整形/, val(SPEC.z1.cool), '殼體冷卻整形', 3); dwell(/^門 \d：冷卻整形/, val(SPEC.z1.cool), '門冷卻整形', 3); dwell(/真空乾燥 \d+ s$/, val(SPEC.z2.dry), '真空乾燥', out.length); dwell(/：濕洗 \d+ s$/, val(SPEC.z2.wash), '濕洗', out.length); dwell(/裝門框墊圈/, val(SPEC.z3.gasket), '墊圈安裝', out.length);
+  dwell(/^殼體 \d：冷卻整形/, val(SPEC.z1.cool), '殼體冷卻整形', 3); dwell(/^門 \d：冷卻整形/, val(SPEC.z1.cool), '門冷卻整形', 3); dwell(/真空乾燥 \d+ s$/, val(SPEC.z2.dry), '真空乾燥', out.length); dwell(/：濕洗 \d+ s$/, val(SPEC.z2.wash), '濕洗', out.length); dwell(/裝門框墊圈/, val(SPEC.z3.gasket), '墊圈安裝', out.length); dwell(/裝濾網與 purge 接頭/, val(SPEC.z3.filter), '濾網安裝', out.length); dwell(/：外觀檢測，/, val(SPEC.z1.aoi) / 2, '殼體與門外觀檢測', 12); dwell(/成品 AOI 第 \d 面取像/, val(SPEC.z4.aoiShot), '成品 AOI 取像', 4 * out.length); dwell(/轉 180°，背面朝作業員|轉回原方向/, val(SPEC.z3.turn), '濾網站轉盤', 2 * out.length);
   // ---- 等待關係：到位閘門逐步走完全程，任何互鎖沒解除就會停住；每條規則都要真的用到，改成沒到位時要擋得下來
   let st = S(0), time = 0; const used = INTERLOCKS.map(() => null);
   const gate = createArrivalGate({ ...ARRIVAL, total: p.total, error: () => ({ interlock: p.interlocks(st).length }), blocked: e => e.interlock > 0, step: () => ({ start: 0, dur: p.total }), sample: t => { st = S(t); INTERLOCKS.forEach((r, i) => { if (used[i] === null && r.when(st)) used[i] = t; }); } });

@@ -30,6 +30,9 @@ export const INTERLOCKS = [
   { why: 'R5 合門前，托盤要停在合門站', when: s => s.R5.zone === 'tray', ok: s => !all(s, (_, t) => Math.abs(t.x - s.L.P(6)) > .5) },
   { why: 'R6 取放前，Load Port 要鬆夾並退回', when: s => s.R6.zone === 'lp', ok: s => s.lp.dock < .001 && s.lp.clamp < .001 },
   { why: 'Load Port 開鎖前，FOUP 要夾持並停妥', when: s => s.lp.latch > .001, ok: s => s.lp.dock * s.lp.clamp > .999 },
+  { why: '成品 AOI 取像時，R6 要停在檢查位', when: s => s.aoi.shot > 0, ok: s => s.R6.zone === 'aoi' },
+  { why: '濾網站轉盤頂升或轉動時，托盤要停在濾網站', when: s => s.turn.up > .001 || s.turn.r > .001, ok: s => !all(s, (_, t) => Math.abs(t.x - s.L.P(4)) > .5) },
+  { why: '濾網作業員動手時，轉盤要轉到位', when: s => s.filter.work > 0, ok: s => s.turn.r > .999 },
 ];
 export const ARRIVAL = { tolerance: { interlock: 0 }, timeout: 5, maxStep: .5 };
 
@@ -37,12 +40,12 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
   const tl = createTimeline(), sim = createSim(), tr = {}, track = (n, b) => (tr[n] = tl.track(n, b)), sig = () => Array.from({ length: SETS }, () => sim.signal()), res = Object.fromEntries(Object.entries(UNITS).map(([k, u]) => [k, sim.res(k, u.n)]));
   const G = GRASP(L), Gi = Object.fromEntries(Object.entries(G).map(([k, m]) => [k, m.clone().invert()])), N = L.line, { P, zA, zD, D } = L, idx = [0, 1, 2], T0 = 4, H = L.H;
   // ---------------------------------------------------------------- 時間軌
-  track('immS', { o: 0 }); track('immD', { o: 0 }); track('degS', { v: 0 }); track('degD', { v: 0 }); track('measS', { slide: 0, scan: 0 }); track('measD', { slide: 0, scan: 0 }); for (const k of idx) { track('cS' + k, { v: 0 }); track('cD' + k, { v: 0 }); }
+  track('immS', { o: 0 }); track('immD', { o: 0 }); track('degS', { v: 0 }); track('degD', { v: 0 }); track('measS', { slide: 0, scan: 0, aoi: 0 }); track('measD', { slide: 0, scan: 0, aoi: 0 }); for (const k of idx) { track('cS' + k, { v: 0 }); track('cD' + k, { v: 0 }); }
   track('lift0', { y: L.low }); track('liftU', { y: L.roll }); track('wash', { in: 0, out: 0, on: 0 }); track('drain', { in: 0, out: 0, on: 0 }); track('shuttle', { x: N.S }); track('win', { a: 0, b: 0 }); for (const k of [0, 1, 2, 3]) track('dry' + k, { open: 0, on: 0 });
-  track('liftA', { y: L.low }); track('liftB', { y: L.roll }); track('flip', { y: L.flipY, rot: 0, grip: 0, gz: zA, gy: 1960, px: 190, drive: 0, turn: 0 }); track('rfid', { up: 0, scan: 0 }); track('latchLock', { down: 0, turn: 0 }); for (const k of ['gasket', 'filter', 'latch', 'repair', 'pack']) track(k, { work: 0, t: 0 });
-  track('leak', { on: 0, ok: 0, ng: 0 }); track('func', { near: 0, latch: 0, pull: 0 }); track('lp', { dock: 0, clamp: 0, latch: 0, pull: 0, down: 0, map: 0, who: -1 }); track('lid', { x: 1, y: 0 }); track('agv', { x: -2300, fork: 120, has: 0 }); track('gate', { v: 0 }); track('driver', { d: 0 });
+  track('liftA', { y: L.low }); track('liftB', { y: L.roll }); track('flip', { y: L.flipY, rot: 0, grip: 0, gz: zA, gy: 1960, px: 190, drive: 0, turn: 0 }); track('rfid', { up: 0, scan: 0 }); track('turn', { up: 0, r: 0 }); track('latchLock', { down: 0, turn: 0 }); for (const k of ['gasket', 'filter', 'latch', 'repair', 'pack']) track(k, { work: 0, t: 0 });
+  track('leak', { on: 0, ok: 0, ng: 0 }); track('func', { near: 0, latch: 0, pull: 0 }); track('lp', { dock: 0, clamp: 0, latch: 0, pull: 0, down: 0, map: 0, who: -1 }); track('aoi', { shot: 0, ok: 0, ng: 0 }); track('lid', { x: 1, y: 0 }); track('agv', { x: -2300, fork: 120, has: 0 }); track('gate', { v: 0 }); track('driver', { d: 0 });
   for (const k of idx) {
-    track('car' + k, { x: N.W0 + 1750 * k, y: L.low, z: 0 }); track('tray' + k, { x: P(0) - 1350 * k, y: L.low }); track('s' + k, { on: 'mS', vis: 0 }); track('d' + k, { on: 'mD', vis: 0, x: D.D0, latch: 0, parts: 0, open: 0 });
+    track('car' + k, { x: N.W0 + 1750 * k, y: L.low, z: 0 }); track('tray' + k, { x: P(0) - 1350 * k, y: L.low, r: 0 }); track('s' + k, { on: 'mS', vis: 0 }); track('d' + k, { on: 'mD', vis: 0, x: D.D0, latch: 0, parts: 0, open: 0 });
     track('cR' + k, { on: 'comb' + 2 * k }); track('cL' + k, { on: 'comb' + (2 * k + 1) }); track('b' + k, { on: 'baseSt' + k }); track('f' + k, { on: 'flangeSt' + k }); track('g' + k, { on: '' }); track('fl' + k, { on: '' }); track('tg' + k, { on: '' }); track('bb' + k, { on: k ? '' : 'packBase' }); track('bl' + k, { on: k ? '' : 'lid' });
   }
   const put = (name, vals) => tr[name].add(0, vals, { at: sim.now });
@@ -73,8 +76,8 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
   function* grab(item, on) { yield gripT; put(item, { on }); }
   // 標準搬運：從座 a（矩陣）到座 b；up 抬高量。zoneA、zoneB 是互鎖用的區域名稱
   function* carry(id, item, g, a, b, unit, what, o = {}) {
-    const up = o.up ?? LIFT, upB = o.upB ?? up, pa = poseOf(a.M, g), pb = poseOf(b.M, g), hold = `${id}.${g}`;
-    if (a.M) { yield go(id, shift(pa, 0, up, 0), unit, `${id} 到${a.name}上方`, { zone: '' }); if (o.ready) yield* o.ready(); yield ln(id, pa, near, unit, `${id} 下降取${what}`, { zone: a.zone ?? '' }); yield* grab(item, hold); if (o.taken) o.taken(); yield ln(id, shift(pa, 0, up, 0), line, unit, `${id} 取起${what}`); if (o.tuck) yield go(id, shift(pa, ...o.tuck), unit, `${id} 收回手臂再轉身`); }
+    const up = o.up ?? LIFT, upB = o.upB ?? up, pa = a.M && poseOf(a.M, g), pb = poseOf(b.M, g), hold = `${id}.${g}`;
+    if (a.M) { if (o.viaA) yield go(id, o.viaA(pa), unit, `${id} 收著手臂轉到${a.name}方向`, { zone: '' }); yield go(id, shift(pa, 0, up, 0), unit, `${id} 到${a.name}上方`, { zone: '' }); if (o.ready) yield* o.ready(); yield ln(id, pa, near, unit, `${id} 下降取${what}`, { zone: a.zone ?? '' }); yield* grab(item, hold); if (o.taken) o.taken(); yield ln(id, shift(pa, 0, up, 0), line, unit, `${id} 取起${what}`); if (o.tuck) yield go(id, shift(pa, ...o.tuck), unit, `${id} 收回手臂再轉身`); }
     if (o.via) yield go(id, o.via(pb), unit, `${id} 收回手臂轉身`, { zone: '' });
     yield (o.viaLine ? ln(id, shift(pb, 0, upB, 0), line, unit, `${id} 搬${what}到${b.name}`) : go(id, shift(pb, 0, upB, 0), unit, `${id} 搬${what}到${b.name}`, { zone: '' })); if (o.before) yield* o.before(); yield ln(id, pb, near, unit, `${id} 放下${what}`, { zone: b.zone ?? '' }); yield* grab(item, b.on); yield ln(id, shift(pb, 0, upB, 0), line, unit, `${id} 離開${b.name}`); put(id, { zone: '' });
   }
@@ -104,7 +107,7 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
     if (bad) { yield* want(res.R1, mv); r = enter('R1', i); yield* carry('R1', 's' + i, 'shell', st('measS', 'measS', '殼體量測站', 'measure'), st('ngS', 'ngS', 'NG 料車'), 'R1', `${n}（尺寸 NG）`); res.R1.free(); r.leave(); res.measS.free(); mv.leave(); return; }
     const k = good.length; good.push(i); prod[k].si = i; yield* until(carReady[k], mv); yield* want(res.R1, mv); r = enter('R1', i); yield* carry('R1', 's' + i, 'shell', st('measS', 'measS', '殼體量測站', 'measure'), { M: carM(N.W0, 0, 's'), on: `car${k}.s`, name: '清洗載具', zone: 'carrier' }, 'R1', n); res.R1.free(); r.leave(); res.measS.free(); mv.leave(); shellOn[k].fire();
   }
-  function* measure(name, n) { const T = val(S.z1.measure), a = 6; yield run(name, a, { slide: 1 }, name, `${n}：送進量測龍門`); const s = T - 2 * a; run(name, 0, { scan: -1 }, name); yield run(name, s / 2, { scan: 1 }, name, `${n}：掃描基準面與門框平面度`); yield run(name, s / 2, { scan: -1 }, name, `${n}：掃描槽位安裝面`); yield run(name, a, { slide: 0, scan: 0 }, name, `${n}：量測完成，退回`); }
+  function* measure(name, n) { const T = val(S.z1.measure), a = 6; yield run(name, a, { slide: 1 }, name, `${n}：送進量測龍門`); const s = T - 2 * a; run(name, 0, { scan: -1 }, name); yield run(name, s / 2, { scan: 1 }, name, `${n}：掃描基準面與門框平面度`); yield run(name, s / 2, { scan: -1 }, name, `${n}：掃描槽位安裝面`); const c = val(S.z1.aoi); run(name, 0, { scan: 0, aoi: 1 }, name); yield run(name, c / 2, { slide: .45 }, name, `${n}：外觀檢測，通過相機（毛邊、缺料、黑點）`, '', { ease: linear }); yield run(name, c / 2, { slide: 1 }, name, `${n}：外觀檢測，反向打光再拍一次（刮傷）`, '', { ease: linear }); put(name, { aoi: 0 }); yield run(name, a, { slide: 0 }, name, `${n}：量測與外觀檢測完成，退回`); }
   // Z1 門：流程相同；配合殼體的節拍射出
   function* doorPart(i) {
     yield T0 + 20 + i * val(S.mould.shellCycle); const n = `門 ${i + 1}`, m = enter('immD', i), it = 'd' + i, up = 230, side = -520 - (L.dw + L.dh) / 4 - 45, turn = p => ({ target: V(5000, 1400, 1100), rot: p.rot }), via = p => ({ target: V(4300, p.target.y + up, 640 - (L.dw - 550) * .75), rot: p.rot }), home2 = () => go('R2', rs.R2.home, 'R2', 'R2 回待命位', { zone: '' }); put(it, { vis: 1 }); yield run('immD', val(S.mould.open), { o: 1 }, 'immD', `${n}：開模`); yield* want(res.degD, m); yield* want(res.R2, m); let r = enter('R2', i), dv = enter('degD', i);
@@ -169,7 +172,11 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
     yield* lock(bY, 190, L.d / 2 - 75, '底板'); yield f(3, { gy: hi }, '龍門上升'); yield f(5, { rot: 0, gz: L.flangeZ }, `${n}：翻回正放，龍門去取凸緣`); yield f(5, { y: yLow }, `${n}：放回托盤`); put('s' + si, { on: `tray${k}.f` });
     yield f(4, { gy: L.standFlange(k) }, '吸住頂部凸緣'); yield gripT; put('f' + k, { on: 'ganF' }); yield f(4, { gy: hi }, '取起凸緣'); yield f(3, { gz: zA }, '移到殼體上方'); yield f(4, { gy: H + L.h }, `${n}：放上頂部凸緣`); put('f' + k, { on: `${S0}.flange` }); yield* lock(H + L.h, 112, 100, '頂部凸緣'); yield f(2, { grip: 0 }, '夾臂放開'); yield f(4, { gy: hi, gz: zA, y: L.flipY }, '夾臂與龍門退回');
     // 3-4、3-5 人工
-    yield* next(3, 'gasket'); yield* manual('gasket', val(S.z3.gasket), `${n}：作業員裝門框墊圈`); put('g' + k, { on: `${S0}.gasket` }); yield* next(4, 'filter'); yield* manual('filter', val(S.z3.filter), `${n}：作業員裝濾網與 purge 接頭`); put('fl' + k, { on: `${S0}.filter` });
+    yield* next(3, 'gasket'); yield* manual('gasket', val(S.z3.gasket), `${n}：作業員裝門框墊圈`); put('g' + k, { on: `${S0}.gasket` }); yield* next(4, 'filter');
+    const tu = val(S.z3.turnUp), tT = val(S.z3.turn), spin = function* (dur, head, tray, a) { run('turn', dur, head, 'filter', a); yield run(t, dur, tray, 'filter'); };      // 轉盤與托盤同動
+    yield* spin(tu, { up: 1 }, { y: L.roll + L.turn.lift }, `${n}：轉盤頂升`); yield* spin(tT, { r: 1 }, { r: 1 }, `${n}：轉 180°，背面朝作業員`);
+    yield* manual('filter', val(S.z3.filter), `${n}：作業員裝濾網與 purge 接頭`); put('fl' + k, { on: `${S0}.filter` });
+    yield* spin(tT, { r: 0 }, { r: 0 }, `${n}：轉回原方向`); yield* spin(tu, { up: 0 }, { y: L.roll }, `${n}：轉盤降下`);
     // 3-7 RFID
     put('tg' + k, { on: 'tagSeat' }); yield* next(5, 'rfid'); const rt = val(S.z3.rfid); yield run('rfid', rt * .25, { up: 1 }, 'rfid', `${n}：由下方貼附 RFID`); put('tg' + k, { on: `${S0}.tag` }); yield run('rfid', rt * .25, { up: 0 }, 'rfid', '貼附頭退回'); put('rfid', { scan: 1 }); yield run('rfid', rt * .5, {}, 'rfid', `${n}：讀取驗證`); put('rfid', { scan: 0 });
     // 3-8 合門
@@ -180,7 +187,9 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
 
   // ---------------------------------------------------------------- Z4 測試、包裝、出貨
   const shipped = [], lastOut = []; const total = ng ? 2 : 3;
-  const home6 = function* () { yield go('R6', rs.R6.home, 'R6', 'R6 回待命位', { zone: '' }); };
+  const home6 = function* (q) { if (q) yield go('R6', inward(q, 1350), 'R6', 'R6 收回手臂'); yield go('R6', rs.R6.home, 'R6', 'R6 回待命位', { zone: '' }); };
+  // R6 換站時先把工件收近底座再轉身：沿目標方位、離底座 r mm，避開圍籬轉角與成品 AOI 的立柱
+  const inward = (p, r) => { const [bx, , bz] = L.R.R6.pos, dx = p.target.x - bx, dz = p.target.z - bz, k = r / Math.hypot(dx, dz); return { target: V(bx + dx * k, p.target.y + 640, bz + dz * k), rot: p.rot }; };
   function* foup(k) {
     yield* until(closed[k]); const si = prod[k].si, s = 's' + si, n = `第 ${k + 1} 顆`, dk = 'd' + k, S0 = `S${si}`, LK = L.h + 0; let v, r;
     const hop = function* (g, a, b, unit, o = {}) { yield* want(res[unit], ...(v ? [v] : [])); yield* want(res.R6, ...(v ? [v] : [])); r = enter('R6', k); const w = enter(unit, k); yield* carry('R6', s, g, a, b, 'R6', o.what ?? n, { up: 520, ...o }); if (o.home) yield* home6(); res.R6.free(); r.leave(); if (v) { res[v.unit].free(); v.leave(); } v = w; };
@@ -189,8 +198,16 @@ export function buildSequence(L, robots, geo, { ng = '' } = {}) {
     if (bad) { yield* hop('foup', leak, st('repair', 'repair', '返修台'), 'repair', { what: `${n}（氣密 NG）`, home: true, up: 640, upB: 780, tuck: [450, 780, 150] }); yield* manual('repair', 240, `${n}：作業員檢查墊圈與門（返修）`); return; }
     yield* hop('foup', leak, func, 'func'); const F = (T, o, a) => run('func', T, o, 'func', a), ft = val(S.z4.func) / 6; yield F(ft, { near: 1 }, `${n}：取門頭靠上`); run(dk, ft / 2, { latch: 1 }, 'func'); yield F(ft / 2, { latch: 1 }, `${n}：latch 開鎖`); yield F(ft * 1.5, { pull: 1 }, `${n}：取門`); yield F(ft * 1.5, { pull: 0 }, `${n}：裝回門`); run(dk, ft / 2, { latch: 0 }, 'func'); yield F(ft / 2, { latch: 0 }, `${n}：latch 上鎖`); yield F(ft, { near: 0 }, `${n}：取門頭退回`);
     yield* hop('foup', func, lpS, 'lp', { up: 640 }); const Q = (T, o, a) => run('lp', T, o, 'lp', a), hd = val(S.z4.lpHandle), op = val(S.z4.lpOpen), cl = val(S.z4.lpClose); put('lp', { who: k }); yield Q(hd / 3, { clamp: 1 }, `${n}：Load Port 夾持`); yield Q(hd * 2 / 3, { dock: 1 }, `${n}：docking`); run(dk, 1.5, { latch: 1 }, 'lp'); yield Q(1.5, { latch: 1 }, `${n}：Load Port 開鎖`); yield Q(1.5, { pull: 1 }, `${n}：門往內拉`); put('lp', { map: 1 }); yield Q(op - 3, { down: 1 }, `${n}：開門、mapping`); put('lp', { map: 0 }); yield 2; yield Q(cl - 3, { down: 0 }, `${n}：關門`); yield Q(1.5, { pull: 0 }, `${n}：門推回`); run(dk, 1.5, { latch: 0 }, 'lp'); yield Q(1.5, { latch: 0 }, `${n}：Load Port 上鎖`); yield Q(hd * 2 / 3, { dock: 0 }, `${n}：undock`); yield Q(hd / 3, { clamp: 0 }, `${n}：鬆夾`); put('lp', { who: -1 });
-    const j = shipped.length; shipped.push(k); yield* hop('foup', lpS, pack, 'pack', { up: 640, home: true }); const pT = val(S.z4.pack); put('pack', { work: 1 }); run('pack', pT, { t: tr.pack.state.t + pT }, 'pack', `${n}：套潔淨袋、裝箱`, '人工', { ease: linear }); yield pT * .55; const ld = (T, o, a) => run('lid', T, o, 'pack', a); yield ld(pT * .15, { y: 1 }, '抬起上蓋'); yield ld(pT * .15, { x: 0 }, '移到箱體上方'); yield ld(pT * .15, { y: 0 }, `${n}：蓋上外箱`); put('pack', { work: 0 }); put('bb' + j, { on: `${S0}.bb` }); put('bl' + j, { on: `${S0}.bl` });
-    const pal = { M: seatM({ pos: L.palletPos(j) }), on: 'pal' + j, name: '出貨棧板' }; yield* want(res.R6, v); r = enter('R6', k); const w = enter('ship', k); yield* carry('R6', s, 'packed', pack, pal, 'R6', `${n}包裝箱`, { up: 560, upB: H + 560 - L.pallet.h, tuck: [-480, 760, -450] }); lastOut.push(sim.now); put('lid', { x: 1, y: 0 }); if (j + 1 < SETS) { put('bb' + (j + 1), { on: 'packBase' }); put('bl' + (j + 1), { on: 'lid' }); } yield* home6(); res.R6.free(); r.leave(); res.pack.free(); v.leave(); w.leave();
+    // 成品 AOI：R6 從 Load Port 取出後停在固定相機前，轉四面取像；先確定下一站空著才取件，避免夾著成品等待
+    const scrap = ng === 'aoi' && k === 1, dest = scrap ? 'repair' : 'pack', aT = val(S.z4.aoiShot); yield* want(res[dest], v); yield* want(res.R6, v); r = enter('R6', k);
+    const pl = poseOf(lpS.M, 'foup'), face = yaw => poseOf(seatM({ pos: [L.aoi.pos[0], L.aoi.pos[1] - L.cz, L.aoi.pos[2]], yaw }), 'foup'); yield go('R6', shift(pl, 0, 640, 0), 'R6', 'R6 到 Load Port 上方', { zone: '' }); yield ln('R6', pl, near, 'R6', `R6 下降取${n}`, { zone: 'lp' }); yield* grab(s, 'R6.foup'); yield ln('R6', shift(pl, 0, 640, 0), line, 'R6', `R6 取起${n}`);
+    const seen = enter('aoi', k); yield* want(res.aoi); put('aoi', { ok: 0, ng: 0 });
+    for (const [i, yaw] of [-90, 0, 90, 180].entries()) { yield go('R6', face(yaw), 'aoi', i ? `${n}：R6 轉到第 ${i + 1} 面` : `R6 帶${n}到成品 AOI`, { zone: '' }); if (!i) { res.lp.free(); v.leave(); } put('R6', { zone: 'aoi' }); put('aoi', { shot: 1 }); yield run('aoi', aT, {}, 'aoi', `${n}：成品 AOI 第 ${i + 1} 面取像`); put('aoi', { shot: 0 }); }
+    put('aoi', scrap ? { ng: 1 } : { ok: 1 }); res.aoi.free(); seen.leave(); v = enter(dest, k);
+    yield* carry('R6', s, 'foup', {}, scrap ? st('repair', 'repair', '返修台') : pack, 'R6', scrap ? `${n}（外觀 NG）` : n, { up: 640, upB: scrap ? 780 : 640, via: q => inward(q, scrap ? 1250 : 1350) }); yield* home6(poseOf(st(dest, dest, '').M, 'foup')); res.R6.free(); r.leave();
+    if (scrap) { yield* manual('repair', 240, `${n}：作業員複判外觀瑕疵（返修或報廢）`); return; }
+    const j = shipped.length; shipped.push(k); const pT = val(S.z4.pack); put('pack', { work: 1 }); run('pack', pT, { t: tr.pack.state.t + pT }, 'pack', `${n}：套潔淨袋、裝箱`, '人工', { ease: linear }); yield pT * .55; const ld = (T, o, a) => run('lid', T, o, 'pack', a); yield ld(pT * .15, { y: 1 }, '抬起上蓋'); yield ld(pT * .15, { x: 0 }, '移到箱體上方'); yield ld(pT * .15, { y: 0 }, `${n}：蓋上外箱`); put('pack', { work: 0 }); put('bb' + j, { on: `${S0}.bb` }); put('bl' + j, { on: `${S0}.bl` });
+    const pal = { M: seatM({ pos: L.palletPos(j) }), on: 'pal' + j, name: '出貨棧板' }; yield* want(res.R6, v); r = enter('R6', k); const w = enter('ship', k); yield* carry('R6', s, 'packed', pack, pal, 'R6', `${n}包裝箱`, { up: 560, upB: H + 560 - L.pallet.h, tuck: [-480, 760, -450], viaA: q => inward(q, 1350), via: () => shift(poseOf(seatM({ pos: [L.aoi.pos[0], H - L.cz, L.aoi.pos[2]] }), 'packed'), 0, 760, 0) }); lastOut.push(sim.now); put('lid', { x: 1, y: 0 }); if (j + 1 < SETS) { put('bb' + (j + 1), { on: 'packBase' }); put('bl' + (j + 1), { on: 'lid' }); } yield* home6(); res.R6.free(); r.leave(); res.pack.free(); v.leave(); w.leave();
     if (shipped.length === total && j === total - 1) yield* ship();
   }
   function* ship() {

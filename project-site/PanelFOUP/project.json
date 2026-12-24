@@ -9,6 +9,7 @@
   "variants": [
     { "name": "600x600", "params": { "size": "600" } },
     { "name": "ng-dim", "params": { "ng": "dim" } },
-    { "name": "ng-leak", "params": { "ng": "leak" } }
+    { "name": "ng-leak", "params": { "ng": "leak" } },
+    { "name": "ng-aoi", "params": { "ng": "aoi" } }
   ]
 }

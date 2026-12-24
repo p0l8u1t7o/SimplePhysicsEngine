@@ -12,7 +12,7 @@
 node ../../core/tools/serve.mjs "PanelFOUP"
 ```
 
-開啟 http://127.0.0.1:8770/PanelFOUP/。情境用網址參數切換：`?size=600`、`?ng=dim`、`?ng=leak`（側欄「情境」也有連結）。其他參數：`?pause&t=2263&view=assembly`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。全長約 1 小時，預設 10 倍速，可勾選「手臂待機時快轉」。
+開啟 http://127.0.0.1:8770/PanelFOUP/。情境用網址參數切換：`?size=600`、`?ng=dim`、`?ng=leak`、`?ng=aoi`（側欄「情境」也有連結）。其他參數：`?pause&t=2263&view=assembly`、`?shadow=0`、`?cam=x,y,z,tx,ty,tz`。全長約 1 小時，預設 10 倍速，可勾選「手臂待機時快轉」。
 
 手機、平板與橫向手機自動改用精簡版面（☰ 製程與視角、⚙ 播放設定、工具列 ◨ 開側欄、▣ 相機視窗、◎ 追隨工件），由 `createViewerWorkspace` 處理；桌面版面與淺色／深色主題在 `core/ui/shell/shell.css`，`css/style.css` 只放本站專用的樣式。
 
@@ -32,7 +32,9 @@ node ../../core/tools/check.mjs "PanelFOUP" --quick  # 部署前快速檢查
 | `web/js/sequence.js` | 離散事件排程、手臂路徑、互鎖規則（`INTERLOCKS`）、節拍統計 |
 | `web/js/project.js` | 建立場景、`apply(t)`、空間與能力檢核、全場檢查設定（網頁與檢查共用） |
 | `web/js/front.js` | 前排設備：射出後段、清洗乾燥、清洗載具 |
-| `web/js/back.js` | 後排設備：無塵室組裝、測試包裝、組裝托盤；廠房、圍籬、操作站 |
+| `web/js/back.js` | 後排設備：無塵室組裝、測試包裝、組裝托盤；廠房、操作站 |
+| `web/js/guard.js` | 圍籬、維修門、跨越梯、濾網站轉盤 |
+| `web/js/aoi.js` | 外觀檢測：量測站的外觀模組、成品 AOI |
 | `web/js/tools.js`／`kit.js` | 六支手臂與夾爪／手臂共用的解算與包裝 |
 | `web/js/items.js` | FOUP 零件：殼體、門、齒排、底板、凸緣、墊圈、濾網、RFID、包裝箱 |
 | `web/js/physics.js` | 載具急停滑移的剛體模擬 |

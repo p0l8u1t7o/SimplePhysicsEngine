@@ -1,6 +1,6 @@
 // 主程式：舞台（core/ui/stage.js）＋播放列（core/ui/player.js）＋共用版面（core/ui/viewer-workspace.js）＋本站的視角、區段與面板。
 // 場景與每個時間點的狀態全部來自 project.js，與 core 統一檢查用的是同一份。
-// 網址參數：?size=600（600×600 用 FOUP）、?ng=dim（殼體尺寸 NG）、?ng=leak（成品氣密 NG）；和 project.json 的 variants 相同。
+// 網址參數：?size=600（600×600 用 FOUP）、?ng=dim（殼體尺寸 NG）、?ng=leak（成品氣密 NG）、?ng=aoi（成品外觀 NG）；和 project.json 的 variants 相同。
 import * as THREE from 'three';
 import { createStage, exposeSim } from '@core/ui/stage.js';
 import { createPlayer } from '@core/ui/player.js';
@@ -14,7 +14,7 @@ import { ARRIVAL } from './sequence.js';
 import { SPEC, val, PARAM_ROWS } from './spec.js';
 
 const qp = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const params = { size: qp.get('size') === '600' ? '600' : '510', ng: ['dim', 'leak'].includes(qp.get('ng')) ? qp.get('ng') : '' };
+const params = { size: qp.get('size') === '600' ? '600' : '510', ng: ['dim', 'leak', 'aoi'].includes(qp.get('ng')) ? qp.get('ng') : '' };
 
 // ---------------------------------------------------------------- 舞台
 const canvas = $('c');
@@ -44,7 +44,7 @@ const VIEWS = {
   cleaning: [[6300, 5000, -8200], [10600, 600, 200]],
   assembly: [[7300, 4900, 13300], [10250, 800, 5700]],
   test: [[-700, 4300, 11600], [4300, 800, 6500]],
-  operator: [[px + 1250, 2150, 3250], [px - 350, 850, 5450]],
+  operator: [[px - 2250, 2500, 3250], [px - 550, 850, 5600]],
 };
 const ZVIEW = ['molding', 'cleaning', 'assembly', 'test']; let activeView = '', zone = 0, key = '', key2 = '';
 function setView(name, instant = false) {
@@ -58,10 +58,10 @@ document.querySelectorAll('.views [data-view]').forEach(b => b.onclick = () => s
 const V3 = (...a) => new THREE.Vector3(...a);
 const label = (html, pos, zone, priority = 1) => stage.addLabel(html, () => { if (activeView !== ZVIEW[zone] && (priority < 2 || !['iso', 'top', ''].includes(activeView))) return null; return typeof pos === 'function' ? pos() : pos; }, '', { anchor: 'above', priority });
 const st = (k, h) => V3(L.st[k].pos[0], h, L.st[k].pos[2]), N = L.line;
-label('殼體射出機（示意）', V3(1200, 2550, -2650), 0, 3); label('門射出機（示意）', V3(4600, 1850, 2400), 0, 2); label('去澆口', st('degS', 1500), 0); label('冷卻整形治具 ×3', st('coolS1', 1450), 0); label('殼體量測', V3(L.st.measS.pos[0] - 1150, 1800, 50), 0); label('NG 料車', st('ngS', 1350), 0); label('門冷卻架', V3(L.st.coolD0.pos[0] + L.coolIn, 1450, L.st.coolD0.pos[2]), 0);
+label('殼體射出機（示意）', V3(1200, 2550, -2650), 0, 3); label('門射出機（示意）', V3(4600, 1850, 2400), 0, 2); label('去澆口', st('degS', 1500), 0); label('冷卻整形治具 ×3', st('coolS1', 1450), 0); label('殼體尺寸與外觀檢測', V3(L.st.measS.pos[0] - 1150, 1800, 50), 0); label('NG 料車', st('ngS', 1350), 0); label('門冷卻架', V3(L.st.coolD0.pos[0] + L.coolIn, 1450, L.st.coolD0.pos[2]), 0);
 label('濕洗腔', V3(N.wash, 1550, 0), 1, 2); label('除液腔（風刀）', V3(N.drain, 1550, 0), 1, 1); label('載具穿梭車', () => V3(project.view.state.shuttle.x, 1300, 0), 1); N.dryX.forEach((x, k) => label(`真空乾燥 ${k + 1}`, V3(x, 1450, N.dryZ[k]), 1, k === 3 ? 2 : 1)); label('傳遞窗', V3(N.winX, 1550, N.winZ), 1, 2);
 label('齒排安裝', V3(L.P(1), 1500, L.zA), 2); label('翻轉鎖附站', V3(L.P(2), 2350, L.zA), 2, 2); label('墊圈（人工）', V3(L.P(3), 1500, L.zA), 2); label('濾網（人工）', V3(L.P(4), 1500, L.zA), 2); label('RFID', V3(L.P(5), 1500, L.zA), 2); label('合門', V3(L.P(6), 1500, L.zA), 2); label('latch 細件（人工）', V3(L.D.latch, 1300, L.zD), 2); label('門蓋板鎖附', V3(L.D.lock, 1600, L.zD), 2);
-label('氣密測試', st('leak', 1500), 3); label('門功能測試', st('func', 1500), 3); label('Load Port 相容測試', V3(L.lp.x, 1650, L.lp.z), 3, 2); label('返修台（人工）', st('repair', 1500), 3); label('包裝台（人工）', st('pack', 1550), 3); label('出貨棧板', () => project.view.state.agv.has ? null : V3(L.pallet.x, 1000, L.pallet.z), 3, 2);
+label('氣密測試', st('leak', 1500), 3); label('門功能測試', st('func', 1500), 3); label('Load Port 相容測試', V3(L.lp.x, 1650, L.lp.z), 3, 2); label('成品 AOI', V3(L.aoi.mastX, 2720, L.aoi.pos[2]), 3, 2); label('返修台（人工）', st('repair', 1500), 3); label('包裝台（人工）', st('pack', 1550), 3); label('出貨棧板', () => project.view.state.agv.has ? null : V3(L.pallet.x, 1000, L.pallet.z), 3, 2);
 for (const [id, R] of Object.entries(project.robots)) label(`${id} ${R.spec.model}`, V3(R.base.pos[0], 2250, R.base.pos[2]), { R1: 0, R2: 0, R3: 2, R4: 2, R5: 2, R6: 3 }[id]);
 
 // ---------------------------------------------------------------- 區段按鈕：跳到這一段第一次動作，並切到該段視角
@@ -72,7 +72,7 @@ STATIONS.forEach((name, i) => {
 });
 
 // ---------------------------------------------------------------- 側欄：不隨時間變的部分
-const VARIANTS = [['510×515 正常', {}], ['600×600 用 FOUP', { size: 600 }], ['殼體尺寸 NG', { ng: 'dim' }], ['成品氣密 NG', { ng: 'leak' }]];
+const VARIANTS = [['510×515 正常', {}], ['600×600 用 FOUP', { size: 600 }], ['殼體尺寸 NG', { ng: 'dim' }], ['成品氣密 NG', { ng: 'leak' }], ['成品外觀 NG', { ng: 'aoi' }]];
 $('variants').innerHTML = VARIANTS.map(([name, p]) => { const on = String(p.size ?? 510) === params.size && (p.ng ?? '') === params.ng; return `<a href="?${new URLSearchParams(p)}" class="${on ? 'on' : ''}"${on ? ' aria-current="page"' : ''}>${name}</a>`; }).join('');
 const TAG = { 公開規格: 'pub', 待確認: 'tbd' }, show = o => o.v === null || o.v === undefined ? '待確認' : `${o.v}${o.unit ? ' ' + o.unit : ''}`;
 $('params').innerHTML = PARAM_ROWS.map(([name, f]) => { const o = f(L); return `<tr title="${o.note || ''}"><td>${name}</td><td class="n">${o.v === null ? '—' : show(o)}</td><td><span class="tag ${TAG[o.src] || ''}">${o.src}</span></td></tr>`; }).join('');
@@ -102,7 +102,7 @@ function updatePanels(t) {
     key2 = k2; $('zoneName').textContent = `Z${zone + 1} ${STATIONS[zone]}`;
     $('units').innerHTML = Q.rows.filter(r => r.zone === zone).map(r => { const n = now[r.key] || 0, w = Math.min(100, 100 * r.per / Q.takt); return `<li class="${n ? 'busy' : ''}${r.key === Q.bottleneck ? ' neck' : ''}"><span class="uid">${r.id}</span><span class="un">${r.name}<em class="${r.mode === '人工' ? 'man' : ''}">${r.mode}</em></span><span class="uv">${r.per > 0 ? r.per.toFixed(0) + ' s' : '—'}</span><i style="width:${w.toFixed(1)}%"></i></li>`; }).join('');
     $('live').innerHTML = [['在製殼體', `${made - out - ng} 個`], ['已上棧板', `${out} 顆`], ['冷卻治具（殼體／門）', `${now.coolS || 0}／${now.coolD || 0} 工位`], ['乾燥腔使用', `${now.dry || 0}／${val(SPEC.z2.dryN)} 腔`]].map(([x, y]) => `<dt>${x}</dt><dd>${y}</dd>`).join('');
-    const alarm = on(1).on === 'ngS' ? '第 2 個殼體尺寸 NG：進 NG 料車，不進清洗' : on(1).on === 'repair' ? '第 2 顆成品氣密 NG：進返修台，不進包裝' : ''; $('alarm').hidden = !alarm; $('alarm').textContent = alarm;
+    const alarm = on(1).on === 'ngS' ? '第 2 個殼體尺寸 NG：進 NG 料車，不進清洗' : on(1).on === 'repair' ? `第 2 顆成品${params.ng === 'aoi' ? '外觀' : '氣密'} NG：進返修台，不進包裝` : ''; $('alarm').hidden = !alarm; $('alarm').textContent = alarm;
   }
 }
 
@@ -123,7 +123,8 @@ const player = createPlayer({
 // 殼體量測站的相機（虛擬畫面，預設收起）與主畫面
 const frame = () => {
   scene.updateMatrixWorld(true);
-  workspace.renderCamera({ renderer, scene, camera: project.z1.measS.cam.camera, title: '殼體量測相機（虛擬）', result: state.measS.scan ? '掃描中' : '待料', marks: { time: player.T } });
+  const fin = state.R6.zone === 'aoi' || (activeView === ZVIEW[3] && !state.measS.scan);
+  workspace.renderCamera({ renderer, scene, camera: (fin ? project.z4.aoi : project.z1.measS).cam.camera, title: fin ? '成品 AOI 相機（虛擬）' : '殼體檢測相機（虛擬）', result: fin ? (state.aoi.shot ? '取像中' : state.aoi.ng ? 'NG' : '待料') : state.measS.scan ? '掃描中' : state.measS.aoi ? '外觀檢測中' : '待料', marks: { time: player.T } });
   workspace.renderOverview(renderer, scene, stage.render);
 };
 const render = () => batch ? batch.draw(frame) : frame();

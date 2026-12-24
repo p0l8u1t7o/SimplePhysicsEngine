@@ -162,6 +162,47 @@
         }
       ],
       "failures": []
+    },
+    {
+      "variant": "ng-aoi",
+      "params": {
+        "ng": "aoi"
+      },
+      "ok": true,
+      "applicable": true,
+      "bakes": 3,
+      "bodies": 3,
+      "rest": 0,
+      "rows": [
+        {
+          "name": "載具正常加減速：殼體滑移",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 3648,
+          "rest": 0,
+          "peak": 0,
+          "hash": "c7cfdf81"
+        },
+        {
+          "name": "載具急停：有擋塊",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 2592,
+          "rest": 0,
+          "peak": 0,
+          "hash": "3158d55e"
+        },
+        {
+          "name": "對照組：載具急停、沒有擋塊（應該滑開）",
+          "kind": "rigid",
+          "bodies": 1,
+          "steps": 2592,
+          "rest": 0,
+          "peak": 0,
+          "hash": "550fe387"
+        }
+      ],
+      "failures": []
     }
   ]
 }
