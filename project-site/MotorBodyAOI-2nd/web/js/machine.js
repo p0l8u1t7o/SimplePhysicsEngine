@@ -86,7 +86,7 @@ export function buildConveyors(scene) {
   inC.root.position.set(LINE.x[0] - 240, 0, 0); g.add(inC.root); tagPart(inC, 'P-00260'); Object.assign(inC.root.userData, { contact: true });
   // 出料：ST2 姿態（開口朝上）以止口端環（工件 Z −69）落在輸送面上
   const outTop = LINE.band + worldBand('ST2', [-69, -69])[0];
-  const outC = createConveyor({ length: 600, width: 160, height: outTop, pitch: 70, roller: 20 });
+  const outC = createConveyor({ length: 600, width: 160, height: outTop, pitch: 70, roller: 20, ...slimBelt(outTop) });
   outC.root.position.set(LINE.x[4] + 240, 0, 0); g.add(outC.root); tagPart(outC, 'P-00260'); Object.assign(outC.root.userData, { contact: true });
   // 入料置中：兩側導引（漸縮）＋V 形擋停，夾在 Ø100 外圓帶上半段（世界 986～1000，在開口側耳朵上方、移載夾叉下方）
   const gy0 = 986, gy1 = 1000, gc = new THREE.Group(); gc.name = 'infeed-guides'; g.add(gc);
@@ -98,13 +98,15 @@ export function buildConveyors(scene) {
   }
   for (const m of gc.children) Object.assign(m.userData, { contact: true });
   // NG 輸送帶（並排在出料帶後側，可存 8～10 顆，滿料感測）
-  const ngC = createConveyor({ length: 600, width: 160, height: outTop, pitch: 70, roller: 20 });
+  const ngC = createConveyor({ length: 600, width: 160, height: outTop, pitch: 70, roller: 20, ...slimBelt(outTop) });
   ngC.root.position.set(LINE.x[4] + 240, 0, -NG_Z); ngC.root.name = 'ng-conveyor'; g.add(ngC.root); tagPart(ngC, 'P-00260'); Object.assign(ngC.root.userData, { contact: true });
   plate(g, ['NG'], 120, 46, [LINE.x[4] + 470, outTop + 6, -NG_Z - 110], 0);
   return { group: g, inC, outC, ngC, inTop, outTop };
 }
 
 // NG 分料：出料位東側、沿 Z 的伺服軸（前方），推臂越過輸送帶前框、推板在滾筒上方 4–19 mm（低於移載夾叉），把 NG 件推上後側並排的 NG 輸送帶
+// 並排的兩條輸送帶中心距只有 230 mm：側樑與腳柱都用窄型（外緣離帶心 114 以內），兩條才不會互疊
+export const slimBelt = height => ({ frame: { w: 28, offset: 95 }, legs: { size: [40, height - 150, 36], offset: 95, foot: false } });
 export const NG_Z = 230;   // NG 輸送帶中心在產線後方 230 mm
 export const SORTER = { x: 1000, armLen: 380, idleZ: 75, push: NG_Z, rootZ: 440 };
 export function buildSorter(scene, outTop) {

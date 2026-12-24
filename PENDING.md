@@ -12,8 +12,7 @@
   - ChemicalTankWashing：AGV 車架與棧板底座互穿 40 mm（38.5～136 s）；車輪壓過 9 mm 高的地面標線（可把標線降到 1～2 mm）。
   - SolarDismantling：面板掃過圍籬柱 24 mm；拆下的長框擦過輸送滾筒 32 mm、收集箱側板與導板。
   - PlumbingFixtureInspection 鵝頸出水管情境：工件對螢幕框 57 mm、對出料盒薄板 35 mm；先用實際外形複核是不是外框偏大造成的誤報。
-- [ ] core 1.49.0 的 `scene` 疑似穿插（`suspects`，清單在各站 `review/scene-verification.txt` 的 `SUSPECT`；2026-12-24 全站量測）：
-  - strict 站先修完，再把規則改成會擋：AluminumHydrogen（上門鉸鏈與門框對立柱 13.7 mm、氣彈簧、蠕動泵滾輪）、BarrelLidProcessing（主軸散熱片對吸屑罩 24）、DRAM-Inspection（電磁閥互疊 34、條光互疊 10、拖鏈末節）、MotorBodyAOI-1st（環形光切進左護板 32）、MotorBodyAOI-2nd（兩段輸送機腳柱互疊 40）、PanelFOUP（測試台滑座對床身 36、去澆口滑台對立柱 17、手臂 32／18）、ServerMigration（手臂外殼 13、止擋活塞、拖板車、台車定位氣缸）。
+- [ ] core 1.49.0 的 `scene` 疑似穿插（`suspects`，清單在各站 `review/scene-verification.txt` 的 `SUSPECT`；2026-12-24 全站量測；strict 站已修完並改成會擋，以下是舊站）：
   - 舊站的大穿插：ParkingEMS（進場車穿過停放車約 330、吊車撐腳與平板車穿過圍籬、櫃基座互疊 74）、AutomaticAcid-BaseTitration（182～252 s 吸頭穿過檯面 67）、ChemicalTankWashing（開蓋機軸座對立柱 80、龍門 61、清洗區 40、荷重顯示器盒對柱 36）、TeflonWelding（工具架與快換盤最深 72、夾環 54）、StatorHeightMeasurement（止擋本體對滾筒 23，另有料盒路徑）、RecycleSorter 與 shutter assembly 的手臂護套 52（HSR065 模型，先查是不是模型本身）。
   - 舊站約 10 mm 以下的（MilitaryGradePC、PCB-CopperAssembly、PlumbingFixtureInspection、SolarDismantling 等，多半是線材擦過拖鏈末端）之後再看。
 - [ ] 第二批沒換的市購品：

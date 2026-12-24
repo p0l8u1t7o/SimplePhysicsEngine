@@ -55,8 +55,13 @@ export function createSkid(scene) {
     const gl = block(pv, [w - 2 * fr + 8, h - 2 * fr + 8, 5], [cx, cy, 10], M.glass); gl.name = name + ' tempered glass'; gl.castShadow = false;
     block(pv, [16, 150, 26], [dir * (w - 34), cy, 33], M.black).name = name + ' handle';
     cylinder(pv, 11, 8, [dir * (w - 34), cy - 110, 23], M.chrome, 'z', 14);
-    for (const yy of [y0 + 120, y1 - 120]) cylinder(pv, 9, 70, [dir * -4, yy, 6], M.chrome, 'y', 10).name = name + ' hinge';
-    return { root: pv, set(o) { pv.rotation.y = -dir * o * 110 * D2R; } };
+    // 外掛鉸鏈：軸心在門板前方 AX mm。軸若在門板後緣，開超過 90° 時門框會轉進立柱
+    const AX = 20;
+    for (const yy of [y0 + 120, y1 - 120]) {
+      cylinder(pv, 9, 70, [0, yy, AX], M.chrome, 'y', 10).name = name + ' hinge';
+      block(g, [8, 60, AX - 2], [hingeX - dir * 13, yy, z1 + 1 + AX / 2], M.chrome).name = name + ' hinge leaf';
+    }
+    return { root: pv, set(o) { const a = -dir * o * 110 * D2R; pv.rotation.y = a; pv.position.set(hingeX - AX * Math.sin(a), 0, z1 + 1 + AX * (1 - Math.cos(a))); } };
   };
   doors.upperA = mkDoor('front upper door A', ix0 + p / 2 + 1, -p / 2 - 1, S.doorSplit + 22, top - p - 2);
   doors.upperB = mkDoor('front upper door B', ix1 - p / 2 - 1, p / 2 + 1, S.doorSplit + 22, top - p - 2);

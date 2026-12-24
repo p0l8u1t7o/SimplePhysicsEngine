@@ -215,6 +215,19 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.50.0 strict 站的疑似穿插會擋
+
+- `scene` 的 `suspects`：`project.json` 有 `strict` 的站只要有一筆就不通過，舊站照舊只警告。合理的接觸寫窄的 `verify.allow`，不要為了過檢查改寬。
+- 直接用 `create` 建立的手臂沒有 `coreModel`，改用 `userData.robot` 認出是同一個模型，上臂對前臂不再列出。
+- 9 個 strict 站都已清到 0 筆，外觀有小改、動作與節拍不變：
+  - AluminumHydrogen：正面門改成外掛鉸鏈（軸心在門板前方 20 mm，開 110° 時門框不再轉進立柱）；氣彈簧筒身、蠕動泵滾輪尺寸微調。
+  - BarrelLidProcessing：吸屑罩內徑 88 → 92（散熱片外徑 88）。
+  - DRAM-Inspection：閥島的閥寬 60 → 24（間距 26）；上視相機的 X 向條形光 140 → 112；Tray 抽屜拖鏈外移 7 mm。
+  - MotorBodyAOI-1st：舊機 CCD1 的環形光縮小，不再切進左護板。
+  - MotorBodyAOI-2nd：出料帶與 NG 帶改窄側樑、窄腳柱（中心距 230 mm 不變），手臂持件方案（`?plan=arm`）的兩條出料帶同樣處理；斜視條形光燈座寬 30 → 26（發光長度不變）。
+  - PanelFOUP：門功能測試台滑座抬到床身上方並加滑塊；門去澆口立柱讓出刀座行程、另加導柱。
+  - ServerMigration：拖板車把手樞軸抬高 10 mm。
+
 ## 2026-12-24：core 1.49.0 場景檢查補漏洞並加速
 
 - **疑似穿插 `suspects`（只警告，不影響通過與否）**：放行規則蓋掉的穿插另外列出，每筆標明規則：
@@ -816,6 +829,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.50.0 | 2026-12-24 | `scene` 的疑似穿插：strict 站會擋 |
 | 1.49.0 | 2026-12-24 | 場景檢查：疑似穿插 `suspects`、InstancedMesh、薄板、短暫動作、`groundMark`；射線複核加速 |
 | 1.48.0 | 2026-12-24 | 面板載具 `panelFoup`、面板 Load Port `panelLoadPort`（`models/panel.js`） |
 | 1.47.0 | 2026-12-23 | `scene` 檢查：直接掛在場景底下的移動件撞到固定件也要報（新站擋、舊站警告 `unhosted`） |

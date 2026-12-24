@@ -80,7 +80,7 @@ export function buildInput(scene) {
     block(zc, [50, 260, 60], [0, 130, 0], MAT.steelBlue);                                     // Z 軸本體（隨 Y 移動）
     const zSlide = new THREE.Group(); zSlide.name = `gantry-Z${k + 1}-slide`; zc.add(zSlide);
     block(zSlide, [30, 220, 40], [0, 40, 0], MAT.alu);
-    const cam = visionCamera.create({ name: `ccd-${k + 1}`, bodyW: 44, bodyD: 44, bodyL: 52, lensR: 19, lensL: 50, ringR: k ? 0 : 62, fov: 28 });
+    const cam = visionCamera.create({ name: `ccd-${k + 1}`, bodyW: 44, bodyD: 44, bodyL: 52, lensR: 19, lensL: 50, ringR: k ? 0 : 28, fov: 28 });   // CCD1 離左護板內面 35 mm，環形光外徑要收在裡面
     cam.root.position.set(0, -160, 0); zSlide.add(cam.root);                                    // 相機在 Z 軸正下方（INPUT.ccd1／ccd2）
     return { y, zc, zSlide, cam, x: k ? I.ccd2 : I.ccd1 };
   });

@@ -13,6 +13,7 @@ import { JAWS, FINGERS, BAND_CENTER, LOCATOR } from './optics-plan.js';
 import * as OPT from './optics-plan.js';
 import { CELL, GRIP_LEN, layout, partPoint, partDir } from './arm-plan.js';
 import { ARM_CAMERAS } from './arm-optics.js';
+import { slimBelt } from './machine.js';
 import { buildCameraUnit, addMount, frustum, markFx, PART } from './optics-scene.js';
 
 export const ARM_COLOR = { C0: 0x20c997, R1: 0x3d8bfd, R2: 0xf08c2e, R3: 0xf2c230, R4: 0xe8590c, R5: 0xd6336c };
@@ -108,7 +109,7 @@ export function buildArmConveyors(scene) {
   const [px, , pz] = CELL.pick;
   const inC = createConveyor({ length: 760, width: 160, height: CELL.table, pitch: 70, roller: 20 });
   inC.root.position.set(px - 300, 0, pz); g.add(inC.root); tagPart(inC, 'P-00260'); Object.assign(inC.root.userData, { contact: true });
-  const mk = (x, z, name) => { const c = createConveyor({ length: 760, width: 160, height: CELL.table, pitch: 70, roller: 20 }); c.root.name = name; c.root.position.set(x + 300, 0, z); g.add(c.root); tagPart(c, 'P-00260'); Object.assign(c.root.userData, { contact: true }); return c; };
+  const mk = (x, z, name) => { const c = createConveyor({ length: 760, width: 160, height: CELL.table, pitch: 70, roller: 20, ...slimBelt(CELL.table) }); c.root.name = name; c.root.position.set(x + 300, 0, z); g.add(c.root); tagPart(c, 'P-00260'); Object.assign(c.root.userData, { contact: true }); return c; };
   const okC = mk(CELL.okOut[0], CELL.okOut[2], 'ok-conveyor'), ngC = mk(CELL.ngOut[0], CELL.ngOut[2], 'ng-conveyor');
   // P0 置中：輸送帶兩側（±Z）兩塊 V 形塊（氣動平行夾），夾 Ø100 帶法蘭側半段；來料從張開的兩塊中間通過，光電感測停帶後閉合置中，
   //   判角讀碼後退開 40 mm（大於手臂夾爪爪柱的最大半徑 88）讓手臂下來夾

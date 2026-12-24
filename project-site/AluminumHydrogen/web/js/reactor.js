@@ -164,7 +164,7 @@ export function createReactor(parent, key, { x, z, side }, refs = {}) {
   block(lid, [132, 12, 18], [side * 76, 1524, -230], M.ssDark).name = `${key} gas spring lid arm`;
   cylinder(lid, 5, 40, [side * 160, 1524, -230], M.chrome, 'x', 12).name = `${key} gas spring lid pin`;
   const gasAxis = new THREE.Group(); gasAxis.position.copy(fixedPin); gasSpring.add(gasAxis);
-  const gasBody = cylinder(gasAxis, 9, 150, [0, 85, 0], M.black, 'y', 18); gasBody.name = `${key} gas spring body`;
+  const gasBody = cylinder(gasAxis, 9, 144, [0, 88, 0], M.black, 'y', 18); gasBody.name = `${key} gas spring body`;
   cylinder(gasAxis, 6, 10, [0, 5, 0], M.chrome, 'y', 12).name = `${key} gas spring base eye`;
   const gasRod = cylinder(gasAxis, 4, 1, [0, 0, 0], M.chrome, 'y', 12); gasRod.name = `${key} gas spring rod`;
   const gasEnd = cylinder(gasAxis, 6, 10, [0, 0, 0], M.chrome, 'y', 12); gasEnd.name = `${key} gas spring rod eye`;

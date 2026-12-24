@@ -97,7 +97,7 @@ export function createPlant(skid, R, refs = {}) {
   const lens = cylinder(peri, 50, 6, [-87, 160, 0], new THREE.MeshStandardMaterial({ color: 0xcfe6f0, transparent: true, opacity: .35, depthWrite: false }), 'x', 28);
   lens.name = 'peristaltic head cover';
   const rotor = new THREE.Group(); rotor.position.set(-80, 160, 0); peri.add(rotor);
-  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; cylinder(rotor, 9, 12, [0, Math.cos(a) * 32, Math.sin(a) * 32], M.ss, 'x', 14).name = 'peristaltic roller'; }
+  for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3; cylinder(rotor, 9, 10, [0, Math.cos(a) * 32, Math.sin(a) * 32], M.ss, 'x', 14).name = 'peristaltic roller'; }
   block(rotor, [6, 70, 14], [0, 0, 0], M.ssDark);
   const tubeRing = new THREE.Mesh(new THREE.TorusGeometry(44, 5, 8, 32, Math.PI * 1.3), new THREE.MeshStandardMaterial({ color: 0xe9d9b4, roughness: .6 }));
   tubeRing.rotation.y = Math.PI / 2; tubeRing.rotation.z = -Math.PI * .15; tubeRing.position.set(-82, 160, 0); peri.add(tubeRing);

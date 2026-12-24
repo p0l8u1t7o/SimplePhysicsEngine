@@ -135,7 +135,7 @@ export function buildCameraUnit({ scene, g, mounts, viz, cam, W, D, color, name 
     // 條形光：每支一盞 core 條形光，發光面朝目標（psSide 是目標左右兩支，另有鏡頭環形光）
     const pts = L.kind === 'bar' ? [lpts[2]] : [lpts[1], lpts[4]];
     pts.forEach((p, k) => {
-      const bar = barLight.create({ length: L.kind === 'bar' ? L.length : 70, w: 30, h: 26, lensW: 24, lensT: 4 });
+      const bar = barLight.create({ length: L.kind === 'bar' ? L.length : 70, w: 26, h: 26, lensW: 22, lensT: 4 });
       bar.root.name = `bar-${cam.id}-${k}`; bar.root.position.copy(p);
       bar.root.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), target.clone().sub(p).normalize());
       g.add(bar.root); tagPart(bar, PART.bar); lights.push(bar);

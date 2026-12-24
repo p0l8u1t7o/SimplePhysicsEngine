@@ -462,7 +462,7 @@ export function createPalletJack(scene, { grip = 1000 } = {}) {
   block(lift, [150, 160, 200], [190, 160, 0], red).name = 'pallet jack pump';
   cylinder(lift, 79, 50, [200, 92, 0], MAT.black, 'z', 20).name = 'pallet jack steer wheel';              // 底緣 Y 13
   // 把手：樞軸在泵浦頂，往 +X 斜上，握把離後緣 grip mm、高約 950
-  const pivot = new THREE.Vector3(200, 250, 0), tip = new THREE.Vector3(grip, 950, 0), len = pivot.distanceTo(tip);
+  const pivot = new THREE.Vector3(200, 260, 0), tip = new THREE.Vector3(grip, 950, 0), len = pivot.distanceTo(tip);
   const hg = new THREE.Group(); hg.name = 'pallet jack handle'; hg.position.copy(pivot); lift.add(hg);
   const base = Math.atan2(tip.y - pivot.y, tip.x - pivot.x);
   block(hg, [len - 15, 30, 30], [(len - 15) / 2, 0, 0], red).name = 'pallet jack handle bar';

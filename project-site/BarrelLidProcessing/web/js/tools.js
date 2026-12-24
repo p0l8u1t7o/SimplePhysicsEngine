@@ -92,7 +92,7 @@ function spindleTool() {
   cylinder(g, 10, 14, [-39, -39, 105], TOOL_MAT.chuck, 'z', 6);
   cylinder(g, 7, 12, [-39, -39, 118], TOOL_MAT.sensor, 'z', 12);
   const hoodG = new THREE.Group(); hoodG.name = 'dust-hood-slide'; hoodG.userData.cableHost = false; g.add(hoodG);
-  const hood = new THREE.Mesh(lathe([[44, 248], [56, 248], [56, 292], [44, 292], [44, 248]], 36), TOOL_MAT.hood); hood.rotation.set(Math.PI / 2, 0, 0); hood.name = 'dust-hood'; hoodG.add(hood);
+  const hood = new THREE.Mesh(lathe([[46, 248], [56, 248], [56, 292], [46, 292], [46, 248]], 36), TOOL_MAT.hood); hood.rotation.set(Math.PI / 2, 0, 0); hood.name = 'dust-hood'; hoodG.add(hood);
   const brush = new THREE.Mesh(lathe([[46, 292], [54, 292], [54, 302], [46, 302], [46, 292]], 36), TOOL_MAT.brush); brush.rotation.set(Math.PI / 2, 0, 0); brush.name = 'dust-brush'; hoodG.add(brush);
   bar(hoodG, [46, 34, 262], [50, 92, 130], 10, TOOL_MAT.hood, 'dust-hose-stub');
   // 薄片切屑共用一份幾何。

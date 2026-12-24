@@ -185,7 +185,7 @@ export function buildTrayLane(scene, key) {
   const f0 = -25, f1 = back + TRAY.d / 2 + 4;                                             // 舌板範圍（滑座本地 Z）
   block(nest, [100, 4, f1 - f0], [0, forkTop - 2, (f0 + f1) / 2], MAT.alu);
   block(nest, [40, 10, 6], [0, forkTop + 5, back - TRAY.d / 2 - 5], MAT.steelBlue);                 // 後靠塊
-  const chain = dragChain(g, key + ' tray drag chain', { origin: [x + so * 110, LAY.table + 16, ax0], axis: [0, 0, 1], rise: [0, 1, 0], fixed: -150, min: -180, max: 180, radius: 30, width: 26, pitch: 14 });
+  const chain = dragChain(g, key + ' tray drag chain', { origin: [x + so * 117, LAY.table + 16, ax0], axis: [0, 0, 1], rise: [0, 1, 0], fixed: -150, min: -180, max: 180, radius: 30, width: 26, pitch: 14 });
   // 升降料倉：固定框（4 柱＋頂框）＋升降層架（伺服直立滑台帶動）
   const mz = T.load, px = TRAY.w / 2 + 22, pz = TRAY.d / 2 + 12, mTop = LAY.trayBottom + MAG.levels * MAG.pitch + 70;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) block(g, [16, mTop - LAY.table, 16], [x + sx * px, (mTop + LAY.table) / 2, mz + sz * pz], MAT.frame);
@@ -231,7 +231,7 @@ export function buildTrayLane(scene, key) {
     const bars = [];
     // 兩支低角度條形光：一支在 Tray 前側（沿 X）、一支在外側（沿 Z），都從外側立桿吊掛，避開料倉與 SCARA 第二臂
     for (const [ax, px0, pz0, rot] of [['x', x, bz - 60, ['x', -.9]], ['z', x + so * 70, bz, ['z', so * .9]]]) {
-      const b = barLight.create({ length: ax === 'x' ? 140 : 110, w: 24, h: 20, lensW: 18, lensT: 4, axis: ax });
+      const b = barLight.create({ length: ax === 'x' ? 112 : 110, w: 24, h: 20, lensW: 18, lensT: 4, axis: ax });
       b.root.position.set(px0, top + 50, pz0); b.root.rotation[rot[0]] = rot[1]; g.add(b.root); tagPart(b, REF.bar); bars.push(b);
       block(g, [12, beamY - (top + 50) - 10, 12], [x + so * 100, (beamY + top + 50) / 2 - 5, pz0], MAT.alu);
       const armL = Math.abs(x + so * 100 - px0) - (ax === 'x' ? 0 : 14);

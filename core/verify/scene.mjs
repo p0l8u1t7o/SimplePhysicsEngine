@@ -174,9 +174,9 @@ export function verifyScene(project, scene, {
   // 貼地示意件（管溝、標線、施工剖面）：不參與干涉，只保留重合面檢查
   const groundMark = o => { for (let p = o; p; p = p.parent) if (p.userData.groundMark) return true; return false; };
   // 最近的共用模型根群組；兩個零件分屬兩個互不包含的模型實例
-  const modelOf = m => { for (let p = m.parent; p && p !== scene; p = p.parent) if (p.userData.coreModel) return p; return null; };
+  const modelOf = m => { for (let p = m.parent; p && p !== scene; p = p.parent) if (p.userData.coreModel || p.userData.robot) return p; return null; };      // robot：core 手臂模型的標記（tagArm）
   const twoModels = (a, b) => { const A = modelOf(a), B = modelOf(b); return !!(A && B && A !== B && !inside(A, B) && !inside(B, A)); };
-  // 疑似穿插（只警告）：rule＝container 靠安裝關係放行但後來才穿進去、thin 穿過薄板、models 同模組兩個模型實例互疊、instanced 牽涉 InstancedMesh
+  // 疑似穿插（舊站只警告，strict 站算不通過）：rule＝container 靠安裝關係放行但後來才穿進去、thin 穿過薄板、models 同模組兩個模型實例互疊、instanced 牽涉 InstancedMesh
   const suspects = new Map();
   const suspect = (rule, t, a, b, g) => {
     const key = a.m.id + '|' + b.m.id, cur = suspects.get(key), T = +t.toFixed(2);
@@ -292,7 +292,7 @@ export function verifyScene(project, scene, {
 
   const worstFirst = list => [...list.values()].sort((a, b) => a.worst - b.worst).map(d => ({ ...d, worst: +d.worst.toFixed(1) }));
   return {
-    ok: dyn.size === 0 && stat.length === 0 && zf.size === 0,
+    ok: dyn.size === 0 && stat.length === 0 && zf.size === 0 && !(strict && suspects.size),
     meshes: meshes.length, ...(deforming ? { deforming } : {}), moving: moving.length, joints: joints.size, samples, dt: DT, total,
     dynamic: worstFirst(dyn),
     ...(free.size ? { unhosted: worstFirst(free) } : {}),

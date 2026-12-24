@@ -27,8 +27,9 @@ test('放進自己的群組：和是否 strict 無關，都算干涉', () => {
   for (const strict of [false, true]) { const r = run('group', { strict }); assert.equal(r.ok, false); assert.equal(r.dynamic.length, 1); assert.equal(r.unhosted, undefined); }
 });
 
-test('裝在同一台設備上的滑座照樣放行；沒有撞到就沒有 unhosted 欄位', () => {
-  const same = run('machine', { strict: true }); assert.equal(same.ok, true); assert.equal(same.dynamic.length, 0);
+test('裝在同一台設備上的滑座不算干涉；原本沒碰、後來才穿進去的改列 suspects（1.50.0 起 strict 站會擋）；沒有撞到就沒有 unhosted 欄位', () => {
+  const same = run('machine'); assert.equal(same.ok, true); assert.equal(same.dynamic.length, 0); assert.equal(same.suspects.length, 1);
+  assert.equal(run('machine', { strict: true }).ok, false);
   const w = world('scene', 200), clear = verifyScene(w.project, w.scene, { probes: 10, zfightTimes: 1, strict: true }); assert.equal(clear.ok, true); assert.ok(!('unhosted' in clear));
 });
 

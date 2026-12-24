@@ -1,4 +1,4 @@
-// 放行規則漏掉的穿插（結果的 suspects，只警告）：每條漏洞用最小場景重現
+// 放行規則漏掉的穿插（結果的 suspects：strict 站會擋，舊站只警告）：每條漏洞用最小場景重現
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -12,8 +12,8 @@ const run = (scene, apply, { total = 1, verify = {}, ...opts } = {}) => verifySc
 const rules = r => (r.suspects || []).map(s => s.rule);
 
 test('移動件掛在大容器底下：一開始沒碰、後來才穿進去要列出來；一開始就接觸的是安裝面', () => {
-  const build = start => { const scene = new THREE.Scene(), cell = group('cell', scene), cart = group('cart', cell); box('wall', [200, 200, 200], [500, 100, 0], cell); box('motor', [100, 100, 100], [0, 50, 0], cart); return run(scene, t => { cart.position.x = start + (390 - start) * t; }); };
-  const late = build(0); assert.deepEqual(rules(late), ['container']); assert.ok(late.suspects[0].worst < -30); assert.equal(late.ok, true, '只警告');
+  const build = (start, strict = true) => { const scene = new THREE.Scene(), cell = group('cell', scene), cart = group('cart', cell); box('wall', [200, 200, 200], [500, 100, 0], cell); box('motor', [100, 100, 100], [0, 50, 0], cart); return run(scene, t => { cart.position.x = start + (390 - start) * t; }, { strict }); };
+  const late = build(0); assert.deepEqual(rules(late), ['container']); assert.ok(late.suspects[0].worst < -30); assert.equal(late.ok, false, 'strict 站會擋'); assert.equal(build(0, false).ok, true, '舊站只警告');
   assert.equal(build(370).suspects, undefined);
 });
 

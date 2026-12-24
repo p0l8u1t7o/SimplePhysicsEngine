@@ -60,7 +60,7 @@ export function createElectrical(scene, { robot }) {
   // ---- 氣源：FRL（東側背板）→ 閥島（8 連，示意）
   const air = frl.create(); air.root.position.set(420, 560, LAY.z0 + 13 + 25); g.add(air.root); tagPart(air, REF.air);
   block(g, [220, 40, 44], [420, 420, LAY.z0 + 13 + 22], MAT.steelDark);                                     // 閥島底座
-  for (let i = 0; i < 8; i++) { const v = solenoidValve.create(); v.root.position.set(420 - 91 + i * 26, 440, LAY.z0 + 13 + 22); g.add(v.root); tagPart(v, REF.air); }
+  for (let i = 0; i < 8; i++) { const v = solenoidValve.create({ w: 24 }); v.root.position.set(420 - 91 + i * 26, 440, LAY.z0 + 13 + 22); g.add(v.root); tagPart(v, REF.air); }
 
   // ---- 外露線路：台面上 → 走線孔 → 機櫃內（每條線各自一個高度，交叉時不互碰）→ 頂板接頭
   const lvl = [T - 25, T - 36, T - 47, T - 58, T - 80, T - 62];             // 機櫃內走線高度（台面底面 740；電控盤頂板 692）
@@ -74,7 +74,7 @@ export function createElectrical(scene, { robot }) {
   // 2. Tray I 抽屜與料倉 I：拖鏈固定端 → 走線孔 → 接頭 2
   {
     const [x, z] = GROMMETS.trayI, chainZ = (LAY.tray.pick + LAY.tray.load) / 2 - 160 - 150;
-    cable(g, 'Tray I 抽屜（拖鏈出口）', [[LAY.lane.I - 110, T + 16, chainZ], [x + 5, T + 16, chainZ - 8], [x, T + 16, z], ...toGland(1, [x, z], lvl[1])], { radius: 4, color: CABLE.signal, clips: 3 });
+    cable(g, 'Tray I 抽屜（拖鏈出口）', [[LAY.lane.I - 117, T + 16, chainZ], [x + 5, T + 16, chainZ - 8], [x, T + 16, z], ...toGland(1, [x, z], lvl[1])], { radius: 4, color: CABLE.signal, clips: 3 });
     feed(1, 2, CABLE.signal);
   }
   // 3. 上視相機 I → 走線孔 → 接頭 3

@@ -100,8 +100,8 @@ for (const r of runs) {
     for (const z of r.zfight.slice(0, 40)) console.log(tag + 'ZF ', z.area + 'mm²', 't=' + z.t, z.a, '<>', z.b);
     if (r.unhosted) console.log(`${tag}  ! ${r.unhosted.length} 組穿插是因為移動件直接掛在場景底下，舊規則沒有報（舊站只警告）：先確認是不是真的穿插；承載關係就把移動件掛到直接承載它的那一段底下（例如手臂底座掛在地軌群組），合理的接觸寫窄的 allow`);
     for (const d of (r.unhosted || []).slice(0, 10)) console.log(tag + '  ! ' + [d.worst, d.first + '-' + d.last + 's', d.a, '<>', d.b].join(' '));
-    if (r.suspects) console.log(`${tag}  ! ${r.suspects.length} 組疑似穿插（只警告）：container 靠安裝關係放行、後來才穿進去；thin 穿過薄板；models 同模組兩個模型實例互疊；instanced 牽涉 InstancedMesh`);
-    for (const d of (r.suspects || []).slice(0, 10)) console.log(tag + '  ! ' + [d.rule, d.worst, d.first + '-' + d.last + 's', d.a, '<>', d.b].join(' '));
+    if (r.suspects) console.log(`${tag}  ! ${r.suspects.length} 組疑似穿插（${meta.strict === true ? '新站會擋' : '舊站只警告'}）：container 靠安裝關係放行、後來才穿進去；thin 穿過薄板；models 同模組兩個模型實例互疊；instanced 牽涉 InstancedMesh`);
+    for (const d of (r.suspects || []).slice(0, meta.strict === true ? 30 : 10)) console.log(tag + '  ! ' + [d.rule, d.worst, d.first + '-' + d.last + 's', d.a, '<>', d.b].join(' '));
   } else if (check === 'electrical') {
     if (!r.applicable) { console.log(`${tag}略過：場景沒有電控元件、電盤，也沒有宣告 verify.cables`); continue; }
     console.log(tag + JSON.stringify(r.cablesOnly ? { ok: r.ok, routes: r.cables.report[0].routes, times: r.cables.report[0].samples } : { ok: r.ok, devices: r.devices, connections: r.connections, glands: r.feedthroughs.glands, routes: r.cables?.report[0]?.routes ?? null, times: r.cables?.report[0]?.samples ?? null }));
