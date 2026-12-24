@@ -1,5 +1,5 @@
 {
-  "meshObjects": 4591,
+  "meshObjects": 4596,
   "instancedObjects": 191,
   "drawnInstances": 4133,
   "expandedDetailParts": 2507,
@@ -19,13 +19,341 @@
     "scope": "AGV 淨距為新設施低於 2200 mm 部分的保守俯視 AABB 下界，另以多邊形驗證；0.5 s 取樣，不是現場安全認證。"
   },
   "ok": true,
-  "meshes": 6816,
-  "moving": 650,
-  "joints": 197,
+  "meshes": 8353,
+  "moving": 697,
+  "joints": 219,
   "samples": 2579,
   "dt": 0.5,
   "total": 1289.4656344409157,
   "dynamic": [],
+  "suspects": [
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line1/fill weight indicator case [0]:Box@(2520,1550,9530) 48×180×320",
+      "b": "filling/line1/fill weight indicator post [0]:Box@(2520,1400,9530) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line1/fill weight indicator case [1]:Box@(2520,1550,8080) 48×180×320",
+      "b": "filling/line1/fill weight indicator post [1]:Box@(2520,1400,8080) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line1/fill weight indicator case [2]:Box@(2520,1550,6630) 48×180×320",
+      "b": "filling/line1/fill weight indicator post [2]:Box@(2520,1400,6630) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line1/fill weight indicator case [3]:Box@(2520,1550,5180) 48×180×320",
+      "b": "filling/line1/fill weight indicator post [3]:Box@(2520,1400,5180) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line2/fill weight indicator case [0]:Box@(4720,1550,9530) 48×180×320",
+      "b": "filling/line2/fill weight indicator post [0]:Box@(4720,1400,9530) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line2/fill weight indicator case [1]:Box@(4720,1550,8080) 48×180×320",
+      "b": "filling/line2/fill weight indicator post [1]:Box@(4720,1400,8080) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line2/fill weight indicator case [2]:Box@(4720,1550,6630) 48×180×320",
+      "b": "filling/line2/fill weight indicator post [2]:Box@(4720,1400,6630) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line2/fill weight indicator case [3]:Box@(4720,1550,5180) 48×180×320",
+      "b": "filling/line2/fill weight indicator post [3]:Box@(4720,1400,5180) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line3/fill weight indicator case [0]:Box@(6720,1550,9530) 48×180×320",
+      "b": "filling/line3/fill weight indicator post [0]:Box@(6720,1400,9530) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line3/fill weight indicator case [1]:Box@(6720,1550,8080) 48×180×320",
+      "b": "filling/line3/fill weight indicator post [1]:Box@(6720,1400,8080) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line3/fill weight indicator case [2]:Box@(6720,1550,6630) 48×180×320",
+      "b": "filling/line3/fill weight indicator post [2]:Box@(6720,1400,6630) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line3/fill weight indicator case [3]:Box@(6720,1550,5180) 48×180×320",
+      "b": "filling/line3/fill weight indicator post [3]:Box@(6720,1400,5180) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line4/fill weight indicator case [0]:Box@(9820,1550,9530) 48×180×320",
+      "b": "filling/line4/fill weight indicator post [0]:Box@(9820,1400,9530) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line4/fill weight indicator case [1]:Box@(9820,1550,8080) 48×180×320",
+      "b": "filling/line4/fill weight indicator post [1]:Box@(9820,1400,8080) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line4/fill weight indicator case [2]:Box@(9820,1550,6630) 48×180×320",
+      "b": "filling/line4/fill weight indicator post [2]:Box@(9820,1400,6630) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "models",
+      "first": 0,
+      "last": 1289.47,
+      "worst": -36,
+      "a": "filling/line4/fill weight indicator case [3]:Box@(9820,1550,5180) 48×180×320",
+      "b": "filling/line4/fill weight indicator post [3]:Box@(9820,1400,5180) 24×200×24",
+      "count": 1
+    },
+    {
+      "rule": "container",
+      "first": 609.5,
+      "last": 617.5,
+      "worst": -10.5,
+      "a": "filling/line1/L1 flexible supply hoses [11]:Cylinder@(2359,2887,10150) 32×51×34",
+      "b": "filling/line1/L1 flexible supply hoses [12]:Cylinder@(2367,2833,10150) 32×61×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 753,
+      "last": 761,
+      "worst": -10.5,
+      "a": "filling/line2/L2 flexible supply hoses [11]:Cylinder@(4695,2885,10150) 32×51×34",
+      "b": "filling/line2/L2 flexible supply hoses [12]:Cylinder@(4711,2831,10150) 32×62×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 906.5,
+      "last": 914.5,
+      "worst": -10.5,
+      "a": "filling/line1/L1 flexible supply hoses [31]:Cylinder@(2532,2885,8700) 32×52×34",
+      "b": "filling/line1/L1 flexible supply hoses [32]:Cylinder@(2550,2831,8700) 32×62×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 1053,
+      "last": 1061,
+      "worst": -10.5,
+      "a": "filling/line1/L1 flexible supply hoses [51]:Cylinder@(2444,2886,7250) 32×51×34",
+      "b": "filling/line1/L1 flexible supply hoses [52]:Cylinder@(2456,2832,7250) 32×61×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 609.5,
+      "last": 617.5,
+      "worst": -10.3,
+      "a": "filling/line1/L1 flexible supply hoses [10]:Cylinder@(2382,2940,10150) 32×71×34",
+      "b": "filling/line1/L1 flexible supply hoses [11]:Cylinder@(2359,2887,10150) 32×51×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 753,
+      "last": 761,
+      "worst": -10.3,
+      "a": "filling/line2/L2 flexible supply hoses [10]:Cylinder@(4695,2938,10150) 32×55×34",
+      "b": "filling/line2/L2 flexible supply hoses [11]:Cylinder@(4695,2885,10150) 32×51×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 906.5,
+      "last": 914.5,
+      "worst": -10.3,
+      "a": "filling/line1/L1 flexible supply hoses [30]:Cylinder@(2525,2938,8700) 32×55×34",
+      "b": "filling/line1/L1 flexible supply hoses [31]:Cylinder@(2532,2885,8700) 32×52×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 1053,
+      "last": 1061,
+      "worst": -10.3,
+      "a": "filling/line1/L1 flexible supply hoses [50]:Cylinder@(2453,2939,7250) 32×59×34",
+      "b": "filling/line1/L1 flexible supply hoses [51]:Cylinder@(2444,2886,7250) 32×51×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 753,
+      "last": 761,
+      "worst": -3.8,
+      "a": "filling/line2/L2 flexible supply hoses [12]:Cylinder@(4711,2831,10150) 32×62×34",
+      "b": "filling/line2/L2 flexible supply hoses [13]:Cylinder@(4738,2776,10150) 32×61×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 609.5,
+      "last": 617,
+      "worst": -3.8,
+      "a": "filling/line1/L1 flexible supply hoses [12]:Cylinder@(2367,2833,10150) 32×61×34",
+      "b": "filling/line1/L1 flexible supply hoses [13]:Cylinder@(2396,2778,10150) 32×64×34",
+      "count": 16
+    },
+    {
+      "rule": "container",
+      "first": 906.5,
+      "last": 914.5,
+      "worst": -3.8,
+      "a": "filling/line1/L1 flexible supply hoses [32]:Cylinder@(2550,2831,8700) 32×62×34",
+      "b": "filling/line1/L1 flexible supply hoses [33]:Cylinder@(2577,2776,8700) 32×61×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 1053,
+      "last": 1061,
+      "worst": -3.8,
+      "a": "filling/line1/L1 flexible supply hoses [52]:Cylinder@(2456,2832,7250) 32×61×34",
+      "b": "filling/line1/L1 flexible supply hoses [53]:Cylinder@(2484,2777,7250) 32×63×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 609.5,
+      "last": 617.5,
+      "worst": -3.6,
+      "a": "filling/line1/L1 flexible supply hoses [9]:Cylinder@(2434,2996,10150) 32×82×34",
+      "b": "filling/line1/L1 flexible supply hoses [10]:Cylinder@(2382,2940,10150) 32×71×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 906.5,
+      "last": 914.5,
+      "worst": -3.6,
+      "a": "filling/line1/L1 flexible supply hoses [29]:Cylinder@(2525,2992,8700) 32×54×34",
+      "b": "filling/line1/L1 flexible supply hoses [30]:Cylinder@(2525,2938,8700) 32×55×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 1053,
+      "last": 1061,
+      "worst": -3.4,
+      "a": "filling/line1/L1 flexible supply hoses [49]:Cylinder@(2480,2993,7250) 32×63×34",
+      "b": "filling/line1/L1 flexible supply hoses [50]:Cylinder@(2453,2939,7250) 32×59×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 753,
+      "last": 761,
+      "worst": -3.4,
+      "a": "filling/line2/L2 flexible supply hoses [9]:Cylinder@(4707,2992,10150) 32×56×34",
+      "b": "filling/line2/L2 flexible supply hoses [10]:Cylinder@(4695,2938,10150) 32×55×34",
+      "count": 17
+    },
+    {
+      "rule": "container",
+      "first": 424,
+      "last": 607.5,
+      "worst": -2.4,
+      "a": "filling/line1/L1 flexible supply hoses [18]:Cylinder@(2718,2364,10150) 32×16×34",
+      "b": "filling/line1/L1 flexible supply hoses [19]:Cylinder@(2751,2365,10150) 32×50×34",
+      "count": 368
+    },
+    {
+      "rule": "container",
+      "first": 568,
+      "last": 751,
+      "worst": -2.4,
+      "a": "filling/line2/L2 flexible supply hoses [18]:Cylinder@(4918,2222,10150) 32×16×34",
+      "b": "filling/line2/L2 flexible supply hoses [19]:Cylinder@(4951,2223,10150) 32×50×34",
+      "count": 367
+    },
+    {
+      "rule": "container",
+      "first": 721.5,
+      "last": 905,
+      "worst": -2.4,
+      "a": "filling/line1/L1 flexible supply hoses [38]:Cylinder@(2718,2293,8700) 32×16×34",
+      "b": "filling/line1/L1 flexible supply hoses [39]:Cylinder@(2751,2294,8700) 32×50×34",
+      "count": 368
+    },
+    {
+      "rule": "container",
+      "first": 868,
+      "last": 1051,
+      "worst": -2.4,
+      "a": "filling/line1/L1 flexible supply hoses [58]:Cylinder@(2718,2148,7250) 32×16×34",
+      "b": "filling/line1/L1 flexible supply hoses [59]:Cylinder@(2751,2149,7250) 32×50×34",
+      "count": 367
+    }
+  ],
+  "instances": 1532,
+  "instancesSkipped": 94,
   "static": [],
   "zfight": [],
   "envelope": {
