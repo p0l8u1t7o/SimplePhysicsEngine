@@ -114,12 +114,13 @@ export function addRollDetails({ pos, rings, carriage, gx, beamY, Hc }) {
   const screwTips = [];
   for (const { ring: r, hinge, clamps } of rings) {
     cylinder(hinge, 33, 155, [0, 0, 0], steel, 'x', 20);
-    box(r, [120, 65, 100], [0, -20, -704], MAT.steelDark);
-    cylinder(r, 14, 160, [0, 40, -704], steel, 'x', 12);
-    // 下半環齒圈與上半環一起開合；避免用完整實心環擋住上料。
+    // 合模鎖：下半環上的鎖座＋穿過兩半環的插銷
+    box(r, [120, 65, 100], [0, -20, -704], MAT.steelDark).name = 'ring-latch';
+    cylinder(r, 14, 160, [0, 40, -704], steel, 'x', 12).name = 'ring-latch';
+    // 下半環齒圈與上半環一起開合；避免用完整實心環擋住上料。鉸鏈旁兩半環各少一齒，張開時不互咬。
     for (const [host, top] of [[r, false], [hinge, true]]) {
       const teeth = [];
-      for (let i = 0; i < 36; i++) { const a = (i + .5) * Math.PI / 36 + (top ? 0 : Math.PI); teeth.push({ pos: [65, 768 * Math.sin(a), 768 * Math.cos(a) - (top ? 700 : 0)], rot: [Math.PI / 2 - a, 0, 0] }); }
+      for (let i = top ? 1 : 0; i < (top ? 36 : 35); i++) { const a = (i + .5) * Math.PI / 36 + (top ? 0 : Math.PI); teeth.push({ pos: [65, 768 * Math.sin(a), 768 * Math.cos(a) - (top ? 700 : 0)], rot: [Math.PI / 2 - a, 0, 0] }); }
       repeat(host, new THREE.BoxGeometry(18, 16, 26), steel, teeth);
     }
     for (const { c, pad } of clamps) {
@@ -129,8 +130,8 @@ export function addRollDetails({ pos, rings, carriage, gx, beamY, Hc }) {
       screwTips.push({ tip, pad });
     }
     drive(pos, [r.position.x + 260, 370, -480], .65);
-    ring(pos, 70, 12, [r.position.x + 65, 500, -610], 'x');
-    for (const z of [-482, 482]) for (const dx of [-65, 65]) box(pos, [18, 130, 170], [r.position.x + dx, 375, z], steel);
+    ring(pos, 70, 12, [r.position.x + 65, 492, -618], 'x');      // 驅動小齒輪：外緣剛好在齒圈齒頂外
+    for (const z of [-482, 482]) for (const dx of [-65, 65]) box(pos, [18, 100, 170], [r.position.x + dx, 360, z], steel);
   }
   const chain = carrier(gx, 'X supply chain', { origin: [0, beamY + 210, -300], fixed: -5650, min: -5650, max: -1200, radius: 90, width: 70, pitch: 38 });
   drive(carriage, [0, beamY - 330, -330], .65);
@@ -139,6 +140,7 @@ export function addRollDetails({ pos, rings, carriage, gx, beamY, Hc }) {
     chain.set(carriage.position.x);
     for (const { tip, pad } of screwTips) {
       const contact = pad.position.y + 6;
+      tip.visible = contact < 539;                               // 夾墊退到底時螺桿縮進套筒
       tip.scale.y = Math.max(1, 540 - contact); tip.position.y = 540 - tip.scale.y / 2;
     }
   };
@@ -147,10 +149,10 @@ export function addRollDetails({ pos, rings, carriage, gx, beamY, Hc }) {
 export function addTurntableDetails({ pos, table, col, boom, slide, y0 }) {
   ring(pos, 710, 13, [0, 210, 0]);
   repeat(table, new THREE.BoxGeometry(18, 35, 20), steel, Array.from({ length: 72 }, (_, i) => { const a = i * Math.PI / 36; return { pos: [874 * Math.cos(a), 251, 874 * Math.sin(a)], rot: [0, -a, 0] }; }));
-  drive(pos, [-900, 270, 700], .85);
+  drive(pos, [-925, 270, 725], .85);
   for (const x of [-3630, -3370]) box(col, [32, 4950, 30], [x, 2700, -421], steel);
   repeat(col, new THREE.BoxGeometry(60, 12, 20), steel, Array.from({ length: 100 }, (_, i) => ({ pos: [-3500, 300 + i * 48, -390] })));
-  box(slide, [280, 470, 340], [-3480, -380, 0], MAT.steelDark);
+  box(slide, [280, 250, 250], [-3740, 0, 0], MAT.steelDark);        // 配重接在懸臂尾端，截面小於懸臂，能一起穿過滑座方框
   drive(boom, [-3430, -100, -280], .6);
   drive(slide, [-350, 140, 0], .6);
   const vertical = carrier(col, 'column supply chain', { origin: [-3800, 0, -650], axis: [0, 1, 0], rise: [-1, 0, 0], fixed: 700, min: 1900, max: 5000, radius: 100, width: 75, pitch: 40 });
@@ -164,7 +166,7 @@ export function addGantryDetails({ gantry, cross, ram, H, xs, zs }) {
   for (const x of xs) for (const z of zs) {
     box(gantry, [120, 20, 120], [x, 125, z], steel);
     for (const dz of [-35, 35]) box(gantry, [90, 75, 8], [x, 75, z + (z > 0 ? -60 : 60) + dz], steel);
-    box(gantry, [90, 14, 45], [x + 65, 100, z], MAT.yellow);
+    box(gantry, [90, 14, 45], [x + (x > 0 ? 65 : -65), 100, z], MAT.yellow);   // 腳輪煞車踏板朝外側，避開定位腳
     cylinder(gantry, 18, 170, [x + (x > 0 ? -150 : 150), 210, z], steel, 'y', 12);
   }
   for (const z of [-105, 105]) box(ram, [32, 2200, 12], [0, 1170, z], steel);

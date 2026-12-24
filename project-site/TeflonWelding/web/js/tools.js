@@ -201,7 +201,9 @@ const BUILD = {
     const roller = mesh(t, new THREE.CylinderGeometry(20, 20, 36, 28), M.roller, [8, 0, TOOL_LEN - 20]); roller.name = 'press-roller';
     mesh(roller, new THREE.BoxGeometry(24, 1, 3), M.shoe, [0, 18.8, 0]);
     for (const y of [-21, 21]) mesh(t, new THREE.BoxGeometry(40, 4, 60), M.coupling, [14, y, TOOL_LEN - 42]);   // 壓輪叉
-    mesh(t, new THREE.BoxGeometry(30, 46, 90), M.coupling, [14, 0, TOOL_LEN - 117]);
+    // 壓輪座：沿焊帶捲盤的 −X 側往下接到壓輪叉，不碰轉動的捲盤（半徑 75，中心 z 120）
+    mesh(t, new THREE.BoxGeometry(12, 46, TOOL_LEN - 156), M.coupling, [-23, 0, (84 + TOOL_LEN - 72) / 2]);
+    mesh(t, new THREE.BoxGeometry(58, 46, 26), M.coupling, [0, 0, TOOL_LEN - 85]);
     const reel = mesh(t, new THREE.CylinderGeometry(72, 72, 30, 36), M.spool, [60, 0, 120]); reel.name = 'tape-reel'; reelDetails(reel, 72, 15);
     mesh(t, new THREE.BoxGeometry(.8, 30, 150), M.pfa, [40, 0, TOOL_LEN - 90], [0, .45, 0]).name = 'pfa-tape';
     const glow = mesh(t, new THREE.ConeGeometry(18, 40, 20, 1, true), fxMat(0xff7a2a, .5), [-14, 0, TOOL_LEN - 16], [-Math.PI / 2, 0, -Math.PI / 4]);

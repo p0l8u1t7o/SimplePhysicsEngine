@@ -14,12 +14,12 @@
           "name": "焊接管束",
           "kind": "rope",
           "bodies": 1,
-          "steps": 17167,
+          "steps": 17587,
           "rest": 0,
           "peak": 0,
-          "hash": "6aff9258",
-          "nodes": 39,
-          "stretch": 0.0029
+          "hash": "ad295887",
+          "nodes": 41,
+          "stretch": 0.0034
         }
       ],
       "failures": []
@@ -39,23 +39,23 @@
           "name": "焊接管束（第 1 線）",
           "kind": "rope",
           "bodies": 1,
-          "steps": 20788,
+          "steps": 21418,
           "rest": 0,
           "peak": 0,
-          "hash": "7db82987",
-          "nodes": 39,
-          "stretch": 0.0029
+          "hash": "9d79de18",
+          "nodes": 41,
+          "stretch": 0.0033
         },
         {
           "name": "焊接管束（第 2 線）",
           "kind": "rope",
           "bodies": 1,
-          "steps": 20788,
+          "steps": 21418,
           "rest": 0,
           "peak": 0,
-          "hash": "b1a4b93e",
-          "nodes": 39,
-          "stretch": 0.0023
+          "hash": "419ff1e1",
+          "nodes": 41,
+          "stretch": 0.0035
         }
       ],
       "failures": []

@@ -16,114 +16,45 @@
   "plans": {
     "roll": {
       "ok": true,
-      "total": 286.1,
+      "total": 293.1,
       "hoses": [
         {
           "name": "焊接管束",
-          "length": 760,
-          "segments": 38,
+          "length": 800,
+          "segments": 40,
           "pinned": 29,
           "elbow": {
             "nodes": 8,
             "length": 160,
             "maxSpan": 69,
-            "maxTurn": 149,
-            "sag": 70.9
+            "maxTurn": 150,
+            "sag": 70.8
           },
           "wrist": {
-            "nodes": 4,
-            "length": 80,
-            "maxSpan": 61,
-            "sag": 34.2
+            "nodes": 6,
+            "length": 120,
+            "maxSpan": 108,
+            "sag": 55.4
           },
-          "maxStretch": 0.0029,
-          "minY": 689.5,
-          "floorGap": 678.5,
+          "maxStretch": 0.0034,
+          "minY": 667.4,
+          "floorGap": 656.5,
           "linerGap": {
             "gap": 95.5,
-            "t": 266.6,
-            "node": 0,
-            "y": 1446
-          },
-          "seamGap": {
-            "gap": 152.6,
-            "t": 48.4,
-            "node": 22,
-            "y": 889
-          },
-          "hotAirGap": {
-            "gap": 442.5,
-            "t": 95.2,
-            "node": 36,
-            "tool": "rod"
-          },
-          "arm": {
-            "touchDepth": null,
-            "touchSeconds": 0,
-            "longestTouch": {
-              "dur": 0
-            },
-            "overspeedDepth": 0,
-            "overspeedSeconds": 0,
-            "normalDepth": 0,
-            "stillDepth": 0,
-            "pinch": null,
-            "resting": null
-          },
-          "minBend": {
-            "r": 10,
-            "t": 199.2,
-            "node": 22,
-            "at": "肘部",
-            "j3": -44.8,
-            "j5": -11.5
-          },
-          "hash": "6aff9258"
-        }
-      ],
-      "failures": []
-    },
-    "dual": {
-      "ok": true,
-      "total": 346.5,
-      "hoses": [
-        {
-          "name": "焊接管束（第 1 線）",
-          "length": 760,
-          "segments": 38,
-          "pinned": 29,
-          "elbow": {
-            "nodes": 8,
-            "length": 160,
-            "maxSpan": 69,
-            "maxTurn": 149,
-            "sag": 70.9
-          },
-          "wrist": {
-            "nodes": 4,
-            "length": 80,
-            "maxSpan": 61,
-            "sag": 34.1
-          },
-          "maxStretch": 0.0029,
-          "minY": 689.5,
-          "floorGap": 678.5,
-          "linerGap": {
-            "gap": 95.5,
-            "t": 33,
+            "t": 273.2,
             "node": 0,
             "y": 1589
           },
           "seamGap": {
             "gap": 152.6,
-            "t": 49.6,
+            "t": 121.2,
             "node": 22,
-            "y": 889
+            "y": 861
           },
           "hotAirGap": {
-            "gap": 442.6,
-            "t": 237.8,
-            "node": 36,
+            "gap": 423.4,
+            "t": 189.2,
+            "node": 37,
             "tool": "belt"
           },
           "arm": {
@@ -141,51 +72,58 @@
           },
           "minBend": {
             "r": 10,
-            "t": 334.2,
+            "t": 232.6,
             "node": 22,
             "at": "肘部",
-            "j3": -30.3,
-            "j5": 31.8
+            "j3": -44.8,
+            "j5": -11.8
           },
-          "hash": "7db82987"
-        },
+          "hash": "ad295887"
+        }
+      ],
+      "failures": []
+    },
+    "dual": {
+      "ok": true,
+      "total": 357,
+      "hoses": [
         {
-          "name": "焊接管束（第 2 線）",
-          "length": 760,
-          "segments": 38,
+          "name": "焊接管束（第 1 線）",
+          "length": 800,
+          "segments": 40,
           "pinned": 29,
           "elbow": {
             "nodes": 8,
             "length": 160,
             "maxSpan": 69,
-            "maxTurn": 149,
-            "sag": 69.8
+            "maxTurn": 150,
+            "sag": 70.7
           },
           "wrist": {
-            "nodes": 4,
-            "length": 80,
-            "maxSpan": 61,
-            "sag": 33.9
+            "nodes": 6,
+            "length": 120,
+            "maxSpan": 108,
+            "sag": 55.5
           },
-          "maxStretch": 0.0023,
-          "minY": 689.5,
-          "floorGap": 678.6,
+          "maxStretch": 0.0033,
+          "minY": 667.4,
+          "floorGap": 656.5,
           "linerGap": {
             "gap": 95.5,
-            "t": 74,
+            "t": 33.4,
             "node": 0,
-            "y": 1559
+            "y": 1446
           },
           "seamGap": {
             "gap": 152.6,
-            "t": 57.4,
+            "t": 150.4,
             "node": 22,
-            "y": 903
+            "y": 858
           },
           "hotAirGap": {
-            "gap": 442.4,
-            "t": 101.2,
-            "node": 36,
+            "gap": 423,
+            "t": 142.6,
+            "node": 37,
             "tool": "rod"
           },
           "arm": {
@@ -203,13 +141,75 @@
           },
           "minBend": {
             "r": 10,
-            "t": 167.4,
+            "t": 89,
             "node": 22,
             "at": "肘部",
-            "j3": -32.9,
-            "j5": 32.5
+            "j3": -60.1,
+            "j5": 47.7
           },
-          "hash": "b1a4b93e"
+          "hash": "9d79de18"
+        },
+        {
+          "name": "焊接管束（第 2 線）",
+          "length": 800,
+          "segments": 40,
+          "pinned": 29,
+          "elbow": {
+            "nodes": 8,
+            "length": 160,
+            "maxSpan": 69,
+            "maxTurn": 150,
+            "sag": 69.8
+          },
+          "wrist": {
+            "nodes": 6,
+            "length": 120,
+            "maxSpan": 108,
+            "sag": 55.4
+          },
+          "maxStretch": 0.0035,
+          "minY": 667.4,
+          "floorGap": 656.4,
+          "linerGap": {
+            "gap": 95.5,
+            "t": 76,
+            "node": 0,
+            "y": 1559
+          },
+          "seamGap": {
+            "gap": 152.6,
+            "t": 59.4,
+            "node": 22,
+            "y": 903
+          },
+          "hotAirGap": {
+            "gap": 423.1,
+            "t": 189.2,
+            "node": 37,
+            "tool": "belt"
+          },
+          "arm": {
+            "touchDepth": null,
+            "touchSeconds": 0,
+            "longestTouch": {
+              "dur": 0
+            },
+            "overspeedDepth": 0,
+            "overspeedSeconds": 0,
+            "normalDepth": 0,
+            "stillDepth": 0,
+            "pinch": null,
+            "resting": null
+          },
+          "minBend": {
+            "r": 10,
+            "t": 204,
+            "node": 22,
+            "at": "肘部",
+            "j3": -44.6,
+            "j5": -10.6
+          },
+          "hash": "419ff1e1"
         }
       ],
       "failures": []

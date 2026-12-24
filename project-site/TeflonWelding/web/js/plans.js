@@ -110,7 +110,7 @@ function planRoll(scene, o = {}) {
   const updateDetails = addRollDetails({ pos, rings, carriage, gx, beamY, Hc });
 
   return {
-    key: 'roll', Hc, frameW, psi: Math.PI, rackPose: { r: 560, d: 450, Z: [1, 0, 0], X: [0, 1, 0], lift: 'arm', up: 300 },
+    key: 'roll', Hc, frameW, psi: Math.PI, rackPose: { r: 560, d: 450, Z: [1, 0, 0], X: [0, 1, 0], lift: 'arm', up: 310, via: { j2: 100, j3: -60, j5: 90 } },
     cut: new THREE.Plane(new THREE.Vector3(-1, 0, 0), 40),                     // 保留世界下半（桶座標 x ≤ 40）
     build(carrier, ctx) {
       carriage.add(carrier); carrier.position.set(tipX, Hc, 0); carrier.quaternion.copy(frameW.quat);
@@ -169,7 +169,7 @@ function planTurntable(scene) {
     }
     locators.push(lg);
   }
-  box(pos, [400, 260, 400], [-900, 130, 700], MAT.steelDark, 'turntable-drive');
+  box(pos, [400, 260, 400], [-925, 130, 725], MAT.steelDark, 'turntable-drive');
 
   // 立柱＋懸臂：懸臂沿立柱上下（Z），懸臂本身沿 X 伸縮；伸縮柱固定長度掛在懸臂前端。
   // 立柱偏在懸臂南側（z = colZ），懸臂從滑座框中穿過、往後伸時從立柱旁邊經過
@@ -181,7 +181,8 @@ function planTurntable(scene) {
   const boom = mod(g('boom', scene), 'boom'); boom.userData.cableHost = false;
   const slide = g('boom-slide', boom);
   // 滑座：靠立柱的連接座＋包住懸臂的方框（四片板，與懸臂留 10 mm）
-  box(boom, [520, 520, 240], [colX, 0, colZ + 370], MAT.steelDark, 'boom-carriage');
+  box(boom, [520, 520, 218], [colX, 0, colZ + 381], MAT.steelDark, 'boom-carriage');
+  for (const s of [-1, 1]) for (const y of [-200, 200]) box(boom, [60, 100, 24], [colX + s * 130, y, colZ + 260], MAT.steelDark, 'boom-shoe');   // 滑塊跨在齒條兩側
   for (const [size, y, z] of [[[480, 30, 340], 155, 0], [[480, 30, 340], -155, 0], [[480, 280, 30], 0, -155], [[480, 280, 30], 0, 155]]) box(boom, size, [colX, y, z], MAT.steelDark, 'boom-guide');
   const boomLen = 3600;
   box(slide, [boomLen, 260, 260], [-boomLen / 2, 0, 0], P.paint, 'boom-beam');

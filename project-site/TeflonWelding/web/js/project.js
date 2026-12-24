@@ -72,6 +72,8 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
     const rack = W.solve([RP.r, RP.d, 0], RP.Z, RP.X, [W.poses.tuck.pose, W.poses.weldC.pose, { j1: 0, j2: 30, j3: 10, j4: 0, j5: 60, j6: 0 }, { j1: 0, j2: -20, j3: 60, j4: 0, j5: 40, j6: 0 }], W.cplg);
     const rackUp = RP.lift === 'arm' ? W.solve([RP.r - RP.up * RP.Z[0], RP.d - RP.up * RP.Z[1], 0], RP.Z, RP.X, [rack.pose, { ...rack.pose, j2: rack.pose.j2 - 30, j3: rack.pose.j3 + 40 }, { ...rack.pose, j2: rack.pose.j2 - 50, j3: rack.pose.j3 + 70 }, W.poses.tuck.pose], W.cplg) : rack;
     rackUp.pose = W.near(rackUp.pose, rack.pose);
+    // 伸直 ↔ 取放高位之間的中繼姿態（A 案）：上臂抬高、手腕把工具往上收，吊下來時才不掃過前一格停放的工具（關節角由掃掠計算挑出）
+    const rackVia = { ...rackUp.pose, ...RP.via };
     addArmServices(W.arm, meta.key === 'cobot');
     const updateExtraction = addExtraction(scene, cp, dual && k === 1 ? 1 : -1);
     // 人員站在人孔旁（A 案：人孔朝 −X，人員在桶外側；B／C：人孔朝上，人員在轉台／門架旁）
@@ -88,7 +90,7 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
       op: tl.track(pf + 'op', { v: 0 }),                           // 人員在場（示意）
     };
     for (const s of SEAMS) T[s.id] = tl.track(pf + 'seam-' + s.id, { ...Object.fromEntries(Object.values(FIELD).map(f => [f, 0])), v: 0 });
-    return { k, pf, cp, tank, W, arm: W, carrier, sOut, sMid, slots: ctx.slots, RP, poses: { ...W.poses, rack, rackUp }, T, worker, updateExtraction, t: 0, station: 0, home: { s: sOut, lat: ctx.slots[0].lat } };
+    return { k, pf, cp, tank, W, arm: W, carrier, sOut, sMid, slots: ctx.slots, RP, poses: { ...W.poses, rack, rackUp, rackVia }, T, worker, updateExtraction, t: 0, station: 0, home: { s: sOut, lat: ctx.slots[0].lat } };
   }
   const cells = cellPlans.map(makeCell);
   const C0 = cells[0];
@@ -153,8 +155,12 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
     // A 案（手臂抬起）：先以目前姿態（夾著工具時是伸直、工具高過工具架）移到格位上方，再轉到取放姿態，不讓吊著的工具掃過相鄰工具
     const atSlot = (i, text) => {
       const sl = slots[i], up = RP.lift === 'carrier' ? sl.s + RP.up : sl.s;
-      const toRack = () => { if (T.arm.state.j3 !== poses.rackUp.pose.j3 || T.arm.state.j2 !== poses.rackUp.pose.j2) go(T.arm, 1.4, pose(poses.rackUp.pose), A(text, '手臂轉到取放姿態')); };
-      if (RP.lift === 'arm') { moveCarrier({ s: up, lat: sl.lat }, text); toRack(); }
+      const toRack = () => { if (T.arm.state.j3 !== poses.rackUp.pose.j3 || T.arm.state.j2 !== poses.rackUp.pose.j2) go(T.arm, RP.lift === 'arm' && T.tool.state.held ? .7 : 1.4, pose(poses.rackUp.pose), A(text, '手臂轉到取放姿態')); };
+      if (RP.lift === 'arm') {
+        moveCarrier({ s: up, lat: sl.lat }, text);
+        if (T.tool.state.held) go(T.arm, 1.2, pose(poses.rackVia), A(text, '先收起工具，不掃過鄰格'));
+        toRack();
+      }
       else { toRack(); moveCarrier({ s: up, lat: sl.lat }, text); }
       if (RP.lift === 'carrier') go(T.carrier, DEMO.change * .6, { s: sl.s }, A(text, '下降到格位'));
       else go(T.arm, DEMO.change * .6, pose(poses.rack.pose), A(text, '下降到格位'));
@@ -218,7 +224,8 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
       const i = TOOLS.findIndex(x => x.key === toolKey), tname = TOOLS[i].name;
       yield acq('tool:' + toolKey); yield acq('rack');
       shuttleHere(); atSlot(i, `取${tname}`); lock(toolKey, `取${tname}`); leaveSlot(`取${tname}`);
-      go(T.arm, 1.4, pose(STOW), A('手臂伸直（穿人孔姿態）', `人孔襯裡後內徑 ${Math.round(NECK_CLEAR * 2)} mm`));
+      if (RP.lift === 'arm') go(T.arm, .7, pose(poses.rackVia), A(`取${tname}`, '先收起工具，不掃過鄰格'));
+      go(T.arm, RP.lift === 'arm' ? 1.2 : 1.4, pose(STOW), A('手臂伸直（穿人孔姿態）', `人孔襯裡後內徑 ${Math.round(NECK_CLEAR * 2)} mm`));
       moveCarrier({ s: sOut, lat: 0 }, '移到人孔上方');
       rel(cell, 'rack');
       let inside = false;
@@ -513,6 +520,8 @@ export function createProject({ scene, plan: planKey = 'roll', c1, c2, nl, hando
         { why: '工具掛在手臂快換盤上（只限兩側快換盤的結合面）', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return ((ma === 'tools' && mb === 'robot') || (mb === 'tools' && ma === 'robot')) && (a.name === 'tool-coupling' || b.name === 'tool-coupling') && (a.name === 'atc-body' || b.name === 'atc-body' || a.name === 'flange' || b.name === 'flange'); } },
         { why: '工具放在工具架托叉上', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return (ma === 'tools' && mb === 'tool-rack') || (mb === 'tools' && ma === 'tool-rack'); } },
         { why: '迴轉環在托輪上滾動（滾動接觸；半環的包圍盒很大，停在某些角度時會被當成穿插）', test: (a, b) => { const n = [a.name, b.name]; return n.includes('support-roller') && n.some(x => x === 'ring-upper' || x === 'ring-lower'); } },
+        { why: '合模鎖的插銷穿過上下兩半環（只限鎖座、插銷與半環）', test: (a, b) => { const n = [a.name, b.name]; return n.includes('ring-latch') && n.some(x => x === 'ring-upper' || x === 'ring-lower'); } },
+        { why: 'V 形銑刀在中空的吸屑罩裡轉（罩是開口薄殼合併成一個網格，會被當成實心）', test: (a, b) => { const cut = m => m.parent?.name === 'v-cutter', sh = m => m.name === 'chip-suction-shroud-merged'; return (cut(a) && sh(b)) || (cut(b) && sh(a)); } },
         { why: '迴轉架夾墊、轉台定位塊夾住桶身／桶腳', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return (ma === 'positioner' && mb === 'tank') || (mb === 'positioner' && ma === 'tank'); } },
         { why: '吊帶掛在桶身／吊耳上', test: (a, b, c) => { const ma = c.moduleOf(a), mb = c.moduleOf(b); return (ma === 'crane' && mb === 'tank') || (mb === 'crane' && ma === 'tank'); } },
       ],
