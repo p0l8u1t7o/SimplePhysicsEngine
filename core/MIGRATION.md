@@ -215,6 +215,11 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.48.2 場景檢查加速
+
+- `core/verify/scene.mjs` 的曲面頂點複核會記住上次結果：兩個零件的世界矩陣與幾何都和上次完全相同時直接沿用，其他情況照常重算。判定規則、取樣時間與報告內容不變，站端不用改。
+- PanelFOUP 五個情境由約 24 分鐘降到 5.4 分鐘，CI 的快速檢查才不會超過單一工作 30 分鐘的上限。
+
 ## 2026-12-24：core 1.48.1 長流程的場景檢查取樣
 
 - `verify` 多兩個選用參數，給總長數十分鐘的流程（PanelFOUP 一輪約一小時）：

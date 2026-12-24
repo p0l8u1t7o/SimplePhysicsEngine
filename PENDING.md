@@ -37,6 +37,7 @@
 - [ ] STEP 選用元件的安裝來源：內部共用資料夾或內部套件伺服器。
 - [ ] 對齊 VS Code 能力的 H 項剩下的部分（2026-11-14 討論，這輪不做；工作區專案的並行已在 A5 完成）：本庫的站用 git worktree 平行跑（目前本庫的站共用一個工作目錄、一次一個）；推送後自動用 gh 開 PR 並回報 CI 結果。
 - [ ] 併改偵測用真代理（Claude／Codex）在本庫的站實測一次：執行中手動改代理正在改的檔，確認會轉成提問、沒有誤報。
+- [ ] 工作區設定檔的讀寫競態：兩個 vs3d 同時啟動時，`studio/lib/workspace.mjs` 的 `initWorkspace` 可能讀到另一個行程寫到一半的標記檔（`Unexpected end of JSON input`）。2026-12-24 全站回歸時 `parallel.test.mjs` 的 A5 測試出現 1 次，單獨重跑 4 次都通過；建議 `writeJson` 改成先寫暫存檔再改名。
 
 ### 2a. 3D工作室內部產品化（2026-12-19 拍板，規劃書 `studio/PLAN-productization.md`）
 

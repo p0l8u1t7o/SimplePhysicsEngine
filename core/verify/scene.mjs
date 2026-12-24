@@ -173,6 +173,15 @@ export function verifyScene(project, scene, {
   }
   const markStat = () => { for (const c of statCand) if (!c.seen && visible(c.a.m) && visible(c.b.m)) c.seen = true; };
 
+  // 頂點複核很貴：兩個零件的世界矩陣與幾何都和上次複核時完全相同，結果必然相同，直接沿用（停著相鄰的零件每個取樣點都會走到這裡）
+  const insideMemo = new Map();
+  const insideCached = (a, b, tol) => {
+    const key = a.id + '|' + b.id, c = insideMemo.get(key), va = a.geometry.attributes.position?.version, vb = b.geometry.attributes.position?.version;
+    if (c && c.ga === a.geometry && c.gb === b.geometry && c.va === va && c.vb === vb && c.ma.equals(a.matrixWorld) && c.mb.equals(b.matrixWorld)) return c.r;
+    const r = vertexInside(a, b, tol);
+    insideMemo.set(key, { ga: a.geometry, gb: b.geometry, va, vb, ma: a.matrixWorld.clone(), mb: b.matrixWorld.clone(), r });
+    return r;
+  };
   // verify.sampleTimes（1.48.1）：等間隔之外再加的干涉取樣時間，給很長的流程在手臂擺動的那幾秒加密
   const at = []; for (let t = 0; t <= total + 1e-9; t += DT) at.push(t);
   if (cfg.sampleTimes?.length) { at.push(...cfg.sampleTimes.filter(t => t >= 0 && t <= total)); at.sort((a, b) => a - b); }
@@ -185,7 +194,7 @@ export function verifyScene(project, scene, {
       if (!movingSet.has(b.m) && !fixedVisible(b.m)) continue;                 // 這個時刻沒顯示的固定件不比
       if (!aabbHit(a, b) || allowed(a.m, b.m)) continue;
       const P = pair(a.m, b.m), g = gap(a, b); if (g >= -P.tol) continue;
-      if (curved(a.m, b.m) && !vertexInside(a.m, b.m, P.tol)) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
+      if (curved(a.m, b.m) && !insideCached(a.m, b.m, P.tol)) continue;              // 曲面件的外框偏保守，一律以實際頂點複核
       if (lateAllowed(a.m, b.m, P.tol)) continue;
       const list = oldFree(a.m, b.m) && !strict ? free : dyn, key = a.m.id + '|' + b.m.id, cur = list.get(key);
       if (!cur) list.set(key, { first: +t.toFixed(2), last: +t.toFixed(2), worst: g, a: desc(a), b: desc(b), count: 1 });
