@@ -21,7 +21,7 @@ const boxes=[
   ['集液漏斗',b.funnel.x0,250,b.funnel.z0,b.funnel.x1,b.funnel.y,b.funnel.z1],
   ['左風刀',x0+10,500,b.z0-110,x0+70,2200,b.z0-30],['右風刀',x1-70,500,b.z0-110,x1-10,2200,b.z0-30],
   ['输送機',UPRIGHT.x-350,0,UPRIGHT.z0+450,UPRIGHT.x+350,UPRIGHT.top-5,UPRIGHT.z1],
-  ...[[-650,-400],[650,-400],[-650,400],[650,400]].map(([x,z])=>['開蓋柱',UPRIGHT.x+x-50,0,DECAP.z+z-50,UPRIGHT.x+x+50,2600,DECAP.z+z+50]),
+  ...DECAP.posts.map(([x,z])=>['開蓋柱',UPRIGHT.x+x-50,0,DECAP.z+z-50,UPRIGHT.x+x+50,2600,DECAP.z+z+50]),
   ...[x0,x1].map(x=>['入口框',x-30,0,b.z0-30,x+30,b.h,b.z0+30]),
 ].map(([name,...a])=>({name,box:new THREE.Box3(V(...a.slice(0,3)),V(...a.slice(3)))}));
 // 定向包圍盒 SAT；圓弧與圓柱使用保守包圍盒，不用世界 AABB 誤判轉向。

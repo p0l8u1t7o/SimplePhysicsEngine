@@ -82,7 +82,7 @@ export function createWashing(scene, { frames = true } = {}) {
   // ---- 沖洗噴槍：2" 旋轉噴頭（長行程，末道兼負壓抽液管）＋3/4" 直噴頭，皆由屋頂氣缸推出 ----
   const [lx, lz] = b.lance, [lx2, lz2] = b.lance2;
   const lanceY = ext => b.lanceUp + (b.lanceDown - b.lanceUp) * ext;   // 噴頭高度
-  const LONG = 1750;                                                     // 2" 噴槍管長：伸到桶底時頂端仍在隔間內
+  const LONG = 1770;                                                     // 2" 噴槍管長：伸到桶底時頂端仍在隔間內，管頂滑塊停在屋頂上方
   // 長行程無桿氣缸導軌：core 的線性模組模型，只畫導軌本體（底座）；氣缸滑塊在 2" 噴槍模型裡，跟著噴槍走
   group.add(linearAxis.create({ axis: 'y', base: { size: [90, 1500, 90], at: [lx + 110, H + 750, lz], material: MAT.alu }, rails: false, carriage: false, guide: false }).root);
   const guide = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 1300, 24, 1, true), MAT.ppSolid);
@@ -93,7 +93,7 @@ export function createWashing(scene, { frames = true } = {}) {
   const l1 = sprayLance.create({ length: LONG, sprayMaterial: sprayMat }), lance = l1.root, spray = l1.spray; group.add(lance);   // 2"：旋轉噴頭（錐形水霧）＋管頂的氣缸滑塊
   const l2 = sprayLance.create({ length: 900, radius: 9, segments: 10, head: { r: 10, h: 40, y: 15 }, slider: false, spray: { type: 'jet' }, sprayMaterial: sprayMat }), lance2 = l2.root, jet = l2.spray; group.add(lance2);   // 3/4"：直噴水柱
   // 熱風機 HB-1（屋頂）：鼓風機＋電熱器，經 3/4" 噴槍送入熱風。core 的熱風機模型（箱體＋機內散熱片＋標示牌），原點在箱體底面中心
-  const hb = hotAirBlower.create({ label: { lines: ['HB-1 熱風機 70°C'] } }); hb.root.position.set(9330, H, 15150); group.add(hb.root);
+  const hb = hotAirBlower.create({ label: { lines: ['HB-1 熱風機 70°C'], w: 440, options: { w: 480, h: 130 } } }); hb.root.position.set(9330, H, 15150); group.add(hb.root);
   // 真空泵 VP-1（屋頂）：抽液管頂端軟管 → 真空泵 → 集液槽。core 的真空泵模型（箱體＋百葉＋標示牌）
   const vp = vacuumPump.create({ label: { lines: ['VP-1 真空泵（負壓抽液）'] } }); vp.root.position.set(9850, H, 15150); group.add(vp.root);
 
@@ -104,9 +104,11 @@ export function createWashing(scene, { frames = true } = {}) {
 
   // ---- 沖洗站局部配管（cell）：給水由背面接點 PIPE_JOINT.supply 進來，集液由背面接點 PIPE_JOINT.sump 出去 ----
   const [lj1x, lj1y, lj1z] = PIPE_JOINT.supply, [lj2x, lj2y, lj2z] = PIPE_JOINT.sump;
+  // 給水管從熱風機與真空泵上方越過，再下到噴槍前側（PX）；原本沿噴槍中心線直走，會穿過 2" 噴槍的導管與滑塊
+  const px = lx - 150;
   const cellPipes = {
-    supply: pipe(group, [[lj1x, lj1y, lj1z], [lx, 2800, lz - 300], [lx2, 2800, lz2 - 300], [lx2, H + 320, lz2 - 300], [lx2, H + 320, lz2]], 30, 0x4aa8ff),
-    supply2: pipe(group, [[lx, 2800, lz - 300], [lx, 2800, lz - 150], [lx, H + 1350, lz - 150], [lx, H + 1350, lz]], 26, 0x4aa8ff),
+    supply: pipe(group, [[lj1x, lj1y, lj1z], [lj1x, lj1y, 15600], [px, lj1y, 15600], [px, 3200, 15600], [px, 3200, lz - 300], [px, 2800, lz - 300], [lx2, 2800, lz2 - 300], [lx2, H + 320, lz2 - 300], [lx2, H + 320, lz2]], 30, 0x4aa8ff),
+    supply2: pipe(group, [[px, 2800, lz - 300], [lx, 2800, lz - 300], [lx, 2800, lz - 150], [lx, H + 1350, lz - 150], [lx, H + 1350, lz]], 26, 0x4aa8ff),
     hot: pipe(group, [[9330, H + 340, 15150], [9330, H + 700, 15150], [lx2, H + 700, 15150], [lx2, H + 700, lz2 + 150], [lx2, H + 320, lz2 + 150], [lx2, H + 320, lz2 + 40]], 26, 0xff5a3c),
     vac: pipe(group, [[lx, H + 1350, lz + 120], [lx, H + 1350, 15150], [9850, H + 1350, 15150], [9850, H + 380, 15150]], 26, 0xb07cff),
     vacOut: pipe(group, [[10110, H + 100, 15150], [10150, H + 100, 15150], [10150, 120, 15150], [fx + 300, 120, 15150], [fx + 300, 120, fz + 300]], 30, 0xb07cff),

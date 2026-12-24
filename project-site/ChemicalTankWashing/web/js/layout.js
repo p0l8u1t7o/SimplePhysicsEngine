@@ -117,7 +117,7 @@ export const UPRIGHT = { x: 11000 + DRUM.R, top: LYING.y - DRUM.R, z0: LYING.z, 
 // 立放輸送的 +X 側樑也整支穿過桶身；往 +X 移又會讓 X 軸滑座撞上 Z 向導軌（滑座行程上限 bin.x ≈ 11792），
 // 所以位置不動、改成小一號的桶（約 37 L），側樑在開蓋站斷開 ±beamGap（斷口兩端落在 z 10300、11200 的支腳上）。
 // 淨距見 tools/verify-detail.mjs「開蓋旋轉台與桶蓋收集桶分離」「輸送側樑不穿過桶蓋收集桶」
-export const DECAP = { z: UPRIGHT.decap, camY: 2500, safeY: 1750, bin: { x: 11780, z: UPRIGHT.decap, r: 155, rTop: 135, h: 560 }, beamGap: 340, rail: 760 };   // rail：XY 模組 Z 向導軌距中心線
+export const DECAP = { z: UPRIGHT.decap, camY: 2500, safeY: 1750, bin: { x: 11780, z: UPRIGHT.decap, r: 155, rTop: 135, h: 560 }, beamGap: 340, rail: 760, posts: [[-870, -400], [870, -400], [-870, 400], [870, 400]] };   // rail：XY 模組 Z 向導軌距中心線；posts：框架立柱，在橫樑兩端（±790）外側，橫樑前後移動時不會撞到
 
 // 清洗手臂與沖洗站（cell）
 export const ROBOT = { x: 9400, z: 12000, name: 'FANUC R-2000iC/165F', grip: 250 + DRUM.R };

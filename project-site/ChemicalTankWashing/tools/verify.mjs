@@ -34,7 +34,7 @@ const boothBoxes = [
 ];
 const conveyorBoxes = [
   [UPRIGHT.x - 350, 0, UPRIGHT.z0 + 450, UPRIGHT.x + 350, UPRIGHT.top - 5, UPRIGHT.z1],
-  ...[[-650, -400], [650, -400], [-650, 400], [650, 400]].map(([dx, dz]) => [UPRIGHT.x + dx - 50, 0, DECAP.z + dz - 50, UPRIGHT.x + dx + 50, 2600, DECAP.z + dz + 50]),
+  ...DECAP.posts.map(([dx, dz]) => [UPRIGHT.x + dx - 50, 0, DECAP.z + dz - 50, UPRIGHT.x + dx + 50, 2600, DECAP.z + dz + 50]),
 ];
 // 龍門：四支立柱＋兩道 X 樑（樑底在 beamY + 100）
 // 貼標相機（含支架）也在龍門翻桶擺動範圍旁

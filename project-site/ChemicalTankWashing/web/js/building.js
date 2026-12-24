@@ -245,6 +245,8 @@ export function createBuilding(scene) {
   dimLabels.push({ text: 'R-2000iC 最大伸展 R2655（DCS 限制在圍籬內）', pos: new THREE.Vector3(rx - 1900, 40, rz + 1850) });
   for (const d of DOORS) zone(dims, doorSwing(d), 0xffd27a, .08, 2);
 
+  // 地面標線、文字與通道漆是薄漆膜（畫高幾 mm 只是避免和地坪重合面閃爍）：AGV 車輪壓過不算干涉
+  group.traverse(o => { if (o.name === 'walkway and door stop paint' || (o.isMesh && o.geometry.type === 'PlaneGeometry' && Math.abs(o.rotation.x + Math.PI / 2) < 1e-6 && o.position.y > 2 && o.position.y < 12)) o.userData.groundMark = true; });
   return { group, zones, dims, dimLabels, ceiling, store,
     setWallCutaway(on) {
       lowerMaterial.transparent = on; lowerMaterial.opacity = on ? .16 : 1;

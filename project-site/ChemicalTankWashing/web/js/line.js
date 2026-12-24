@@ -37,7 +37,7 @@ export function createLine(scene, { frames = true } = {}) {
   section('pallet');
   // ---------------------------------------------------------------- 棧板站
   const ps = PALLET_STATION;
-  block(group, [1300, ps.stand, 1300], [ps.x, ps.stand / 2, ps.z], MAT.steelDark);
+  block(group, [1300, ps.stand, 1220], [ps.x, ps.stand / 2, ps.z - 40], MAT.steelDark);   // 南緣內縮：棧板送到定位時 AGV 門架在底座外 30 mm
   for (const [dx, dz] of [[-660, 300], [660, 300], [-660, -300], [660, -300]]) block(group, [40, 200, 300], [ps.x + dx, ps.stand + 100, ps.z + dz], MAT.yellow);
   block(group, [260, 30, 30], [ps.x, ps.stand + 17, ps.z - PALLET.W / 2 - 20], MAT.steelOrange);   // 後止擋：AGV 由南側送入，止擋在北端，距棧板 5 mm
 
@@ -60,8 +60,8 @@ export function createLine(scene, { frames = true } = {}) {
   block(z2, [160, 1300, 160], [0, 800, 0], MAT.steel);
   const tilt = new THREE.Group(); z2.add(tilt);                                          // 翻轉軸（世界 Z 向）
   cylinder(z2, 140, 360, [0, -40, 0], MAT.black, 'z', 28);
-  block(z2, [260, 120, 300], [0, 40, 0], MAT.steelDark);
-  block(tilt, [420, 60, 760], [0, -100, 0], MAT.steelDark);
+  block(z2, [130, 120, 300], [0, 40, 0], MAT.steelDark);                                 // 固定座在翻轉板的迴轉範圍內側（板面距軸 70）
+  block(tilt, [280, 60, 760], [0, -100, 0], MAT.steelDark);
   // 夾爪旋轉軸（繞翻轉台的局部 Y）：從 2×2 棧板夾桶時把窄爪轉到對角，避開同板相鄰的桶；夾起後轉回再翻桶
   cylinder(tilt, 90, 50, [0, -155, 0], MAT.black, 'y', 24);
   const jawRot = new THREE.Group(); tilt.add(jawRot);
@@ -167,8 +167,8 @@ export function createLine(scene, { frames = true } = {}) {
   section('decap');
   // ---------------------------------------------------------------- 自動開蓋站（相機定位 → 旋轉台對位 → 伺服鎖付軸反轉拆蓋）
   const dc = DECAP;
-  for (const [dx, dz] of [[-650, -400], [650, -400], [-650, 400], [650, 400]]) block(group, [100, 2600, 100], [up.x + dx, 1300, dc.z + dz], MAT.steelBlue);
-  for (const dz of [-400, 400]) block(group, [1400, 120, 100], [up.x, 2560, dc.z + dz], MAT.steelBlue);
+  for (const [dx, dz] of dc.posts) block(group, [100, 2600, 100], [up.x + dx, 1300, dc.z + dz], MAT.steelBlue);
+  for (const dz of [-400, 400]) block(group, [dc.posts[1][0] * 2 + 100, 120, 100], [up.x, 2560, dc.z + dz], MAT.steelBlue);
   // 旋轉台：core 的萬向球旋轉台模型（盤面、球座、萬向球、迴轉支承、伺服馬達）；轉盤群組留在模型的 root 裡
   const tt = ballTurntable.create({ top: up.top }); tt.root.position.set(up.x, 0, dc.z); group.add(tt.root);
   const turntable = tt.table, tableRollers = tt.balls;
@@ -178,7 +178,7 @@ export function createLine(scene, { frames = true } = {}) {
   // XY 模組：Z 向導軌在框架兩側，橫樑偏在台車北側，Z 軸立柱不穿過橫樑
   // 三軸都用 core 的線性模組模型；站的移動群組（dBridge、dCar、dZ）留著，模型的零件加進去，關節與每格改位置的程式不變
   // Y 軌 ×2：只畫導軌，導軌標 guide 'decap-y'（橫樑群組 on 'decap-y'，全場檢查視為滑動配合）
-  const yAx = linearAxis.create({ axis: 'z', base: false, rails: { size: [60, 40, 900], at: [-1, 1].map(s => [up.x + s * dc.rail, 2510, dc.z]), material: MAT.steel }, carriage: false, guide: 'decap-y' });
+  const yAx = linearAxis.create({ axis: 'z', base: false, rails: { size: [60, 40, 880], at: [-1, 1].map(s => [up.x + s * dc.rail, 2510, dc.z]), material: MAT.steel }, carriage: false, guide: 'decap-y' });
   group.add(yAx.root);
   const dBridge = new THREE.Group(); dBridge.userData.on = 'decap-y'; group.add(dBridge);
   // X 橫樑（底座）＋台車（滑座）：滑座群組改掛到站的 dCar
@@ -187,7 +187,7 @@ export function createLine(scene, { frames = true } = {}) {
   const dCar = new THREE.Group(); dBridge.add(dCar);
   dCar.add(xAx.carriage);
   const dZ = new THREE.Group(); dCar.add(dZ);
-  dZ.add(linearAxis.create({ axis: 'y', base: { size: [120, 898, 120], at: [0, 451, 0], material: MAT.alu }, rails: false, carriage: false, guide: false }).root);   // Z 軸立柱
+  dZ.add(linearAxis.create({ axis: 'y', base: { size: [120, 830, 120], at: [0, 485, 0], material: MAT.alu }, rails: false, carriage: false, guide: false }).root);   // Z 軸立柱（下緣高於套筒撥爪，撥爪轉動時從下方通過）
   const spindles = {};
   for (const [k, dx, r] of [['big', -90, DRUM.big.r + 8], ['small', 90, DRUM.small.r + 8]]) {
     // 伺服鎖付軸：core 的模型（本體＋套筒＋撥爪）。站的 sock 群組留著當旋轉關節，模型的套筒群組加進去
@@ -282,7 +282,7 @@ export function createLine(scene, { frames = true } = {}) {
   section('gantry');
   for (const [x, z] of g.posts) foot(group, x, z, 280);
   section('decap');
-  for (const [dx, dz] of [[-650, -400], [650, -400], [-650, 400], [650, 400]]) foot(group, up.x + dx, dc.z + dz, 160);
+  for (const [dx, dz] of DECAP.posts) foot(group, up.x + dx, dc.z + dz, 160);
   section('world');
   for (const r of cabRects) cabinetDetails(group, ...r);
   section('lying');
