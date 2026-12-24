@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelFOUP）",
+      "sceneModels": 44,
+      "bomLines": 55,
+      "matched": 44,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "600x600",
+      "params": {
+        "size": "600"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelFOUP）",
+      "sceneModels": 44,
+      "bomLines": 55,
+      "matched": 44,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "ng-dim",
+      "params": {
+        "ng": "dim"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelFOUP）",
+      "sceneModels": 44,
+      "bomLines": 55,
+      "matched": 44,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    },
+    {
+      "variant": "ng-leak",
+      "params": {
+        "ng": "leak"
+      },
+      "ok": true,
+      "applicable": true,
+      "strict": true,
+      "source": "studio（@PanelFOUP）",
+      "sceneModels": 44,
+      "bomLines": 55,
+      "matched": 44,
+      "sceneOnly": [],
+      "bomOnly": [],
+      "warnings": []
+    }
+  ]
+}

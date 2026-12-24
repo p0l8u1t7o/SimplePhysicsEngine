@@ -28,6 +28,19 @@
 - 期望介面：`agvCarrier.create({ deckH, forkSpan })`，`set({ x, z, fork, ext, on })`
 - 影響：PanelFOUP（站間搬送 FOUP）、其他用 AGV 搬料盒的站
 
+### 射出後段、清洗乾燥與測試設備的示意外形
+- 提出：PanelFOUP（2026-12-24）
+- 暫代：`project-site/PanelFOUP/web/js/front.js`（射出機、去澆口站、冷卻治具、清洗腔、真空乾燥腔、傳遞窗、滾筒輸送段 `rollerBed`）與 `back.js`（氣密測試台、門功能測試台、包裝台）
+- 期望介面：先做最可能重複用到的兩個：`injectionMoulder.create({ platen, tieBar, open })`（`set({ open })`）、`processChamber.create({ w, h, l, doors })`（`set({ in, out })`）；其餘等第二個站要用再做
+- 影響：之後的射出、清洗、乾燥、氣密測試站
+
+### 六軸手臂的負載資料與 eng 工具支援
+- 提出：PanelFOUP（2026-12-24）
+- 現象：M-710iC、R-2000iC、VM-60B1 沒有動力學參數，不能算關節峰值扭矩；R-2000iC 模型沒有額定負載與手腕容許力矩，VM-60B1 沒有手腕容許力矩；`eng.mjs payload` 不支援這三型；R-2000iC 的解算種子假設底座不旋轉
+- 暫代：`project-site/PanelFOUP/web/js/tools.js` 的 `R2_RATING`（型錄概略值）、`kit.js` 的 `wrapArm`（自己帶解算種子），手腕靜態力矩 × 1.5 放在 `layoutChecks`
+- 期望介面：各手臂模組的 `RATING` 補 `payload`、`moment`、`inertia`（附型錄來源）；`eng.mjs payload` 比照 SRA166 只算手腕靜態負載；R-2000iC 的種子把底座轉角算進去
+- 影響：所有用這三型手臂的站
+
 ### 電盤重複小件採用共用幾何或 InstancedMesh
 - 提出：ServerMigration（2026-12-23，3D工作室代理自動登記，待主 session 判斷）
 - 現象：CB1 背板約有 1177 個網格，duct finger、duct comb、vent slot、terminal plug 各自建立 Mesh；batchScene 可降低繪製次數，但不會減少三角面與模型建置成本。

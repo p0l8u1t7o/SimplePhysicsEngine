@@ -1,0 +1,23 @@
+/* 本站自己的樣式。桌面版面、顏色與淺色／深色主題在 core/ui/shell/shell.css，精簡版面在 core/ui/viewer-workspace.css。
+   顏色一律用外殼的變數，兩個主題才都看得清楚。 */
+.alarm { margin-top: 8px; padding: 7px 10px; border-radius: 6px; background: var(--bad-soft); color: var(--bad); font-weight: 700; font-size: 13px; }
+.variants { display: flex; flex-wrap: wrap; gap: 6px; }
+.variants a { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--fg); text-decoration: none; font-size: 12.5px; line-height: 1.3; background: var(--panel2); }
+.variants a.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.live { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0; font-size: 13px; }
+.live dt { color: var(--muted); } .live dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.live dd.bad { color: var(--bad); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th, .tbl td { padding: 4px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 600; } .tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; padding: 0 6px; border-radius: 8px; font-size: 10.5px; line-height: 16px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+.tag.pub { color: var(--ok); border-color: var(--ok); } .tag.tbd { color: var(--warn); border-color: var(--warn); }
+.note { margin: 6px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.substep div { margin-top: 3px; font-size: 12px; } .substep b { color: var(--muted); font-weight: 600; margin-right: 3px; }
+.units { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.units li { position: relative; display: grid; grid-template-columns: 42px 1fr auto; gap: 6px; padding: 5px 2px 7px; border-bottom: 1px solid var(--line); }
+.units .uid { color: var(--muted); font-variant-numeric: tabular-nums; } .units .uid::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; border: 1px solid var(--line); vertical-align: 1px; }
+.units .busy .uid::before { background: var(--ok); border-color: var(--ok); }
+.units em { margin-left: 6px; font-style: normal; font-size: 10.5px; color: var(--muted); } .units em.man { color: var(--warn); font-weight: 700; }
+.units .uv { font-weight: 600; font-variant-numeric: tabular-nums; }
+.units i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); opacity: .55; } .units .neck i { background: var(--bad); opacity: 1; } .units .neck .uv { color: var(--bad); } .units .neck .un::after { content: "瓶頸"; margin-left: 6px; font-size: 10.5px; font-weight: 700; color: var(--bad); }
