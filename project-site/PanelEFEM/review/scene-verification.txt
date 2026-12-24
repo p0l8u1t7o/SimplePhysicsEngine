@@ -1,9 +1,3 @@
 # 預設
 
-# 600x600
-
-# warp3
-
-# warp12-12slots
-
-# warp12-6slots
+# process40

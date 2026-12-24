@@ -185,7 +185,7 @@
           { "site": "ChemicalTankWashing", "value": "龍門上料約 21 s、組板約 20 s", "note": "清洗手臂 151 s／桶才是瓶頸" },
           { "site": "StatorHeightMeasurement", "value": "3.33 s／顆", "note": "SCARA 從 6 個定位座取件交錯擺盒" },
           { "site": "ServerMigration", "value": "74.8 s／台", "note": "手臂走地軌插入機櫃滑軌，插入 42.3 s 是瓶頸；取料 32.4 s 與開把手 19.9 s 並行" },
-          { "site": "PanelEFEM", "value": "19.0 s／片", "note": "雙臂機器人在兩台 Load Port 間搬面板，機器人是瓶頸" },
+          { "site": "PanelEFEM", "value": "33.4 s／塊", "note": "SCARA 逐塊把 Tray 盤料件送後段設備（加工 20 s，瓶頸），上下視定位後放回" },
           { "site": "PanelFOUP", "value": "240 s／顆", "note": "整線節拍等於殼體射出週期；成品手臂每顆 141 s，含持件外觀檢測" }
         ]
       },

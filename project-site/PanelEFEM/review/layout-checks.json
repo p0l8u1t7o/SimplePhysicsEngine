@@ -5,638 +5,309 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "count": 17,
+      "count": 21,
       "failures": [],
       "rows": [
         {
           "group": "可達",
-          "name": "LP1 來源盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 788.0～1063.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "LP2 目的盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 975.0～1250.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（上手放、下手取）",
-          "ok": true,
-          "value": "半徑 800 mm、高 873 mm",
-          "note": "餘裕 98 mm"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（下手高度）",
-          "ok": true,
-          "value": "半徑 800 mm、高 1060 mm",
-          "note": "餘裕 210 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "fork 進出每一槽的最小間隙（取放的 12 片）",
-          "ok": true,
-          "value": "6.0 mm",
-          "note": "門檻 3 mm；依建模的翹曲曲線與 fork 位置沿排程計算"
-        },
-        {
-          "group": "間隙",
-          "name": "翹曲 ±0 mm、相鄰反向（最壞）仍進得去",
-          "ok": true,
-          "value": "餘裕 9.9 mm",
-          "note": "單片容許 ±4.95 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "參考：±12 mm 在槽距 25 mm 的餘裕（反向／同向／隔槽）",
-          "ok": true,
-          "value": "-14.1／9.9／10.9 mm",
-          "note": "負值＝進不去；同向是兩片同方向同量翹曲，隔槽是每隔一槽放一片"
-        },
-        {
-          "group": "間隙",
-          "name": "面板迴轉對門機構、對位站、框架",
-          "ok": true,
-          "value": "87.5 mm",
-          "note": "迴轉半徑 427.5 mm；門檻 20 mm（示意）"
-        },
-        {
-          "group": "間隙",
-          "name": "下手面板對上手懸臂",
-          "ok": true,
-          "value": "43.9 mm"
-        },
-        {
-          "group": "載重",
-          "name": "FOUP 滿載 vs Load Port 載台額定",
-          "ok": true,
-          "value": "33.7／60 kg",
-          "note": "厚玻璃 3.2 mm 時 50.2 kg；額定為假設值"
-        },
-        {
-          "group": "載重",
-          "name": "面板＋fork vs 每臂額定",
-          "ok": true,
-          "value": "4.2／10 kg",
-          "note": "面板最大質量待客戶確認"
-        },
-        {
-          "group": "滑移",
-          "name": "持片最大加速度低於摩擦上限（沒有真空也不滑）",
-          "ok": true,
-          "value": "2.40／2.94 m/s²",
-          "note": "μ 為假設值"
-        },
-        {
-          "group": "滑移",
-          "name": "物理模擬：沒有真空時面板相對 fork 的滑移（取片／放片）",
-          "ok": true,
-          "value": "0.36／0.49 mm",
-          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整片滑落"
-        },
-        {
-          "group": "節拍",
-          "name": "單片節拍（穩定段平均）",
-          "ok": true,
-          "value": "19.0 s",
-          "note": "雙臂：一趟取一片、放一片"
-        },
-        {
-          "group": "節拍",
-          "name": "產能",
-          "ok": true,
-          "value": "189 UPH"
-        },
-        {
-          "group": "節拍",
-          "name": "整盒 12 片搬送",
-          "ok": true,
-          "value": "229 s",
-          "note": "含送盒、開關門、取盒的全程 312 s"
-        },
-        {
-          "group": "佔地",
-          "name": "EFEM 寬 × 深 × 高",
-          "ok": true,
-          "value": "2500 × 1500 × 2400 mm",
-          "note": "不含凸出在前方的 Load Port 與 AGV 走道"
-        }
-      ]
-    },
-    {
-      "variant": "600x600",
-      "params": {
-        "size": "600"
-      },
-      "ok": true,
-      "count": 17,
-      "failures": [],
-      "rows": [
-        {
-          "group": "可達",
-          "name": "LP1 來源盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 1041.0／1105.2 mm",
-          "note": "升降軸 788.0～1063.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "LP2 目的盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 1041.0／1105.2 mm",
-          "note": "升降軸 975.0～1250.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（上手放、下手取）",
-          "ok": true,
-          "value": "半徑 800 mm、高 873 mm",
-          "note": "餘裕 98 mm"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（下手高度）",
-          "ok": true,
-          "value": "半徑 800 mm、高 1060 mm",
-          "note": "餘裕 210 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "fork 進出每一槽的最小間隙（取放的 12 片）",
-          "ok": true,
-          "value": "6.0 mm",
-          "note": "門檻 3 mm；依建模的翹曲曲線與 fork 位置沿排程計算"
-        },
-        {
-          "group": "間隙",
-          "name": "翹曲 ±0 mm、相鄰反向（最壞）仍進得去",
-          "ok": true,
-          "value": "餘裕 9.9 mm",
-          "note": "單片容許 ±4.95 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "參考：±12 mm 在槽距 25 mm 的餘裕（反向／同向／隔槽）",
-          "ok": true,
-          "value": "-14.1／9.9／10.9 mm",
-          "note": "負值＝進不去；同向是兩片同方向同量翹曲，隔槽是每隔一槽放一片"
-        },
-        {
-          "group": "間隙",
-          "name": "面板迴轉對門機構、對位站、框架",
-          "ok": true,
-          "value": "30.0 mm",
-          "note": "迴轉半徑 470.0 mm；門檻 20 mm（示意）"
-        },
-        {
-          "group": "間隙",
-          "name": "下手面板對上手懸臂",
-          "ok": true,
-          "value": "43.9 mm"
-        },
-        {
-          "group": "載重",
-          "name": "FOUP 滿載 vs Load Port 載台額定",
-          "ok": true,
-          "value": "36.9／60 kg",
-          "note": "厚玻璃 3.2 mm 時 59.6 kg；額定為假設值"
-        },
-        {
-          "group": "載重",
-          "name": "面板＋fork vs 每臂額定",
-          "ok": true,
-          "value": "4.5／10 kg",
-          "note": "面板最大質量待客戶確認"
-        },
-        {
-          "group": "滑移",
-          "name": "持片最大加速度低於摩擦上限（沒有真空也不滑）",
-          "ok": true,
-          "value": "2.40／2.94 m/s²",
-          "note": "μ 為假設值"
-        },
-        {
-          "group": "滑移",
-          "name": "物理模擬：沒有真空時面板相對 fork 的滑移（取片／放片）",
-          "ok": true,
-          "value": "0.36／0.49 mm",
-          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整片滑落"
-        },
-        {
-          "group": "節拍",
-          "name": "單片節拍（穩定段平均）",
-          "ok": true,
-          "value": "19.2 s",
-          "note": "雙臂：一趟取一片、放一片"
-        },
-        {
-          "group": "節拍",
-          "name": "產能",
-          "ok": true,
-          "value": "187 UPH"
-        },
-        {
-          "group": "節拍",
-          "name": "整盒 12 片搬送",
-          "ok": true,
-          "value": "232 s",
-          "note": "含送盒、開關門、取盒的全程 315 s"
-        },
-        {
-          "group": "佔地",
-          "name": "EFEM 寬 × 深 × 高",
-          "ok": true,
-          "value": "2500 × 1500 × 2400 mm",
-          "note": "不含凸出在前方的 Load Port 與 AGV 走道"
-        }
-      ]
-    },
-    {
-      "variant": "warp3",
-      "params": {
-        "warp": 3
-      },
-      "ok": true,
-      "count": 17,
-      "failures": [],
-      "rows": [
-        {
-          "group": "可達",
-          "name": "LP1 來源盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 788.0～1063.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "LP2 目的盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 975.0～1250.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（上手放、下手取）",
-          "ok": true,
-          "value": "半徑 800 mm、高 873 mm",
-          "note": "餘裕 98 mm"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（下手高度）",
-          "ok": true,
-          "value": "半徑 800 mm、高 1060 mm",
-          "note": "餘裕 210 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "fork 進出每一槽的最小間隙（取放的 12 片）",
-          "ok": true,
-          "value": "5.3 mm",
-          "note": "門檻 3 mm；依建模的翹曲曲線與 fork 位置沿排程計算"
-        },
-        {
-          "group": "間隙",
-          "name": "翹曲 ±3 mm、相鄰反向（最壞）仍進得去",
-          "ok": true,
-          "value": "餘裕 3.9 mm",
-          "note": "單片容許 ±4.95 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "參考：±12 mm 在槽距 25 mm 的餘裕（反向／同向／隔槽）",
-          "ok": true,
-          "value": "-14.1／9.9／10.9 mm",
-          "note": "負值＝進不去；同向是兩片同方向同量翹曲，隔槽是每隔一槽放一片"
-        },
-        {
-          "group": "間隙",
-          "name": "面板迴轉對門機構、對位站、框架",
-          "ok": true,
-          "value": "87.5 mm",
-          "note": "迴轉半徑 427.5 mm；門檻 20 mm（示意）"
-        },
-        {
-          "group": "間隙",
-          "name": "下手面板對上手懸臂",
-          "ok": true,
-          "value": "40.9 mm"
-        },
-        {
-          "group": "載重",
-          "name": "FOUP 滿載 vs Load Port 載台額定",
-          "ok": true,
-          "value": "33.7／60 kg",
-          "note": "厚玻璃 3.2 mm 時 50.2 kg；額定為假設值"
-        },
-        {
-          "group": "載重",
-          "name": "面板＋fork vs 每臂額定",
-          "ok": true,
-          "value": "4.2／10 kg",
-          "note": "面板最大質量待客戶確認"
-        },
-        {
-          "group": "滑移",
-          "name": "持片最大加速度低於摩擦上限（沒有真空也不滑）",
-          "ok": true,
-          "value": "2.40／2.94 m/s²",
-          "note": "μ 為假設值"
-        },
-        {
-          "group": "滑移",
-          "name": "物理模擬：沒有真空時面板相對 fork 的滑移（取片／放片）",
-          "ok": true,
-          "value": "0.38／0.5 mm",
-          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整片滑落"
-        },
-        {
-          "group": "節拍",
-          "name": "單片節拍（穩定段平均）",
-          "ok": true,
-          "value": "19.0 s",
-          "note": "雙臂：一趟取一片、放一片"
-        },
-        {
-          "group": "節拍",
-          "name": "產能",
-          "ok": true,
-          "value": "189 UPH"
-        },
-        {
-          "group": "節拍",
-          "name": "整盒 12 片搬送",
-          "ok": true,
-          "value": "229 s",
-          "note": "含送盒、開關門、取盒的全程 312 s"
-        },
-        {
-          "group": "佔地",
-          "name": "EFEM 寬 × 深 × 高",
-          "ok": true,
-          "value": "2500 × 1500 × 2400 mm",
-          "note": "不含凸出在前方的 Load Port 與 AGV 走道"
-        }
-      ]
-    },
-    {
-      "variant": "warp12-12slots",
-      "params": {
-        "warp": 12
-      },
-      "ok": true,
-      "count": 17,
-      "failures": [],
-      "rows": [
-        {
-          "group": "可達",
-          "name": "LP1 來源盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 788.0～1063.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "LP2 目的盒 12 槽取放點",
-          "ok": true,
-          "value": "伸出 974.5／1062.7 mm",
-          "note": "升降軸 975.0～1250.0 mm，全部到得了"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（上手放、下手取）",
-          "ok": true,
-          "value": "半徑 800 mm、高 873 mm",
-          "note": "餘裕 98 mm"
-        },
-        {
-          "group": "可達",
-          "name": "對位站（下手高度）",
-          "ok": true,
-          "value": "半徑 800 mm、高 1060 mm",
-          "note": "餘裕 210 mm"
-        },
-        {
-          "group": "間隙",
-          "name": "fork 進出每一槽的最小間隙（取放的 10 片）",
-          "ok": true,
-          "value": "6.0 mm",
-          "note": "門檻 3 mm；依建模的翹曲曲線與 fork 位置沿排程計算"
-        },
-        {
-          "group": "間隙",
-          "name": "翹曲 ±12 mm、相鄰反向（最壞）：間隙不足，第 5、6 槽判超限、不取",
-          "ok": true,
-          "value": "餘裕 -14.1 mm",
-          "note": "本情境預期不足：打勾表示拒收邏輯正確，不是間隙足夠"
-        },
-        {
-          "group": "間隙",
-          "name": "參考：±12 mm 在槽距 25 mm 的餘裕（反向／同向／隔槽）",
-          "ok": true,
-          "value": "-14.1／9.9／10.9 mm",
-          "note": "負值＝進不去；同向是兩片同方向同量翹曲，隔槽是每隔一槽放一片"
-        },
-        {
-          "group": "間隙",
-          "name": "面板迴轉對門機構、對位站、框架",
-          "ok": true,
-          "value": "87.5 mm",
-          "note": "迴轉半徑 427.5 mm；門檻 20 mm（示意）"
-        },
-        {
-          "group": "間隙",
-          "name": "下手面板對上手懸臂",
-          "ok": true,
-          "value": "31.9 mm"
-        },
-        {
-          "group": "載重",
-          "name": "FOUP 滿載 vs Load Port 載台額定",
-          "ok": true,
-          "value": "33.7／60 kg",
-          "note": "厚玻璃 3.2 mm 時 50.2 kg；額定為假設值"
-        },
-        {
-          "group": "載重",
-          "name": "面板＋fork vs 每臂額定",
-          "ok": true,
-          "value": "4.2／10 kg",
-          "note": "面板最大質量待客戶確認"
-        },
-        {
-          "group": "滑移",
-          "name": "持片最大加速度低於摩擦上限（沒有真空也不滑）",
-          "ok": true,
-          "value": "2.40／2.94 m/s²",
-          "note": "μ 為假設值"
-        },
-        {
-          "group": "滑移",
-          "name": "物理模擬：沒有真空時面板相對 fork 的滑移（取片／放片）",
-          "ok": true,
-          "value": "0.36／0.49 mm",
-          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整片滑落"
-        },
-        {
-          "group": "節拍",
-          "name": "單片節拍（穩定段平均）",
-          "ok": true,
-          "value": "19.1 s",
-          "note": "雙臂：一趟取一片、放一片"
-        },
-        {
-          "group": "節拍",
-          "name": "產能",
-          "ok": true,
-          "value": "189 UPH"
-        },
-        {
-          "group": "節拍",
-          "name": "整盒 10 片搬送",
-          "ok": true,
-          "value": "191 s",
-          "note": "含送盒、開關門、取盒的全程 274 s"
-        },
-        {
-          "group": "佔地",
-          "name": "EFEM 寬 × 深 × 高",
-          "ok": true,
-          "value": "2500 × 1500 × 2400 mm",
-          "note": "不含凸出在前方的 Load Port 與 AGV 走道"
-        }
-      ]
-    },
-    {
-      "variant": "warp12-6slots",
-      "params": {
-        "warp": 12,
-        "slots": 6
-      },
-      "ok": true,
-      "count": 17,
-      "failures": [],
-      "rows": [
-        {
-          "group": "可達",
-          "name": "LP1 來源盒 6 槽取放點",
+          "name": "面板機器人：LP1 來源盒 6 槽",
           "ok": true,
           "value": "伸出 974.5／1062.7 mm",
           "note": "升降軸 788.0～1038.0 mm，全部到得了"
         },
         {
           "group": "可達",
-          "name": "LP2 目的盒 6 槽取放點",
+          "name": "面板機器人：LP2 目的盒 6 槽",
           "ok": true,
           "value": "伸出 974.5／1062.7 mm",
           "note": "升降軸 975.0～1225.0 mm，全部到得了"
         },
         {
           "group": "可達",
-          "name": "對位站（上手放、下手取）",
+          "name": "面板機器人：Tray 平台（上手高度）",
           "ok": true,
           "value": "半徑 800 mm、高 873 mm",
           "note": "餘裕 98 mm"
         },
         {
           "group": "可達",
-          "name": "對位站（下手高度）",
+          "name": "面板機器人：Tray 平台（下手高度）",
           "ok": true,
           "value": "半徑 800 mm、高 1060 mm",
           "note": "餘裕 210 mm"
         },
         {
-          "group": "間隙",
-          "name": "fork 進出每一槽的最小間隙（取放的 6 片）",
+          "group": "可達",
+          "name": "SCARA：全部取放點與拍照點",
           "ok": true,
-          "value": "4.6 mm",
-          "note": "門檻 3 mm；依建模的翹曲曲線與 fork 位置沿排程計算"
+          "value": "最遠 609.2／650 mm",
+          "note": "J1 -81.3～108.5°（限制 ±130°）、J2 最大 135.7°、Z 最深 165.6／200 mm"
         },
         {
           "group": "間隙",
-          "name": "翹曲 ±12 mm、相鄰反向（最壞）仍進得去",
+          "name": "Tray 盤高 10 mm 在槽距 50 mm 的餘裕",
           "ok": true,
-          "value": "餘裕 10.9 mm",
-          "note": "單片容許 ±17.45 mm"
+          "value": "26.0 mm",
+          "note": "槽距 25 mm 只剩 1.0 mm，所以不用 12 槽"
         },
         {
           "group": "間隙",
-          "name": "參考：±12 mm 在槽距 50 mm 的餘裕（反向／同向／隔槽）",
+          "name": "fork 進出槽位的最小間隙（上／下）",
           "ok": true,
-          "value": "10.9／34.9／60.9 mm",
-          "note": "負值＝進不去；同向是兩片同方向同量翹曲，隔槽是每隔一槽放一片"
+          "value": "6.0／23.0 mm",
+          "note": "門檻 3 mm，沿排程計算"
+        },
+        {
+          "group": "邊緣間隙",
+          "name": "料件進出凹槽對槽邊的最小間隙（24 次取放）",
+          "ok": true,
+          "value": "0.37 mm",
+          "note": "門檻 0.1 mm；依示範誤差沿排程計算，負值代表擦到"
+        },
+        {
+          "group": "邊緣間隙",
+          "name": "誤差預算：最壞情況補償後的餘裕（單邊間隙 0.5 mm）",
+          "ok": true,
+          "value": "0.23 mm",
+          "note": "各項直接相加 ±0.27 mm、統計值 ±0.11 mm；沒有相機補償是 ±1.18 mm，一定會擦到"
+        },
+        {
+          "group": "視覺",
+          "name": "一張拍完整塊料件（視野對料件的單邊餘量）",
+          "ok": true,
+          "value": "5.0 mm",
+          "note": "視野 210×140 mm、0.038 mm/px；工作距離 下視 202、上視 269 mm"
         },
         {
           "group": "間隙",
-          "name": "面板迴轉對門機構、對位站、框架",
+          "name": "Tray 盤迴轉對門機構、平台、SCARA 架台",
           "ok": true,
-          "value": "87.5 mm",
+          "value": "85.0 mm",
           "note": "迴轉半徑 427.5 mm；門檻 20 mm（示意）"
         },
         {
           "group": "間隙",
-          "name": "下手面板對上手懸臂",
+          "name": "下手 Tray 盤對上手懸臂",
           "ok": true,
-          "value": "31.9 mm"
+          "value": "35.0 mm"
         },
         {
           "group": "載重",
           "name": "FOUP 滿載 vs Load Port 載台額定",
           "ok": true,
-          "value": "26.3／60 kg",
-          "note": "厚玻璃 3.2 mm 時 34.6 kg；額定為假設值"
+          "value": "44.7／60 kg",
+          "note": "空盒 22 kg＋6 盤；額定為假設值"
         },
         {
           "group": "載重",
-          "name": "面板＋fork vs 每臂額定",
+          "name": "滿載 Tray 盤＋fork vs 每臂額定",
           "ok": true,
-          "value": "4.2／10 kg",
-          "note": "面板最大質量待客戶確認"
+          "value": "7.3／10 kg",
+          "note": "盤 3.08 kg＋料件 6×0.12 kg；材質為假設"
+        },
+        {
+          "group": "載重",
+          "name": "料件＋吸嘴＋相機 vs SCARA 可搬",
+          "ok": true,
+          "value": "1.3／8 kg"
         },
         {
           "group": "滑移",
-          "name": "持片最大加速度低於摩擦上限（沒有真空也不滑）",
+          "name": "持盤最大加速度低於摩擦上限（沒有真空也不滑）",
           "ok": true,
           "value": "2.40／2.94 m/s²",
           "note": "μ 為假設值"
         },
         {
           "group": "滑移",
-          "name": "物理模擬：沒有真空時面板相對 fork 的滑移（取片／放片）",
+          "name": "物理模擬：沒有真空時 Tray 盤相對 fork 的滑移（上料／下料）",
           "ok": true,
-          "value": "0.36／0.49 mm",
-          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整片滑落"
+          "value": "0.36／0.57 mm",
+          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整盤滑落"
         },
         {
           "group": "節拍",
-          "name": "單片節拍（穩定段平均）",
+          "name": "單塊節拍（同一盤內）",
           "ok": true,
-          "value": "19.0 s",
-          "note": "雙臂：一趟取一片、放一片"
+          "value": "33.4 s",
+          "note": "加工 20 s＋門與載台 4.6 s＋取放與定位 8.8 s"
         },
         {
           "group": "節拍",
           "name": "產能",
           "ok": true,
-          "value": "189 UPH"
+          "value": "102 塊／h",
+          "note": "含換盤時間"
         },
         {
           "group": "節拍",
-          "name": "整盒 6 片搬送",
+          "name": "一盤 6 塊／滿盒 6 盤",
           "ok": true,
-          "value": "115 s",
-          "note": "含送盒、開關門、取盒的全程 198 s"
+          "value": "213 s／21 分",
+          "note": "動畫示範 2 盤，全程 520 s"
         },
         {
           "group": "佔地",
           "name": "EFEM 寬 × 深 × 高",
           "ok": true,
           "value": "2500 × 1500 × 2400 mm",
-          "note": "不含凸出在前方的 Load Port 與 AGV 走道"
+          "note": "不含凸出在前方的 Load Port、AGV 走道與後段設備"
+        }
+      ]
+    },
+    {
+      "variant": "process40",
+      "params": {
+        "process": 40
+      },
+      "ok": true,
+      "count": 21,
+      "failures": [],
+      "rows": [
+        {
+          "group": "可達",
+          "name": "面板機器人：LP1 來源盒 6 槽",
+          "ok": true,
+          "value": "伸出 974.5／1062.7 mm",
+          "note": "升降軸 788.0～1038.0 mm，全部到得了"
+        },
+        {
+          "group": "可達",
+          "name": "面板機器人：LP2 目的盒 6 槽",
+          "ok": true,
+          "value": "伸出 974.5／1062.7 mm",
+          "note": "升降軸 975.0～1225.0 mm，全部到得了"
+        },
+        {
+          "group": "可達",
+          "name": "面板機器人：Tray 平台（上手高度）",
+          "ok": true,
+          "value": "半徑 800 mm、高 873 mm",
+          "note": "餘裕 98 mm"
+        },
+        {
+          "group": "可達",
+          "name": "面板機器人：Tray 平台（下手高度）",
+          "ok": true,
+          "value": "半徑 800 mm、高 1060 mm",
+          "note": "餘裕 210 mm"
+        },
+        {
+          "group": "可達",
+          "name": "SCARA：全部取放點與拍照點",
+          "ok": true,
+          "value": "最遠 609.2／650 mm",
+          "note": "J1 -81.3～108.5°（限制 ±130°）、J2 最大 135.7°、Z 最深 165.6／200 mm"
+        },
+        {
+          "group": "間隙",
+          "name": "Tray 盤高 10 mm 在槽距 50 mm 的餘裕",
+          "ok": true,
+          "value": "26.0 mm",
+          "note": "槽距 25 mm 只剩 1.0 mm，所以不用 12 槽"
+        },
+        {
+          "group": "間隙",
+          "name": "fork 進出槽位的最小間隙（上／下）",
+          "ok": true,
+          "value": "6.0／23.0 mm",
+          "note": "門檻 3 mm，沿排程計算"
+        },
+        {
+          "group": "邊緣間隙",
+          "name": "料件進出凹槽對槽邊的最小間隙（24 次取放）",
+          "ok": true,
+          "value": "0.37 mm",
+          "note": "門檻 0.1 mm；依示範誤差沿排程計算，負值代表擦到"
+        },
+        {
+          "group": "邊緣間隙",
+          "name": "誤差預算：最壞情況補償後的餘裕（單邊間隙 0.5 mm）",
+          "ok": true,
+          "value": "0.23 mm",
+          "note": "各項直接相加 ±0.27 mm、統計值 ±0.11 mm；沒有相機補償是 ±1.18 mm，一定會擦到"
+        },
+        {
+          "group": "視覺",
+          "name": "一張拍完整塊料件（視野對料件的單邊餘量）",
+          "ok": true,
+          "value": "5.0 mm",
+          "note": "視野 210×140 mm、0.038 mm/px；工作距離 下視 202、上視 269 mm"
+        },
+        {
+          "group": "間隙",
+          "name": "Tray 盤迴轉對門機構、平台、SCARA 架台",
+          "ok": true,
+          "value": "85.0 mm",
+          "note": "迴轉半徑 427.5 mm；門檻 20 mm（示意）"
+        },
+        {
+          "group": "間隙",
+          "name": "下手 Tray 盤對上手懸臂",
+          "ok": true,
+          "value": "35.0 mm"
+        },
+        {
+          "group": "載重",
+          "name": "FOUP 滿載 vs Load Port 載台額定",
+          "ok": true,
+          "value": "44.7／60 kg",
+          "note": "空盒 22 kg＋6 盤；額定為假設值"
+        },
+        {
+          "group": "載重",
+          "name": "滿載 Tray 盤＋fork vs 每臂額定",
+          "ok": true,
+          "value": "7.3／10 kg",
+          "note": "盤 3.08 kg＋料件 6×0.12 kg；材質為假設"
+        },
+        {
+          "group": "載重",
+          "name": "料件＋吸嘴＋相機 vs SCARA 可搬",
+          "ok": true,
+          "value": "1.3／8 kg"
+        },
+        {
+          "group": "滑移",
+          "name": "持盤最大加速度低於摩擦上限（沒有真空也不滑）",
+          "ok": true,
+          "value": "2.40／2.94 m/s²",
+          "note": "μ 為假設值"
+        },
+        {
+          "group": "滑移",
+          "name": "物理模擬：沒有真空時 Tray 盤相對 fork 的滑移（上料／下料）",
+          "ok": true,
+          "value": "0.36／0.57 mm",
+          "note": "門檻 1 mm，模擬解析度約 0.7 mm；對照組（1.6 倍速）整盤滑落"
+        },
+        {
+          "group": "節拍",
+          "name": "單塊節拍（同一盤內）",
+          "ok": true,
+          "value": "53.4 s",
+          "note": "加工 40 s＋門與載台 4.6 s＋取放與定位 8.8 s"
+        },
+        {
+          "group": "節拍",
+          "name": "產能",
+          "ok": true,
+          "value": "65 塊／h",
+          "note": "含換盤時間"
+        },
+        {
+          "group": "節拍",
+          "name": "一盤 6 塊／滿盒 6 盤",
+          "ok": true,
+          "value": "333 s／33 分",
+          "note": "動畫示範 2 盤，全程 760 s"
+        },
+        {
+          "group": "佔地",
+          "name": "EFEM 寬 × 深 × 高",
+          "ok": true,
+          "value": "2500 × 1500 × 2400 mm",
+          "note": "不含凸出在前方的 Load Port、AGV 走道與後段設備"
         }
       ]
     }

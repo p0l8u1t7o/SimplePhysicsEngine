@@ -88,14 +88,3 @@ export function finishAxes(walk, root, len) {
   collar(walk, 128, 133, 18, 558, graphite, 'lift wiper housing');
   collar(walk, 128, 131, 9, 535, accent, 'lift band');
 }
-
-export function finishTable(xy, rot, y) {
-  for (const s of [-1, 1]) {
-    block(xy, [240, 9, 2], [0, 765, s * 161], graphite).name = 'table seam';
-    for (const k of [-1, 1]) {
-      cylinder(xy, 9, 5, [s * 134, 787, k * 134], graphite, 'y', 6).name = 'table bolt';
-    }
-    cylinder(rot, 8, 4, [s * 147, y - 88, 0], graphite, 'y', 8).name = 'cross bolt';
-  }
-  collar(rot, 120, 123, 9, 832, accent, 'rotary index band');
-}

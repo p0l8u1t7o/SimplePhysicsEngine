@@ -2,147 +2,75 @@
   "ok": true,
   "cases": [
     {
-      "name": "510x515",
-      "total": 312,
-      "cycle": 19.03,
-      "uph": 189,
-      "box": 229.3,
-      "moved": 12,
-      "rejected": [],
-      "gapUp": 6,
-      "gapDown": 9.9,
-      "warpAllow": 4.95,
+      "name": "2 盤、加工 20 s",
+      "total": 519.9,
+      "cycle": 33.38,
+      "exchange": 8.78,
+      "perHour": 102,
+      "trayTime": 212.6,
+      "boxMin": 21.3,
+      "edgeMin": 0.372,
+      "budgetWorst": 0.267,
+      "budgetRss": 0.112,
+      "forkUp": 6,
+      "forkDown": 23,
       "carryAcc": 2.4,
-      "foupFull": 33.7,
+      "foupFull": 44.7,
       "peak": {
         "x": 1017,
-        "y": 500,
+        "y": 413,
         "th": 166,
         "A": 1156,
-        "B": 1156
+        "B": 1156,
+        "j1": 5.5,
+        "j2": 9.58,
+        "d3": 1149,
+        "j4": 30.5
       },
       "slip": {
         "pick": 0.36,
-        "place": 0.49,
+        "place": 0.57,
         "control": 510
-      },
-      "bottleneck": "4"
+      }
     },
     {
-      "name": "600x600",
-      "total": 315,
-      "cycle": 19.25,
-      "uph": 187,
-      "box": 231.9,
-      "moved": 12,
-      "rejected": [],
-      "gapUp": 6,
-      "gapDown": 9.9,
-      "warpAllow": 4.95,
+      "name": "2 盤、加工 40 s",
+      "total": 759.9,
+      "cycle": 53.38,
+      "exchange": 8.78,
+      "perHour": 65,
+      "trayTime": 332.6,
+      "boxMin": 33.3,
+      "edgeMin": 0.372,
+      "budgetWorst": 0.267,
+      "budgetRss": 0.112,
+      "forkUp": 6,
+      "forkDown": 23,
       "carryAcc": 2.4,
-      "foupFull": 36.9,
+      "foupFull": 44.7,
       "peak": {
         "x": 1017,
-        "y": 500,
+        "y": 413,
         "th": 166,
-        "A": 1197,
-        "B": 1197
+        "A": 1156,
+        "B": 1156,
+        "j1": 5.5,
+        "j2": 9.58,
+        "d3": 1149,
+        "j4": 30.5
       },
       "slip": {
         "pick": 0.36,
-        "place": 0.49,
-        "control": 600
-      },
-      "bottleneck": "4"
-    },
-    {
-      "name": "warp3",
-      "total": 312,
-      "cycle": 19.03,
-      "uph": 189,
-      "box": 229.3,
-      "moved": 12,
-      "rejected": [],
-      "gapUp": 5.6,
-      "gapDown": 5.3,
-      "warpAllow": 4.95,
-      "carryAcc": 2.4,
-      "foupFull": 33.7,
-      "peak": {
-        "x": 1017,
-        "y": 500,
-        "th": 166,
-        "A": 1156,
-        "B": 1156
-      },
-      "slip": {
-        "pick": 0.38,
-        "place": 0.5,
+        "place": 0.57,
         "control": 510
-      },
-      "bottleneck": "4"
+      }
     },
     {
-      "name": "warp12-12slots",
-      "total": 274.1,
-      "cycle": 19.05,
-      "uph": 189,
-      "box": 191.4,
-      "moved": 10,
-      "rejected": [
-        5,
-        6
-      ],
-      "gapUp": 6,
-      "gapDown": 9.9,
-      "warpAllow": 4.95,
-      "carryAcc": 2.4,
-      "foupFull": 33.7,
-      "peak": {
-        "x": 1017,
-        "y": 500,
-        "th": 166,
-        "A": 1156,
-        "B": 1156
-      },
-      "slip": {
-        "pick": 0.36,
-        "place": 0.49,
-        "control": 510
-      },
-      "bottleneck": "4"
-    },
-    {
-      "name": "warp12-6slots",
-      "total": 197.6,
-      "cycle": 19.01,
-      "uph": 189,
-      "box": 114.9,
-      "moved": 6,
-      "rejected": [],
-      "gapUp": 4.6,
-      "gapDown": 16.4,
-      "warpAllow": 17.45,
-      "carryAcc": 2.4,
-      "foupFull": 26.3,
-      "peak": {
-        "x": 1017,
-        "y": 500,
-        "th": 166,
-        "A": 1156,
-        "B": 1156
-      },
-      "slip": {
-        "pick": 0.36,
-        "place": 0.49,
-        "control": 510
-      },
-      "bottleneck": "4"
-    },
-    {
-      "name": "對照組：超限照取",
-      "hits": 3,
-      "worst": -8.8
+      "name": "對照組：沒有相機補償",
+      "edgeMin": -0.16,
+      "scraped": 6,
+      "hits": 4,
+      "worst": -0.2
     }
   ],
   "failures": []

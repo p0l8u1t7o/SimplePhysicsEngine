@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "variants": [
+    {
+      "variant": "預設",
+      "params": {},
+      "ok": true,
+      "applicable": true,
+      "gate": true,
+      "samples": 17708,
+      "dt": 0.05,
+      "rows": [
+        {
+          "group": "scara",
+          "name": "速度與範圍",
+          "ok": true,
+          "warn": false,
+          "value": "最高 J1 70%",
+          "note": "都在最高速度與可動範圍內；J1、J2、D3、J4 高於規劃速度"
+        }
+      ],
+      "arms": [
+        {
+          "name": "scara",
+          "model": "denso-hsr065",
+          "basis": "catalog",
+          "peak": {
+            "j1": {
+              "v": 315,
+              "t": 198.85,
+              "ratio": 0.7
+            },
+            "j2": {
+              "v": 549.4,
+              "t": 157.59,
+              "ratio": 0.7
+            },
+            "d3": {
+              "v": 1149.7,
+              "t": 407.94,
+              "ratio": 0.5
+            },
+            "j4": {
+              "v": 1749.5,
+              "t": 310.51,
+              "ratio": 0.7
+            }
+          },
+          "range": {
+            "j1": [
+              -81.3,
+              108.5
+            ],
+            "j2": [
+              41.3,
+              135.7
+            ],
+            "d3": [
+              0,
+              173
+            ],
+            "j4": [
+              -345.2,
+              354
+            ]
+          },
+          "jumps": {}
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    },
+    {
+      "variant": "process40",
+      "params": {
+        "process": 40
+      },
+      "ok": true,
+      "applicable": true,
+      "gate": true,
+      "samples": 22508,
+      "dt": 0.05,
+      "rows": [
+        {
+          "group": "scara",
+          "name": "速度與範圍",
+          "ok": true,
+          "warn": false,
+          "value": "最高 J1 70%",
+          "note": "都在最高速度與可動範圍內；J1、J2、D3、J4 高於規劃速度"
+        }
+      ],
+      "arms": [
+        {
+          "name": "scara",
+          "model": "denso-hsr065",
+          "basis": "catalog",
+          "peak": {
+            "j1": {
+              "v": 315,
+              "t": 278.85,
+              "ratio": 0.7
+            },
+            "j2": {
+              "v": 549.4,
+              "t": 217.59,
+              "ratio": 0.7
+            },
+            "d3": {
+              "v": 1149.7,
+              "t": 607.94,
+              "ratio": 0.5
+            },
+            "j4": {
+              "v": 1749.5,
+              "t": 450.51,
+              "ratio": 0.7
+            }
+          },
+          "range": {
+            "j1": [
+              -81.3,
+              108.5
+            ],
+            "j2": [
+              41.3,
+              135.7
+            ],
+            "d3": [
+              0,
+              173
+            ],
+            "j4": [
+              -345.2,
+              354
+            ]
+          },
+          "jumps": {}
+        }
+      ],
+      "warnings": [],
+      "failures": []
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // 面板搬送機器人（站內暫代，已登記 core/REQUESTS.md）：走行軸 X → 升降 Z → 旋轉 θ → 上下兩支水平多關節手臂 → fork。
 // 每支手臂兩節等長，手腕只沿徑向直線移動（皮帶連動的 SCARA 伸縮）：手腕半徑 r = 2L·cosφ，縮回時 r 為負（手腕在旋轉軸後方）。
 // 上臂的肩座掛在 θ 轉台後方立柱伸出的懸臂上，下臂夾持的面板才不會被上臂的軸穿過。
-// 外形、臂長、行程都是示意，待原廠型號確認。局部座標：root 在走行軸中央地面；θ＝0 時手臂朝 −Z（Load Port），θ＝90 朝 +X（對位站）。
+// 外形、臂長、行程都是示意，待原廠型號確認。局部座標：root 在走行軸中央地面；θ＝0 時手臂朝 −Z（Load Port），θ＝90 朝 +X（Tray 平台）。
 import * as THREE from 'three';
 import { block, cylinder, bevelBox } from '@core/geom/shapes.js';
 import { finishAxes } from './finish-detail.js';

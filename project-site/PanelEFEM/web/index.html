@@ -27,7 +27,7 @@
   <header id="topbar">
     <div class="brand">
       <div class="title">Panel EFEM 示範線</div>
-      <div class="sub">兩個 Load Port 互傳面板的 EFEM 示範線評估：AGV 送 FOUP、開門 mapping、取片、對位、放片（參數為展示假設）</div>
+      <div class="sub">FOUP 送進 Tray 盤，逐塊取料送到後段設備加工，再放回原凹槽；取放都用上、下視相機定位補償（參數為展示假設）</div>
     </div>
     <nav id="stations" aria-label="站別"></nav>
     <div class="views">
@@ -35,8 +35,11 @@
       <button data-view="front">正面</button>
       <button data-view="top">俯視</button>
       <button data-view="robot">機器人</button>
-      <button data-view="slot">槽內</button>
-      <button data-view="aligner">對位站</button>
+      <button data-view="handler">取放</button>
+      <button data-view="edge">槽邊</button>
+      <button data-view="up">上視</button>
+      <button data-view="tool">設備</button>
+      <button data-view="slot">FOUP</button>
       <button data-view="agv">AGV</button>
     </div>
   </header>
@@ -53,22 +56,31 @@
       <nav id="variants" class="variants" aria-label="情境"></nav>
     </section>
     <section class="card">
-      <h3>槽位 <span class="hint" id="slotHint"></span></h3>
-      <div class="slotWrap"><div><b>LP1 來源盒</b><div id="mapSrc" class="slots"></div></div><div><b>LP2 目的盒</b><div id="mapDst" class="slots"></div></div></div>
-      <div class="legend"><span><i class="full"></i>有片</span><span><i class="move"></i>搬送中</span><span><i class="empty"></i>空</span><span><i class="bad"></i>翹曲超限</span></div>
+      <h3>Tray 盤 <span class="hint" id="trayHint"></span></h3>
+      <div id="pockets" class="pockets"></div>
+      <div class="legend"><span><i class="raw"></i>未加工</span><span><i class="move"></i>搬送／加工中</span><span><i class="done"></i>完成</span><span><i class="bad"></i>擦邊</span></div>
+    </section>
+    <section class="card">
+      <h3>定位與補償 <span class="hint">mm、°</span></h3>
+      <dl id="comp" class="live"></dl>
     </section>
     <section class="card">
       <h3>即時數值</h3>
       <dl id="live" class="live"></dl>
     </section>
     <section class="card">
+      <h3>FOUP 槽位 <span class="hint" id="slotHint"></span></h3>
+      <div class="slotWrap"><div><b>LP1 來源盒</b><div id="mapSrc" class="slots"></div></div><div><b>LP2 目的盒</b><div id="mapDst" class="slots"></div></div></div>
+    </section>
+    <section class="card">
       <h3>搬送交握 <span class="hint">E84 示意</span></h3>
       <div id="e84" class="e84"></div>
     </section>
     <section class="card">
-      <h3>翹曲與間隙 <span class="hint">±12 mm，單位 mm</span></h3>
-      <table class="tbl" id="warpTable"></table>
-      <p class="note">扣掉 fork 厚度與兩側安全間隙後的餘裕，負值代表 fork 進不去。反向：相鄰兩片一上拱一下垂（最壞）；同向：兩片同方向同量；隔槽：每隔一槽放一片。</p>
+      <h3>放回凹槽的誤差預算 <span class="hint">單邊，mm</span></h3>
+      <table class="tbl" id="budget"></table>
+      <table class="tbl gapTable" id="gapTable"></table>
+      <p class="note">下表是不同單邊間隙扣掉最壞誤差後的餘裕，紅字代表小於 0.1 mm 的門檻或會擦到槽邊。誤差都是假設值，要用實際相機與料件做重複量測。</p>
     </section>
     <section class="card">
       <h3>空間檢核 <span class="hint" id="checkCount"></span></h3>

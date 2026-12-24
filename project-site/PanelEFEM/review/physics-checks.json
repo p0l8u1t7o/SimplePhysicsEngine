@@ -8,199 +8,75 @@
       "applicable": true,
       "bakes": 3,
       "bodies": 3,
-      "rest": 0.642,
+      "rest": 1.163,
       "rows": [
         {
-          "name": "上手持片：來源盒到對位站（無真空）",
+          "name": "上手持盤：來源盒到 Tray 平台（無真空）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 9260,
-          "rest": 0.374,
-          "peak": 0.38,
-          "hash": "c40938e6"
-        },
-        {
-          "name": "下手持片：對位站到目的盒（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 8734,
-          "rest": 0.642,
-          "peak": 1.95,
-          "hash": "844af053"
-        },
-        {
-          "name": "對照組：速度 1.6 倍（應該滑掉）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 6040,
-          "rest": 0,
-          "peak": 0.375,
-          "hash": "55825208"
-        }
-      ],
-      "failures": []
-    },
-    {
-      "variant": "600x600",
-      "params": {
-        "size": "600"
-      },
-      "ok": true,
-      "applicable": true,
-      "bakes": 3,
-      "bodies": 3,
-      "rest": 0.618,
-      "rows": [
-        {
-          "name": "上手持片：來源盒到對位站（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 9311,
-          "rest": 0.372,
-          "peak": 0.38,
-          "hash": "86071f44"
-        },
-        {
-          "name": "下手持片：對位站到目的盒（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 8785,
-          "rest": 0.618,
-          "peak": 1.784,
-          "hash": "9cf5009e"
-        },
-        {
-          "name": "對照組：速度 1.6 倍（應該滑掉）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 6071,
-          "rest": 0,
-          "peak": 0.371,
-          "hash": "65ec7cd6"
-        }
-      ],
-      "failures": []
-    },
-    {
-      "variant": "warp3",
-      "params": {
-        "warp": 3
-      },
-      "ok": true,
-      "applicable": true,
-      "bakes": 3,
-      "bodies": 3,
-      "rest": 0.645,
-      "rows": [
-        {
-          "name": "上手持片：來源盒到對位站（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 9270,
-          "rest": 0.371,
+          "steps": 9655,
+          "rest": 0.376,
           "peak": 0.382,
-          "hash": "c2cadac2"
+          "hash": "63aafd5e"
         },
         {
-          "name": "下手持片：對位站到目的盒（無真空）",
+          "name": "下手持盤：Tray 平台到目的盒（無真空）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 8725,
-          "rest": 0.645,
-          "peak": 1.958,
-          "hash": "183d4c8d"
+          "steps": 5455,
+          "rest": 1.163,
+          "peak": 14.059,
+          "hash": "36e9c9e0"
         },
         {
           "name": "對照組：速度 1.6 倍（應該滑掉）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 6045,
+          "steps": 6287,
           "rest": 0,
-          "peak": 0.375,
-          "hash": "ec087d34"
+          "peak": 0.367,
+          "hash": "44722053"
         }
       ],
       "failures": []
     },
     {
-      "variant": "warp12-12slots",
+      "variant": "process40",
       "params": {
-        "warp": 12
+        "process": 40
       },
       "ok": true,
       "applicable": true,
       "bakes": 3,
       "bodies": 3,
-      "rest": 0.642,
+      "rest": 1.163,
       "rows": [
         {
-          "name": "上手持片：來源盒到對位站（無真空）",
+          "name": "上手持盤：來源盒到 Tray 平台（無真空）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 9260,
-          "rest": 0.374,
-          "peak": 0.38,
-          "hash": "c40938e6"
+          "steps": 9655,
+          "rest": 0.376,
+          "peak": 0.382,
+          "hash": "63aafd5e"
         },
         {
-          "name": "下手持片：對位站到目的盒（無真空）",
+          "name": "下手持盤：Tray 平台到目的盒（無真空）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 8734,
-          "rest": 0.642,
-          "peak": 1.95,
-          "hash": "844af053"
+          "steps": 5455,
+          "rest": 1.163,
+          "peak": 14.059,
+          "hash": "36e9c9e0"
         },
         {
           "name": "對照組：速度 1.6 倍（應該滑掉）",
           "kind": "rigid",
           "bodies": 1,
-          "steps": 6040,
+          "steps": 6287,
           "rest": 0,
-          "peak": 0.375,
-          "hash": "55825208"
-        }
-      ],
-      "failures": []
-    },
-    {
-      "variant": "warp12-6slots",
-      "params": {
-        "warp": 12,
-        "slots": 6
-      },
-      "ok": true,
-      "applicable": true,
-      "bakes": 3,
-      "bodies": 3,
-      "rest": 0.646,
-      "rows": [
-        {
-          "name": "上手持片：來源盒到對位站（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 9297,
-          "rest": 0.372,
-          "peak": 0.379,
-          "hash": "5ccfd374"
-        },
-        {
-          "name": "下手持片：對位站到目的盒（無真空）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 8695,
-          "rest": 0.646,
-          "peak": 1.973,
-          "hash": "cf5b1e53"
-        },
-        {
-          "name": "對照組：速度 1.6 倍（應該滑掉）",
-          "kind": "rigid",
-          "bodies": 1,
-          "steps": 6063,
-          "rest": 0,
-          "peak": 0.376,
-          "hash": "952ea24b"
+          "peak": 0.367,
+          "hash": "44722053"
         }
       ],
       "failures": []
