@@ -27,7 +27,7 @@ export function slab(parent, a, b, w, t, side, material) {
   return m;
 }
 // 接線盒滑槽中心線（世界座標）：漏斗出口 → 機台北側外的料箱上方
-export const CHUTE = { from: [SCRAP.funnel.x, 600, -400], to: [SCRAP.funnel.x, 380, -1250], w: 240 };
+export const CHUTE = { from: [SCRAP.funnel.x, 600, SCRAP.funnel.z - 40], to: [SCRAP.funnel.x, 380, -1250], w: 240 };
 const BLADE_Y = GLASS_Y - PANEL.lam - 11;                 // 刮刀中心高度（與接線盒同高）
 const SHELF_IN = { x: PANEL.L / 2 - 30, z: PANEL.W / 2 - 30 };   // 承板內緣（伸入鋁框下方 30 mm）
 
@@ -122,8 +122,8 @@ export function createDismantler(scene) {
 
   // ---------------------------------------------------------------- 餘料：長框輸送帶（南北）、短框抽屜料箱（東西）、接線盒漏斗＋滑槽
   const C = SCRAP.conveyor, belts = [-1, 1].map(sgn => {
-    const top = C.top, len = C.x[1] - C.x[0], xc = (C.x[0] + C.x[1]) / 2;
-    const b = beltConveyor.create({ length: len, width: C.width, top, rollerR: 30, name: `frame conveyor ${sgn > 0 ? 'S' : 'N'}`,
+    const top = C.top, len = C.x[1] - C.x[0] - 60, xc = (C.x[0] + C.x[1]) / 2;
+    const b = beltConveyor.create({ length: len, width: C.width, top, rollerR: 30, name: `frame conveyor ${sgn > 0 ? 'S' : 'N'}`,   // 長度扣掉兩端滾筒半徑：帶面端緣就是 C.x（和 scrap-physics 的帶面一致）
       sides: [{ h: 60, t: 16, y: top - 40, z: C.width / 2 + 8, material: MAT.frame },
         { h: 20, t: 8, y: top + 10, z: C.width / 2 + 4, length: 2050, x: C.x[0] + 1025 - xc, material: MAT.alu }],   // 擋邊只做到機台東端樑前
       legs: { x: [-780 - xc, -xc, 800 - xc, 1420 - xc], size: [50, top - 70, 50], foot: false } });
