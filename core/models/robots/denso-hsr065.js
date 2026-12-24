@@ -119,6 +119,7 @@ export function createHSR065({ zCarrier = true } = {}) {
   const spline = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 400, 24), matShaft); spline.position.y = 200; shaft.add(spline);
   const stopper = cylinder(shaft, 14, 10, [0, 395.8, 0], matJoint, 'y', 24);   // 頂面高出花鍵軸端 0.8 mm，不重合
   const bellow = new THREE.Mesh(new THREE.CylinderGeometry(15, 15, 60, 20), matJoint); j2.add(bellow); bellow.position.set(0, -30, L2);
+  cover.userData.guide = 'hsr065-shaft'; shaft.userData.on = 'hsr065-shaft';   // 花鍵軸與頂端止擋環在中空的馬達蓋內隨軸升降（干涉檢查）
   armParts.push(spline, stopper);
   // ---- 工具法蘭（隨 J4 旋轉；工具頭由專案裝在其下）----
   const flange = new THREE.Group(); flange.name = 'flange'; shaft.add(flange);

@@ -12,6 +12,26 @@
       "dt": 0.071,
       "total": 28.27,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 2.63,
+          "last": 2.63,
+          "worst": -0.2,
+          "a": "product/drive-P2:Cylinder@(160,928,23) 0×1×1",
+          "b": "product/Extrude@(156,928,29) 9×0×15",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 2.63,
+          "last": 2.63,
+          "worst": -0.1,
+          "a": "product/drive-P1:Cylinder@(150,928,37) 0×1×1",
+          "b": "product/Extrude@(154,928,31) 9×0×15",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -51,6 +71,26 @@
       "dt": 0.078,
       "total": 31.368628743312247,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 0.47,
+          "last": 0.47,
+          "worst": -0.2,
+          "a": "product/drive-P2:Cylinder@(160,928,23) 0×1×1",
+          "b": "product/Extrude@(156,928,29) 9×0×15",
+          "count": 1
+        },
+        {
+          "rule": "container",
+          "first": 0.47,
+          "last": 0.47,
+          "worst": -0.1,
+          "a": "product/drive-P1:Cylinder@(150,928,37) 0×1×1",
+          "b": "product/Extrude@(154,928,31) 9×0×15",
+          "count": 1
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -85,11 +125,31 @@
       "ok": true,
       "meshes": 1314,
       "moving": 202,
-      "joints": 29,
+      "joints": 37,
       "samples": 399,
       "dt": 0.07,
       "total": 27.87,
       "dynamic": [],
+      "suspects": [
+        {
+          "rule": "container",
+          "first": 1.61,
+          "last": 2.03,
+          "worst": -0.2,
+          "a": "product/drive-P2:Cylinder@(160,928,23) 0×1×1",
+          "b": "product/Extrude@(157,928,29) 9×0×15",
+          "count": 7
+        },
+        {
+          "rule": "container",
+          "first": 1.61,
+          "last": 2.03,
+          "worst": -0.1,
+          "a": "product/drive-P1:Cylinder@(150,928,37) 0×1×1",
+          "b": "product/Extrude@(153,928,31) 9×0×15",
+          "count": 7
+        }
+      ],
       "static": [],
       "zfight": [],
       "envelope": {},

@@ -5,13 +5,16 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 123,
-      "moving": 37,
-      "joints": 9,
+      "meshes": 168,
+      "deforming": 6,
+      "moving": 79,
+      "joints": 51,
       "samples": 412,
       "dt": 0.1,
       "total": 41.193322657181,
       "dynamic": [],
+      "instances": 51,
+      "instancesSkipped": 102,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -24,7 +27,7 @@
         "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.1 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.1 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     },
     {
       "variant": "完整掃描／顆粒",
@@ -33,13 +36,16 @@
         "scenario": "particle"
       },
       "ok": true,
-      "meshes": 123,
-      "moving": 37,
-      "joints": 9,
+      "meshes": 168,
+      "deforming": 6,
+      "moving": 82,
+      "joints": 54,
       "samples": 400,
       "dt": 0.76,
       "total": 303.4066746402575,
       "dynamic": [],
+      "instances": 51,
+      "instancesSkipped": 102,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -52,7 +58,7 @@
         "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.76 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.76 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     },
     {
       "variant": "失焦／照明不足",
@@ -60,13 +66,16 @@
         "scenario": "defocus"
       },
       "ok": true,
-      "meshes": 123,
-      "moving": 37,
-      "joints": 9,
+      "meshes": 168,
+      "deforming": 6,
+      "moving": 79,
+      "joints": 51,
       "samples": 394,
       "dt": 0.12,
       "total": 47.175423125649566,
       "dynamic": [],
+      "instances": 51,
+      "instancesSkipped": 102,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -79,7 +88,7 @@
         "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.12 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.12 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     },
     {
       "variant": "無注入缺陷",
@@ -87,13 +96,16 @@
         "scenario": "clean"
       },
       "ok": true,
-      "meshes": 123,
-      "moving": 37,
-      "joints": 9,
+      "meshes": 168,
+      "deforming": 6,
+      "moving": 79,
+      "joints": 51,
       "samples": 400,
       "dt": 0.097,
       "total": 38.75328108928581,
       "dynamic": [],
+      "instances": 51,
+      "instancesSkipped": 102,
       "static": [],
       "zfight": [],
       "envelope": {},
@@ -106,7 +118,7 @@
         "移動件在指定導軌上滑行（導軌 userData.guide，移動件 userData.on）"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.097 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.097 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     }
   ]
 }

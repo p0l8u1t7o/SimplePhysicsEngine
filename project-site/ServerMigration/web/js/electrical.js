@@ -146,7 +146,7 @@ export function createElectrical(scene, { robot, lift, line, controls, ngPort, f
     for(const key of d.originMirror?[id,'CH3-air']:[id]) {
       let lane=0;chains.get(key).group.traverse(m=>{
         // 每格改頂點的線芯不能使用 scene 的初始剛體外框快取；路徑仍由 verify.cables 全程檢查。
-        if(m.userData.routingHardware==='carrier-cable'){m.userData.deforming=true;m.name=`${key} cable lane ${++lane}`;}
+        if(m.userData.routingHardware==='carrier-cable'){m.name=`${key} cable lane ${++lane}`;}
       });
     }
     if(id==='CH3') for(const key of ['CH3','CH3-air']) {

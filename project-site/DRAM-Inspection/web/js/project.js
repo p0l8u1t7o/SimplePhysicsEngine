@@ -519,9 +519,6 @@ export function createProject({ scene, scenario = 'clean' } = {}) {
     layoutChecks,
     verify: {
       dt: .1,
-      // 花鍵軸頂端的限位環（共用模型內部）：手臂下降量約 106 mm 時頂面和 J3／J4 馬達蓋頂面同高，取樣剛好落在那一刻會被當成重合面；
-      // 花鍵軸頂面在下降量約 105.5 mm 時也和馬達蓋頂面同高；兩者都在手臂最上方、不會碰到任何設備，從檢查排除（已登記 core/REQUESTS.md）
-      skip: o => o === robot.arm.shaft.children[1] || o === robot.arm.shaft.children[0],
       moduleOf: m => product(m) ? 'product' : isScrew(m) ? 'screws' : undefined,
       thresholds: { product: { tol: .05, dist: .01, area: 2 }, screws: { tol: .05, dist: .01, area: 2 } },
       allow: [

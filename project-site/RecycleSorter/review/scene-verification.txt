@@ -1,0 +1,5 @@
+SUSPECT instanced -4.8 0-120s abbSort/Box@(-4624,30,190) 460×20×380 <> frontVision/Cylinder@(-4615,22,385) 17×8×20
+SUSPECT instanced -4.8 0-120s abbSort/Box@(-4624,30,190) 460×20×380 <> frontVision/Cylinder@(-4525,22,385) 17×8×20
+SUSPECT models -4 0-120s hmi/button box:Box@(-560,1250,660) 76×65×16 <> hmi/button box:Box@(-500,1250,660) 52×65×16
+SUSPECT instanced -3.5 0-120s bins/Box@(1040,30,190) 700×20×360 <> divB/Cylinder@(685,22,95) 17×8×20
+SUSPECT instanced -3.5 0-120s bins/Box@(1040,30,190) 700×20×360 <> divB/Cylinder@(685,22,185) 17×8×20

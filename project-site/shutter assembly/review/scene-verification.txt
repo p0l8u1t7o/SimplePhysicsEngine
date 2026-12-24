@@ -1,5 +1,9 @@
 # 預設
-
+SUSPECT container -0.2 2.63-2.63s product/drive-P2:Cylinder@(160,928,23) 0×1×1 <> product/Extrude@(156,928,29) 9×0×15
+SUSPECT container -0.1 2.63-2.63s product/drive-P1:Cylinder@(150,928,37) 0×1×1 <> product/Extrude@(154,928,31) 9×0×15
 # NG
-
+SUSPECT container -0.2 0.47-0.47s product/drive-P2:Cylinder@(160,928,23) 0×1×1 <> product/Extrude@(156,928,29) 9×0×15
+SUSPECT container -0.1 0.47-0.47s product/drive-P1:Cylinder@(150,928,37) 0×1×1 <> product/Extrude@(154,928,31) 9×0×15
 # ENG
+SUSPECT container -0.2 1.61-2.03s product/drive-P2:Cylinder@(160,928,23) 0×1×1 <> product/Extrude@(157,928,29) 9×0×15
+SUSPECT container -0.1 1.61-2.03s product/drive-P1:Cylinder@(150,928,37) 0×1×1 <> product/Extrude@(153,928,31) 9×0×15

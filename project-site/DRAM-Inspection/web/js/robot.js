@@ -75,6 +75,7 @@ export function createRobot(scene) {
   for (const [key, z, color, label] of [['A', -TOOL.headZ, MAT.steelBlue, '連接件'], ['B', TOOL.headZ, MAT.steelOrange, '記憶體']]) {
     const g = new THREE.Group(); g.name = 'head-' + key; g.position.set(0, PB, z); tool.add(g);
     const st = slideTable.create({ w: 30, h: 40, d: 18, stroke: TOOL.stroke, table: false, bodyMaterial: color }); g.add(st.root); tagPart(st, REF.slide);
+    st.root.userData.noBom = '併入自製件「雙三孔取放頭」的規格（成本表 1-03）';
     const t = st.table;
     block(t, [104, 6, 16], [0, -40 - 3, 0], MAT.alu);
     const mandrels = [];

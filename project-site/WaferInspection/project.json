@@ -9,8 +9,8 @@
     "full": ["tools/verify-appearance.mjs"]
   },
   "variants": [
-    { "name": "完整掃描／顆粒", "params": { "mode": "full", "scenario": "particle" } },
-    { "name": "失焦／照明不足", "params": { "scenario": "defocus" } },
-    { "name": "無注入缺陷", "params": { "scenario": "clean" } }
+    { "name": "完整掃描／顆粒", "query": "mode=full&sc=particle", "params": { "mode": "full", "scenario": "particle" } },
+    { "name": "失焦／照明不足", "query": "sc=defocus", "params": { "scenario": "defocus" } },
+    { "name": "無注入缺陷", "query": "sc=clean", "params": { "scenario": "clean" } }
   ]
 }

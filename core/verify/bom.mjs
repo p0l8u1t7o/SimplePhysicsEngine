@@ -25,7 +25,9 @@ export function sceneInventory(scene) {
     if (!o.userData?.coreModel) return;
     if (inModule(o)) return;
     if (skipBom(o)) return;      // 現場既有、不在這次採購範圍的設備：userData.noBom = '原因'
-    if (!o.userData.machineItem) for (let p = o.parent; p; p = p.parent) if (p.userData?.coreModel && !p.userData.coreModelPart) return;      // 模型裡面又包模型（例如相機的鏡頭）只算外層
+    // 模型裡面又包模型（例如相機的鏡頭）只算外層；站自己裝在別的模型上的採購件（手臂工具上的滑台、滑座上的起子）
+    // 有標元件編號 partRef 或 userData.bomCount，照常各算一項（1.51.0）
+    if (!o.userData.machineItem && !o.userData.partRef && !o.userData.bomCount) for (let p = o.parent; p; p = p.parent) if (p.userData?.coreModel && !p.userData.coreModelPart) return;
     if (o.userData.coreModelPart) return;
     const path = []; for (let x = o; x && x.parent; x = x.parent) if (x.name) path.unshift(x.name);
     out.push({ model: o.userData.coreModel, partRef: o.userData.partRef || null, path: path.join('/') });

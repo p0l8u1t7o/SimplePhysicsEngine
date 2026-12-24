@@ -76,13 +76,6 @@
 - 期望介面：controlPanel({terminalCount,terminalPitch}) 自動產生對應數量的幾何與 ports，原預設維持 12。
 - 影響：進線數量較多、需逐孔對應端子的大型設備。
 
-### carrier 的變形線芯要標記 deforming
-- 提出：ServerMigration（2026-12-23，3D工作室代理登記）
-- 現象：carrier-cable 每格覆寫 BufferGeometry 頂點，但 scene 的 OBB 與 localSamples 沿用初始快取。CH2 在 50 s 的回報仍使用初始外框，誤指移動固定板穿過線芯。
-- 暫代：web/js/electrical.js 僅為 routingHardware=carrier-cable 加 deforming，依 scene 既有契約交給 verify.cables；鏈節、端座及所有機構仍保留原檢查。
-- 期望介面：carrier() 建立線芯時設定 userData.deforming=true，並提供動態幾何間隙複核。
-- 影響：使用 core carrier 的升降、地軌與夾具拖鏈站。
-
 ### NACHI SRA166 的動力學參數（verify.dynamics 內建型號）
 - 提出：ServerMigration（2026-12-23，3D工作室代理登記）
 - 現象：physics.json 的「手臂扭矩」標 use:true；core/robot/dynamics 只有 denso-vs068，SRA166 沒有連桿質量與慣量，verify.dynamics 只能略過（快速檢查列在「略過的物理與工程計算」）
@@ -180,14 +173,6 @@
 - 期望介面：createVM60B1() 回傳的 arm 帶 dynamics: { links: [{ mass, com, inertia }], motorTorque, gear }，可給 core/robot 的扭矩計算用
 - 影響：所有用 VM-60B1 的站都能做扭矩與加減速檢查
 
-### 截圖與 UI 檢查支援網址參數（情境）
-- 提出：MilitaryGradePC（2026-12-16，v2 情境用 `?layout=v2` 切換）
-- 現象：`snap.mjs`、`shots.mjs`、`ui-check.mjs` 固定開 `/<站>/?pause`；`project.json` 的 `variants` 只給 Node 端的檢查用，網頁的情境畫面沒有工具拍
-- 暫代：手動用暫存腳本（複製 `snap.mjs`、網址加 `&layout=v2`）
-- 已有的部分（2026-12-20 核對）：`ui-check.mjs` 認得 `project.json` 的 `ui.params`（單一固定字串）；`scene-dump.mjs` 認得 `variants`；`snap.mjs`、`shots.mjs` 仍寫死 `?pause`
-- 期望介面：三個工具加 `--query layout=v2`；或 `project.json` 的 `variants[].query`，`shots.mjs` 不指定時把每個情境都拍一輪
-- 影響：有方案切換或 SKU 情境的站（MilitaryGradePC、StatorHeightMeasurement 的量測方案、ParkingEMS 的場型）
-
 ### 網狀護欄（安全圍籬）的共用模型
 - 提出：RobotArmPressSSD（2026-12-09）
 - 暫代：`project-site/RobotArmPressSSD/web/js/cell.js` 的 `createFence`（60 方立柱＋腳座、上下橫框、40 mm 網目格線貼圖的網片、前側雙片橫向滑門＋上軌與門互鎖、側邊輸送通過的開口框）
@@ -199,20 +184,6 @@
 - 暫代：`project-site/shutter assembly/web/js/cell.js` 的 `createCell`：`thickness-sensor`（座＋斜裝感測頭 24 × 30 × 20、投光／受光窗）、`ion-bar-A`／`ion-bar-B`（立柱＋16 × 22 × 200 風棒、一排噴針）
 - 期望介面：`displacementSensor.create({ size, tilt, window })`（`@core/models/sensors.js`，原點在安裝面、量測方向可設）；`ionizerBar.create({ length, posts, emitters })`（`@core/models/equipment.js`，與現有 `ionizer` 同類）
 - 影響：DRAM-Inspection（P-00281 雷射位移計 ×4）、WorkpieceMeasurement 的測厚、其他薄片或靜電敏感料件的取放站
-
-### HSR065 花鍵軸限位環與馬達蓋頂面在下降量約 106 mm 時同高
-- 提出：DRAM-Inspection（2026-11-26）
-- 現象：`core/models/robots/denso-hsr065.js` 的限位環頂面在 `270.8 − d3`、J3／J4 馬達蓋頂面在 164.5（相對 J2 群組），d3 ≈ 106.3 mm 時兩個面重合；重合面檢查剛好取樣到下降中的那一刻就會報閃爍
-- 暫代：`project-site/DRAM-Inspection/web/js/project.js` 的 `verify.skip` 排除限位環與花鍵軸（`robot.arm.shaft.children[0..1]`；花鍵軸頂面在 d3 ≈ 105.5 mm 時也和馬達蓋頂面同高）
-- 期望介面：模型把限位環改高或改小（例如頂面再高 1 mm，或半徑小於馬達蓋開孔），各站移除 skip
-- 影響：所有用 HSR065 的站（DRAM-Inspection、RecycleSorter、StatorHeightMeasurement、shutter assembly）
-
-### bom 盤點：裝在別的共用模型裡的共用模型不列入（例如手臂工具上的氣動滑台）
-- 提出：DRAM-Inspection（2026-11-26）
-- 現象：`core/verify/bom.mjs` 的 `sceneInventory` 遇到祖先有 `coreModel` 就跳過；SCARA 工具上的氣動滑台（雙頭切換）與鎖附 X 軸滑座上的壓持滑台都沒算到，成本表列 P-00210 時 strict 站會報「場景裡沒有」
-- 暫代：成本表不單列 P-00210，併進自製件（取放頭、鎖附模組本體）的規格說明
-- 期望介面：站掛到別的模型可動子群組（`coreModelPart`）或站自己群組底下的模型照常盤點；或 `userData.bomCount = true` 強制列入
-- 影響：手臂工具上裝共用模型的站（shutter assembly 的滑台、MotorBodyAOI-2nd 的推料軸）
 
 ### Tray 盤、吹送式螺絲供料機、FFU 的共用模型
 - 提出：DRAM-Inspection（2026-11-26）

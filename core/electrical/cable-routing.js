@@ -155,7 +155,9 @@ export function carrier(parent,name,{origin=[0,0,0],axis=[1,0,0],rise=[0,1,0],fi
     const geo=new THREE.BufferGeometry(),positions=new Float32Array((count+1)*(radial+1)*3),normals=new Float32Array(positions.length),indices=[];
     for(let i=0;i<count;i++)for(let k=0;k<radial;k++){const a=i*(radial+1)+k,b=a+radial+1;indices.push(a,b,a+1,b,b+1,a+1);}
     geo.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('normal',new THREE.BufferAttribute(normals,3).setUsage(THREE.DynamicDrawUsage));geo.setIndex(indices);
-    const mesh=mark(new THREE.Mesh(geo,jacket(color)),'carrier-cable');mesh.frustumCulled=false;g.add(mesh);wires.push({mesh,lane});
+    const mesh=mark(new THREE.Mesh(geo,jacket(color)),'carrier-cable');mesh.frustumCulled=false;
+    mesh.userData.deforming=true;   // 每格改寫頂點，scene 檢查不拿 t=0 的形狀比對（1.51.0）；線芯在鏈節寬度內，間隙由逐格比對的鏈節把關
+    g.add(mesh);wires.push({mesh,lane});
   }
   const terminal=[];
   for(let i=0;i<2;i++){const mesh=mark(new THREE.Mesh(new THREE.BoxGeometry(12,h+4,width+6),clipMat),'carrier-anchor');g.add(mesh);terminal.push(mesh);}

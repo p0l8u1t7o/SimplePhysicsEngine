@@ -1,5 +1,6 @@
 // 標準互動測試：以桌面、手機直向、手機橫向、觸控平板四種尺寸開啟專案頁面，逐項操作標準介面並量測版面。
-//   node core/tools/ui-check.mjs [專案…] [--port 8771] [--devices desktop,phone,landscape,tablet] [--shots 資料夾]
+//   node core/tools/ui-check.mjs [專案…] [--port 8771] [--devices desktop,phone,landscape,tablet] [--shots 資料夾] [--variant 情境]
+//   --variant：改開 project.json 的那個情境（網址參數見 projects.mjs 的 variantQuery），只印結果、不寫 review
 // check.mjs 完整檢查的內建項目「ui」會逐專案呼叫；結果寫到 <專案>/review/ui-check.json（不含時間，內容不變就不會產生 git 差異）。
 //
 // 每種尺寸都檢查：
@@ -16,13 +17,13 @@
 // project.json 的 "ui" 可設定：{ "skip": ["labels"], "params": "&sku=A" }（skip 的項目記為略過，不算失敗）
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { pickProjects } from './projects.mjs';
+import { pickProjects, variantQuery, findVariant } from './projects.mjs';
 import { startServer } from './serve.mjs';
 import { openBrowser, sleep } from './cdp.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (name, def) => { const i = argv.indexOf('--' + name); return i >= 0 ? argv.splice(i, 2)[1] : def; };
-const port = +opt('port', 8771), shots = opt('shots', ''), deviceNames = opt('devices', 'desktop,phone,landscape,tablet').split(',');
+const port = +opt('port', 8771), variant = opt('variant', ''), shots = opt('shots', ''), deviceNames = opt('devices', 'desktop,phone,landscape,tablet').split(',');
 const DEVICES = {
   desktop: { width: 1680, height: 1000, scale: 1, touch: false },
   phone: { width: 390, height: 844, scale: 2, touch: true },
@@ -67,7 +68,7 @@ async function checkDevice(b, p, name, dev, cfg) {
   const ev = expr => b.evaluate(expr);
   await b.send('Emulation.setDeviceMetricsOverride', { width: dev.width, height: dev.height, deviceScaleFactor: dev.scale, mobile: dev.touch });
   await b.send('Emulation.setTouchEmulationEnabled', { enabled: dev.touch, maxTouchPoints: dev.touch ? 5 : 0 });
-  const url = `http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause&theme=light${cfg.params || ''}`;
+  const url = `http://127.0.0.1:${port}/${encodeURIComponent(p.id)}/?pause&theme=light${cfg.params || ''}${variant ? variantQuery(findVariant(p, variant)) : ''}`;
   const loaded = await b.goto(url); await sleep(700); await b.frames();
   if (!loaded) { put('load', false, b.errors.slice(0, 5)); return out; }
   await ev(PAGE);
@@ -166,6 +167,7 @@ try {
       failed += bad.length;
       console.log(`${bad.length ? '✗' : '✓'} ${p.id} · ${name}  ${Object.keys(res).length - bad.length}/${Object.keys(res).length}` + (bad.length ? '  ' + bad.map(([k, v]) => `${k} ${JSON.stringify(v.info ?? '')}`).join('；') : ''));
     }
+    if (variant) continue;
     mkdirSync(join(p.dir, 'review'), { recursive: true });
     writeFileSync(join(p.dir, 'review', 'ui-check.json'), JSON.stringify(report, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(3) : v, 2));
   }

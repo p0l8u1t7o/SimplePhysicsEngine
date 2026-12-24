@@ -15,6 +15,7 @@
   "variants": [
     {
       "name": "A/NG-A",
+      "query": "spec=A&result=NG-A",
       "params": {
         "spec": "A",
         "scenario": "NG-A"
@@ -22,6 +23,7 @@
     },
     {
       "name": "C/ERR",
+      "query": "spec=C&result=ERR",
       "params": {
         "spec": "C",
         "scenario": "ERR"

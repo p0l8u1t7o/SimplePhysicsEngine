@@ -26,6 +26,18 @@ export function loadProject(id) {
   return { id, dir, web: join(dir, 'web'), title: meta.title || id, summary: meta.summary || '', order: meta.order ?? 99, ...meta };
 }
 
+// 情境的網址參數（snap、shots、ui-check 共用）：variants[].query（例如 "result=NG"），沒寫就把 params 逐項轉成同名參數（true → 1）。
+// 網頁讀的參數名稱和 createProject 不同的站要寫 query，不然拍到的會是預設情境
+export function variantQuery(v) {
+  if (v.query != null) return v.query ? '&' + String(v.query).replace(/^[?&]/, '') : '';
+  return Object.entries(v.params || {}).filter(([, x]) => x != null && x !== false).map(([k, x]) => `&${encodeURIComponent(k)}=${encodeURIComponent(x === true ? 1 : x)}`).join('');
+}
+export function findVariant(p, name) {
+  const v = (p.variants || []).find(x => x.name === name);
+  if (!v) throw new Error(`${p.id} 沒有情境「${name}」（有：${(p.variants || []).map(x => x.name).join('、') || '無'}）`);
+  return v;
+}
+
 // 命令列可用資料夾名稱或其開頭字串指定專案（大小寫不分）
 export function pickProjects(names) {
   const all = listProjects();

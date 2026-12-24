@@ -1,3 +1,73 @@
 # 預設
-
+SUSPECT container -9.4 1.17-53.43s machine/Box@(0,1620,-418) 12×16×32 <> machine/B / moving head service / jacket:Tube@(3,1624,-420) 8×8×8
+SUSPECT container -9.4 1.3-51.87s machine/Box@(0,1620,417) 12×16×32 <> machine/A / moving head service / jacket:Tube@(-7,1624,419) 8×8×8
+SUSPECT instanced -5.6 5.46-5.72s machine/S4 / axis junction / jacket:Tube@(1465,1546,620) 92×8×8 <> machine/Box@(1464,1573,620) 3×2×24
+SUSPECT instanced -4.4 3.25-3.64s machine/S0 / axis junction / jacket:Tube@(-1335,1546,620) 92×8×8 <> machine/Box@(-1336,1588,620) 3×2×24
+SUSPECT instanced -4 3.51-3.77s machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8 <> machine/Box@(1492,1641,60) 3×2×24
+SUSPECT instanced -4 5.33-5.46s machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8 <> machine/Box@(-1308,1641,60) 3×2×24
+SUSPECT instanced -3.6 44.72-52s machine/A / moving head service / jacket:Tube@(173,1616,197) 8×8×8 <> machine/Box@(170,1614,195) 3×2×26
+SUSPECT instanced -3.5 32.24-41.73s machine/A / moving head service / jacket:Tube@(119,1616,273) 8×8×8 <> machine/Box@(116,1614,271) 3×2×26
+SUSPECT instanced -3.5 26.13-33.02s machine/A / moving head service / jacket:Tube@(64,1616,214) 8×8×8 <> machine/Box@(63,1614,212) 3×2×26
+SUSPECT instanced -3.5 2.73-44.33s machine/B / moving head service / jacket:Tube@(102,1616,-418) 8×8×8 <> machine/Box@(99,1614,-416) 3×2×26
+SUSPECT instanced -3.5 50.31-50.31s machine/A / moving head service / jacket:Tube@(207,1616,287) 8×8×8 <> machine/Box@(206,1614,285) 3×2×26
+SUSPECT instanced -3.4 0.91-43.81s machine/B / moving head service / jacket:Tube@(156,1616,-541) 8×8×8 <> machine/Box@(152,1614,-539) 3×2×26
+SUSPECT instanced -3.4 12.87-47.19s machine/B / moving head service / jacket:Tube@(27,1616,-210) 8×8×8 <> machine/Box@(27,1614,-208) 3×2×26
+SUSPECT instanced -3.4 0.65-43.55s machine/B / moving head service / jacket:Tube@(169,1616,-490) 8×8×8 <> machine/Box@(170,1614,-488) 3×2×26
+SUSPECT instanced -3.4 0.39-49.66s machine/B / moving head service / jacket:Tube@(189,1616,-519) 8×8×8 <> machine/Box@(188,1614,-518) 3×2×26
+SUSPECT instanced -3.4 9.23-36.79s machine/B / moving head service / jacket:Tube@(65,1616,-419) 8×8×8 <> machine/Box@(63,1614,-417) 3×2×26
+SUSPECT instanced -3.4 14.69-51.87s machine/A / moving head service / jacket:Tube@(7,1616,367) 8×8×8 <> machine/Box@(9,1614,366) 3×2×26
+SUSPECT instanced -3.4 0.13-53.56s machine/B / moving head service / jacket:Tube@(203,1616,-490) 8×8×8 <> machine/Box@(206,1614,-488) 3×2×26
+SUSPECT instanced -3.3 4.16-50.05s machine/B / moving head service / jacket:Tube@(81,1616,-309) 8×8×8 <> machine/Box@(81,1614,-307) 3×2×26
+SUSPECT instanced -3.3 28.99-36.01s machine/A / moving head service / jacket:Tube@(47,1616,345) 8×8×8 <> machine/Box@(45,1614,343) 3×2×26
+SUSPECT instanced -3.3 9.1-53.43s machine/B / moving head service / jacket:Tube@(13,1616,-419) 8×8×8 <> machine/Box@(9,1614,-417) 3×2×26
+SUSPECT instanced -3.2 18.2-24.05s machine/A / moving head service / jacket:Tube@(30,1616,323) 8×8×8 <> machine/Box@(27,1614,321) 3×2×26
+SUSPECT instanced -3.2 43.81-50.57s machine/A / moving head service / jacket:Tube@(185,1616,169) 8×8×8 <> machine/Box@(188,1614,167) 3×2×26
+SUSPECT instanced -3.1 32.76-32.76s machine/A / moving head service / jacket:Tube@(81,1616,297) 8×8×8 <> machine/Box@(81,1614,295) 3×2×26
+SUSPECT instanced -3.1 32.5-34.84s machine/A / moving head service / jacket:Tube@(99,1616,286) 8×8×8 <> machine/Box@(99,1614,284) 3×2×26
+SUSPECT instanced -2.9 47.84-47.84s machine/A / moving head service / jacket:Tube@(152,1616,264) 8×8×8 <> machine/Box@(152,1614,262) 3×2×26
+SUSPECT instanced -2.7 1.3-28.08s machine/B / moving head service / jacket:Tube@(42,1616,-419) 8×8×8 <> machine/Box@(45,1614,-417) 3×2×26
+SUSPECT instanced -2.5 3.51-3.77s machine/S4 / axis junction / jacket:Tube@(1506,1643,49) 11×8×8 <> machine/Box@(1510,1641,60) 3×2×24
+SUSPECT instanced -2.4 5.33-5.46s machine/S0 / axis junction / jacket:Tube@(-1294,1643,49) 11×8×8 <> machine/Box@(-1290,1641,60) 3×2×24
+SUSPECT instanced -2.4 14.82-14.82s machine/B / moving head service / jacket:Tube@(119,1616,-444) 8×8×8 <> machine/Box@(116,1614,-442) 3×2×26
+SUSPECT instanced -2.3 46.67-46.67s machine/A / moving head service / jacket:Tube@(132,1616,305) 8×8×8 <> machine/Box@(134,1614,303) 3×2×26
+SUSPECT instanced -2.2 22.62-34.06s machine/B / moving head service / jacket:Tube@(227,1616,-502) 8×8×8 <> machine/Box@(224,1614,-500) 3×2×26
+SUSPECT instanced -2.2 46.8-52.26s machine/A / moving head service / jacket:Tube@(239,1616,211) 8×8×8 <> machine/Box@(242,1614,209) 3×2×26
+SUSPECT instanced -2.1 5.2-5.2s machine/S0 / axis junction / jacket:Tube@(-1206,1651,26) 171×8×8 <> machine/Box@(-1281,1645,60) 3×2×24
+SUSPECT instanced -2 45.89-45.89s machine/B / moving head service / jacket:Tube@(138,1616,-440) 8×8×8 <> machine/Box@(134,1614,-438) 3×2×26
 # round-72
+SUSPECT container -9.4 1.11-27.16s machine/Box@(0,1620,-418) 12×16×32 <> machine/B / moving head service / jacket:Tube@(4,1624,-420) 8×8×8
+SUSPECT container -9.4 1.48-26.2s machine/Box@(0,1620,417) 12×16×32 <> machine/A / moving head service / jacket:Tube@(-5,1631,419) 8×8×8
+SUSPECT instanced -5.6 5.48-5.7s machine/S4 / axis junction / jacket:Tube@(1465,1546,620) 92×8×8 <> machine/Box@(1465,1573,620) 3×2×24
+SUSPECT instanced -5.4 3.26-3.26s machine/S0 / axis junction / jacket:Tube@(-1335,1546,620) 92×8×8 <> machine/Box@(-1335,1588,620) 3×2×24
+SUSPECT instanced -5 3.48-3.85s machine/S4 / axis junction / jacket:Tube@(1506,1643,49) 11×8×8 <> machine/Box@(1508,1643,60) 3×2×24
+SUSPECT instanced -4 3.55-3.77s machine/S4 / axis junction / jacket:Tube@(1496,1641,52) 10×8×8 <> machine/Box@(1492,1641,60) 3×2×24
+SUSPECT instanced -4 5.25-5.48s machine/S0 / axis junction / jacket:Tube@(-1304,1641,52) 10×8×8 <> machine/Box@(-1308,1641,60) 3×2×24
+SUSPECT instanced -3.5 21.46-26.34s machine/A / moving head service / jacket:Tube@(118,1616,234) 8×8×8 <> machine/Box@(116,1614,232) 3×2×26
+SUSPECT instanced -3.5 24.42-27.45s machine/A / moving head service / jacket:Tube@(173,1616,208) 8×8×8 <> machine/Box@(170,1614,206) 3×2×26
+SUSPECT instanced -3.5 23.61-27.23s machine/A / moving head service / jacket:Tube@(184,1616,208) 8×8×8 <> machine/Box@(188,1614,206) 3×2×26
+SUSPECT instanced -3.5 2.81-21.09s machine/B / moving head service / jacket:Tube@(29,1616,-389) 8×8×8 <> machine/Box@(27,1614,-387) 3×2×26
+SUSPECT instanced -3.5 8.29-26.2s machine/B / moving head service / jacket:Tube@(226,1616,-532) 8×8×8 <> machine/Box@(224,1614,-530) 3×2×26
+SUSPECT instanced -3.4 11.91-18.72s machine/A / moving head service / jacket:Tube@(65,1616,324) 8×8×8 <> machine/Box@(63,1614,322) 3×2×26
+SUSPECT instanced -3.4 4.07-27.38s machine/B / moving head service / jacket:Tube@(81,1616,-286) 8×8×8 <> machine/Box@(81,1614,-284) 3×2×26
+SUSPECT instanced -3.4 3.48-26.94s machine/B / moving head service / jacket:Tube@(192,1616,-324) 8×8×8 <> machine/Box@(188,1614,-322) 3×2×26
+SUSPECT instanced -3.4 18.2-20.5s machine/A / moving head service / jacket:Tube@(100,1616,268) 8×8×8 <> machine/Box@(99,1614,266) 3×2×26
+SUSPECT instanced -3.4 0.52-29.08s machine/B / moving head service / jacket:Tube@(206,1616,-518) 8×8×8 <> machine/Box@(206,1614,-517) 3×2×26
+SUSPECT instanced -3.3 15.39-27.6s machine/A / moving head service / jacket:Tube@(80,1616,182) 8×8×8 <> machine/Box@(81,1614,180) 3×2×26
+SUSPECT instanced -3.3 1.04-24.2s machine/B / moving head service / jacket:Tube@(65,1616,-439) 8×8×8 <> machine/Box@(63,1614,-437) 3×2×26
+SUSPECT instanced -3.2 6.07-23.9s machine/B / moving head service / jacket:Tube@(121,1616,-456) 8×8×8 <> machine/Box@(116,1614,-455) 3×2×26
+SUSPECT instanced -3.2 2.74-24.35s machine/B / moving head service / jacket:Tube@(100,1616,-417) 8×8×8 <> machine/Box@(99,1614,-415) 3×2×26
+SUSPECT instanced -3.2 3.4-17.76s machine/B / moving head service / jacket:Tube@(173,1616,-324) 8×8×8 <> machine/Box@(170,1614,-322) 3×2×26
+SUSPECT instanced -3.1 26.71-26.71s machine/A / moving head service / jacket:Tube@(224,1616,252) 8×8×8 <> machine/Box@(224,1614,250) 3×2×26
+SUSPECT instanced -3 1.26-27.31s machine/B / moving head service / jacket:Tube@(46,1616,-419) 8×8×8 <> machine/Box@(45,1614,-417) 3×2×26
+SUSPECT instanced -3 20.57-23.09s machine/B / moving head service / jacket:Tube@(242,1616,-518) 8×8×8 <> machine/Box@(242,1614,-516) 3×2×26
+SUSPECT instanced -2.9 3.7-27.01s machine/B / moving head service / jacket:Tube@(156,1616,-319) 8×8×8 <> machine/Box@(152,1614,-317) 3×2×26
+SUSPECT instanced -2.8 9.03-12.95s machine/A / moving head service / jacket:Tube@(12,1616,303) 8×8×8 <> machine/Box@(9,1614,301) 3×2×26
+SUSPECT instanced -2.8 3.7-3.7s machine/S0 / axis junction / jacket:Tube@(-1333,1608,620) 10×8×8 <> machine/Box@(-1334,1604,620) 3×2×24
+SUSPECT instanced -2.8 19.68-19.68s machine/B / moving head service / jacket:Tube@(10,1616,-396) 8×8×8 <> machine/Box@(9,1614,-394) 3×2×26
+SUSPECT instanced -2.6 5.25-5.48s machine/S0 / axis junction / jacket:Tube@(-1294,1643,49) 11×8×8 <> machine/Box@(-1290,1641,60) 3×2×24
+SUSPECT instanced -2.4 5.4-5.4s machine/S4 / axis junction / jacket:Tube@(1465,1546,620) 92×8×8 <> machine/Box@(1468,1588,620) 3×2×24
+SUSPECT instanced -2.4 3.18-5.55s machine/S0 / axis junction / jacket:Tube@(-1206,1651,586) 171×8×8 <> machine/Box@(-1282,1646,620) 3×2×24
+SUSPECT instanced -2.3 12.58-14.73s machine/A / moving head service / jacket:Tube@(30,1616,260) 8×8×8 <> machine/Box@(27,1614,258) 3×2×26
+SUSPECT instanced -2.3 23.38-23.38s machine/A / moving head service / jacket:Tube@(48,1616,365) 8×8×8 <> machine/Box@(45,1614,363) 3×2×26
+SUSPECT instanced -2.3 26.49-26.64s machine/A / moving head service / jacket:Tube@(239,1616,234) 8×8×8 <> machine/Box@(242,1614,232) 3×2×26
+SUSPECT instanced -2.1 5.33-5.33s machine/S4 / axis junction / jacket:Tube@(1594,1651,586) 171×8×8 <> machine/Box@(1519,1645,620) 3×2×24

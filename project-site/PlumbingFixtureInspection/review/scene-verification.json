@@ -5,24 +5,14 @@
       "variant": "預設",
       "params": {},
       "ok": true,
-      "meshes": 951,
+      "meshes": 945,
+      "deforming": 6,
       "moving": 79,
       "joints": 46,
       "samples": 1518,
       "dt": 0.06,
       "total": 91.04999999999998,
       "dynamic": [],
-      "suspects": [
-        {
-          "rule": "container",
-          "first": 5.7,
-          "last": 79.68,
-          "worst": -4,
-          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,878,984) 2×5×5",
-          "b": "drawer L/Buffer@(526,892,655) 690×40×4",
-          "count": 7404
-        }
-      ],
       "instances": 0,
       "instancesSkipped": 288,
       "static": [],
@@ -51,7 +41,7 @@
         "下料：產品放在 NG 料架隔板或 OK 料箱上"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.06 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.06 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     },
     {
       "variant": "鵝頸出水管",
@@ -59,24 +49,14 @@
         "product": "gooseneck"
       },
       "ok": true,
-      "meshes": 939,
+      "meshes": 933,
+      "deforming": 6,
       "moving": 73,
       "joints": 52,
       "samples": 2017,
       "dt": 0.06,
       "total": 120.9999999999999,
       "dynamic": [],
-      "suspects": [
-        {
-          "rule": "container",
-          "first": 5.7,
-          "last": 109.62,
-          "worst": -4,
-          "a": "drawer L/drawer L / carrier moving lead / jacket:Tube@(529,878,984) 2×5×5",
-          "b": "drawer L/Buffer@(526,892,655) 690×40×4",
-          "count": 10398
-        }
-      ],
       "instances": 0,
       "instancesSkipped": 288,
       "static": [],
@@ -105,7 +85,7 @@
         "下料：產品放在 NG 料架隔板或 OK 料箱上"
       ],
       "thresholds": {},
-      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.06 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。不是連續碰撞證明。"
+      "scope": "OBB 分離軸（穿插門檻 2 mm，可依模組調整，圓柱為保守外框、曲面以頂點複核）；動態每 0.06 s 取樣；重合面檢查盒、倒角外殼、圓柱端面與平面，距離 < 0.6 mm、重疊 > 25 mm²、外觀不同者，取 11 個時刻。另有 6 個變形網格（userData.deforming）不在比對範圍，由各自的模擬量間隙。不是連續碰撞證明。"
     }
   ]
 }

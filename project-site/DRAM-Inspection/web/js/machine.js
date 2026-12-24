@@ -387,6 +387,7 @@ export function buildLocker(scene) {
   const press = slideTable.create({ w: 30, h: 50, d: 40, stroke: 24, table: false, bodyMaterial: MAT.steelBlue });
   const pressTopFree = SOC_TOP(1) + SOC.pkgH;                                                // 壓到位時爪墊底面
   press.root.position.set(30, toLocal(pressTopFree + 24 + 60), hz); head.add(press.root); tagPart(press, REF.slide);
+  press.root.userData.noBom = '併入自製件「鎖附模組本體」的規格（成本表 1-09）';
   block(head, [20, 60, 40], [30, toLocal(pressTopFree + 24 + 60 + 30), hz], MAT.alu);
   const fingers = group(press.table, 'press-fingers');
   // fingers 在 press.table（原點：root）：table 下移 24 時，爪墊底 = pressTopFree

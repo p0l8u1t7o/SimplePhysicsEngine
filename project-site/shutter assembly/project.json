@@ -15,12 +15,14 @@
   "variants": [
     {
       "name": "NG",
+      "query": "result=NG",
       "params": {
         "ng": true
       }
     },
     {
       "name": "ENG",
+      "query": "result=ENG",
       "params": {
         "eng": true
       }

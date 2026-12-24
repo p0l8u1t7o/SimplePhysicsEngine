@@ -215,6 +215,13 @@ Node 端由 `core/tools/loader.mjs`（用 `node --import core/tools/register.mjs
     - `--ignore-names` 也不比燈光與虛擬相機的名稱（`visionCamera` 的虛擬相機預設叫 `camera view`）。修正前換用的站在 `view` 傳了 `name: ''` 維持不命名，留著無妨。
     - 正規化在比對時做，傾印檔格式不變，舊的傾印可以直接再比。
 
+## 2026-12-24：core 1.51.0 檢查的漏洞收尾
+
+- `createHSR065`：馬達蓋標 `guide`、花鍵軸標 `on`。止擋環隨軸進出中空的馬達蓋不再列成疑似穿插（52 mm），兩者頂面同高的那一刻也不再報閃爍；DRAM-Inspection 拿掉暫代的 `verify.skip`。
+- `carrier()` 的線芯標 `userData.deforming`：頂點每格改寫，`scene` 不再拿 t=0 的外形比對；線芯在鏈節寬度內，間隙由逐格比對的鏈節把關。ServerMigration 拿掉站內的標記。
+- `bom` 盤點：裝在別的模型上的模型，標了 `partRef` 或 `userData.bomCount` 就照常各算一項；模型內建的零件（相機的鏡頭、條光）照舊只算外層。DRAM-Inspection 的三個氣動滑台已併在自製件的規格裡，標 `noBom`，成本不變。
+- 截圖工具支援情境：`snap.mjs --variant <情境>`／`--query "layout=v2"`、`shots.mjs --variants`（每個情境多拍一輪，存到 `<站>@<情境>/`）、`ui-check.mjs --variant <情境>`（不寫 review）。網址參數由 `variants[].params` 轉成同名參數；網頁用別的名稱時在 `project.json` 寫 `variants[].query`（shutter assembly、WaferInspection、WorkpieceMeasurement 已補）。
+
 ## 2026-12-24：core 1.50.0 strict 站的疑似穿插會擋
 
 - `scene` 的 `suspects`：`project.json` 有 `strict` 的站只要有一筆就不通過，舊站照舊只警告。合理的接觸寫窄的 `verify.allow`，不要為了過檢查改寬。
@@ -829,6 +836,7 @@ AutoSequence 改以內建物理後端自建數位孿生，SPE 的 `core/twin` �
 | 1.36.0 | 2026-12-23 | 編輯器的元件庫拖曳與吸附；`new-project.mjs --machine` |
 | 1.37.0 | 2026-12-23 | 設計資料加電控裝置與接線；`core/machine/electrical.js` 產生電路圖資料與成本表品項 |
 | 1.40.0 | 2026-12-23 | 新版展示外殼 `ui/shell/`；3D 淺色／深色主題 `scene-theme.js`；編輯器的時間軸、視角與主題訊息 |
+| 1.51.0 | 2026-12-24 | `carrier` 線芯標變形、`bom` 盤點裝在模型上的採購件、截圖工具的情境參數、HSR065 花鍵軸標導軌 |
 | 1.50.0 | 2026-12-24 | `scene` 的疑似穿插：strict 站會擋 |
 | 1.49.0 | 2026-12-24 | 場景檢查：疑似穿插 `suspects`、InstancedMesh、薄板、短暫動作、`groundMark`；射線複核加速 |
 | 1.48.0 | 2026-12-24 | 面板載具 `panelFoup`、面板 Load Port `panelLoadPort`（`models/panel.js`） |

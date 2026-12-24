@@ -93,7 +93,7 @@ node core/tools/serve.mjs Chemical        # 直接開某專案（名稱可只打
   "gates": ["motion"],
   "checks": { "quick": ["tools/verify.mjs"], "full": ["tools/verify-gripper.mjs"] },
   "core": { "skip": [], "quick": [] },
-  "variants": [{ "name": "NG", "params": { "ng": "A1" } }],
+  "variants": [{ "name": "NG", "params": { "ng": "A1" }, "query": "result=NG" }],
   "shots": { "views": ["iso", "robot"], "skip": ["follow"] },
   "ui": { "skip": ["labels"], "params": "&shadow=0" }
 }
@@ -105,6 +105,7 @@ node core/tools/serve.mjs Chemical        # 直接開某專案（名稱可只打
 - `checks.quick`／`checks.full`：專案自有檢查（快速檢查只跑 `quick`）。
 - `core.skip`：不跑的內建檢查；`core.quick`：本來只在完整檢查跑、但這站要放進快速檢查的內建項目。
 - `variants`：預設情境之外另外跑一次的情境（`params` 傳給 `createProject`），檢查與場景傾印都會跑。
+- `variants`：預設以外的情境。檢查用 `params` 建場景；`snap.mjs --variant`、`shots.mjs --variants`、`ui-check.mjs --variant` 開網頁時用 `query`，沒寫就把 `params` 轉成同名網址參數（1.51.0）——網頁讀的參數名稱不同時一定要寫 `query`，不然拍到的是預設情境。
 - `shots`：`shots.mjs` 要拍的視角與跳過的視角（預設跳過 `follow`）；沒給 `views` 時讀頁面的 `window.sim.views`，讀不到才解析 `main.js` 的 `views`／`VIEWS`；`ui`：`ui-check.mjs` 跳過的項目（`load`、`play`、`labels`…）與接在 `?pause` 後面的網址參數。
 
 ## 專案介面：`web/js/project.js`
