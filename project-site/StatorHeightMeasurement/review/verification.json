@@ -40,7 +40,7 @@
     {
       "plan": "piece-laser",
       "part": "stator",
-      "total": 71.6,
+      "total": 69.2,
       "qcPerBox": 6.82,
       "rate": 21.1,
       "ng": 2,
@@ -49,7 +49,7 @@
     {
       "plan": "piece-laser",
       "part": "rotor",
-      "total": 71.3,
+      "total": 68.8,
       "qcPerBox": 1.86,
       "rate": 21.5,
       "ng": 2,
@@ -58,7 +58,7 @@
     {
       "plan": "piece-vision",
       "part": "stator",
-      "total": 70.6,
+      "total": 68.1,
       "qcPerBox": 6.31,
       "rate": 22.8,
       "ng": 2,
@@ -67,7 +67,7 @@
     {
       "plan": "piece-vision",
       "part": "rotor",
-      "total": 70.2,
+      "total": 67.8,
       "qcPerBox": 1.72,
       "rate": 23.2,
       "ng": 2,
@@ -77,8 +77,8 @@
   "physics": {
     "stator": {
       "bakeMs": [
-        140,
-        179
+        158,
+        196
       ],
       "maxPenetration": [
         0.134,
@@ -142,8 +142,8 @@
     },
     "rotor": {
       "bakeMs": [
-        143,
-        146
+        131,
+        138
       ],
       "maxPenetration": [
         1.447,

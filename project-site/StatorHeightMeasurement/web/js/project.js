@@ -165,20 +165,31 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   const cartT = tl.track('cart', { s: 0 });
   const boxA = tl.track('boxA', { mode: 'conv', x: U.slots[3], y: CV.top, z: CV.z, yaw: 0 });
   const E1 = U.slots[3];
-  opT.add(1.5, { x: E1, z: 1760, walk: 2 }, { action: '作業員到滿盒出口', station: 2, at: 0 });
+  // 推車在廢料坑蓋板（厚 12 mm）上時墊高；後輪離開蓋板才降到地面
+  const lidY = x => 12 * (1 - smooth(clamp01((x - LAYOUT.pit.x1 - LAYOUT.cart.size[0] / 2) / 60)));
+  // 搬盒路徑：先直直抬離側導板 → 邊抬高邊往南退出光柵（在兩支光柵柱中間，低於手臂）→ 退到人機外側再往東走到推車
+  const CART_Z = 2190;                             // 推車走道中心：腳輪走在蓋板拉把（z 1860～1980、2220～2340）之間
+  const boxOut = { x: E1 - 15, z: 2060 };
+  opT.add(1.5, { x: E1, z: 1900, walk: 2 }, { action: '作業員到滿盒出口', station: 2, at: 0 });
   opT.add(1, { hands: 'box' });
-  boxA.add(1.2, { mode: 'held', x: E1, y: 1150, z: 1520 }, { at: 2.5 });
-  opT.add(2.5, { x: -4100, z: 2560, walk: 5, yaw: Math.PI }, { at: 3.7, action: '把滿盒搬上推車', station: 2 });
-  boxA.add(2.5, { x: -4100, y: 1150, z: 2100 }, { at: 3.7 });
-  boxA.add(1, { mode: 'cart', y: LAYOUT.cart.deck }, { at: 6.2 });
+  boxA.add(.4, { mode: 'held', y: 915 }, { at: 2.5 });
+  boxA.add(.8, { x: boxOut.x, y: 1150, z: 1480 });
+  opT.add(1.1, { x: boxOut.x, z: boxOut.z + 420, walk: 3.5, yaw: Math.PI }, { at: 3.7, action: '把滿盒搬上推車', station: 2 });
+  opT.add(1.4, { x: -4100, z: CART_Z + 410, walk: 5 });
+  boxA.add(1.1, { z: boxOut.z }, { at: 3.7 });
+  boxA.add(1.4, { x: -4100, z: CART_Z });
+  boxA.add(1, { mode: 'cart', y: LAYOUT.cart.deck + lidY(-4100) }, { at: 6.2 });
   // 推車路線（cart.s：沿折線的距離）
-  const cartPath = [V(-4100, 0, 2100), V(1800, 0, 2100), V(3300, 0, 1300), V(4300, 0, 1300)];
+  const cartPath = [V(-4100, 0, CART_Z), V(1600, 0, CART_Z), V(3300, 0, 1300), V(4300, 0, 1300)];
   const segL = cartPath.slice(1).map((p, i) => p.distanceTo(cartPath[i])), pathL = segL.reduce((a, b) => a + b, 0);
   const along = s => { let i = 0; s = Math.max(0, Math.min(pathL, s)); while (i < segL.length - 1 && s > segL[i]) { s -= segL[i]; i++; } const d = cartPath[i + 1].clone().sub(cartPath[i]).normalize(); return { p: cartPath[i].clone().addScaledVector(d, s), yaw: Math.atan2(d.x, d.z) }; };
-  opT.add(1, { x: -4100 - 720, z: 2100, yaw: Math.PI / 2, walk: 6, hands: 'cart' }, { at: 7.2 });
+  opT.add(.65, { x: -4100 - 720, yaw: Math.PI / 2, walk: 5.7 }, { at: 7.2 });      // 繞過推車角落再到推把
+  opT.add(.35, { z: CART_Z, walk: 6, hands: 'cart' });
   const push = cartT.add(10.8, { s: pathL }, { at: 8.2, action: '推車到品檢區（約 10 m，離開沖壓振動區）', station: 2 });
   opT.add(10.8, { mode: 'push', walk: 6 + 14 }, { at: 8.2 });
   const qcNest = plan.mode === 'box' ? V(S.x, QB.nest.top, S.z + QB.nest.z) : V(S.x + QP.inBox.x, QP.nestTop, S.z + QP.inBox.z);
+  const lift = plan.mode === 'box' ? 32 : 60;   // 平移進出時盒底高過定位塊與盒壁雷射、盒緣低於停放的基準板／手臂吸盤
+  const carryY = qcNest.y + lift;                // 抱著走的高度＝進出盒座的高度
   const nestYaw = plan.mode === 'box' ? 0 : QP.boxYaw;
   // 作業員站位：整盒站在入料座南側；逐顆站在盒座外側（盒子從左右兩側上下料）
   const standAt = (nest, side) => side === 'south' ? { x: nest.x, z: nest.z + 640, yaw: Math.PI } : side === 'west' ? { x: nest.x - 640, z: nest.z, yaw: Math.PI / 2 } : { x: nest.x + 640, z: nest.z, yaw: -Math.PI / 2 };
@@ -187,28 +198,33 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   const opEnd = along(pathL - 720), cartEnd = cartPath.at(-1), tPush = push.start + push.dur;
   const atCart = { x: cartEnd.x, z: cartEnd.z + 520, yaw: Math.PI };
   opT.add(0, { mode: 'free', x: opEnd.p.x, z: opEnd.p.z, yaw: opEnd.yaw }, { at: tPush });
-  boxA.add(0, { x: cartEnd.x, z: cartEnd.z, yaw: 0 }, { at: tPush });
+  boxA.add(0, { x: cartEnd.x, y: LAYOUT.cart.deck, z: cartEnd.z, yaw: 0 }, { at: tPush });
   let walk = 22;
-  // 走到某站位（可經過中繼點），身體朝行進方向，最後轉向 o.yaw
+  // 走到某站位（可經過中繼點），身體朝行進方向（往近的一側轉），最後轉向 o.yaw
+  const near = (yaw, ref) => ref + Math.atan2(Math.sin(yaw - ref), Math.cos(yaw - ref));
   function walkTo(track, pts, dur) {
     let from = { x: track.state.x, z: track.state.z };
-    pts.forEach((o, k) => {
-      const d = Math.hypot(o.x - from.x, o.z - from.z), last = k === pts.length - 1;
-      track.add(dur * d / pts.reduce((s, q, j) => s + Math.hypot(q.x - (j ? pts[j - 1].x : track.state.x), q.z - (j ? pts[j - 1].z : track.state.z)), 0) || .3, { x: o.x, z: o.z, yaw: last ? o.yaw : facing(from, o), walk: (walk += d / 350) });
+    const all = pts.reduce((s, q, j) => s + Math.hypot(q.x - (pts[j - 1] ?? from).x, q.z - (pts[j - 1] ?? from).z), 0) || 1;   // 全程距離，各段依距離分時間
+    pts.forEach(o => {
+      const d = Math.hypot(o.x - from.x, o.z - from.z);
+      track.add(dur * d / all || .3, { x: o.x, z: o.z, yaw: near(o.yaw ?? facing(from, o), track.state.yaw), walk: (walk += d / 350) });
       from = o;
     });
   }
   walkTo(opT, [atCart], 1.2);
   opT.add(.5, { hands: 'box' }, { action: '從推車抱起鐵盒', station: 2 });
   const f0 = front(atCart);
-  boxA.add(.8, { mode: 'held', x: f0.x, y: 1000, z: f0.z, yaw: 0 }, { at: opT.t });
-  boxA.add(0, { mode: 'carry' }); opT.hold(boxA.t);
+  boxA.add(.8, { mode: 'held', x: f0.x, y: carryY, z: f0.z, yaw: 0 }, { at: opT.t });
+  // turn：抱著時盒子相對身體的方位（π＝標籤朝作業員，和推車、盒座上的方位一致）
+  boxA.add(0, { mode: 'carry', turn: plan.mode === 'box' ? Math.PI : 0 }); opT.hold(boxA.t);
   const load = plan.mode === 'box' ? standAt(qcNest, 'south') : standAt(qcNest, 'west');
-  walkTo(opT, plan.mode === 'box' ? [load] : [{ x: load.x - 150, z: 1000 }, load], 2.4);
+  // 繞過推車的角落
+  walkTo(opT, plan.mode === 'box' ? [{ x: load.x, z: atCart.z }, load] : [{ ...atCart, z: atCart.z + 240 }, { x: load.x - 290, z: atCart.z + 240 }, { x: load.x - 290, z: 1000 }, load], plan.mode === 'box' ? 2.4 : 3);
   const f1 = front(load);
-  const lift = plan.mode === 'box' ? 32 : 60;   // 平移進出時盒底高過定位塊、盒緣低於停放的基準板／手臂吸盤
   boxA.add(0, { mode: 'held', x: f1.x, y: qcNest.y + lift, z: f1.z, yaw: nestYaw }, { at: opT.t });
-  boxA.add(1, { mode: 'nest', x: qcNest.x, y: qcNest.y, z: qcNest.z, yaw: nestYaw }, { action: '把鐵盒放上量測站入料座', station: 2 });
+  // 先在定位塊上方平移到位再垂直放下（斜著放會刮到盒壁雷射與定位塊）
+  boxA.add(.65, { x: qcNest.x, z: qcNest.z });
+  boxA.add(.35, { mode: 'nest', y: qcNest.y }, { action: '把鐵盒放上量測站入料座', station: 2 });
   opT.add(.6, { hands: 'idle' }, { at: boxA.t, action: '按下啟動', station: 2 });
   const t0 = opT.t + .3;
 
@@ -229,10 +245,13 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   walkTo(opT, plan.mode === 'box' ? [pickOut] : [{ x: pickOut.x + 150, z: 1000 }, pickOut], plan.mode === 'box' ? .8 : 2.6);
   opT.add(.5, { hands: 'box' }, { action: plan.mode === 'box' ? '量測完成：整盒良品放行' : '量測完成：出料盒（良品）放行', station: 6, sub: `NG ${ngs.length} 顆已剔除` });
   const f2 = front(pickOut);
-  outTrack.add(.8, { mode: 'held', x: f2.x, y: outNest.y + lift, z: f2.z, yaw: plan.mode === 'box' ? 0 : QP.boxYaw }, { at: opT.t });
-  outTrack.add(0, { mode: 'carry' }); opT.hold(outTrack.t);
-  walkTo(opT, plan.mode === 'box' ? [atCart] : [{ x: pickOut.x + 150, z: 1000 }, atCart], plan.mode === 'box' ? 1.6 : 2.8);
-  outTrack.add(0, { mode: 'held', x: f0.x, y: 1000, z: f0.z, yaw: 0 }, { at: opT.t });
+  outTrack.add(.25, { mode: 'held', y: outNest.y + lift }, { at: opT.t });
+  outTrack.add(.55, { x: f2.x, z: f2.z, yaw: plan.mode === 'box' ? 0 : QP.boxYaw });
+  outTrack.add(0, { mode: 'carry', turn: Math.PI }); opT.hold(outTrack.t);
+  // 逐顆站：先往外退、轉向南，再沿站外走，盒子不會掃過站的立柱
+  const xo = pickOut.x + 420;
+  walkTo(opT, plan.mode === 'box' ? [{ x: pickOut.x, z: pickOut.z + 190, yaw: pickOut.yaw }, { x: pickOut.x, z: atCart.z - 260 }, atCart] : [{ x: xo, z: pickOut.z, yaw: pickOut.yaw }, { x: xo, z: pickOut.z + 160, yaw: 0 }, { x: xo, z: atCart.z - 200 }, atCart], plan.mode === 'box' ? 1.6 : 3.6);
+  outTrack.add(0, { mode: 'held', x: f0.x, y: carryY, z: f0.z, yaw: 0 }, { at: opT.t });
   outTrack.add(1, { mode: 'cart', x: cartEnd.x, y: LAYOUT.cart.deck, z: cartEnd.z, yaw: 0 });
   opT.add(.6, { hands: 'idle' }, { at: outTrack.t });
   const total = Math.max(opT.t, outTrack.t) + .8;
@@ -280,7 +299,7 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
     ngs.forEach((i, k) => {
       const s = slot(part, i), x = s.x - 90, z = S.z + QB.meas - s.z;
       gt.add(1, { x, y: z, zt: 1144.5 }, { at: gt.t, action: k === 0 ? `龍門吸盤剔除 NG（共 ${ngs.length} 顆）` : '', station: 5, sub: `第 ${s.r + 1} 列第 ${s.c + 1} 顆 ${heightOf(part, i).toFixed(3)} mm` });
-      gt.add(.25, { ext: 1 }); gt.add(0, { carry: 1 }); gt.add(.1, {}); pr.add(0, { removed: k + 1 }, { at: gt.t });
+      gt.add(.25, { ext: 1 }); gt.add(0, { carry: 1 }); pr.add(0, { removed: k + 1 }, { at: gt.t }); gt.add(.1, {});
       gt.add(.25, { ext: 0 });
       gt.add(1, { x: QB.bin.x - 90, y: S.z + QB.bin.z, zt: 1180 });
       gt.add(0, { carry: 0, bin: k + 1 }); gt.add(.15, {});
@@ -356,7 +375,7 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
   const qBox = new THREE.Quaternion(), qx = new THREE.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0);
   const hinge = V(S.x, QB.hinge, S.z);
   let opPose = { x: 0, z: 0, yaw: 0 };
-  const poseOf = B => B.mode === 'carry' ? { x: opPose.x + Math.sin(opPose.yaw) * 420, y: 1000, z: opPose.z + Math.cos(opPose.yaw) * 420, yaw: opPose.yaw } : B;
+  const poseOf = B => B.mode === 'carry' ? { x: opPose.x + Math.sin(opPose.yaw) * 420, y: carryY, z: opPose.z + Math.cos(opPose.yaw) * 420, yaw: opPose.yaw + B.turn } : B;
   function placeBox(b, s) {
     b.root.position.set(s.x, s.y, s.z); b.root.quaternion.setFromAxisAngle(Y, s.yaw || 0);
   }
@@ -412,11 +431,11 @@ export async function createProject({ scene, plan: planKey = 'box-laser', part: 
     un.pusher.set({ ext: t > XS - .3 && t < XE ? 0 : t >= XE && t < XE + .3 ? (t - XE) / .3 : 1 });
     // ---- 作業員、推車、盒 A
     const O = smp.op, cs = smp.cart.s, cp = along(cs);
-    cart.root.position.copy(cp.p); cart.root.rotation.y = cp.yaw - Math.PI / 2;
+    cart.root.position.copy(cp.p).setY(lidY(cp.p.x)); cart.root.rotation.y = cp.yaw - Math.PI / 2;
     let ox = O.x, oz = O.z, oyaw = O.yaw;
     if (O.mode === 'push') { const b = along(cs - 720); ox = b.p.x; oz = b.p.z; oyaw = b.yaw; }
     opPose = { x: ox, z: oz, yaw: oyaw };
-    const A = smp.boxA, cartTop = () => ({ x: cp.p.x, y: LAYOUT.cart.deck, z: cp.p.z, yaw: cp.yaw - Math.PI / 2 });
+    const A = smp.boxA, cartTop = () => ({ x: cp.p.x, y: LAYOUT.cart.deck + lidY(cp.p.x), z: cp.p.z, yaw: cp.yaw - Math.PI / 2 });
     let aPose = A.mode === 'cart' && O.mode === 'push' ? cartTop() : poseOf(A);
     placeBox(boxes.A, aPose);
     // ---- 量測站

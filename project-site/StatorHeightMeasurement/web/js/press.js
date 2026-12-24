@@ -91,7 +91,7 @@ function createAligner(scene, part, w) {
     const pin = cylinder(tg, 3, 18, [x, LN.y + 9, zE], MAT.chrome); pin.name = 'escapement pin'; pin.userData.on = 'escapement'; pins.push(pin);
     block(tg, [24, 40, 24], [x, LN.y - 12 - 20 - 10, zE], MAT.black);
     // 側推缸：東側通道壁外，把工件推靠西側基準壁
-    block(tg, [30, 22, 26], [x + ch / 2 + 4 + 15, LN.y + 14, pickZ], MAT.black);
+    block(tg, [26, 22, 26], [x + ch / 2 + 6 + 13, LN.y + 14, pickZ], MAT.black);
     // 圓形聚氨酯墊消除方墊角落；中心與側推行程沿用既有定位。
     const pad = cylinder(tg, 8, 4, [x + ch / 2 + 4, LN.y + 14, pickZ], MAT.yellow, 'x', 16); pad.name = 'nest pusher'; pad.userData.on = 'nest pusher'; pushers.push({ pad, x0: x + ch / 2 + 4 });
     // 到位／方向光纖（西側壁外兩支）＋指示燈

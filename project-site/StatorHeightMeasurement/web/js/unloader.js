@@ -84,7 +84,8 @@ export function createUnloader(scene, part) {
   const tool = createSuctionTool(arm.flange, part, 'unloader tool', { wallSensor: true });
 
   // ---- 鐵盒輸送：滾筒輸送線（腳改成立在底座頂板上的短座）
-  const conv = createConveyor({ length: CV.x1 - CV.x0, width: BOX.size[2] + 30, height: CV.top, pitch: 90, roller: 25, legs: false, brackets: {} });
+  // 滾筒間距 80＝格位間距 480 的 1/6：四個止擋都落在兩支滾筒正中間
+  const conv = createConveyor({ length: CV.x1 - CV.x0, width: BOX.size[2] + 30, height: CV.top, pitch: 80, roller: 25, rollers: { from: 50 - (CV.x1 - CV.x0) / 2, to: (CV.x1 - CV.x0) / 2 - 30 }, legs: false, brackets: {} });
   conv.root.position.set((CV.x0 + CV.x1) / 2, 0, CV.z); root.add(conv.root);
   const railY = CV.top - 25 - 150 + 20;                                   // 側樑底
   for (const x of [CV.x0 + 120, U.scara.x - 600, U.scara.x + 600, CV.x1 - 120]) for (const s of [-1, 1]) block(root, [60, railY - F.top, 50], [x, F.top + (railY - F.top) / 2, CV.z + s * (BOX.size[2] / 2 + 15 + 25)], MAT.steelDark);
@@ -92,7 +93,7 @@ export function createUnloader(scene, part) {
   for (const s of [-1, 1]) block(root, [CV.x1 - CV.x0, 40, 6], [(CV.x0 + CV.x1) / 2, CV.top + 30, CV.z + s * (BOX.size[2] / 2 + 12)], polished);
   // 止擋：W1、擺盒位、E1 的前緣與末端
   const stops = [1, 2, 3, 4].map(i => {
-    const st = stopper.create({ blade: { size: [10, 24, 120] } });
+    const st = stopper.create({ blade: { size: [10, 24, 120] }, body: { size: [24, 40, 30], pos: [0, -40, 0] } });
     st.root.position.set(U.slots[i] + BOX.size[0] / 2 + 10, CV.top - 25, CV.z); root.add(st.root); return st;
   });
   // 擺盒位的定位：輸送線把盒子送到擋塊（x 基準），北側側推缸把盒子推靠南側導板（z 基準）
@@ -109,7 +110,7 @@ export function createUnloader(scene, part) {
     block(root, [10, 1040, 520], [x, 1620, 1360], fenceMat);
     block(root, [40, 40, 1040], [x, F.top + 1480, 1100], MAT.yellow);
   }
-  const lc = lightCurtain.create({ span: fx[1] - fx[0] - 120, height: 900, beam: {} });
+  const lc = lightCurtain.create({ span: fx[1] - fx[0] - 84, height: 900, beam: {} });
   lc.root.position.set(U.scara.x, F.top, 1600); root.add(lc.root);
   // ---- 操作盒：人機、三色燈、急停（東側立柱）
   const opX = F.x1 - 120, opZ = F.z1 - 40;
