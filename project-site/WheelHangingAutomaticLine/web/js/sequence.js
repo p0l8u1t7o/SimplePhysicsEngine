@@ -80,6 +80,8 @@ export function createSequence(robot) {
     poses.push([action, to, j]); const s = add(st, dur, action, sub, { q: j, ...values }, { robot: 'lin', lin: { from: cur, to } });
     cur = to; q = j; return s;
   }
+  // 棧板上目前最高的輪框頂面
+  const placed = new Set(), stackTop = () => Math.max(...['A', 'B'].map(b => { const n = BAYS[b].n + PLAN.filter((p, i) => p.bay === b && placed.has(i)).length; return n ? slotOf(BAYS[b], n - 1, WHEELS[BAYS[b].model]).y + WHEELS[BAYS[b].model].w / 2 : 0; }));
   const up = (p, dy) => pose(p.target.clone().add(V(0, dy, 0)), p.rot);
 
   hold(0, .8, '待命：手臂在取像待命位', '吊掛線 4 cm/s 不停線；第 1 個輪框（A 款）剛進追蹤窗');
@@ -110,11 +112,13 @@ export function createSequence(robot) {
     // ---------------------------------------------------------------- S4 翻轉疊放
     lin(3, pose(cur.target.clone().add(V(0, 120, 380)), R_PICK), 900, '退離吊掛線', '離開追蹤；吊鉤空鉤繼續前進');
     const s = slotOf(bay, p.idx, spec), yaw = slotYaw(s.sx, s.sz), top = V(s.x, s.y + spec.w / 2, s.z), R_PLACE = ROT.yaw(yaw);
-    ptp(3, up(pose(top, R_PLACE), 320), `翻轉放平、移到棧板 ${p.bay} 上方`, `第 ${s.layer + 1} 層第 ${p.idx % 4 + 1} 格；夾指沿棧板對角線，不碰相鄰輪框`);
+    // 進到棧板上方的高度：高過場上最高的疊放（換放矮的棧板 B 時，會從已疊滿的棧板 A 旁邊掃過）
+    const over = Math.max(320, stackTop() + 150 - s.y);
+    ptp(3, up(pose(top, R_PLACE), over), `翻轉放平、移到棧板 ${p.bay} 上方`, `第 ${s.layer + 1} 層第 ${p.idx % 4 + 1} 格；夾指沿棧板對角線，不碰相鄰輪框`);
     lin(3, up(pose(top, R_PLACE), 40), 900, '下降', '');
     lin(3, pose(top, R_PLACE), 120, '慢速放下', '輪框背面輪緣落在隔板上');
     hold(3, .5, '夾爪鬆開', '', { width: open, [lam]: p.bay });
-    lin(3, up(pose(top, R_PLACE), 320), 700, '夾爪上升', `棧板 ${p.bay} 計數 ${p.idx + 1}`);
+    lin(3, up(pose(top, R_PLACE), 320), 700, '夾爪上升', `棧板 ${p.bay} 計數 ${p.idx + 1}`); placed.add(k);
     // ---------------------------------------------------------------- S5 隔板／換款
     if (k === 0) {
       const lip = robot.cupLip.clone().sub(robot.tcp.position);                       // TCP → 吸盤唇面（工具座標）

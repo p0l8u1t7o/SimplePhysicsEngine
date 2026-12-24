@@ -3,7 +3,7 @@
   "params": {},
   "ok": true,
   "applicable": true,
-  "samples": 3338,
+  "samples": 3419,
   "dt": 0.05,
   "rows": [
     {
@@ -48,7 +48,7 @@
         },
         "j6": {
           "v": 121.2,
-          "t": 66.98,
+          "t": 68.36,
           "ratio": 0.577
         }
       },

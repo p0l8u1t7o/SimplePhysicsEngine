@@ -171,7 +171,7 @@
     "report": [
       {
         "scenario": "預設",
-        "samples": 403,
+        "samples": 407,
         "routes": 24,
         "supports": 129,
         "carriers": 0,
