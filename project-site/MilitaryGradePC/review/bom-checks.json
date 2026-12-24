@@ -130,7 +130,7 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@MilitaryGradePC）",
-      "sceneModels": 26,
+      "sceneModels": 27,
       "bomLines": 81,
       "matched": 19,
       "sceneOnly": [
@@ -142,6 +142,14 @@
             "cell/handler/handler X carriage/handler fork carriage/lower fork/tray presence sensor",
             "cell/handler/handler X carriage/handler fork carriage/upper fork/tray presence sensor",
             "cell/nest/turntable home sensor"
+          ]
+        },
+        {
+          "model": "rotary-table",
+          "partRef": null,
+          "count": 1,
+          "paths": [
+            "cell/nest/rotary stage"
           ]
         }
       ],
@@ -215,6 +223,7 @@
       ],
       "warnings": [
         "場景有 sensor-led ×7（cell/handler/handler X carriage/handler fork carriage/lower fork/tray presence sensor），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+        "場景有 rotary-table ×1（cell/nest/rotary stage），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
         "成本表 1-01 P-00027 六軸手臂＋控制器＋教導器（模型 denso-vm60b1）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 1-06 P-00032 六軸力覺感測器（模型 ft-sensor）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",
         "成本表 2-03 P-00037 S1 穹頂光（模型 dome-light）場景裡沒有：沒畫出來；不畫的在 BOM 標 noScene",

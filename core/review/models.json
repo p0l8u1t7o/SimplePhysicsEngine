@@ -280,6 +280,14 @@
     "zfight": []
   },
   {
+    "id": "rotary-table",
+    "name": "伺服旋轉台（中空旋轉平台）",
+    "ok": true,
+    "meshes": 5,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
     "id": "z-theta-spindle",
     "name": "Z-θ 主軸模組",
     "ok": true,
@@ -472,10 +480,26 @@
     "zfight": []
   },
   {
+    "id": "displacement-sensor",
+    "name": "點雷射位移計",
+    "ok": true,
+    "meshes": 4,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
     "id": "light-curtain",
     "name": "安全光柵（投／受光器一對）",
     "ok": true,
     "meshes": 4,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
+    "id": "safety-fence",
+    "name": "安全圍籬（網板式）",
+    "ok": true,
+    "meshes": 58,
     "dynamic": [],
     "zfight": []
   },
@@ -684,6 +708,14 @@
     "name": "離子風嘴（靜電消除）",
     "ok": true,
     "meshes": 3,
+    "dynamic": [],
+    "zfight": []
+  },
+  {
+    "id": "ionizer-bar",
+    "name": "離子風棒（靜電消除）",
+    "ok": true,
+    "meshes": 18,
     "dynamic": [],
     "zfight": []
   },

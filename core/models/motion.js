@@ -623,3 +623,53 @@ export const loadCell = {
 // 本檔的模型清單（登記到 core/models/index.js 用）
 export const MOTION_MODELS = [airCylinder, pivotCylinder, slideTable, linearAxis, zThetaSpindle, nutrunner, parallelGripper,
   vacuumEjector, solenoidValve, floatRod, suctionCup, frl, rotaryEncoder, drawerSlide, doorSwitch, loadCell];
+
+// ---------------------------------------------------------------- 伺服旋轉台（中空旋轉平台，1.53.0）
+// 原點：底座安裝面中心；轉盤頂面在 y = height。治具掛在 table 群組（原點在轉盤頂面中心，隨 angle 轉）。
+// 角度單位是度，正值是俯視逆時針（three.js 的 rotation.y）。外形是示意，型號與負載由各站選型。
+export const rotaryTable = {
+  meta: {
+    id: 'rotary-table', name: '伺服旋轉台（中空旋轉平台）', category: '運動、夾持',
+    source: 'MilitaryGradePC、BarrelLidProcessing',
+    params: {
+      r: { value: 140, min: 40, max: 500, step: 5, unit: 'mm', label: '轉盤半徑' },
+      height: { value: 140, min: 50, max: 400, step: 5, unit: 'mm', label: '總高（安裝面到轉盤頂面）' },
+      top: { value: 30, min: 10, max: 100, step: 5, unit: 'mm', label: '轉盤厚' },
+      bore: { value: 40, min: 0, max: 300, step: 5, unit: 'mm', label: '中空孔半徑（0 不開孔）' },
+    },
+    states: { angle: { value: 0, min: -180, max: 180, unit: '°', label: '轉盤角度' } },
+    options: {
+      body: "底座：預設圓形；{ size: [w, d] } 改方形底座（方形不畫中空孔）", plate: '[w, d, t]：轉盤上加一片方形承板（table 原點移到承板頂面）',
+      motor: "'side'（預設，側掛伺服）、'below'（底座下方，安裝面要開孔）、false 不畫", motorYaw: '側掛馬達的方向（度，0 是 +X）',
+      materials: '{ body=MAT.steelDark, table=MAT.alu, motor=MAT.steelBlue }', segments: '圓周分段（預設 48）', name: 'root 的名稱（預設 rotary-table）',
+    },
+    usage: "import { rotaryTable } from '@core/models/motion.js';\nconst t = rotaryTable.create({ r: 200, height: 160, bore: 60 }); t.root.position.set(x, 台面, z); parent.add(t.root);\nt.table.add(fixture); t.set({ angle: 90 });   // 角度也可以直接傳數字；t.topY 是 table 原點的高度",
+  },
+  create(p = {}) {
+    const meta = rotaryTable.meta, P = { ...defaults(meta), motor: 'side', motorYaw: 0, segments: 48, ...p };
+    const M = { body: MAT.steelDark, table: MAT.alu, motor: MAT.steelBlue, ...P.materials }, root = rootOf(meta, P), gap = 3, bodyH = P.height - P.top - gap, bodyR = P.r * 1.08;
+    if (bodyH < 15 || P.bore >= P.r - 8) throw new Error('rotaryTable：總高太低或中空孔比轉盤大');
+    const ring = (parent, ro, ri, h, y, mat, name) => {
+      // 斷面的角點各放兩次：LatheGeometry 會把相鄰兩段的法線平均，重複的點讓稜線維持銳利
+      const g = ri > 0 ? new THREE.LatheGeometry([[ri, 0], [ro, 0], [ro, 0], [ro, h], [ro, h], [ri, h], [ri, h], [ri, 0]].map(q => new THREE.Vector2(...q)), P.segments) : new THREE.CylinderGeometry(ro, ro, h, P.segments).translate(0, h / 2, 0);
+      const m = new THREE.Mesh(g, mat); m.position.y = y; m.name = name; m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+    };
+    let half = bodyR;
+    if (P.body?.size) { const [w, d] = P.body.size; block(root, [w, bodyH, d], [0, bodyH / 2, 0], M.body).name = 'rotary table body'; half = Math.min(w, d) / 2; }
+    else ring(root, bodyR, P.bore, bodyH, 0, M.body, 'rotary table body');
+    ring(root, P.r * .7, P.bore, gap, bodyH, M.table, 'rotary table bearing');
+    if (P.motor === 'below') { const s = Math.max(60, P.r * .5); block(root, [s, 120, s], [P.bore + s / 2 + 6, -60, 0], M.motor).name = 'rotary table motor'; }
+    else if (P.motor) {
+      const g = group('rotary table drive'), h = Math.min(bodyH - 8, 90), w = Math.max(50, h * .9); g.rotation.y = P.motorYaw * D2R; root.add(g);
+      block(g, [70, h, w], [half + 33, h / 2 + 4, 0], M.body).name = 'rotary table gearbox';
+      block(g, [110, h * .8, w * .8], [half + 123, h / 2 + 4, 0], M.motor).name = 'rotary table motor';
+    }
+    const spin = partOf(meta, 'rotary table top'); spin.position.y = P.height; root.add(spin);
+    ring(spin, P.r, P.bore, P.top, -P.top, M.table, 'rotary table disk');
+    let table = spin, topY = P.height;
+    if (P.plate) { const [w, d, t = 16] = P.plate; block(spin, [w, t, d], [0, t / 2, 0], M.table).name = 'rotary table plate'; table = group('rotary table mount'); table.position.y = t; spin.add(table); topY += t; }
+    const set = v => { spin.rotation.y = (+amount(v, 'angle') || 0) * D2R; };
+    set(0);
+    return { root, table, spin, topY, params: P, set };
+  },
+};

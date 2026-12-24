@@ -250,3 +250,30 @@ export const safetyScanner = {
     return { root, params: P, body, zones, set };
   },
 };
+
+// ---------------------------------------------------------------- 離子風棒（1.53.0）
+// 原點：風棒中心；沿 Z 長、噴針朝 −Y，tilt 繞 Z 斜吹（度）。hang 是吊架往上到固定面的高度（吊架不跟著傾斜）。
+export const ionizerBar = {
+  meta: {
+    id: 'ionizer-bar', name: '離子風棒（靜電消除）', category: '製程設備', source: 'shutter assembly',
+    params: {
+      length: { value: 720, min: 100, max: 2500, step: 10, unit: 'mm', label: '長度' },
+      w: { value: 16, min: 10, max: 60, step: 1, unit: 'mm', label: '斷面寬' },
+      h: { value: 22, min: 12, max: 80, step: 1, unit: 'mm', label: '斷面高' },
+      emitters: { value: 15, min: 2, max: 60, step: 1, label: '噴針數' },
+      hang: { value: 60, min: 0, max: 600, step: 5, unit: 'mm', label: '吊架高（0 不畫）' },
+      tilt: { value: 0, min: -60, max: 60, step: 1, unit: '°', label: '斜吹角（繞 Z）' },
+    },
+    options: { material: '風棒材質（預設 MAT.cabinet）', hangMaterial: '吊架材質（預設 MAT.frame）', emitterMaterial: '噴針材質（預設 MAT.black）', name: 'root 的名稱（預設 ionizer-bar）' },
+    usage: "import { ionizerBar } from '@core/models/equipment.js';\nconst bar = ionizerBar.create({ length: 720, tilt: 13, hang: 80 }); bar.root.position.set(x, y, z); parent.add(bar.root);",
+  },
+  create(p = {}) {
+    const P = { ...defaults(ionizerBar.meta), ...p }, root = group(P.name ?? 'ionizer-bar', 'ionizer-bar'), head = new THREE.Group(); head.name = 'ionizer bar head'; head.rotation.z = P.tilt * Math.PI / 180; root.add(head);
+    const body = block(head, [P.w, P.h, P.length], [0, 0, 0], P.material ?? MAT.cabinet); body.name = 'ionizer bar body';
+    const n = Math.max(2, Math.round(P.emitters));
+    for (let i = 0; i < n; i++) cylinder(head, 1.2, 3, [0, -P.h / 2 - 1, -P.length / 2 + 20 + i * (P.length - 40) / (n - 1)], P.emitterMaterial ?? MAT.black, 'y', 8).name = 'ionizer emitter';
+    const y0 = P.h / 2 - 4;                                                              // 吊架底端埋進風棒頂面，傾斜時不露縫
+    if (P.hang > y0) for (const s of [-1, 1]) block(root, [12, P.hang - y0, 30], [0, (P.hang + y0) / 2, s * (P.length / 2 - 60)], P.hangMaterial ?? MAT.frame).name = 'ionizer bar hanger';
+    return { root, head, body, params: P };
+  },
+};

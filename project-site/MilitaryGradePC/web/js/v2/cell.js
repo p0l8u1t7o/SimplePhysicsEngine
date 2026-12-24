@@ -9,7 +9,7 @@ import { floor } from '@core/geom/environment.js';
 import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { lightCurtain, boxSensor } from '@core/models/sensors.js';
 import { barLight } from '@core/models/lights.js';
-import { linearAxis } from '@core/models/motion.js';
+import { linearAxis, rotaryTable } from '@core/models/motion.js';
 import { visionCamera, codeReader } from '@core/models/vision.js';
 import { tagPart } from '@core/models/parts.js';
 
@@ -273,22 +273,21 @@ function createGate() {
 function createNest() {
   const N = L2.nest, g = new THREE.Group(); g.name = 'nest'; g.position.set(L2.nestX, 0, L2.backZ);
   named(block(g, [420, N.tableTop - 160, 420], [0, (N.tableTop - 160) / 2, 0], matFrame), 'nest pedestal');
-  named(cylinder(g, 150, 70, [0, N.tableTop - 160 + 35, 0], MAT.steelDark, 'y', 40), 'rotary stage body');
-  named(block(g, [120, 110, 120], [0, N.tableTop - 160 + 35, 200], MAT.steelBlue), 'rotary stage motor');
-  const rot = new THREE.Group(); rot.name = 'turntable'; rot.position.y = N.tableTop - 90; rot.userData.cableHost = false; g.add(rot);
-  named(cylinder(rot, 140, 70, [0, 35, 0], matAlu, 'y', 40), 'turntable hub');
-  named(block(rot, [540, 16, 440], [0, 82, 0], matAlu), 'turntable plate');
+  // 伺服旋轉台（core 共用模型）：座台上 160 mm 到承板頂面；馬達朝 +x，不佔取放叉前後伸縮的空間
+  const stage = rotaryTable.create({ r: 140, height: 144, top: 66, plate: [540, 440, 16], motorYaw: 0, name: 'rotary stage', materials: { table: matAlu } });
+  stage.root.position.y = N.tableTop - 160; g.add(stage.root);
+  const rot = stage.table; rot.name = 'turntable'; stage.spin.userData.cableHost = false;   // 原點在承板頂面（tableTop）
   // 支柱撐在托盤前後框底下（離叉齒 4 mm）；四角 L 形定位擋塊高出托盤底面 10 mm，轉動時托盤不會滑動（轉台的加速度檢查在 verify-v2）
   const T = L2.tray, gx = T.w / 2 + N.guideGap, gz = T.d / 2 + N.guideGap, gh = N.postH + N.guideUp;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    named(block(rot, [26, N.postH, 26], [sx * N.postX, 90 + N.postH / 2, sz * N.postZ], MAT.steelDark), 'tray support post');
-    named(block(rot, [8, gh, 30], [sx * (gx + 4), 90 + gh / 2, sz * (gz - 15)], MAT.ppSolid), 'tray corner locator');
-    named(block(rot, [30, gh, 8], [sx * (gx - 15 - 2), 90 + gh / 2, sz * (gz + 4)], MAT.ppSolid), 'tray corner locator');
+    named(block(rot, [26, N.postH, 26], [sx * N.postX, N.postH / 2, sz * N.postZ], MAT.steelDark), 'tray support post');
+    named(block(rot, [8, gh, 30], [sx * (gx + 4), gh / 2, sz * (gz - 15)], MAT.ppSolid), 'tray corner locator');
+    named(block(rot, [30, gh, 8], [sx * (gx - 15 - 2), gh / 2, sz * (gz + 4)], MAT.ppSolid), 'tray corner locator');
   }
   // 原點感測器（近接開關＋轉台下緣的感應片）
   const home = boxSensor.create({ w: 16, h: 16, d: 24 }); home.root.position.set(0, N.tableTop - 160 + 35, -170); home.root.name = 'turntable home sensor'; g.add(home.root);
   decal(g, 160, 40, [0, N.tableTop - 260, 211], [0, 0, 0], ['伺服轉台', '0／90／180／270°'], { center: true, color: '#e8f0f2' });
-  return { group: g, rot, set(theta) { rot.rotation.y = theta; } };
+  return { group: g, rot: stage.spin, set(theta) { stage.set({ angle: THREE.MathUtils.radToDeg(theta) }); } };
 }
 
 // ---------------------------------------------------------------- NG 料格（3 格，前側，人員從機外的小門取件）

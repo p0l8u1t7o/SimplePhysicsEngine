@@ -88,7 +88,8 @@ export function createProjectV2({ scene, headless = false } = {}) {
     cell.gate.group.traverse(o => { if (o.isMesh && (o.name === 'gate post' || o.name.startsWith('gate bottom bar') || o.name.startsWith('gate top bar'))) gatePosts.push(o); });
     const prongMinZ = Math.min(...prongs.map(m => box(m).min.z)), gateMaxZ = Math.max(...gatePosts.map(m => box(m).max.z));
     row('取放軸', '縮回叉齒與取像門前緣 z 間隙', prongMinZ - gateMaxZ, prongMinZ - gateMaxZ > 10, 'mm，叉子縮回時');
-    const nestMaxZ = Math.max(...cell.nest.group.children.filter(o => o.isMesh).map(m => box(m).max.z));
+    const nestFixed = []; cell.nest.group.traverse(o => { if (o.isMesh && !isUnder(o, cell.nest.rot)) nestFixed.push(o); });   // 不轉的部分：座台、旋轉台本體與馬達
+    const nestMaxZ = Math.max(...nestFixed.map(m => box(m).max.z));
     row('取放軸', '縮回叉齒與轉台座 z 間隙', prongMinZ - nestMaxZ, prongMinZ - nestMaxZ > 10, 'mm');
     // 手臂所有拍照位姿都解得到（位置誤差 < 0.5 mm、姿態 < 0.2°）
     let worst = 0, worstAng = 0;

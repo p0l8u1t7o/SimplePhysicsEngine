@@ -12,7 +12,8 @@ import { floor } from '@core/geom/environment.js';
 import { signalTower, hmi, estop } from '@core/models/indicators.js';
 import { visionCamera } from '@core/models/vision.js';
 import { airCylinder, drawerSlide, doorSwitch } from '@core/models/motion.js';
-import { ionizer } from '@core/models/equipment.js';
+import { ionizer, ionizerBar } from '@core/models/equipment.js';
+import { displacementSensor } from '@core/models/sensors.js';
 import { tagPart } from '@core/models/parts.js';
 import { PART, GOLD_FINGER, createBase, createBlade, createCover, createAssembly, bladeCenter } from './product.js';
 
@@ -260,28 +261,22 @@ export function createCell(scene, { k = 9, ng = false, eng = false } = {}) {
   const ion = ionizer.create(); ion.root.position.set(U.x - 75, top, U.z); g.add(ion.root);
   ko(ion.body, '離子風嘴'); ko(ion.nozzle, '離子風嘴噴頭');
   // 料厚位移感測器（P-00281，雷射位移計）：上視相機 −z 側，斜向（約 32°）量吸嘴上葉片的下表面，
-  // 單片 0.06、雙片 0.12 mm；補上視 2D 剪影抓不到的「完全重疊」雙片。core 沒有點位移感測器模型，站內暫代（已登記 core/REQUESTS.md）
-  const TS = LAYOUT.thkSensor, thk = new THREE.Group(); thk.name = 'thickness-sensor'; thk.position.set(TS.x, top, TS.z); g.add(thk);
+  // 單片 0.06、雙片 0.12 mm；補上視 2D 剪影抓不到的「完全重疊」雙片（core 共用模型，預設值就是本站的尺寸）
+  const TS = LAYOUT.thkSensor, thkM = displacementSensor.create({ name: 'thickness-sensor', tilt: THREE.MathUtils.radToDeg(TS.tilt), beam: false, label: 'THK', baseMaterial: matAlu }), thk = thkM.root;
+  thk.position.set(TS.x, top, TS.z); g.add(thk);
   tagPart(thk, 'P-00281');
-  ko(block(thk, [30, 6, 26], [0, 3, 0], matAlu), '測厚感測器座');
-  const head = new THREE.Group(); head.position.set(0, 6, 0); head.rotation.x = TS.tilt; thk.add(head);
-  ko(block(head, [24, 30, 20], [0, 15, 0], MAT.cabinet), '測厚感測器');
-  cylinder(head, 3.2, 0.6, [0, 31.4, 4], new THREE.MeshStandardMaterial({ color: 0x5a1010, emissive: 0xff2a2a, emissiveIntensity: 0.35, roughness: 0.3 }), 'y', 16);
-  cylinder(head, 2.6, 0.6, [0, 31.4, -4], MAT.black, 'y', 16);
-  decal(head, 18, 6, [0, 16, 10.8], [0, 0, 0], 'THK', { color: '#2c5f86', center: true });
+  ko(thk.getObjectByName('displacement sensor base'), '測厚感測器座'); ko(thkM.body, '測厚感測器');
 
   // ---- 取料區離子風棒（P-00323，新元件待報價）：吊在外罩頂框左右側樑下，斜向下吹向料盤列（2026-12-10 客戶指定位置） ----
   // 風棒長 720 mm 涵蓋整列 5 盤（z −600～+82）；風棒中心離料盤面約 920 mm，噴口朝料盤列中心（x ±375）傾斜約 13°。
-  // 有效範圍估算見 ionCoverage()；衰減時間（1000 → 100 V）依選定型號的型錄曲線確認。core 沒有離子風棒模型，站內暫代（已登記 core/REQUESTS.md）
+  // 有效範圍估算見 ionCoverage()；衰減時間（1000 → 100 V）依選定型號的型錄曲線確認。外形是 core 共用模型 ionizerBar
   for (const [name, s] of [['A', 1], ['B', -1]]) {
-    const I = LAYOUT.ionBar, bar = new THREE.Group(); bar.name = 'ion-bar-' + name; bar.position.set(-s * I.x, I.y, I.z); g.add(bar);
+    // 吊架：由風棒頂面往上伸進頂框側樑 1 mm（側樑底面 h − 40）；噴口朝料盤列中心
+    const I = LAYOUT.ionBar, ib = ionizerBar.create({ name: 'ion-bar-' + name, length: I.len, tilt: s * THREE.MathUtils.radToDeg(ionTilt()), hang: h - 40 - I.y + 1, hangMaterial: matFrame }), bar = ib.root;
+    bar.position.set(-s * I.x, I.y, I.z); g.add(bar);
     tagPart(bar, 'P-00323');
-    // 吊架：由風棒頂面往上伸進頂框側樑 2 mm（側樑底面 h − 40）
-    const railBottom = h - 40 - I.y;
-    for (const z of [-I.len / 2 + 60, I.len / 2 - 60]) ko(block(bar, [12, railBottom - 9, 30], [0, 9 + (railBottom - 9) / 2 + 1, z], matFrame), `離子風棒吊架 ${name}`);
-    const head = new THREE.Group(); head.rotation.z = s * ionTilt(); bar.add(head);   // 噴口朝料盤列中心
-    ko(block(head, [16, 22, I.len], [0, 0, 0], MAT.cabinet), `離子風棒 ${name}`);
-    for (let i = 0; i < 15; i++) cylinder(head, 1.2, 3, [0, -12, -I.len / 2 + 20 + i * (I.len - 40) / 14], MAT.black, 'y', 8);
+    for (const m of bar.children.filter(o => o.name === 'ionizer bar hanger')) ko(m, `離子風棒吊架 ${name}`);
+    ko(ib.body, `離子風棒 ${name}`);
   }
   // ---- 疊片 NG 盒 ----
   const B = LAYOUT.ngBin, bin = new THREE.Group(); bin.name = 'ng-bin'; bin.position.set(B.x, top, B.z); g.add(bin);

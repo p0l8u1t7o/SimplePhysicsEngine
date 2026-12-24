@@ -11,7 +11,7 @@
 | `vendor/` | three.js r187（`three.module.js`＋`three.core.js`，r171 起拆成兩個檔，`three.module.js` 以相對路徑引用 `three.core.js`）與 addons（含 3D Tiles 用的 GLTF、DRACO、KTX2、meshopt 解碼器，清單見 `vendor/addons/README.md`），全站只有這一份；`rapier/`：Rapier 決定性版 0.21.0（剛體動力學，WebAssembly 內嵌，只由 `physics/` 引用）；`mujoco/`：MuJoCo 4.0.0（手臂動力學，wasm 瘦身後 gzip 內嵌，只由 `robot/dynamics.js` 引用）；`3d-tiles-renderer/`：0.5.3（3D Tiles 串流載入，只由 `geo/tiles.js` 引用）；`laz-perf/`：0.0.7（LAZ 點雲解壓，只由 `geo/laz.js` 引用）。各資料夾的 README 記來源、版本與更新步驟 |
 | `geom/` | `shapes.js`（統一形狀：block／blockBetween／cylinder／rod／tube／pipe／profile／rounded／bevelBox／screw／decal／plate／floorText／meshPanel 擴張網護板）、`materials.js`（共用材質表 MAT，含 `MAT.expandedMesh`）、`hardware.js`（倒角外殼、螺栓、腳座、馬達、感測器…）、`environment.js`（地面 `floor()`）、`finish.js`、`surfaces.js`、`perforated.js`、`obb.js`（有向包圍盒與間隙，檢查與網頁即時干涉共用，1.45.1）、`codec.js`（typed array ⇄ base64 字串：匯入的 CAD 網格、逐面資料存成 JS 模組，1.24.0） |
 | `robot/` | `kinematics.js`：6 軸阻尼最小平方 IK（參數可調；`ik.solve(tcp, target, quat, iters, { near })` 解完把 J4、J6 這類連續旋轉軸平移整數圈到最接近 `near` 的等價解，環焊、繞圈點膠的 J6 不會跳一圈；同一套邏輯匯出 `unwrapToward(q, ref, limitsDeg)` 給排程規劃用；1.28.0）；`reach.js`：手臂可達檢查（IK 或工作空間包絡，回傳 layoutChecks 的列）；`dynamics.js`：MuJoCo 逆動力學（沿關節軌跡算各軸扭矩、負載的手腕力矩與慣量、對上限的比例，回傳 layoutChecks 的列；參數在 `dynamics/<手臂>.js`，目前有 VS-068，質量與扭矩上限是估計值）；`payload.js`：從 3D 工具模型估負載（`estimatePayload`、`combinePayloads`，給 `verify.dynamics` 用）；`motion.js`：移動計時（S 曲線 `sCurveTime`、點到點 `ptpTime`、直線 `linTime`、梯形 `trapezoid`／`trapEase`）與手臂標記 `tagArm`（core 手臂模型建立時寫入 `userData.robot`：關節、可動範圍、額定速度、`read()` 讀回目前關節值，給 `motion` 檢查用；1.24.0） |
-| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 91 個，清單見下方「共用模型」 |
+| `models/` | 共用模型庫：每個模型有 `meta`（名稱、分類、可調參數、可動狀態、用法）與 `create(params) → { root, set(state) }`，在 `models/index.js` 登記；`models/parts.js`：`fromPart(元件編號)` 用元件庫的模型與參數建立並標 `partRef`、`tagPart`；目錄頁 `/core/catalog/` 可預覽、調參與搜尋。共 95 個，清單見下方「共用模型」 |
 | `machine/` | 設計資料 `machine.json`：格式檢查、修改紀錄（套用、復原、版本衝突；1.29.0），以及編譯成場景與動作（`compileMachine`；1.31.0）；說明在 [`machine/README.md`](machine/README.md)，範例 `/core/examples/machine/` |
 | `migrations/` | 各版共用模型的換用對照（各站把自己畫的零件換成共用模型時照著改）：`1.10.0-vision.md`、`1.10.0-motion.md`、`1.10.0-equipment.md`、`1.10.0-transport.md`；1.9.0 的對照表在 `MIGRATION.md` |
 | `catalog/` | 模型目錄頁（發布在 Pages） |
@@ -149,7 +149,7 @@ export function createProject({ scene, headless }) {
 
 `window.sim` 至少提供：`seekTo(t)`、`setView(name, instant)`、`views`（視角名稱陣列）、`total`、`play()`、`pause()`。
 
-## 共用模型（`core/models/`，91 個）
+## 共用模型（`core/models/`，95 個）
 
 每個模型是 `{ meta, create(參數) → { root, params, 子物件…, set? } }`（較早的手臂、輸送線等是整個模組匯出 `meta`、`create`）。`meta.params` 是目錄頁可調的數值，`meta.options` 是程式才傳的選項，`meta.states` 是 `set()` 的狀態範圍，`meta.usage` 是用法範例。新增模型後在 `models/index.js` 登記，就會出現在目錄頁並納入 `models` 檢查。
 
@@ -161,15 +161,15 @@ export function createProject({ scene, headless }) {
 | 搬運 | `gantry.js`：兩軸龍門＋平行夾爪；`transport-handling.js`：塑膠棧板 `pallet`（大量靜態棧板用 `pallet.instances()`）、棧板穿梭車 `shuttleCar`、穿梭車密集架 `shuttleRack`、懸臂吊 `jibCrane`、平台台車 `dolly`、AGV 充電櫃 `agvCharger` |
 | 物流、工件 | `agv-forklift.js`：平衡重式堆高 AGV；`drum-200l.js`：200 L 閉口 HDPE 桶（另匯出 `createDrum`、大量桶 `createDrumInstances`、桶用夾爪 `drumJaws(parent, armTo, stroke, { arc, segments })`） |
 | 視覺 | `camera.js`：工業相機＋鏡頭＋環形光源（依感光元件與焦距決定外形與視角）；`vision.js`：逐件設定的工業相機 `visionCamera`、固定式讀碼器 `codeReader`、3D 線雷射輪廓儀 `laserProfiler`；`lights.js`：條形光 `barLight`、穹頂光 `domeLight`、低角度環形光（暗場）`ringLight`、同軸光（明場）`coaxLight` |
-| 運動、夾持 | `motion.js`：線性模組／滑軌 `linearAxis`、Z-θ 主軸模組 `zThetaSpindle`、伺服鎖付軸 `nutrunner`、抽屜滑軌 `drawerSlide`、平行夾爪 `parallelGripper` |
+| 運動、夾持 | `motion.js`：線性模組／滑軌 `linearAxis`、伺服旋轉台 `rotaryTable`、Z-θ 主軸模組 `zThetaSpindle`、伺服鎖付軸 `nutrunner`、抽屜滑軌 `drawerSlide`、平行夾爪 `parallelGripper` |
 | 氣動 | `motion.js`：氣缸 `airCylinder`、擺動式油壓／氣壓缸 `pivotCylinder`、氣動滑台 `slideTable`、浮動桿 `floatRod`、真空吸盤 `suctionCup`、真空發生器 `vacuumEjector`、電磁閥 `solenoidValve`、FRL 三點組 `frl` |
 | 氣動與公用 | `equipment.js`：空壓機 `airCompressor`、儲氣筒 `airTank`、氣源分配座 `airManifold` |
 | 標準件 | `hardware.js`：伺服馬達 `motor`、光電感測器 `sensor`、腳座 `foot`、壓力表 `gauge` |
 | 指示與操作 | `indicators.js`：三色燈 `signalTower`、人機介面 `hmi`、急停按鈕 `estop`；`equipment.js`：操作電腦 `operatorPc`（另有會畫文字的小螢幕 `liveScreen`） |
-| 感測與安全 | `sensors.js`：盒型光電感測器 `boxSensor`、安全光柵 `lightCurtain`、六軸力覺感測器 `ftSensor`；`equipment.js`：安全雷射掃描器 `safetyScanner`；`motion.js`：旋轉編碼器 `rotaryEncoder`、門互鎖開關 `doorSwitch`、荷重元 `loadCell` |
+| 感測與安全 | `fence.js`：網板式安全圍籬 `safetyFence`（開口、鉸鏈門、滑門）；`sensors.js`：盒型光電感測器 `boxSensor`、點雷射位移計 `displacementSensor`、安全光柵 `lightCurtain`、六軸力覺感測器 `ftSensor`；`equipment.js`：安全雷射掃描器 `safetyScanner`；`motion.js`：旋轉編碼器 `rotaryEncoder`、門互鎖開關 `doorSwitch`、荷重元 `loadCell` |
 | 電控周邊 | `equipment.js`：櫃側散熱風扇 `cabinetFan`、教導器與掛座 `teachPendant`（控制器、I/O 模組等電控元件在 `core/electrical`，不在這裡） |
 | 實驗室儀器 | `equipment-lab.js`：分析天平 `analyticalBalance`、自動進樣器 `autosampler`、電位滴定儀 `titrator`、機器人用移液模組 `pipetteModule`、移液吸頭 `pipetteTip`、廢液桶 `wasteCanister` |
-| 製程設備 | `equipment-process.js`：貼標機 `labeler`、翻桶機 `upender`、秤重顯示器 `weighIndicator`、風刀 `airKnife`、沖洗噴槍 `sprayLance`、熱風機 `hotAirBlower`、真空泵 `vacuumPump`、PE 儲槽 `storageTank`、離心泵 `centrifugalPump`、氣動隔膜泵 `diaphragmPump`、切換閥 `valve`、清運接頭 `transferCoupling`；`equipment.js`：離子風嘴 `ionizer` |
+| 製程設備 | `equipment.js`：離子風嘴 `ionizer`、離子風棒 `ionizerBar`；`equipment-process.js`：貼標機 `labeler`、翻桶機 `upender`、秤重顯示器 `weighIndicator`、風刀 `airKnife`、沖洗噴槍 `sprayLance`、熱風機 `hotAirBlower`、真空泵 `vacuumPump`、PE 儲槽 `storageTank`、離心泵 `centrifugalPump`、氣動隔膜泵 `diaphragmPump`、切換閥 `valve`、清運接頭 `transferCoupling`；`equipment.js`：離子風嘴 `ionizer` |
 | 面板級封裝 | `panel.js`：面板載具 `panelFoup`（510×515／600×600，12 槽或 6 槽，門可拆）、面板 Load Port `panelLoadPort`（載台前進、夾持、開鎖、門內拉下降、mapping） |
 | 光伏 | `pv.js`：太陽能板 `pvModule`（鋁框、電池片貼圖、背面接線盒）、大量板片 `pvArray(parent, modules)`（吃 core/solar 陣列配置的 `{ o, a, b }`，InstancedMesh）、組串式變流器 `stringInverter`（`set({ state })`）；支架是 `structure/build.js` 的 `pvFixedRack`、`pvTracker`（依地形逐支計算） |
 | 人物 | `people.js`：作業員 `operator`（走路擺腿、以髖部彎腰、兩手 IK 伸到目標點、頭轉向手的目標；root 標 `operatorProxy`（各站全場檢查慣例上略過）與 `noBom`） |

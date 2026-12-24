@@ -16,14 +16,15 @@ import * as cobottaPro900 from './robots/denso-cobotta-pro900.js';
 import * as densoVm60b1 from './robots/denso-vm60b1.js';
 import * as abbIrb360 from './robots/abb-irb360.js';
 import { signalTower, hmi, estop } from './indicators.js';
-import { boxSensor, lightCurtain, ftSensor } from './sensors.js';
+import { boxSensor, lightCurtain, ftSensor, displacementSensor } from './sensors.js';
 import { barLight, domeLight, ringLight, coaxLight } from './lights.js';
 import { visionCamera, codeReader, laserProfiler } from './vision.js';
 import { airCylinder, pivotCylinder, slideTable, linearAxis, zThetaSpindle, nutrunner, parallelGripper,
-  vacuumEjector, solenoidValve, floatRod, suctionCup, frl, rotaryEncoder, drawerSlide, doorSwitch, loadCell } from './motion.js';
+  vacuumEjector, solenoidValve, floatRod, suctionCup, frl, rotaryEncoder, drawerSlide, doorSwitch, loadCell, rotaryTable } from './motion.js';
+import { safetyFence } from './fence.js';
 import { beltConveyor, edgeBeltConveyor, vRollerConveyor, stopper, ballTurntable, flexFeeder } from './transport.js';
 import { pallet, shuttleCar, shuttleRack, jibCrane, dolly, agvCharger } from './transport-handling.js';
-import { airCompressor, airTank, airManifold, cabinetFan, teachPendant, ionizer, operatorPc, safetyScanner } from './equipment.js';
+import { airCompressor, airTank, airManifold, cabinetFan, teachPendant, ionizer, operatorPc, safetyScanner, ionizerBar } from './equipment.js';
 import { analyticalBalance, autosampler, titrator, pipetteModule, pipetteTip, wasteCanister } from './equipment-lab.js';
 import { labeler, upender, weighIndicator, airKnife, sprayLance, hotAirBlower, vacuumPump, storageTank,
   centrifugalPump, diaphragmPump, valve, transferCoupling } from './equipment-process.js';
@@ -42,7 +43,7 @@ export const MODELS = [
   // 視覺
   camera, visionCamera, codeReader, laserProfiler, barLight, domeLight, ringLight, coaxLight,
   // 運動、夾持
-  linearAxis, zThetaSpindle, nutrunner, drawerSlide, parallelGripper,
+  linearAxis, rotaryTable, zThetaSpindle, nutrunner, drawerSlide, parallelGripper,
   // 氣動、氣動與公用
   airCylinder, pivotCylinder, slideTable, floatRod, suctionCup, vacuumEjector, solenoidValve, frl,
   airCompressor, airTank, airManifold,
@@ -51,14 +52,14 @@ export const MODELS = [
   // 指示與操作
   signalTower, hmi, estop, operatorPc,
   // 感測與安全
-  boxSensor, lightCurtain, ftSensor, safetyScanner, rotaryEncoder, doorSwitch, loadCell,
+  boxSensor, displacementSensor, lightCurtain, safetyFence, ftSensor, safetyScanner, rotaryEncoder, doorSwitch, loadCell,
   // 電控周邊
   cabinetFan, teachPendant,
   // 實驗室儀器
   analyticalBalance, autosampler, titrator, pipetteModule, pipetteTip, wasteCanister,
   // 製程設備
   labeler, upender, weighIndicator, airKnife, sprayLance, hotAirBlower, vacuumPump, storageTank,
-  centrifugalPump, diaphragmPump, valve, transferCoupling, ionizer,
+  centrifugalPump, diaphragmPump, valve, transferCoupling, ionizer, ionizerBar,
   // 光伏（支架是 core/structure 的參數化鋼構；大量板片用 pv.js 的 pvArray）
   pvModule, pvFixedRack, pvTracker, stringInverter,
   // 人物（示意）

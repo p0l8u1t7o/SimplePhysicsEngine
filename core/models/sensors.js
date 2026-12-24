@@ -2,7 +2,7 @@
 // 這些原本各站自己畫；幾何、分段數、位置與材質都能用參數重現各站原樣（換用對照見 core/MIGRATION.md 1.9.0）。
 // 既有的 `sensor`（hardware.js：黑色機身＋紅色鏡片＋安裝板）外觀與用法不變；盒型＋指示燈是另一個模型。
 import * as THREE from 'three';
-import { block, cylinder } from '../geom/shapes.js';
+import { block, cylinder, decal } from '../geom/shapes.js';
 import { MAT, std } from '../geom/materials.js';
 import { defaults } from './util.js';
 
@@ -133,5 +133,46 @@ export const ftSensor = {
     const setColor = c => { ring.material.color.setHex(c); ring.material.emissive.setHex(c); };
     const setForce = f => setColor(f < P.thresholds[0] ? P.colors[0] : f < P.thresholds[1] ? P.colors[1] : P.colors[2]);
     return { root, params: P, body, ring, setColor, setForce, set({ force = 0 } = {}) { setForce(force); } };
+  },
+};
+
+// ---------------------------------------------------------------- 點雷射位移計（1.53.0）
+// 原點：安裝面；感測頭裝在底座上，量測方向預設 +Y，tilt 繞 X 軸斜裝（度）。aim 是出光點、target(d) 是出光點前方 d mm 的點（感測頭座標換算到 root）。
+const DISP_WINDOW = new THREE.MeshStandardMaterial({ color: 0x5a1010, emissive: 0xff2a2a, emissiveIntensity: .35, roughness: .3 });
+export const displacementSensor = {
+  meta: {
+    id: 'displacement-sensor', name: '點雷射位移計', category: '感測與安全', source: 'shutter assembly、DRAM-Inspection、ServerMigration',
+    params: {
+      w: { value: 24, min: 12, max: 80, step: 1, unit: 'mm', label: '機身寬（X）' },
+      h: { value: 30, min: 15, max: 100, step: 1, unit: 'mm', label: '機身高（量測方向）' },
+      d: { value: 20, min: 12, max: 80, step: 1, unit: 'mm', label: '機身深（Z，投光／受光窗的排列方向）' },
+      tilt: { value: 0, min: -60, max: 60, step: 1, unit: '°', label: '斜裝角（繞 X）' },
+      range: { value: 50, min: 10, max: 400, step: 5, unit: 'mm', label: '量測距離' },
+    },
+    states: { on: { value: 0, min: 0, max: 1, step: 1, label: '量測光束（示意）' } },
+    options: {
+      base: '底座 [w, h, d]（預設機身外擴 6 mm、厚 6）；false 不畫', beam: 'false 不畫光束', label: '機身貼字（預設不貼）',
+      material: '機身材質（預設 MAT.cabinet）', baseMaterial: '底座材質（預設 MAT.alu）', name: 'root 的名稱（預設 displacement-sensor）',
+    },
+    usage: "import { displacementSensor } from '@core/models/sensors.js';\nconst s = displacementSensor.create({ tilt: 32, range: 50 }); s.root.position.set(x, y, z); parent.add(s.root);\ns.set(true); const p = s.target(50);   // 量測點（root 座標）；朝下量時把 root 轉 180°",
+  },
+  create(p = {}) {
+    const P = { ...defaults(displacementSensor.meta), ...p }, root = group(P.name ?? 'displacement-sensor', 'displacement-sensor');
+    const b = P.base === false ? null : P.base ?? [P.w + 6, 6, P.d + 6], y0 = b ? b[1] : 0;
+    if (b) block(root, b, [0, b[1] / 2, 0], P.baseMaterial ?? MAT.alu).name = 'displacement sensor base';
+    const head = new THREE.Group(); head.name = 'displacement sensor head'; head.position.y = y0; head.rotation.x = P.tilt * Math.PI / 180; root.add(head);
+    const body = block(head, [P.w, P.h, P.d], [0, P.h / 2, 0], P.material ?? MAT.cabinet); body.name = 'displacement sensor body';
+    const r = Math.min(P.w, P.d) * .15, z = P.d * .2;
+    cylinder(head, r, .6, [0, P.h + .3, z], DISP_WINDOW, 'y', 16).name = 'laser window';
+    cylinder(head, r * .8, .6, [0, P.h + .3, -z], MAT.black, 'y', 16).name = 'receiver window';
+    if (P.label) decal(head, P.w * .75, P.h * .2, [0, P.h * .55, P.d / 2 + .8], [0, 0, 0], P.label, { color: '#2c5f86', center: true });
+    let beam = null;
+    if (P.beam !== false) {
+      beam = cylinder(head, .6, P.range, [0, P.h + .6 + P.range / 2, z], new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity: .7, depthWrite: false }), 'y', 8);
+      beam.name = 'laser beam'; beam.userData.fx = true; beam.castShadow = beam.receiveShadow = false; beam.visible = false;
+    }
+    const target = (d = P.range) => new THREE.Vector3(0, P.h + .6 + d, z).applyEuler(head.rotation).add(head.position);
+    function set(v) { if (beam) beam.visible = !!(v !== null && typeof v === 'object' ? v.on : v); }
+    return { root, head, body, beam, params: P, aim: target(0), target, set };
   },
 };

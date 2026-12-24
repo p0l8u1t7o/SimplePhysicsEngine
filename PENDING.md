@@ -26,6 +26,12 @@
 - [ ] ParkingEMS 住商型的吊車有幾秒停在施工期管溝示意帶上（目前以窄 allow 放行）；若要算施工動線問題，要改吊車停位與排程。
 - [ ] 各站畫面快取 key 漏狀態（2026-12-19 巡檢修了 Wafer、DRAM、Solar、RecycleSorter、ParkingEMS 等）：determinism 只比場景物件、比不到 DOM 面板；可考慮在 ui-check 加一項「連播與跳播到同一時間點的主要面板文字相同」。
 
+- [ ] **各站改用 1.53.0 的共用模型**（下次改到該站時順便換，不必專程做）：
+  - 安全圍籬 `safetyFence`：BarrelLidProcessing、ServerMigration、PanelFOUP（`guard.js`）、ChemicalTankWashing（`line.js` 的 `fencePath`）、MilitaryGradePC、SolarDismantling、WheelHangingAutomaticLine、MotorBodyAOI-2nd 手臂方案。
+  - 伺服旋轉台 `rotaryTable`：BarrelLidProcessing 的桶蓋轉台、MotorBodyAOI-2nd。
+  - 點雷射位移計 `displacementSensor`：DRAM-Inspection（4 支）、StatorHeightMeasurement、BarrelLidProcessing。
+  - RecycleSorter 的 `fineCable()`：1.52.0 起 core 的 `cable()` 已依路徑分段，可以拿掉站內暫代（要重看並排線束有沒有互穿）。
+
 ### 2. 3D 動畫生成應用程式（studio）
 
 拍板內容在 `core/DECISIONS.md`，功能說明在 `studio/README.md`。剩下的階段是內部安裝與更新（網頁版，不做 Electron）。
@@ -161,7 +167,7 @@
   - v2 的截圖回歸與 ui-check 還沒跑過：core 1.51.0 起用 `shots.mjs MilitaryGradePC --variants`、`ui-check.mjs MilitaryGradePC --variant v2`。
 - [ ] **RobotArmPressSSD 外圍護欄**（2026-12-09，客戶要求加護欄；佔地壓到最小，貼著外罩、高 1800 mm，`web/js/cell.js` 的 `LAYOUT.fence`）：
   - 平台 BOM 還沒有護欄這一行：在 3D工作室補 P-00083 網板式圍籬約 5.7 m（含前側雙片滑門與門互鎖）；目前場景只在根群組標 `partRef`。
-  - 輸送進出口只縮小開口（380 × 100 mm，示意）：依 ISO 13857 槽型開口 ≤ 120 mm 要 850 mm 以上的安全距離，實際做法（隧道罩、光柵＋muting 或其他）待風險評估。
+  - 輸送進出口只縮小開口（380 × 100 mm；進料側輸送驅動器穿過網面，開口 445 × 190 mm，示意。驅動器能移到護欄外或內就可以縮回 380 × 100）：依 ISO 13857 槽型開口 ≤ 120 mm 要 850 mm 以上的安全距離，實際做法（隧道罩、光柵＋muting 或其他）待風險評估。
   - 護欄滑門上軌離外罩前面只有約 50 mm：外罩前門若是鉸鏈門會打不開，要改成滑門或可拆式面板，或改由護欄滑門當唯一的維修門（待確認）。
 - [ ] **AluminumHydrogen**（2026-11-29 開站；鋁基即時產氫 5 kW 發電系統，雙槽交替。資料：報價單、燃料電池規格表與手冊、IT8000 型錄、系統簡報、4 張照片；數字在 `web/js/layout.js`，標「示意」）：
   - 待提供：`docs/PID-A8.dwg` 的 DXF 或 PDF（本機無 DWG 轉檔工具，管路與閥件編號依報價品項與簡報示意，待核對）；燃料匣實際外形與鋁板規格；冷卻水來源（流量、溫度）。

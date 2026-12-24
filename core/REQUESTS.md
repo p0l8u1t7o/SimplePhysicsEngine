@@ -96,12 +96,6 @@
 - 期望介面：cabinetShell({doors:2})；controllerLeads 可指定 sideClearance、terminal 與 servicePlane。
 - 影響：600 mm 狹窄電盤、櫃底放 RC8A 或 UPS 的站。
 
-### 新模型：伺服旋轉台（中空旋轉平台）
-- 提出：MilitaryGradePC（2026-12-16，修訂方案 v2）、BarrelLidProcessing（2026-12-20，3D工作室代理自動登記）
-- 現象：MilitaryGradePC 轉托盤取像；BarrelLidProcessing 桶蓋每孔轉到手臂側 ±25° 扇區，治具下方要留淨空給向下穿出的接管與背光盤（中空、≥ 300 kg 負載）
-- 暫代：`project-site/MilitaryGradePC/web/js/v2/cell.js` 的 `createNest`（座台、旋轉平台本體與馬達、轉盤、托盤支柱；`set(theta)`）；`project-site/BarrelLidProcessing/web/js/cell.js` 用圓柱與方塊暫代本體與轉盤，轉角由排程的 turn 值驅動
-- 期望介面：`rotaryTable.create({ r, height, plate: [w, d], motor: 'side'|'below', hollow, bore, load })` ＋ `set({ angle })`，`root.userData.partRef` 可標元件編號
-- 影響：轉動工件取像、分度組裝或加工的站（AOI、鎖付、點膠、大工件分度加工與焊接）
 ### 新模型：ATC 電主軸（含可縮回吸屑罩）與 ATC 刀座、對刀器
 - 提出：BarrelLidProcessing（2026-12-20，3D工作室代理自動登記，待主 session 判斷）
 - 現象：錐面與切平要換倒角刀與平刀，換刀時吸屑罩要讓開刀座
@@ -137,18 +131,6 @@
 - 期望介面：createVM60B1() 回傳的 arm 帶 dynamics: { links: [{ mass, com, inertia }], motorTorque, gear }，可給 core/robot 的扭矩計算用
 - 影響：所有用 VM-60B1 的站都能做扭矩與加減速檢查
 
-### 網狀護欄（安全圍籬）的共用模型
-- 提出：RobotArmPressSSD（2026-12-09）
-- 暫代：`project-site/RobotArmPressSSD/web/js/cell.js` 的 `createFence`（60 方立柱＋腳座、上下橫框、40 mm 網目格線貼圖的網片、前側雙片橫向滑門＋上軌與門互鎖、側邊輸送通過的開口框）
-- 期望介面：`safetyFence.create({ path: [[x, z]…], closed, height, post, mesh, gaps: [{ at, width, y }], doors: [{ at, width, type: 'slide2'｜'slide'｜'hinge' }] })`（`@core/models/`，網片用共用貼圖材質；`set({ door })` 開關門）
-- 影響：ChemicalTankWashing（`line.js` 的 `fencePath`）、MilitaryGradePC（後側圍籬與光柵）都在站內自己畫；元件庫 P-00083
-
-### 點雷射位移感測器（可斜裝）與離子風棒的共用模型
-- 提出：shutter assembly（2026-11-30）
-- 暫代：`project-site/shutter assembly/web/js/cell.js` 的 `createCell`：`thickness-sensor`（座＋斜裝感測頭 24 × 30 × 20、投光／受光窗）、`ion-bar-A`／`ion-bar-B`（立柱＋16 × 22 × 200 風棒、一排噴針）
-- 期望介面：`displacementSensor.create({ size, tilt, window })`（`@core/models/sensors.js`，原點在安裝面、量測方向可設）；`ionizerBar.create({ length, posts, emitters })`（`@core/models/equipment.js`，與現有 `ionizer` 同類）
-- 影響：DRAM-Inspection（P-00281 雷射位移計 ×4）、WorkpieceMeasurement 的測厚、其他薄片或靜電敏感料件的取放站
-
 ### Tray 盤、吹送式螺絲供料機、FFU 的共用模型
 - 提出：DRAM-Inspection（2026-11-26）
 - 暫代：`project-site/DRAM-Inspection/web/js/parts.js` 的 `createTray`（8 格、支撐環）；`machine.js` 鎖附頭上的螺絲供料箱與取釘座、`buildFrame` 的 FFU 箱體
@@ -179,14 +161,6 @@
 - 暫代：`project-site/WaferInspection/web/js/sequence.js` 的 `buildSchedule`（梯形速度、緩衝滿時等待、處理執行緒池，同一份時序給動畫與週期估算）
 - 期望介面：`core/anim` 或 `core/optics` 提供 `stopAndGo({ positions, motion, camera, interface, processing })` → 每個位置的曝光、傳輸、處理時間與關鍵路徑分項
 - 影響：多視野拼接的 AOI 站
-
-### `cable()` 的管子分段依長度
-- 提出：RecycleSorter（2026-11-08）
-- 現象：`electrical/cable-routing.js` 的 `cable()` 管子固定 64 段，幾公尺長的線每段 40～60 mm，轉角被弦切進內側 10～20 mm；並排 9 mm 的一束線在彎道互相穿過，加大間距也沒用。
-- 暫代：`project-site/RecycleSorter/web/js/electrical-details.js` 的 `fineCable()`（沿同一條中心線重建管子，每段 ≤ 6 mm；線夾、端子、`userData.cable` 不動）
-- 期望介面：`cable(…, { segmentLength = 6 })`，分段數 `ceil(長度 ÷ segmentLength)`；或只在轉角附近加密（頂點數對手機幀率的影響要量）
-- 影響：所有有配線的站（外觀與 scene 結果都會變，要跑全站截圖與 scene）
-- 相關：上方「電控展示批次保留選取代理…」（BarrelLidProcessing 要的是長直線少分段）。
 
 ### ABB OmniCore C30 控制器與 DSQC I/O 的電控元件外觀
 - 提出：core 1.10.0 整合（2026-10-05，RecycleSorter 的既有分選站；已拍板不做成 `core/models`，因為它們是電控元件）

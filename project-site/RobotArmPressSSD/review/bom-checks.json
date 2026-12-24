@@ -46,10 +46,17 @@
     {
       "model": "door-switch",
       "partRef": null,
-      "count": 2,
+      "count": 1,
       "paths": [
-        "cell/occluders/door-switch",
-        "cell/occluders/fence/door-switch"
+        "cell/occluders/door-switch"
+      ]
+    },
+    {
+      "model": "safety-fence",
+      "partRef": "P-00083",
+      "count": 1,
+      "paths": [
+        "cell/occluders/fence"
       ]
     },
     {
@@ -96,7 +103,8 @@
     "場景有 air-cylinder ×2（cell/air-cylinder），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 sensor-led ×2（cell/sensor-led），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 vision-camera ×2（cell/vision-camera），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
-    "場景有 door-switch ×2（cell/occluders/door-switch），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+    "場景有 door-switch ×1（cell/occluders/door-switch），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
+    "場景有 P-00083 ×1（cell/occluders/fence），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 hmi ×1（cell/hmi），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 estop ×1（cell/estop），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",
     "場景有 signal-tower ×1（cell/signal-tower），成本表沒有：沒列進成本，或建立模型時沒帶 partRef",

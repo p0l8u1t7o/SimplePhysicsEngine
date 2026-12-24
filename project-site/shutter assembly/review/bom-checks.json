@@ -7,9 +7,9 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 16,
+      "sceneModels": 19,
       "bomLines": 32,
-      "matched": 5,
+      "matched": 8,
       "sceneOnly": [
         {
           "model": "air-cylinder",
@@ -118,9 +118,9 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 16,
+      "sceneModels": 19,
       "bomLines": 32,
-      "matched": 5,
+      "matched": 8,
       "sceneOnly": [
         {
           "model": "air-cylinder",
@@ -229,9 +229,9 @@
       "ok": true,
       "applicable": true,
       "source": "studio（@shutter assembly）",
-      "sceneModels": 16,
+      "sceneModels": 19,
       "bomLines": 32,
-      "matched": 5,
+      "matched": 8,
       "sceneOnly": [
         {
           "model": "air-cylinder",
