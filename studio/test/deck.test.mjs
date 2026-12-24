@@ -29,6 +29,16 @@ test('節拍分項最多 10 列（留最久的 9 步、照原順序，其餘併�
   assert.equal(techData({ cycle: { bottleneck: '焊接站' } }, {}, {}).cycle.bottleneck, '焊接站');
 });
 
+test('模擬與實機的界線：剛體物理只列這個專案有算的項目；沒列物理適用性、只有剛體依據時才全部列', () => {
+  const lim = d => techData(d, {}, {}).limits.filter(x => x.startsWith('剛體物理')), ev = [{ tool: 'physics', topic: '滑移', result: {} }];
+  const slip = lim({ evidence: ev, physics: [{ item: '掉落', use: false }, { item: '堆積', use: false }, { item: '夾持滑移', use: true }] });
+  assert.equal(slip.length, 1);
+  assert.match(slip[0], /，滑移只看趨勢/);
+  assert.doesNotMatch(slip[0], /落點|堆積/);
+  assert.match(lim({ evidence: ev })[0], /落點、堆積、滑移只看趨勢/);
+  assert.deepEqual(lim({ physics: [{ item: '夾持滑移', use: false }] }), []);
+});
+
 test('pickShots：iso 優先、每個視角一張（時間最晚）、圖說拿掉時間', () => {
   const r = pickShots(['d/abb@37.2.png', 'd/iso@0.png', 'd/iso@116.4.png', 'd/line@14.4.png', 'd/zz@1.png', 'd/aa@2.png'], 3);
   assert.deepEqual(r.map(x => x.caption), ['iso', 'aa', 'abb']);

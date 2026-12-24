@@ -237,11 +237,15 @@ export function techData(data, feas, d, red = s => s) {
   const optics = chosen.map(a => { const rs = a.result?.results || [], n = k => rs.filter(r => r.status === k).length; return red(`${clip(a.name, 30)}：通過 ${n('ok')} 項、注意 ${n('warn')} 項、不通過 ${n('fail')} 項`); });
   // 模擬與實機的界線：固定說明＋依這個專案用到的計算補上
   const used = new Set([...evidence.map(e => e.tool), ...physics.filter(x => x.use).map(x => x.item)]);
+  // 只列這個專案真的有算的項目（2026-12-24：只算滑移的站也寫了「落點、堆積」，和物理適用性那一頁矛盾）
+  const rigidOf = xs => [[/物料流|掉落/, '落點'], [/物料流|堆積/, '堆積'], [/物料流|夾持滑移/, '滑移']].filter(([re]) => xs.some(x => re.test(x))).map(x => x[1]);
+  const rigidUsed = rigidOf(physics.filter(x => x.use).map(x => x.item));
+  const rigid = rigidUsed.length ? rigidUsed : rigidOf(evidence.map(e => e.tool));      // 剛體依據的標籤固定是「剛體物料流」，分不出算的是哪一種；有列物理適用性就以它為準
   const limits = [
     '3D 動畫的節拍來自排程：手臂用型錄速度乘使用率、五次 S 曲線，夾爪、氣缸、等待時間是假設值；實機要用控制器的實際加減速與路徑重新量測',
     '干涉檢查只比對 3D 外形（設備為示意模型），不含線材、管路、治具細節與安裝公差',
     ...(used.has('手臂扭矩') || used.has('手腕負載') ? ['手臂動力學參數與扭矩上限是估計值（只做量級評估），正式選型要用廠商的負載與力矩計算'] : []),
-    ...([...used].some(x => /物料流|掉落|堆積|夾持滑移|剛體物料流/.test(x)) ? ['剛體物理用簡化形狀與假設的摩擦、彈性係數，落點、堆積與滑移只看趨勢，要以打樣驗證'] : []),
+    ...(rigid.length ? [`剛體物理用簡化形狀與假設的摩擦、彈性係數，${rigid.join('、')}只看趨勢，要以打樣驗證`] : []),
     ...(used.has('懸垂線') || used.has('液體') ? ['線材（XPBD）與液體（粒子）模擬是視覺化等級的近似，不代表實際張力、疲勞或流量'] : []),
     ...(optics.length ? ['光學方案的影像是 L1 計算＋L2 近似模擬，對比與可辨識度要用實際工件打光取像確認'] : []),
     '標「示意」的數字與尺寸以正式設計、現場量測與廠商報價為準',
